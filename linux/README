@@ -10,6 +10,7 @@ UnConvert (../UnConvert), which share the shim and moglib, and makemog
     cmake -S linux -B build && cmake --build build && (cd build && ctest)
     build/mog
     build/convert          build/unconvert          build/makemog
+    build/cf
 
 Convert and UnConvert
 ---------------------
@@ -92,6 +93,30 @@ GetAFile       (MoG's file requester, linux/moglib) as the original: the
                Heath/Aegis Intuition requester (routines/GetAFile/
                getfile.c, compiled unchanged).
 
+PLT: (HP-GL plotting)
+---------------------
+MoG's Plot > HPGL offers PLT: as the file name: on the Amiga that was
+PLT: (../PLT), a device handler by Rich Champeaux and Jimmy Miller that
+printed HP-GL on any Preferences printer. It is a 68000 binary with no
+source, so the shim provides a PLT: device instead (shim_dos.c). What is
+written to it goes where AMIGA_PLT says:
+
+  AMIGA_PLT unset      a new file plot-YYYYMMDD-HHMMSS.hpgl in the
+                       current directory (never overwriting one)
+  AMIGA_PLT='|command' piped to a shell command, e.g.
+                         '|hp2xx -q -m pdf -f plot.pdf -'  (render)
+                         '|lp -o raw'          (a real HP-GL plotter)
+  AMIGA_PLT=file       that file (AmigaDOS or Linux name), replaced
+
+Where the plot went is reported on stderr. PLT: cannot be read.
+
+cf, PLT:'s font compiler (../PLT/cf.c), is built unchanged (through
+plt/plt_cf.c): "cf ascii" reads ascii.fnt and writes PLTDATA:ascii
+(AMIGA_ASSIGN_PLTDATA=dir, else $AMIGA_ROOT/PLTDATA). The files are for
+the Amiga handler, so they are written as there: big-endian, 32-bit
+longs; ascii and math-greek come out identical to ../PLT's (ctest
+plt_cf). On Linux PLT: does not use them.
+
 Display and input
 -----------------
 Each screen is an SDL window with its own renderer and a streaming
@@ -124,6 +149,7 @@ starts to wait. Both the 1.3 names (RAWKEY) and the V36 ones
   AMIGA_FPS=n          display buffer swaps per second, which paces
                        MoG's continuous rotation (default 50; 0 = as fast
                        as the machine goes)
+  AMIGA_PLT=...        where HP-GL written to PLT: goes (see PLT: above)
   AMIGA_WBSIZE=WxH     size reported for the Workbench screen, from which
                        MoG sizes its own (default 640x256, 640x200 NTSC)
   SDL_VIDEODRIVER=dummy  run with no visible window (used by ctest)
@@ -172,6 +198,7 @@ AmigaDOS names
 File names are AmigaDOS names, translated by shim/src/shim_dospath.c:
 
   NIL:                /dev/null
+  PLT:                the plotter (write only; see PLT: above)
   CON:..., RAW:..., * the terminal
   NAME:path           assign NAME: from $AMIGA_ASSIGN_<NAME>, e.g.
                         AMIGA_ASSIGN_MOG=/opt/mog       (mog:convert)

@@ -1,0 +1,24 @@
+;
+;  Copy to floppy disk
+;
+list >ram:copylist *.~(o|bak|pic|dat|com|iff) since today lformat="copy %s df0: clone quiet"
+list >>ram:copylist makefile since today lformat="copy %s df0: clone quiet"
+list >>ram:copylist backup since today lformat="copy %s df0: clone quiet"
+list >>ram:copylist user:mog/pw/cpk.pw since today lformat="copy user:mog/pw/%s df0: clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
+;  ;
+;  ;  Copy .h files to nodebug
+;  ;
+;  list >ram:copylist *.h since today lformat="copy %s nodebug clone quiet"
+;  type ram:copylist
+;  execute ram:copylist
+;  delete ram:copylist quiet
+;  ;
+;  ;  Copy .h files to CoPro
+;  ;
+;  list >ram:copylist *.h since today lformat="copy %s CoPro clone quiet"
+;  type ram:copylist
+;  execute ram:copylist
+;  delete ram:copylist quiet

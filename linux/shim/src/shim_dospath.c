@@ -249,6 +249,7 @@ int shim_dos_hostpath(const char *amiga, char *host, size_t hostsize,
          return(SHIM_PATH_FILE);
       }
       if(n == 3 && !strncasecmp(amiga, "NIL", 3)) return(SHIM_PATH_NIL);
+      if(n == 3 && !strncasecmp(amiga, "PLT", 3)) return(SHIM_PATH_PLT);
       if((n == 3 && !strncasecmp(amiga, "CON", 3)) ||
          (n == 3 && !strncasecmp(amiga, "RAW", 3)))
          return(SHIM_PATH_CONSOLE);
@@ -375,7 +376,8 @@ char *shim_dos_hostcommand(const char *amiga)
 
       if(tok[0] && looks_amiga(tok) &&
          (kind = shim_dos_hostpath(tok, host, sizeof(host),
-                                   prefix && start[0] == '>')) >= 0)
+                                   prefix && start[0] == '>')) >= 0 &&
+         kind != SHIM_PATH_PLT)          /* PLT: only through Open() */
       {
          if(kind == SHIM_PATH_NIL)     strcpy(host, "/dev/null");
          if(kind == SHIM_PATH_CONSOLE) strcpy(host, "/dev/tty");

@@ -1,0 +1,25 @@
+/* Prototypes for functions defined in rou1.c */
+int OpenFile(APTR object);
+int SetHAM(APTR object);
+int SetEHB(APTR object);
+int SetFullSize(APTR object);
+int SetHalfSize(APTR object);
+int SetQuarterSize(APTR object);
+int SetEighthSize(APTR object);
+int SetRT(APTR object);
+int SetShade(APTR object);
+int LoadPDB(APTR object);
+int LoadMOG(APTR object);
+int Render(APTR object);
+int Preview(APTR object);
+int SaveIFF(APTR object);
+int ApplyMatrix(APTR object);
+int DoColouring(APTR object);
+int ResetColourReq(void);
+int RemoveImage(APTR object);
+int About(APTR object);
+int SetBackground(APTR object);
+int SetAmbient(APTR object);
+int SetSurfaceShiny(APTR object);
+int SetSurfaceMatt(APTR object);
+int SetLights(APTR object);

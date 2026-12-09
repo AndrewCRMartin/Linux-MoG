@@ -353,7 +353,25 @@ if(MOG_BUILD_APP)
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
 endif()
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog convert unconvert makemog)
+# ---------------------------------------------------------------------
+# PLT: (../PLT), the HP-GL plotter handler distributed with MoG, is a
+# 68000 binary with no source; the shim's PLT: device stands in for it
+# (shim_dos.c, AMIGA_PLT). Its font compiler, cf.c, is built unchanged
+# through plt/plt_cf.c, writing the same big-endian font files.
+# ---------------------------------------------------------------------
+set(PLT_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../PLT)
+add_executable(cf plt/plt_cf.c)
+target_include_directories(cf PRIVATE shim/src)
+target_link_libraries(cf PRIVATE amigashim)
+original_sasc_code(cf)
+add_test(NAME plt_cf
+         COMMAND ${CMAKE_COMMAND}
+                 -DCF=$<TARGET_FILE:cf>
+                 -DSRC=${PLT_SRC_DIR}
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/plt_cf
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plt_cf.cmake)
+
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog convert unconvert makemog cf)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

@@ -1,6 +1,7 @@
 /* Tests for the POSIX dos.library (linux/shim/src/shim_dos.c,
  * shim_dospath.c) and the SAS/C getcd()/system() (shim_sasc.c,
  * shim_system.c). Works in a fresh temporary directory. */
+#include <dirent.h>
 #include <ftw.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -132,6 +133,51 @@ static void test_devices(void)
    CHECK(kind == SHIM_PATH_CONSOLE, "* is the console");
    hp("nil:", 0, &kind);
    CHECK(kind == SHIM_PATH_NIL, "nil: in lower case");
+
+   /* PLT: (the HP-GL plotter): to a named file, a command, a new file */
+   {
+      char  name[300];
+      DIR  *d;
+      struct dirent *e;
+      int   found = 0;
+
+      hp("plt:", 0, &kind);
+      CHECK(kind == SHIM_PATH_PLT, "plt: is the plotter");
+      CHECK(Open("PLT:", MODE_OLDFILE) == 0 &&
+            IoErr() == ERROR_READ_PROTECTED, "PLT: cannot be read");
+
+      setenv("AMIGA_PLT", "plot1.hpgl", 1);
+      h = Open("PLT:", MODE_NEWFILE);
+      CHECK(h && Write(h, "IN;SP1;", 7) == 7 && Close(h) == DOSTRUE, "PLT: to a file");
+      CHECK(read_all("plot1.hpgl", buf, sizeof(buf)) == 7 &&
+            !memcmp(buf, "IN;SP1;", 7), "PLT: file contents");
+
+      setenv("AMIGA_PLT", "|cat > plot2.hpgl", 1);
+      h = Open("PLT:", MODE_NEWFILE);
+      CHECK(h && Write(h, "PU0,0;", 6) == 6 && Close(h) == DOSTRUE, "PLT: to a command");
+      CHECK(read_all("plot2.hpgl", buf, sizeof(buf)) == 6 &&
+            !memcmp(buf, "PU0,0;", 6), "PLT: command got the plot");
+
+      setenv("AMIGA_PLT", "|exit 3", 1);
+      h = Open("PLT:", MODE_NEWFILE);
+      CHECK(h && Close(h) == DOSFALSE, "PLT: command failing fails Close");
+
+      unsetenv("AMIGA_PLT");
+      h = Open("PLT:", MODE_NEWFILE);
+      CHECK(h && Write(h, "PD;", 3) == 3 && Close(h) == DOSTRUE, "PLT: to a new file");
+      if((d = opendir(".")) != NULL)
+      {
+         while((e = readdir(d)) != NULL)
+            if(!strncmp(e->d_name, "plot-", 5) && strstr(e->d_name, ".hpgl"))
+            {
+               snprintf(name, sizeof(name), "%s", e->d_name);
+               found++;
+            }
+         closedir(d);
+      }
+      CHECK(found == 1 && read_all(name, buf, sizeof(buf)) == 3,
+            "PLT: wrote one plot-*.hpgl");
+   }
 }
 
 /* ---------------------------------------------------------------- */

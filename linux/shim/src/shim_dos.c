@@ -17,7 +17,18 @@
  *
  * Names are translated by shim_dospath.c (devices, assigns, "//",
  * case-insensitive matching). Errors set IoErr() to the AmigaDOS code
- * nearest the errno. */
+ * nearest the errno.
+ *
+ * PLT: stands for the PLT: handler (PLT/, a 68000 binary that printed
+ * HP-GL on a Preferences printer). It is write-only; what is written
+ * goes where $AMIGA_PLT says:
+ *   unset or ""  a new file plot-YYYYMMDD-HHMMSS[-n].hpgl in the current
+ *                directory (never an existing one);
+ *   "|command"   the standard input of /bin/sh -c command, e.g.
+ *                "|hp2xx -q -m pdf -f plot.pdf -" or "|lp -o raw";
+ *                Close() waits for it;
+ *   anything else a file (AmigaDOS or Linux name), created or truncated.
+ * Where it went is reported on stderr when the handle is closed. */
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -41,6 +52,8 @@ struct shim_file {
    int rfd, wfd;          /* the same fd except for a console on stdin/out */
    int owns;              /* close the fds on Close()                      */
    int interactive;       /* a terminal: no seeking, reads return lines    */
+   pid_t plt_pid;         /* PLT: piped to a command: its process, or 0    */
+   char *plt_name;        /* PLT: where the plot went (malloc), or NULL    */
 };
 
 static struct shim_file files[SHIM_MAX_FILES + 1];   /* [0] = failure */
@@ -116,6 +129,8 @@ static BPTR new_handle(int rfd, int wfd, int owns)
          files[h].wfd         = wfd;
          files[h].owns        = owns;
          files[h].interactive = isatty(rfd);
+         files[h].plt_pid     = 0;
+         files[h].plt_name    = NULL;
          pthread_mutex_unlock(&files_lock);
          return(h);
       }
@@ -147,6 +162,84 @@ static BPTR console_handle(void)
 }
 
 /* ---------------------------------------------------------------- */
+/* PLT:                                                              */
+/* ---------------------------------------------------------------- */
+static BPTR open_plt(LONG accessMode)
+{
+   const char *dest = getenv("AMIGA_PLT");
+   char  path[PATH_MAX], *name = NULL;
+   int   fd = -1;
+   pid_t pid = 0;
+   BPTR  h;
+
+   if(accessMode == MODE_OLDFILE)            /* the handler only prints */
+   {
+      ioerr = ERROR_READ_PROTECTED;
+      return(0);
+   }
+   if(dest && dest[0] == '|')
+   {
+      int   p[2];
+      char *argv[4];
+      posix_spawn_file_actions_t fa;
+      if(pipe2(p, O_CLOEXEC)) { ioerr = amiga_error(errno, 1); return(0); }
+      argv[0] = "sh"; argv[1] = "-c"; argv[2] = (char *)dest + 1; argv[3] = NULL;
+      posix_spawn_file_actions_init(&fa);
+      posix_spawn_file_actions_adddup2(&fa, p[0], 0);
+      if(posix_spawn(&pid, "/bin/sh", &fa, NULL, argv, environ))
+         pid = 0;
+      posix_spawn_file_actions_destroy(&fa);
+      close(p[0]);
+      if(!pid) { close(p[1]); ioerr = ERROR_OBJECT_NOT_FOUND; return(0); }
+      fd = p[1];
+      name = strdup(dest + 1);
+   }
+   else if(dest && dest[0])
+   {
+      if(shim_dos_hostpath(dest, path, sizeof(path), 1) != SHIM_PATH_FILE)
+      {
+         ioerr = ERROR_OBJECT_WRONG_TYPE;
+         return(0);
+      }
+      if((fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666)) < 0)
+      {
+         ioerr = amiga_error(errno, 1);
+         return(0);
+      }
+      name = strdup(path);
+   }
+   else
+   {
+      char   stamp[32];
+      time_t t = time(NULL);
+      int    i;
+      strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", localtime(&t));
+      for(i = 0; i < 100 && fd < 0; i++)
+      {
+         if(i) snprintf(path, sizeof(path), "plot-%s-%d.hpgl", stamp, i);
+         else  snprintf(path, sizeof(path), "plot-%s.hpgl", stamp);
+         fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+         if(fd < 0 && errno != EEXIST) break;
+      }
+      if(fd < 0) { ioerr = amiga_error(errno, 1); return(0); }
+      name = strdup(path);
+   }
+   if(!(h = new_handle(fd, fd, 1)))
+   {
+      close(fd);
+      if(pid) waitpid(pid, NULL, 0);
+      free(name);
+      return(0);
+   }
+   pthread_mutex_lock(&files_lock);
+   files[h].plt_pid  = pid;
+   files[h].plt_name = name;
+   pthread_mutex_unlock(&files_lock);
+   ioerr = 0;
+   return(h);
+}
+
+/* ---------------------------------------------------------------- */
 /* Open / Close                                                      */
 /* ---------------------------------------------------------------- */
 BPTR Open(CONST_STRPTR name, LONG accessMode)
@@ -167,6 +260,7 @@ BPTR Open(CONST_STRPTR name, LONG accessMode)
    kind = shim_dos_hostpath(name, path, sizeof(path), writing);
    if(kind < 0) { ioerr = amiga_error(errno, writing); return(0); }
    if(kind == SHIM_PATH_CONSOLE) return(console_handle());
+   if(kind == SHIM_PATH_PLT) return(open_plt(accessMode));
    if(kind == SHIM_PATH_NIL) strcpy(path, "/dev/null");
 
    fd = open(path, flags | O_CLOEXEC, 0666);
@@ -200,7 +294,25 @@ LONG Close(BPTR file)
       if(close(f.rfd)) ok = 0;
       if(f.wfd != f.rfd && close(f.wfd)) ok = 0;
    }
-   if(!ok) { ioerr = amiga_error(errno, 1); return(DOSFALSE); }
+   if(!ok) ioerr = amiga_error(errno, 1);
+   if(f.plt_pid)
+   {
+      int status;
+      while(waitpid(f.plt_pid, &status, 0) < 0 && errno == EINTR)
+         ;
+      if(WIFEXITED(status) && WEXITSTATUS(status) == 0)
+         fprintf(stderr, "amigashim: PLT: plot sent to \"%s\"\n", f.plt_name);
+      else
+      {
+         fprintf(stderr, "amigashim: PLT: \"%s\" failed\n", f.plt_name);
+         ioerr = ERROR_WRITE_PROTECTED;
+         ok = 0;
+      }
+   }
+   else if(f.plt_name)
+      fprintf(stderr, "amigashim: PLT: plot written to %s\n", f.plt_name);
+   free(f.plt_name);
+   if(!ok) return(DOSFALSE);
    return(DOSTRUE);
 }
 

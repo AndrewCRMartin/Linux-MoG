@@ -1,0 +1,43 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                     ;
+; Script to build all versions of CPK ;
+;                                     ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;
+;  Set directory, make protos and executable
+;
+echo "*E[32m Making working version*E[31m"
+cd user:cprogs/rt/current
+make protos
+make
+;
+;  Copy .h files to nodebug
+;
+echo "*E[32m Copying .h files*E[31m"
+list >ram:copylist *.h since today lformat="copy %s nodebug clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
+;
+;  Copy .h files to CoPro
+;
+list >ram:copylist *.h since today lformat="copy %s CoPro clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
+;
+;  Move to the copro directory and make
+;
+echo "*E[32m Making CoPro version*E[31m"
+cd copro
+make
+;
+;  Move to the nodebug directory and make
+;
+echo "*E[32m Making nodebug version*E[31m"
+cd /nodebug
+make
+;
+;  Return to main directory
+;
+cd /

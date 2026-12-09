@@ -8,7 +8,8 @@
 enum shim_path_kind {
    SHIM_PATH_FILE,        /* an ordinary host file or directory         */
    SHIM_PATH_NIL,         /* NIL:  -> /dev/null                         */
-   SHIM_PATH_CONSOLE      /* CON:..., RAW:..., "*" -> the terminal       */
+   SHIM_PATH_CONSOLE,     /* CON:..., RAW:..., "*" -> the terminal       */
+   SHIM_PATH_PLT          /* PLT: the HP-GL plotter device (AMIGA_PLT)   */
 };
 
 /* Translate an AmigaDOS name into a host path (see shim_dospath.c).
