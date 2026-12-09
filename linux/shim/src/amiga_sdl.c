@@ -16,6 +16,9 @@
  * Environment
  *   AMIGA_SCALE         window size multiplier (default 1; the window
  *                       can also be resized)
+ *   AMIGA_FINE          at a scale of 2 or more, the width of Draw()'s
+ *                       lines in window pixels (default 1, 2 from 4x;
+ *                       0 = draw them as on the Amiga, scaled up)
  *   AMIGA_FPS           pace of buffer swaps (default 50; 0 = unpaced)
  *   AMIGA_EVENT_SCRIPT  file of scripted input, for testing (below)
  *
@@ -32,6 +35,8 @@
  *   key <name>           return, escape, backspace, delete, tab, left,
  *                        right, up, down, or amiga-<c> (Amiga-key + c)
  *   dump <file.ppm>      write the front screen's picture
+ *   dumpfine <file.ppm>  the same as shown in its window: at the window's
+ *                        scale, with fine lines (AMIGA_FINE)
  *   quit [status]        exit the program */
 #include <SDL.h>
 #include <ctype.h>
@@ -47,8 +52,11 @@ struct Display {
    SDL_Window   *win;
    SDL_Renderer *ren;
    SDL_Texture  *tex;
-   Uint32       *pixels;          /* width * height ARGB          */
+   Uint32       *pixels;          /* tw * th ARGB                 */
+   Uint32       *plain;           /* width * height ARGB, with fine */
    int           width, height;   /* screen pixels                */
+   int           fx, fy;          /* texture pixels per screen px */
+   int           tw, th;          /* texture size                 */
    SDL_Rect      dest;            /* picture rectangle, output px */
    float         out_per_win;     /* output px per window px      */
    int           smooth;          /* texture scaled linearly       */
@@ -130,17 +138,29 @@ void shim_display_set_scale(int scale)
    default_scale = scale < 1 ? 1 : scale > 16 ? 16 : scale;
 }
 
+/* Fine lines (struct ShimFine): a screen shown 2 or more times larger
+ * gets a fine picture for Draw()'s lines, unless AMIGA_FINE=0; AMIGA_FINE=n
+ * sets their width in window pixels (default 1, 2 from 4 times up).
+ * Not for HAM screens, whose pixels depend on their neighbours. */
+static int fine_width(struct ShimScreen *s, int scale)
+{
+   int k = scale * (s->xunit < s->yunit ? s->xunit : s->yunit);
+   if(scale < 2 || (s->screen.ViewPort.Modes & HAM)) return(0);
+   return(env_int("AMIGA_FINE", 1 + (k - 1) / 3, 0, 16));
+}
+
 BOOL shim_display_open(struct ShimScreen *s)
 {
    struct Display *d;
    int scale = env_int("AMIGA_SCALE", default_scale, 1, 16);
    int w = s->screen.Width, h = s->screen.Height;
+   int fw = fine_width(s, scale);
 
    if(!shim_backend_init()) return(FALSE);
    if(!(d = calloc(1, sizeof(*d)))) return(FALSE);
    d->width = w; d->height = h;
+   d->fx = d->fy = 1;
    d->out_per_win = 1.0f;
-   d->pixels = calloc((size_t)w * h, sizeof(Uint32));
    {
       /* A large screen (e.g. a big mog.def DISPLAY) opens shrunk, same
        * shape, to fit the desktop; the picture is scaled to the window */
@@ -169,16 +189,39 @@ BOOL shim_display_open(struct ShimScreen *s)
       if(!d->ren) d->ren = SDL_CreateRenderer(d->win, -1,
                                               SDL_RENDERER_SOFTWARE);
    }
-   if(d->ren)
+   if(d->ren && fw)
+   {
+      /* The texture has the fine picture's pixels, if it can */
+      d->fx = scale * s->xunit;
+      d->fy = scale * s->yunit;
+      d->tex = SDL_CreateTexture(d->ren, SDL_PIXELFORMAT_ARGB8888,
+                                 SDL_TEXTUREACCESS_STREAMING,
+                                 w * d->fx, h * d->fy);
+      d->plain = calloc((size_t)w * h, sizeof(Uint32));
+      if(!d->tex || !d->plain ||
+         !shim_fine_attach(&s->screen.BitMap, d->fx, d->fy, fw))
+      {
+         if(d->tex) SDL_DestroyTexture(d->tex);
+         free(d->plain);
+         d->tex = NULL; d->plain = NULL;
+         d->fx = d->fy = 1;
+      }
+   }
+   if(d->ren && !d->tex)
       d->tex = SDL_CreateTexture(d->ren, SDL_PIXELFORMAT_ARGB8888,
                                  SDL_TEXTUREACCESS_STREAMING, w, h);
+   d->tw = w * d->fx;
+   d->th = h * d->fy;
+   d->pixels = calloc((size_t)d->tw * d->th, sizeof(Uint32));
    if(!d->pixels || !d->tex)
    {
       fprintf(stderr, "amigashim: cannot open a %dx%d display: %s\n", w, h,
               SDL_GetError());
       if(d->ren) SDL_DestroyRenderer(d->ren);
       if(d->win) SDL_DestroyWindow(d->win);
+      shim_fine_detach(&s->screen.BitMap);
       free(d->pixels);
+      free(d->plain);
       free(d);
       return(FALSE);
    }
@@ -196,7 +239,9 @@ void shim_display_close(struct ShimScreen *s)
    SDL_DestroyTexture(d->tex);
    SDL_DestroyRenderer(d->ren);
    SDL_DestroyWindow(d->win);
+   shim_fine_detach(&s->screen.BitMap);
    free(d->pixels);
+   free(d->plain);
    free(d);
    s->display = NULL;
 }
@@ -296,6 +341,51 @@ static void convert(struct ShimScreen *s, Uint32 *out)
    }
 }
 
+/* The texture's picture, fx by fy pixels for each screen pixel: from the
+ * fine picture where it is shown, else the screen pixel's colour */
+static void picture(struct ShimScreen *s, struct Display *d, Uint32 *out)
+{
+   struct BitMap   *bm = s->rasinfo.BitMap ? s->rasinfo.BitMap
+                                           : &s->screen.BitMap;
+   struct ShimFine *f;
+   Uint32 argb[256];
+   int    w = d->width, h = d->height, x, y, i, j;
+   size_t TW = (size_t)d->tw;
+
+   if(d->fx == 1 && d->fy == 1) { convert(s, out); return; }
+   convert(s, d->plain);
+   f = shim_fine_of(bm);
+   if(f && (f->fx != d->fx || f->fy != d->fy || f->w < w || f->h < h))
+      f = NULL;
+   if(f)
+   {
+      for(i = 0; i < 256; i++)
+         argb[i] = 0xFF000000u | shim_cm_rgb24(&s->colormap,
+                                               i % s->colormap.Count);
+      if((s->screen.ViewPort.Modes & EXTRA_HALFBRITE) && bm->Depth == 6)
+         for(i = 32; i < 64; i++)
+            argb[i] = 0xFF000000u | ((argb[i - 32] >> 1) & 0x777777u);
+   }
+   for(y = 0; y < h; y++)
+      for(x = 0; x < w; x++)
+      {
+         Uint32 *o = out + (size_t)y * d->fy * TW + (size_t)x * d->fx;
+         if(f && f->cell[(size_t)y * f->w + x])
+         {
+            const UBYTE *p = f->pix + (size_t)y * d->fy * f->w * d->fx +
+                             (size_t)x * d->fx;
+            for(j = 0; j < d->fy; j++, o += TW, p += (size_t)f->w * d->fx)
+               for(i = 0; i < d->fx; i++) o[i] = argb[p[i]];
+         }
+         else
+         {
+            Uint32 c = d->plain[(size_t)y * w + x];
+            for(j = 0; j < d->fy; j++, o += TW)
+               for(i = 0; i < d->fx; i++) o[i] = c;
+         }
+      }
+}
+
 void shim_display_present(struct ShimScreen *s)
 {
    struct Display *d = s->display;
@@ -303,8 +393,8 @@ void shim_display_present(struct ShimScreen *s)
    float k;
 
    if(!d) return;
-   convert(s, d->pixels);
-   SDL_UpdateTexture(d->tex, NULL, d->pixels, d->width * (int)sizeof(Uint32));
+   picture(s, d, d->pixels);
+   SDL_UpdateTexture(d->tex, NULL, d->pixels, d->tw * (int)sizeof(Uint32));
    /* Fit the picture, keeping the Amiga aspect */
    SDL_GetRendererOutputSize(d->ren, &ow, &oh);
    SDL_GetWindowSize(d->win, &ww, &wh);
@@ -321,7 +411,7 @@ void shim_display_present(struct ShimScreen *s)
        * (a window shrunk to fit the desktop, or resized), nearest-pixel
        * scaling would make some rows and columns thicker than others and
        * small text uneven, so it is scaled smoothly instead */
-      int smooth = d->dest.w % d->width != 0 || d->dest.h % d->height != 0;
+      int smooth = d->dest.w % d->tw != 0 || d->dest.h % d->th != 0;
       if(smooth != d->smooth &&
          SDL_SetTextureScaleMode(d->tex, smooth ? SDL_ScaleModeLinear
                                                 : SDL_ScaleModeNearest) == 0)
@@ -341,19 +431,26 @@ static void present_all(void)
    shim_gfx_dirty = 0;
 }
 
-BOOL shim_display_dump(const char *path)
+/* fine: at the texture's size (with fine lines), else the screen's */
+static BOOL dump(const char *path, BOOL fine)
 {
    struct ShimScreen *s = shim_front_screen();
+   struct Display    *d = s ? s->display : NULL;
    Uint32 *pix;
    FILE   *fp;
    size_t  i, n;
+   int     w, h;
 
    if(!s) return(FALSE);
-   n = (size_t)s->screen.Width * s->screen.Height;
+   if(!d) fine = FALSE;
+   w = fine ? d->tw : s->screen.Width;
+   h = fine ? d->th : s->screen.Height;
+   n = (size_t)w * h;
    if(!(pix = malloc(n * sizeof(*pix)))) return(FALSE);
-   convert(s, pix);
+   if(fine) picture(s, d, pix);
+   else     convert(s, pix);
    if(!(fp = fopen(path, "wb"))) { free(pix); return(FALSE); }
-   fprintf(fp, "P6\n%d %d\n255\n", s->screen.Width, s->screen.Height);
+   fprintf(fp, "P6\n%d %d\n255\n", w, h);
    for(i = 0; i < n; i++)
    {
       putc((int)(pix[i] >> 16) & 0xFF, fp);
@@ -362,6 +459,11 @@ BOOL shim_display_dump(const char *path)
    }
    free(pix);
    return(fclose(fp) == 0);
+}
+
+BOOL shim_display_dump(const char *path)
+{
+   return(dump(path, FALSE));
 }
 
 /* ================================================================ */
@@ -756,6 +858,11 @@ static void script_step(BOOL idle)
       if(!strcmp(cmd, "dump"))
       {
          if(!shim_display_dump(arg)) script_fail("cannot write", arg);
+         continue;
+      }
+      if(!strcmp(cmd, "dumpfine"))
+      {
+         if(!dump(arg, TRUE)) script_fail("cannot write", arg);
          continue;
       }
       if(!strcmp(cmd, "quit")) exit(atoi(arg));

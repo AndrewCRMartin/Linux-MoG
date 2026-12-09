@@ -508,6 +508,47 @@ int main(void)
          }
          CHECK(ww == 800 && wh == 600);
          CHECK(s2->Width == 400 && s2->Height == 300);
+         /* ...and gives it fine lines, which a window opened over them
+          * and closed again puts back */
+         if(!getenv("AMIGA_FINE"))
+         {
+            struct ShimFine *f = shim_fine_of(&s2->BitMap);
+            struct Window   *a, *b;
+            CHECK(f != NULL && f->fx == 2 && f->fy == 2 && f->width == 1);
+            a = OpenWindowTags(NULL, WA_CustomScreen, (uintptr_t)s2,
+                               WA_Left, 0, WA_Top, 20, WA_Width, 400,
+                               WA_Height, 200, WA_Borderless, TRUE, TAG_DONE);
+            CHECK(a != NULL);
+            if(f && a)
+            {
+               size_t npix = (size_t)f->w * 2 * f->h * 2;
+               size_t ncell = (size_t)f->w * f->h;
+               UBYTE *pix = malloc(npix), *cell = malloc(ncell);
+               SetAPen(a->RPort, 1);
+               Move(a->RPort, 10, 10);          /* screen (10,30)-(110,80) */
+               Draw(a->RPort, 110, 60);
+               CHECK(f->cell[30 * f->w + 10] && f->cell[55 * f->w + 60]);
+               CHECK(f->pix[61 * f->w * 2 + 21] == 1);
+               CHECK(f->pix[111 * f->w * 2 + 121] == 1);
+               if(pix && cell)
+               {
+                  memcpy(pix, f->pix, npix);
+                  memcpy(cell, f->cell, ncell);
+                  b = OpenWindowTags(NULL, WA_CustomScreen, (uintptr_t)s2,
+                                     WA_Left, 50, WA_Top, 40, WA_Width, 100,
+                                     WA_Height, 60, WA_Title, (uintptr_t)"B",
+                                     TAG_DONE);
+                  CHECK(b != NULL);
+                  CHECK(!f->cell[55 * f->w + 60]);
+                  if(b) CloseWindow(b);
+                  CHECK(!memcmp(cell, f->cell, ncell));
+                  CHECK(!memcmp(pix, f->pix, npix));
+               }
+               free(pix);
+               free(cell);
+            }
+            if(a) CloseWindow(a);
+         }
          CloseScreen(s2);
       }
    }

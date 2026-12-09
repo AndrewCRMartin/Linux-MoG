@@ -242,6 +242,61 @@ int main(void)
       CHECK(AreaMove(&rp, 1, 1) == -1 && AreaEnd(&rp) == -1);
    }
 
+   /* Fine lines: Draw() also draws a thin line, 3 times finer, through
+    * the pixel centres; other writes show the pixels plain again */
+   {
+      struct ShimFine *f;
+      int X, Y, n;
+      SetRast(&rp, 0);
+      SetDrMd(&rp, JAM1);
+      CHECK((f = shim_fine_attach(&bm, 3, 3, 1)) != NULL);
+      CHECK(shim_fine_of(&bm) == f && f->w == 80 && f->h == 40);
+#define FINE(X, Y) f->pix[(size_t)(Y) * f->w * 3 + (X)]
+      SetAPen(&rp, 3);
+      Move(&rp, 0, 0);
+      Draw(&rp, 4, 0);
+      CHECK(count_pen(&bm, 3, 0, 0, 79, 39) == 5);      /* as before */
+      for(i = 0, n = 0; i < 5; i++) n += f->cell[i];
+      CHECK(n == 5 && f->cell[5] == 0 && f->cell[80] == 0);
+      for(X = 0, n = 0; X < 15; X++)
+         for(Y = 0; Y < 3; Y++)
+            if(FINE(X, Y) == 3) n++;
+      CHECK(n == 13 && FINE(1, 1) == 3 && FINE(13, 1) == 3);
+      CHECK(FINE(0, 1) == 0 && FINE(1, 0) == 0 && FINE(1, 2) == 0);
+
+      RectFill(&rp, 2, 0, 2, 0);                       /* plain again */
+      CHECK(f->cell[2] == 0 && f->cell[1] == 1 && f->cell[3] == 1);
+
+      /* COMPLEMENT twice leaves both pictures as they were */
+      SetDrMd(&rp, COMPLEMENT);
+      Move(&rp, 10, 10);
+      Draw(&rp, 20, 14);
+      CHECK(count_pen(&bm, 0xF, 10, 10, 20, 14) == 11);
+      CHECK(FINE(31, 31) == 0xF && FINE(61, 43) == 0xF);
+      Move(&rp, 10, 10);
+      Draw(&rp, 20, 14);
+      CHECK(count_pen(&bm, 0, 10, 10, 20, 14) == 11 * 5);
+      for(Y = 30, n = 0; Y < 45; Y++)
+         for(X = 30; X < 63; X++)
+            if(FINE(X, Y)) n++;
+      CHECK(n == 0);
+      SetDrMd(&rp, JAM2);
+
+      /* A blit and SetRast show the pixels plain */
+      CHECK(f->cell[10 * 80 + 10] == 1);
+      BltBitMap(&src, 0, 0, &bm, 10, 10, 1, 1, 0xC0, 0xFF, NULL);
+      CHECK(f->cell[10 * 80 + 10] == 0 && f->cell[14 * 80 + 20] == 1);
+      SetRast(&rp, 0);
+      for(i = 0, n = 0; i < 80 * 40; i++) n += f->cell[i];
+      CHECK(n == 0);
+#undef FINE
+      shim_fine_detach(&bm);
+      CHECK(shim_fine_of(&bm) == NULL);
+      Move(&rp, 0, 0);
+      Draw(&rp, 4, 0);                        /* the usual line again */
+      CHECK(count_pen(&bm, 3, 0, 0, 79, 39) == 5);
+   }
+
    /* TextLength: the fixed font */
    CHECK(TextLength(&rp, "abc", 3) == 3 * SHIM_FONT_W);
 

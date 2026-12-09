@@ -148,6 +148,30 @@ const UBYTE *shim_font_glyph(unsigned char c);
 int   shim_screen_get(struct ShimScreen *s, int z, int x, int y);
 void  shim_screen_put(struct ShimScreen *s, int z, int x, int y, int pen);
 
+/* Fine lines. A screen shown k times larger (AMIGA_SCALE, or MoG's
+ * choice for a large DISPLAY) keeps, beside its bitmap, a picture k
+ * times finer: fx by fy fine pixels for each bitmap pixel. Lines drawn
+ * with Draw() go into both: the bitmap as on the Amiga (so ReadPixel,
+ * blits and covers see the usual pixels) and the fine picture as a thin
+ * line through the same pixel centres. A bitmap pixel is shown from the
+ * fine picture only while its `cell` flag is set: Draw() sets it, any
+ * other write to that pixel clears it, so text, fills, images and blits
+ * look as before. Covers (menus, requesters, windows) save and restore
+ * the fine picture with the pixels. */
+struct ShimFine {
+   struct ShimFine     *next;
+   const struct BitMap *bm;
+   int                  w, h;       /* the bitmap's pixels             */
+   int                  fx, fy;     /* fine pixels per bitmap pixel    */
+   int                  width;      /* line width, fine pixels         */
+   UBYTE               *cell;       /* w*h: 1 = shown from the fine one */
+   UBYTE               *pix;        /* (w*fx)*(h*fy) pens               */
+};
+struct ShimFine *shim_fine_attach(struct BitMap *bm, int fx, int fy,
+                                  int width);
+struct ShimFine *shim_fine_of(const struct BitMap *bm);
+void  shim_fine_detach(const struct BitMap *bm);   /* shim_bm_free does */
+
 /* Cover management: put/remove a cover (saves or restores pixels). */
 struct ShimCover *shim_cover_add(struct ShimScreen *s, int x, int y,
                                  int w, int h, int z);
