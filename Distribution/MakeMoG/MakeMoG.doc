@@ -1,0 +1,37 @@
+
+
+   This directory contains source code for a utility to create MoG files
+   from PDB and CSSR files.
+   
+   The code may be modified as required to create your own MoG file
+   creation utilities.
+   
+   The files ReadPDB.c, ReadCSSR.c, pdb.h and cssr.h are freely distributable
+   (see the copyright notice at the start of the files). The remaining files
+   are copyright of SciTech Software, but may be modified and used as required
+   for creating MoG format files for use with SciTech Software's program, MoG.
+   
+   The directory contains the following files:
+   
+   Source and include files for MakeMoG
+   ------------------------------------
+   main.c
+   makemog.c
+   makemog.h
+   prototypes.h   (includes the prototype files, below)
+   
+   General purpose source and include files
+   ----------------------------------------
+   readcssr.c
+   readpdb.c
+   cssr.h
+   pdb.h
+   
+   Prototype files
+   ---------------
+   makemog_protos.h
+   readcssr_protos.h
+   readpdb_protos.h
+   main_protos.h
+
+

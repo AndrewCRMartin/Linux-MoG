@@ -1,0 +1,120 @@
+\begin{theindex}
+%\addcontentsline{toc}{chapter}{Index}
+\item $\alpha$-helix 19
+\item AmigaDOS 5, 10--11, 18, 50 52
+\item amino acids 19
+   \subitem three letter code 13
+\item animation 26
+\item atoms
+   \subitem backbone 20
+   \subitem coordinates 13, 31, 43
+   \subitem labels 30, 31
+   \subitem selections 20, 51
+\item backing up 1
+\item bonds
+   \subitem breaking 14, 34
+   \subitem making 14, 34
+\item calculations
+   \subitem angle 13, 32
+   \subitem distance 13, 32
+   \subitem torsion 13, 32
+   \subitem view 32
+\item colouring 11, 19, 34--35
+   \subitem commands 20
+   \subitem cpk 16
+   \subitem files 35, 47--48
+\item console window 39
+\item Convert utility 50--51
+\item copyright 1
+\item CPK {\em See space filling}
+\item cpk.def {\em See defaults files}
+\item defaults files 15, 17, 23, 30, 39, 52
+\item depth cueing 11--12, 24, 31, 35, 43
+\item disks 5
+\item display
+   \subitem aspect ratio 24--25, 40
+   \subitem centering 32
+   \subitem screen 8
+      \subsubitem size 24, 40
+\item energy minimisation 20
+\item files
+   \subitem formats 10, 50
+      \subsubitem CSSR 10, 12, 18, 24, 50--52
+      \subsubitem \mog\ 18, 50, 53, 57, 62
+      \subsubitem PDB 18, 24, 50--52, 57, 62
+   \subitem loading 27
+\item format conversion 10, 18, 24, 29, 46, 50--52
+\item fragments 20
+   \subitem library 6
+   \subitem renumbering 46
+\item gadgets 26
+\item history 68
+\item hydrogens 19
+\item installation 5--8
+\item Intuition interface 26
+\item labels 43--44
+\item license 1
+\item memory 5
+\item modify 
+   \subitem torsion 33, 13
+   \subitem labels 34
+   \subitem moving groups 33
+   \subitem removing 
+      \subsubitem atoms 34
+      \subsubitem labels 13
+\item mog.def {\em See defaults files}
+\item NTSC machines 25
+\item object library 30
+\item plotting
+   \subitem dimensions 29
+   \subitem EPSF 28--29, 42
+   \subitem HPGL 7, 27--28, 43
+   \subitem IFF ILBM 16--17, 28
+   \subitem outline 42
+   \subitem paper 29
+   \subitem PLT:\ device 7--8, 28
+   \subitem PostScript 7, 27--28, 42--43
+      \subsubitem font 43
+\item PAL machines 25
+\item palette 12, 24, 35--36, 43
+\item proteins 19
+\item public screen 50, 52
+\item registration 1
+\item saving structures 27
+\item scaling 26, 31, 44
+\item space filling 14--17, 24, 36--37, 44, 55
+   \subitem aspect ratio 60
+   \subitem background 17, 37, 45, 59, 65
+   \subitem colouring 58, 64
+   \subitem command file 56, 60
+   \subitem \cpk\ \mog\ interface 56
+   \subitem defaults file (cpk.def) 55
+   \subitem IFF ILBM images 57, 62
+   \subitem interactive interface 56
+   \subitem lighting 17, 59, 66
+      \subsubitem ambient 17, 37, 45, 59, 66
+   \subitem mode
+      \subsubitem preview 37, 44, 57, 63
+      \subsubitem ray tracing 17, 37, 44, 59, 64
+      \subsubitem shaded 17, 37, 44, 59, 64
+   \subitem palette 66
+   \subitem screen
+      \subsubitem offset 37, 45, 62
+      \subsubitem type 37, 44--45, 59, 64
+   \subitem size 37, 45, 59, 64
+   \subitem sphere data 62
+   \subitem surface 37, 45, 60, 64
+   \subitem view 58, 63
+\item startup sequence 7--8
+\item step sizes 31, 44
+\item UnConvert utility 52
+\item user code interface 30
+\item view 
+   \subitem gadgets 10
+   \subitem rotation 20, 26, 31, 44
+   \subitem setting 34
+   \subitem translation 26, 31, 44
+\item warranty 1
+\item wildcard 35
+\item x-ray crystallography 19
+\end{theindex}

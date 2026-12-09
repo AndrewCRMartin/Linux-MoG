@@ -1,0 +1,286 @@
+# Linux port of MoG: builds the ORIGINAL, unmodified sources in ../current
+# against an AmigaOS shim. Nothing outside linux/ is written to; build
+# out of tree:
+#
+#   cmake -S linux -B linux/build && cmake --build linux/build
+#   ctest --test-dir linux/build
+#
+cmake_minimum_required(VERSION 3.18)   # file(ARCHIVE_EXTRACT)
+project(MoGLinux C)
+
+# compile_commands.json, for tools/check64.py (applies to targets created
+# after this line, so it must come first).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+set(MOG_SRC_DIR  ${CMAKE_CURRENT_SOURCE_DIR}/../current)
+set(ROUTINES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../routines)
+set(FF185_DIR    ${CMAKE_CURRENT_BINARY_DIR}/ff185)   # extracted IFF headers
+set(SHIM_INC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/include)
+set(SHIM_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/mylib)  # "mylib:*.h" stand-ins
+
+option(MOG_BUILD_APP "Build the MoG executable" ON)
+
+# The original sources include headers by AmigaDOS assign name, e.g.
+# #include "mylib:amihelp.h", so the stand-ins in shim/mylib have colons in
+# their file names. Make cannot take such paths as dependencies ("multiple
+# target patterns"); GCC writes them unescaped into -MD depfiles, and
+# CMake's depfile reader mangles a "\:" escape. So:
+#   - GCC depfiles are switched off (CMAKE_DEPFILE_FLAGS_C);
+#   - every build re-hashes all headers (shim, moglib wrappers, the
+#     extracted IFF headers and the original current/ and routines/
+#     ones) into a colon-free stamp file, rewritten only on a change;
+#   - every object depends on that stamp, so editing any header
+#     rebuilds everything (cheap for a project this size).
+set(CMAKE_DEPFILE_FLAGS_C "")
+
+set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
+add_custom_target(shim_headers_stamp
+    COMMAND ${CMAKE_COMMAND}
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include"
+            -DSTAMP=${SHIM_STAMP}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
+    BYPRODUCTS ${SHIM_STAMP}
+    COMMENT "Checking headers"
+    VERBATIM)
+
+function(shim_depends_on_headers target)
+  add_dependencies(${target} shim_headers_stamp)
+  get_target_property(_srcs ${target} SOURCES)
+  set_source_files_properties(${_srcs} TARGET_DIRECTORY ${target}
+      PROPERTIES OBJECT_DEPENDS ${SHIM_STAMP})
+endfunction()
+
+# ---------------------------------------------------------------------
+# Settings shared by EVERY target (shim, tests and the original MoG
+# sources): shim include paths, forced amiga_compat.h, and warnings.
+# -Wpointer-to-int-cast / -Wint-to-pointer-cast catch the 32-bit
+# pointer/integer assumptions (BPTR, APTR, ULONG tag data) on LP64.
+# ---------------------------------------------------------------------
+add_library(amiga_compat INTERFACE)
+target_include_directories(amiga_compat INTERFACE ${SHIM_INC_DIR} ${SHIM_LIB_DIR})
+target_compile_options(amiga_compat INTERFACE
+    "SHELL:-include ${SHIM_INC_DIR}/amiga_compat.h"
+    # Exec lists are walked through overlaid Node/List pointers.
+    -fno-strict-aliasing
+    -Wall
+    -Wpointer-to-int-cast
+    -Wint-to-pointer-cast)
+
+# ---------------------------------------------------------------------
+# Dependencies: SDL2 (CMake config first, then pkg-config) and pthreads
+# ---------------------------------------------------------------------
+find_package(SDL2 CONFIG QUIET)
+if(NOT SDL2_FOUND)
+  find_package(PkgConfig QUIET)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(SDL2 QUIET IMPORTED_TARGET sdl2)
+    if(SDL2_FOUND)
+      add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
+    endif()
+  endif()
+endif()
+if(NOT SDL2_FOUND)
+  message(FATAL_ERROR
+    "SDL2 development files not found "
+    "(Fedora: sudo dnf install SDL2-devel).")
+endif()
+message(STATUS "Using SDL2 ${SDL2_VERSION}")
+# SDL2's test library (part of SDL2-devel) provides the 8x8 text font.
+if(TARGET SDL2::SDL2test)
+  set(SDL2_TEST_LIB SDL2::SDL2test)
+else()
+  find_library(SDL2_TEST_LIB NAMES SDL2_test HINTS ${SDL2_LIBRARY_DIRS})
+  if(NOT SDL2_TEST_LIB)
+    message(FATAL_ERROR "SDL2 test library (libSDL2_test) not found")
+  endif()
+endif()
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+
+# ---------------------------------------------------------------------
+# AmigaOS shim: exec, dos, graphics and intuition on POSIX and SDL2.
+# ---------------------------------------------------------------------
+add_library(amigashim STATIC
+    shim/src/shim_exec.c
+    shim/src/shim_dos.c
+    shim/src/shim_intuition.c
+    shim/src/shim_gadgets.c
+    shim/src/shim_menus.c
+    shim/src/shim_graphics.c
+    shim/src/shim_dospath.c
+    shim/src/shim_sasc.c
+    shim/src/shim_system.c
+    shim/src/amiga_sdl.c)
+target_include_directories(amigashim PRIVATE shim/src)
+target_link_libraries(amigashim PUBLIC
+    amiga_compat SDL2::SDL2 ${SDL2_TEST_LIB} Threads::Threads m)
+# The shim itself uses GNU/POSIX extensions (renameat2, recursive mutex
+# initialiser, program_invocation_short_name). Defined on the command
+# line because amiga_compat.h is force-included before any source line.
+target_compile_definitions(amigashim PRIVATE _GNU_SOURCE)
+target_compile_options(amigashim PRIVATE -Wextra -Wno-unused-parameter)
+# system() in the original code takes AmigaDOS command lines (SAS/C):
+# route every call through shim_system.c's __wrap_system.
+target_link_options(amigashim INTERFACE -Wl,--wrap=system)
+
+# ---------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------
+enable_testing()
+add_executable(compat_test tests/compat_test.c)
+target_link_libraries(compat_test PRIVATE amiga_compat m)
+add_test(NAME compat_test COMMAND compat_test)
+
+# graphics and intuition, on SDL's dummy video driver (no window shown)
+add_executable(gfx_test tests/gfx_test.c)
+target_include_directories(gfx_test PRIVATE shim/src)
+target_link_libraries(gfx_test PRIVATE amigashim)
+add_test(NAME gfx_test COMMAND gfx_test)
+add_executable(intuition_test tests/intuition_test.c)
+target_include_directories(intuition_test PRIVATE shim/src)
+target_compile_definitions(intuition_test PRIVATE _GNU_SOURCE)
+target_link_libraries(intuition_test PRIVATE amigashim)
+add_test(NAME intuition_test COMMAND intuition_test)
+
+# The POSIX exec.library and dos.library.
+add_executable(exec_test tests/exec_test.c)
+target_include_directories(exec_test PRIVATE shim/src)
+target_link_libraries(exec_test PRIVATE amigashim)
+add_test(NAME exec_test COMMAND exec_test)
+
+add_executable(dos_test tests/dos_test.c)
+target_include_directories(dos_test PRIVATE shim/src)
+target_compile_definitions(dos_test PRIVATE _GNU_SOURCE)
+target_link_libraries(dos_test PRIVATE amigashim)
+add_test(NAME dos_test COMMAND dos_test)
+
+# 64-bit truncation audit of every source in the build (tools/check64.py):
+# pointer/int casts, 64->32-bit narrowing, and pointer- or BPTR-returning
+# functions declared (or called undeclared) as returning int elsewhere.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME check64
+           COMMAND ${Python3_EXECUTABLE} -I
+                   ${CMAKE_CURRENT_SOURCE_DIR}/tools/check64.py
+                   ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+
+# ---------------------------------------------------------------------
+# Settings for the original 1991-93 SAS/C code (current/ and routines/):
+# implicit int and K&R declarations, so gnu89. FPU is deliberately left
+# undefined (it selects the 68881 code paths).
+# ---------------------------------------------------------------------
+function(original_sasc_code target)
+  set_target_properties(${target} PROPERTIES C_STANDARD 90 C_EXTENSIONS ON)
+  target_compile_options(${target} PRIVATE -fcommon -Wno-implicit-int
+                         -Wno-implicit-function-declaration)
+endfunction()
+
+# ---------------------------------------------------------------------
+# moglib: MoG's support library (AmigaSupp, AMLib, Biop, PDLib, plotting)
+# from ../routines, compiled unmodified, plus linux/moglib replacements
+# for the parts that cannot run on 64-bit Linux (see linux/moglib/README):
+#   DBuff.c, GetAFile.c, movewords.a (ClipDraw.a is covered by
+#   ClipDraw.c). GetAFile's Intuition requester, GetAFile/getfile.c, is
+#   compiled unchanged through moglib/moglib_getfile.c.
+# ---------------------------------------------------------------------
+# The Electronic Arts IFF headers (iff/iff.h, ilbm.h, gio.h, packer.h,
+# compiler.h) that routines/iff.c and routines/ILBM/ need come from
+# Fish disk 185. They are extracted from the archive into the build
+# tree (re-extracted if the archive changes); ff185/ stays untouched.
+set(FF185_ARCHIVE ${CMAKE_CURRENT_SOURCE_DIR}/../ff185/ff_185.lha)
+if(NOT EXISTS ${FF185_ARCHIVE})
+  message(FATAL_ERROR "Fish disk 185 archive not found: ${FF185_ARCHIVE}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${FF185_ARCHIVE})
+file(REMOVE_RECURSE ${FF185_DIR})
+file(ARCHIVE_EXTRACT INPUT ${FF185_ARCHIVE} DESTINATION ${FF185_DIR}
+     PATTERNS "include/iff/*")
+if(NOT EXISTS ${FF185_DIR}/include/iff/ilbm.h)
+  message(FATAL_ERROR "include/iff/ilbm.h not found in ${FF185_ARCHIVE}")
+endif()
+add_library(moglib STATIC
+    ${ROUTINES_DIR}/angle.c
+    ${ROUTINES_DIR}/Border3D.c
+    ${ROUTINES_DIR}/chresize.c
+    ${ROUTINES_DIR}/ClipDraw.c
+    ${ROUTINES_DIR}/ColReq/color.c
+    ${ROUTINES_DIR}/ColReq/colordat.c
+    ${ROUTINES_DIR}/ColReq/hsl.c
+    ${ROUTINES_DIR}/CSClip.c
+    ${ROUTINES_DIR}/disptype.c
+    ${ROUTINES_DIR}/fit.c
+    ${ROUTINES_DIR}/GetAFile/safeclose.c
+    ${ROUTINES_DIR}/gadgmenu.c
+    ${ROUTINES_DIR}/general.c
+    ${ROUTINES_DIR}/handlemenu.c
+    ${ROUTINES_DIR}/hpgl.c
+    ${ROUTINES_DIR}/iff.c
+    ${ROUTINES_DIR}/ILBM/iffw.c
+    ${ROUTINES_DIR}/ILBM/ilbmw.c
+    ${ROUTINES_DIR}/ILBM/packer.c
+    ${ROUTINES_DIR}/Make3D.c
+    ${ROUTINES_DIR}/myio.c
+    ${ROUTINES_DIR}/parse.c
+    ${ROUTINES_DIR}/pointer.c
+    ${ROUTINES_DIR}/PSRoutines.c
+    ${ROUTINES_DIR}/STSAutoRequest.c
+    ${ROUTINES_DIR}/text.c
+    ${ROUTINES_DIR}/WaitForReq.c
+    moglib/moglib_dbuff.c
+    moglib/moglib_getafile.c
+    moglib/moglib_getfile.c
+    moglib/moglib_iff.c
+    moglib/moglib_movewords.c)
+# moglib/include (wrappers for iff/iff.h and iff/ilbm.h) must come before
+# the extracted headers: each wrapper #include_next's the real one. SYSTEM keeps the
+# 1988 headers' warnings (e.g. "#endif COMPILER_H") out of the log.
+target_include_directories(moglib PRIVATE shim/src moglib/include)
+target_include_directories(moglib SYSTEM PRIVATE ${FF185_DIR}/include)
+# routines/GetAFile/safeclose.c (1986) includes no prototypes: give it
+# them, so nothing is called as returning int.
+set_source_files_properties(${ROUTINES_DIR}/GetAFile/safeclose.c PROPERTIES
+    COMPILE_OPTIONS "-include;proto/all.h")
+# routines/iff.c's WriteIFF writes host byte order; moglib_iff.c wraps
+# it with the big-endian fix-up.
+set_source_files_properties(${ROUTINES_DIR}/iff.c PROPERTIES
+    COMPILE_DEFINITIONS WriteIFF=moglib_WriteIFF_hostorder)
+target_link_libraries(moglib PUBLIC amigashim)
+original_sasc_code(moglib)
+
+# WriteIFF end to end: the original EA writer plus the byte-order fix.
+add_executable(iff_test tests/iff_test.c)
+target_link_libraries(iff_test PRIVATE moglib)
+add_test(NAME iff_test COMMAND iff_test)
+
+# ---------------------------------------------------------------------
+# MoG itself (current/ main build; nodebug, demo, CoPro, libversion are
+# variants and are not built).
+# ---------------------------------------------------------------------
+if(MOG_BUILD_APP)
+  add_executable(mog
+      ${MOG_SRC_DIR}/main.c
+      ${MOG_SRC_DIR}/interface.c
+      ${MOG_SRC_DIR}/gadgets.c
+      ${MOG_SRC_DIR}/rou1.c
+      ${MOG_SRC_DIR}/rou2a.c
+      ${MOG_SRC_DIR}/rou2b.c
+      ${MOG_SRC_DIR}/rou3.c
+      ${MOG_SRC_DIR}/FileIO.c
+      ${MOG_SRC_DIR}/UserSource.c)
+  target_link_libraries(mog PRIVATE moglib amigashim)
+  original_sasc_code(mog)
+endif()
+
+foreach(_t compat_test gfx_test intuition_test exec_test dos_test iff_test amigashim moglib mog)
+  if(TARGET ${_t})
+    shim_depends_on_headers(${_t})
+  endif()
+endforeach()
+
+# No test may open a window on the desktop or wait for a person.
+get_property(_tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${_tests} PROPERTIES
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy"
+    TIMEOUT 60)

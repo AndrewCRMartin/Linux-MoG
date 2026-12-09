@@ -1,0 +1,60 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;                                          ;
+; Batch file to remake all versions of MoG ;
+;                                          ;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;
+; Start off in the main directory, making the prototypes and executable
+;
+use c
+cd user:mog/current
+make protos
+make
+;
+; Backup .h files to nodebug directory
+;
+echo "*N*NCopying to nodebug"
+list >ram:copylist *.h since today lformat="copy %s nodebug clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
+;
+; Backup .h files to demo directory
+;
+echo "*N*NCopying to demo"
+list >ram:copylist *.h since today lformat="copy %s demo clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
+;
+; Backup .h files to CoPro directory
+;
+echo "*N*NCopying to CoPro"
+list >ram:copylist *.h since today lformat="copy %s CoPro clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
+;
+; Now do the nodebug version
+;
+cd nodebug
+echo "*N*E[32m Making nodebug version*E[31m"
+make
+;
+; Now do the CoPro version
+;
+cd /CoPro
+echo "*N*E[32m Making CoProcessor version*E[31m"
+make
+;
+; Now do the demo version. Note we need to remake the main proto.
+;
+cd /demo
+echo "*N*E[32m Making demo version*E[31m"
+delete main_protos.h
+make protos
+make
+;
+; Go back to the main directory
+;
+cd /

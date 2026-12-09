@@ -1,0 +1,34 @@
+#
+#  makefile to create a maths coprocessor 68030 optimised version of MoG
+#
+#
+
+COPT = -dFPU -f8d -m3
+POPT = -dDOPROTOS -pr
+
+OFILES = main.o interface.o gadgets.o rou1.o rou2a.o rou2b.o rou3.o \
+         fileio.o usersource.o
+IFILES = mog.h includes.h
+PFILES = usersource_protos.h 
+
+#
+# The executable 'mog' depends on the object files
+# Link these with the library files.
+#
+mog         : $(OFILES)
+   blink with linkfile
+
+#
+# Each .o file depends on the source file and its includes
+#
+usersource.o : usersource.c
+   lc $(COPT) -ousersource.o usersource.c
+#
+# The protos include file is recreated thus:
+#
+protos : $(PFILES)
+
+
+usersource_protos.h : usersource.c
+   lc $(POPT) -ousersource_protos.h usersource.c
+

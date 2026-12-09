@@ -1,0 +1,90 @@
+echo "*E[33mThis script will install the PLT: device."
+echo "Add the following line to your Startup-Sequence:"
+echo "*E[32mexecute s:PLT-Startup*E[31m"
+;
+; *** Modify the mount list ***
+;
+copy devs:mountlist ram:
+join ram:mountlist mountlist.fragment to devs:mountlist
+delete ram:mountlist quiet
+echo "The mountlist has been updated."
+;
+; *** Install the plt: handler ***
+;
+copy plt-handler l:
+echo "The Plt-handler has been copied to the l: directory."
+;
+; *** Create directories ***
+;
+if exists INSTALL:plt
+   echo "plt directory exists"
+else
+   makedir INSTALL:plt
+   echo "INSTALL:plt directory has been created."
+endif
+if exists INSTALL:plt/data
+   echo "plt/data directory exists"
+else
+   makedir INSTALL:plt/data
+   echo "INSTALL:plt/data directory has been created."
+endif
+if exists INSTALL:plt/plt_docs
+   echo "plt/plt_docs directory exists"
+else
+   makedir INSTALL:plt/plt_docs
+   echo "INSTALL:plt/plt_docs directory has been created."
+endif
+if exists INSTALL:plt/c
+   echo "plt/c directory exists"
+else
+   makedir INSTALL:plt/c
+   echo "INSTALL:plt/c directory has been created."
+endif
+;
+; *** Copy icons ***
+;
+copy Plt_docs.info INSTALL:PLT.info
+copy Plt_docs.info INSTALL:plt
+;
+; *** Do assigns ***
+;
+assign pltinfo: INSTALL:plt
+assign pltdat: INSTALL:plt/data
+;
+; *** Copy in the documentation and utilities ***
+;
+copy plt_docs/#? pltinfo:plt_docs all
+copy cf#? pltinfo:
+;
+; *** Copy in the fonts ***
+;
+copy ascii#? pltdat:
+copy math-greek#? pltdat:
+copy pltfontnames pltdat:
+;
+; *** Copy in MuchMore and the readme file
+;
+copy c/MuchMore pltinfo:c
+copy Read#?   pltinfo:
+;
+; *** Create a file in S: to mount the plt: device
+;
+copy edit-commands pltdat:
+cd pltdat:
+cd >ram:pltassign
+c:edit from ram:pltassign to ram:pltassign2 with edit-commands
+echo >>ram:pltassign2 "mount plt:"
+copy ram:pltassign2 s:Plt-Startup
+delete ram:pltassign quiet
+delete ram:pltassign2 quiet
+delete pltdat:edit-commands quiet
+;
+; *** Mount the plt: device ***
+;
+mount plt:
+;
+; *** A completion message ***
+;
+echo "PLTDATA: has been assigned and PLT: mounted."
+echo "Installation complete."
+

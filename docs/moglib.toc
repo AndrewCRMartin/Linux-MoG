@@ -1,0 +1,320 @@
+\contentsline {chapter}{\numberline {1}Introduction}{9}
+\contentsline {chapter}{\numberline {2}Writing Your Code}{10}
+\contentsline {section}{\numberline {2.1}Installation}{10}
+\contentsline {section}{\numberline {2.2}Source Code Requirements}{10}
+\contentsline {section}{\numberline {2.3}Problems}{11}
+\contentsline {section}{\numberline {2.4}Compiling}{11}
+\contentsline {section}{\numberline {2.5}Simple additions}{12}
+\contentsline {section}{\numberline {2.6}Complex additions}{12}
+\contentsline {section}{\numberline {2.7}Adding Keywords}{13}
+\contentsline {subsection}{\numberline {2.7.1}Example}{13}
+\contentsline {subsubsection}{Stage 1}{14}
+\contentsline {subsubsection}{Stage 2}{14}
+\contentsline {subsubsection}{Stage 3}{14}
+\contentsline {section}{\numberline {2.8}Debugging}{14}
+\contentsline {chapter}{\numberline {3}Global Data Structures}{16}
+\contentsline {section}{\numberline {3.1}The ENTRY Structure}{16}
+\contentsline {section}{\numberline {3.2}Intuition Variables}{18}
+\contentsline {subsection}{\numberline {3.2.1}Menus}{18}
+\contentsline {subsection}{\numberline {3.2.2}Windows and Screens}{18}
+\contentsline {subsection}{\numberline {3.2.3}Library Bases}{18}
+\contentsline {section}{\numberline {3.3}Other Globals}{19}
+\contentsline {subsection}{\numberline {3.3.1}Variables}{19}
+\contentsline {subsubsection}{(int) centreatom}{19}
+\contentsline {subsubsection}{(int) CPKDisplay}{19}
+\contentsline {subsubsection}{(int) CPKMode}{19}
+\contentsline {subsubsection}{(int) CPKSize}{19}
+\contentsline {subsubsection}{(int) CPKSurface}{19}
+\contentsline {subsubsection}{(int) CPKYoff}{19}
+\contentsline {subsubsection}{(int) group}{19}
+\contentsline {subsubsection}{(int) HalfScrHeight}{19}
+\contentsline {subsubsection}{(int) HalfScrWidth}{20}
+\contentsline {subsubsection}{(int) labelpen}{20}
+\contentsline {subsubsection}{(int) labelsize}{20}
+\contentsline {subsubsection}{(int) NAtom}{20}
+\contentsline {subsubsection}{(int) ScreenWidth}{20}
+\contentsline {subsubsection}{(int) ScrHeight}{20}
+\contentsline {subsubsection}{(int) ScrWidth}{20}
+\contentsline {subsubsection}{(int) tor1,tor2}{20}
+\contentsline {subsubsection}{(int) tor3,tor4}{20}
+\contentsline {subsubsection}{(float) Aspect}{20}
+\contentsline {subsubsection}{(float) CofG[3]}{21}
+\contentsline {subsubsection}{(float) CPKAmb[3]}{21}
+\contentsline {subsubsection}{(float) CPKBack[3]}{21}
+\contentsline {subsubsection}{(float) magstep}{21}
+\contentsline {subsubsection}{(float) MaxLen}{21}
+\contentsline {subsubsection}{(float) rotstep}{21}
+\contentsline {subsubsection}{(float) sinxrot, cosxrot, sinyrot, cosyrot, sinzrot, coszrot}{21}
+\contentsline {subsubsection}{(float) TCofG[3]}{21}
+\contentsline {subsubsection}{(float) transstep}{21}
+\contentsline {subsubsection}{(float) xmin, xmax, ymin, ymax, zmin, zmax}{21}
+\contentsline {subsubsection}{(char) ConvertCommand[SMALLBUFF]}{22}
+\contentsline {subsubsection}{(COOR *) fit\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}true, fit\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}disp}{22}
+\contentsline {subsubsection}{(float) floatparam[MAXFLOATPARAM]}{22}
+\contentsline {subsubsection}{(KeyWd) keywords[NCOMM]}{22}
+\contentsline {subsubsection}{(char) labelfont[20]}{22}
+\contentsline {subsubsection}{(UWORD) Pen[16]}{22}
+\contentsline {subsubsection}{(char *) strparam[MAXSTRPARAM]}{22}
+\contentsline {subsection}{\numberline {3.3.2}Flags}{22}
+\contentsline {subsubsection}{boxit}{22}
+\contentsline {subsubsection}{CPKDispose}{22}
+\contentsline {subsubsection}{DepthCueFlag}{23}
+\contentsline {subsubsection}{DispOverride}{23}
+\contentsline {subsubsection}{DoGroups}{23}
+\contentsline {subsubsection}{DoTorsion}{23}
+\contentsline {subsubsection}{Lace}{23}
+\contentsline {subsubsection}{PSOverride}{23}
+\contentsline {subsubsection}{RenumFlag}{23}
+\contentsline {subsubsection}{showcoords}{23}
+\contentsline {subsubsection}{Style3D}{23}
+\contentsline {section}{\numberline {3.4}References}{24}
+\contentsline {chapter}{\numberline {4}Source Code}{25}
+\contentsline {section}{\numberline {4.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Interpret(fh, setup)}{25}
+\contentsline {section}{\numberline {4.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ OpenLibraries()}{25}
+\contentsline {section}{\numberline {4.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetupParser()}{26}
+\contentsline {section}{\numberline {4.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ UserInit()}{26}
+\contentsline {section}{\numberline {4.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ User(object)}{26}
+\contentsline {section}{\numberline {4.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ UserCleanup()}{26}
+\contentsline {section}{\numberline {4.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Example.c/User(object)}{27}
+\contentsline {section}{\numberline {4.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Example.c/UserEventLoop()}{27}
+\contentsline {section}{\numberline {4.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Example.c/ HandleUserMenu(firstcode)}{27}
+\contentsline {section}{\numberline {4.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Example.c/ HandleUserEvent(object)}{27}
+\contentsline {section}{\numberline {4.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Example.c/UserExample(object)}{28}
+\contentsline {chapter}{\numberline {5}Useful Routines}{29}
+\contentsline {section}{\numberline {5.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ApplyMatrix(matrix)}{29}
+\contentsline {section}{\numberline {5.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BlankItem(molout)}{29}
+\contentsline {section}{\numberline {5.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CalcCofG()}{29}
+\contentsline {section}{\numberline {5.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CheckUnlinked()}{30}
+\contentsline {section}{\numberline {5.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CopyItem(molout, molin)}{30}
+\contentsline {section}{\numberline {5.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DeOrigin()}{30}
+\contentsline {section}{\numberline {5.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Display(init)}{30}
+\contentsline {section}{\numberline {5.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DrawIt(ras\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}p)}{31}
+\contentsline {section}{\numberline {5.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ EndDisplay()}{31}
+\contentsline {section}{\numberline {5.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Erase(ras\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}p)}{31}
+\contentsline {section}{\numberline {5.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HandleGadget(object)}{31}
+\contentsline {section}{\numberline {5.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Highlight(gadget)}{31}
+\contentsline {section}{\numberline {5.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeDispArray()}{32}
+\contentsline {section}{\numberline {5.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeGroups()}{32}
+\contentsline {section}{\numberline {5.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeTrueFit()}{32}
+\contentsline {section}{\numberline {5.16}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Origin()}{32}
+\contentsline {section}{\numberline {5.17}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PickAtom(mousex, mousey)}{33}
+\contentsline {section}{\numberline {5.18}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ QuitProgram(object)}{33}
+\contentsline {section}{\numberline {5.19}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadCoord(fp, addcoords)}{33}
+\contentsline {section}{\numberline {5.20}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ RefreshDisplay(flag)}{33}
+\contentsline {section}{\numberline {5.21}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ScaleForPlot()}{34}
+\contentsline {section}{\numberline {5.22}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetAtomColour(atnam, colour)}{34}
+\contentsline {section}{\numberline {5.23}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetLinkColour(atnam1, atnam2, colour)}{34}
+\contentsline {section}{\numberline {5.24}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetResColour(resnam, colour)}{34}
+\contentsline {section}{\numberline {5.25}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetZoneColour(resnum1, resnum2, colour)}{34}
+\contentsline {section}{\numberline {5.26}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ terminate(string)}{35}
+\contentsline {section}{\numberline {5.27}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Unhighlight(gadget)}{35}
+\contentsline {section}{\numberline {5.28}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WaitAndFindAtom(x, y, z)}{35}
+\contentsline {section}{\numberline {5.29}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WriteCoords(fh)}{35}
+\contentsline {chapter}{\numberline {6}Other Routines}{36}
+\contentsline {section}{\numberline {6.1}Miscellaneous}{36}
+\contentsline {subsection}{\numberline {6.1.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Die(string)}{36}
+\contentsline {subsection}{\numberline {6.1.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DisplayGadgets()}{36}
+\contentsline {subsection}{\numberline {6.1.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DisplayLabels()}{36}
+\contentsline {subsection}{\numberline {6.1.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DisplayLogo()}{37}
+\contentsline {subsection}{\numberline {6.1.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoBreak(atom1, atom2)}{37}
+\contentsline {subsection}{\numberline {6.1.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ doHPGLPlot()}{37}
+\contentsline {subsection}{\numberline {6.1.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoInitialScaling()}{37}
+\contentsline {subsection}{\numberline {6.1.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoMake(atom1, atom2)}{37}
+\contentsline {subsection}{\numberline {6.1.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ doPSPlot(FName)}{38}
+\contentsline {subsection}{\numberline {6.1.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ doWriteDef(fh)}{38}
+\contentsline {subsection}{\numberline {6.1.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ GetScreenSizes()}{38}
+\contentsline {subsection}{\numberline {6.1.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ GroupMenusOff(flag)}{38}
+\contentsline {subsection}{\numberline {6.1.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ GroupMenusOn(flag)}{38}
+\contentsline {subsection}{\numberline {6.1.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ KillUnlinked()}{39}
+\contentsline {subsection}{\numberline {6.1.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ main()}{39}
+\contentsline {subsection}{\numberline {6.1.16}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MakeTorsionGroup(atom1, atom2)}{39}
+\contentsline {subsection}{\numberline {6.1.17}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ OpenDisplay()}{39}
+\contentsline {subsection}{\numberline {6.1.18}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadDefaults()}{40}
+\contentsline {subsection}{\numberline {6.1.19}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ResetColourReq()}{40}
+\contentsline {subsection}{\numberline {6.1.20}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ResetDCColours(Scrn)}{40}
+\contentsline {subsection}{\numberline {6.1.21}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetDCColours(Scrn)}{40}
+\contentsline {subsection}{\numberline {6.1.22}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ShowTorAngle(ras\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}p)}{40}
+\contentsline {subsection}{\numberline {6.1.23}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SpinTor(step)}{41}
+\contentsline {subsection}{\numberline {6.1.24}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SpinTorTrue(step)}{41}
+\contentsline {section}{\numberline {6.2}Menu Handlers}{41}
+\contentsline {subsection}{\numberline {6.2.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ About(object)}{41}
+\contentsline {subsection}{\numberline {6.2.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ AddFile(object)}{41}
+\contentsline {subsection}{\numberline {6.2.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BondBreak(object)}{42}
+\contentsline {subsection}{\numberline {6.2.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ BondMake(object)}{42}
+\contentsline {subsection}{\numberline {6.2.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CalcAngle(object)}{42}
+\contentsline {subsection}{\numberline {6.2.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CalcDist(object)}{42}
+\contentsline {subsection}{\numberline {6.2.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CalcTorsion(object)}{42}
+\contentsline {subsection}{\numberline {6.2.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CalcView(object)}{43}
+\contentsline {subsection}{\numberline {6.2.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CentreAtom(object)}{43}
+\contentsline {subsection}{\numberline {6.2.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ChangeLabel(object)}{43}
+\contentsline {subsection}{\numberline {6.2.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Convert(object)}{43}
+\contentsline {subsection}{\numberline {6.2.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CPKSetup(object)}{43}
+\contentsline {subsection}{\numberline {6.2.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DepthCue(object)}{44}
+\contentsline {subsection}{\numberline {6.2.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HandleEvent(object)}{44}
+\contentsline {subsection}{\numberline {6.2.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HandleMenu(firstcode)}{44}
+\contentsline {subsection}{\numberline {6.2.16}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLPlot(object)}{44}
+\contentsline {subsection}{\numberline {6.2.17}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ IFFPlot(object)}{44}
+\contentsline {subsection}{\numberline {6.2.18}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ LabAllAtoms(object)}{44}
+\contentsline {subsection}{\numberline {6.2.19}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ LabelsOff(object)}{45}
+\contentsline {subsection}{\numberline {6.2.20}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ LoadPalette(object)}{45}
+\contentsline {subsection}{\numberline {6.2.21}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ MoveAtoms(object)}{45}
+\contentsline {subsection}{\numberline {6.2.22}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ OpenFile(object)}{45}
+\contentsline {subsection}{\numberline {6.2.23}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSPlot(object)}{45}
+\contentsline {subsection}{\numberline {6.2.24}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadCol(object)}{46}
+\contentsline {subsection}{\numberline {6.2.25}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadDef(object)}{46}
+\contentsline {subsection}{\numberline {6.2.26}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ RunCPK(object)}{46}
+\contentsline {subsection}{\numberline {6.2.27}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Save(object)}{46}
+\contentsline {subsection}{\numberline {6.2.28}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SaveAs(object)}{46}
+\contentsline {subsection}{\numberline {6.2.29}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SavePalette(object)}{47}
+\contentsline {subsection}{\numberline {6.2.30}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetColours(object)}{47}
+\contentsline {subsection}{\numberline {6.2.31}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetConvert(object)}{47}
+\contentsline {subsection}{\numberline {6.2.32}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetPalette(object)}{47}
+\contentsline {subsection}{\numberline {6.2.33}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetPaper(object)}{47}
+\contentsline {subsection}{\numberline {6.2.34}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetStepSize(object)}{48}
+\contentsline {subsection}{\numberline {6.2.35}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetTor(object)}{48}
+\contentsline {subsection}{\numberline {6.2.36}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetView(object)}{48}
+\contentsline {subsection}{\numberline {6.2.37}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ToBackScreen(object)}{48}
+\contentsline {subsection}{\numberline {6.2.38}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ToggleShowCoords(object)}{48}
+\contentsline {subsection}{\numberline {6.2.39}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WriteDef(object)}{49}
+\contentsline {section}{\numberline {6.3}Gadget Handlers}{49}
+\contentsline {subsection}{\numberline {6.3.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoMagnify(object)}{49}
+\contentsline {subsection}{\numberline {6.3.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoReduce(object)}{49}
+\contentsline {subsection}{\numberline {6.3.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoXRot1(object)}{49}
+\contentsline {subsection}{\numberline {6.3.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoXRot2(object)}{49}
+\contentsline {subsection}{\numberline {6.3.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoXTrans1(object)}{49}
+\contentsline {subsection}{\numberline {6.3.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoXTrans2(object)}{50}
+\contentsline {subsection}{\numberline {6.3.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoYRot1(object)}{50}
+\contentsline {subsection}{\numberline {6.3.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoYRot2(object)}{50}
+\contentsline {subsection}{\numberline {6.3.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoYTrans1(object)}{50}
+\contentsline {subsection}{\numberline {6.3.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoYTrans2(object)}{50}
+\contentsline {subsection}{\numberline {6.3.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoZRot1(object)}{50}
+\contentsline {subsection}{\numberline {6.3.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoZRot2(object)}{51}
+\contentsline {subsection}{\numberline {6.3.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoZTrans1(object)}{51}
+\contentsline {subsection}{\numberline {6.3.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoZTrans2(object)}{51}
+\contentsline {section}{\numberline {6.4}View Manipulation}{51}
+\contentsline {subsection}{\numberline {6.4.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ magnify()}{51}
+\contentsline {subsection}{\numberline {6.4.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ reduce()}{51}
+\contentsline {subsection}{\numberline {6.4.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ translate(x, y, z)}{51}
+\contentsline {subsection}{\numberline {6.4.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ translateb(x, y, z)}{52}
+\contentsline {subsection}{\numberline {6.4.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ xrotate1()}{52}
+\contentsline {subsection}{\numberline {6.4.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ xrotate2()}{52}
+\contentsline {subsection}{\numberline {6.4.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ xrotate1b()}{52}
+\contentsline {subsection}{\numberline {6.4.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ xrotate2b()}{52}
+\contentsline {subsection}{\numberline {6.4.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ yrotate1()}{52}
+\contentsline {subsection}{\numberline {6.4.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ yrotate2()}{53}
+\contentsline {subsection}{\numberline {6.4.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ yrotate1b()}{53}
+\contentsline {subsection}{\numberline {6.4.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ yrotate2b()}{53}
+\contentsline {subsection}{\numberline {6.4.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ zrotate1()}{53}
+\contentsline {subsection}{\numberline {6.4.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ zrotate2()}{53}
+\contentsline {subsection}{\numberline {6.4.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ zrotate1b()}{53}
+\contentsline {subsection}{\numberline {6.4.16}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ zrotate2b()}{54}
+\contentsline {chapter}{\numberline {7}Libraries}{55}
+\contentsline {section}{\numberline {7.1}AmiHelp.lib}{56}
+\contentsline {subsection}{\numberline {7.1.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Border3D(rp, x, y, xsize, ysize, tlpen, brpen)}{56}
+\contentsline {subsection}{\numberline {7.1.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Check(item)}{56}
+\contentsline {subsection}{\numberline {7.1.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CheckExt(wind, string, ext)}{56}
+\contentsline {subsection}{\numberline {7.1.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ClearWindow(wind)}{56}
+\contentsline {subsection}{\numberline {7.1.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ClearPointerV2(window)}{57}
+\contentsline {subsection}{\numberline {7.1.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ClipDraw(rp, x1, y1, x2, y2, left, up, right, down)}{57}
+\contentsline {subsection}{\numberline {7.1.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CreateIText(itext, left, top, string)}{57}
+\contentsline {subsection}{\numberline {7.1.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DBorder3D(rp, x, y, xsize, ysize, tlpen, brpen)}{57}
+\contentsline {subsection}{\numberline {7.1.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ disptype(GfxBase, pal, GenLock)}{58}
+\contentsline {subsection}{\numberline {7.1.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ InitDBuff(GfxBase, Screen, depth, Window)}{58}
+\contentsline {subsection}{\numberline {7.1.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ FourPointer(window)}{58}
+\contentsline {subsection}{\numberline {7.1.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ FreeDBuff(screen, depth, RastPort)}{58}
+\contentsline {subsection}{\numberline {7.1.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ GetAFile(AslBase, Wind, Scr, prompt, fname, fdir, fbuff)}{59}
+\contentsline {subsection}{\numberline {7.1.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Make3D(parent, requester, usepens, tlpen, brpen)}{59}
+\contentsline {subsection}{\numberline {7.1.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ mygets(fh, string, maxl)}{60}
+\contentsline {subsection}{\numberline {7.1.16}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ mygetsbuff(file, string, maxl, iobuff)}{60}
+\contentsline {subsection}{\numberline {7.1.17}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ myputs(file, string)}{60}
+\contentsline {subsection}{\numberline {7.1.18}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ OnePointer(window)}{61}
+\contentsline {subsection}{\numberline {7.1.19}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReqMessage(wind, string, flag)}{61}
+\contentsline {subsection}{\numberline {7.1.20}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReqMessage2(wind, string1, string2, flag)}{61}
+\contentsline {subsection}{\numberline {7.1.21}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReqMessage3(wind, string1, string2, string3, flag)}{61}
+\contentsline {subsection}{\numberline {7.1.22}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReqMessage4(wind, string1, string2, string3, string4, flag)}{61}
+\contentsline {subsection}{\numberline {7.1.23}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SafeRectFill(rastport, x1, y1, x2, y2)}{62}
+\contentsline {subsection}{\numberline {7.1.24}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Select(item)}{62}
+\contentsline {subsection}{\numberline {7.1.25}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetView1()}{62}
+\contentsline {subsection}{\numberline {7.1.26}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SetView2()}{62}
+\contentsline {subsection}{\numberline {7.1.27}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ STSAutoRequest(wind, itext, oktext, canceltext, posflags, negflags, xsize, ysize)}{63}
+\contentsline {subsection}{\numberline {7.1.28}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ SwapView(Screen)}{63}
+\contentsline {subsection}{\numberline {7.1.29}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ThreePointer(window)}{63}
+\contentsline {subsection}{\numberline {7.1.30}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ TwoPointer(window)}{63}
+\contentsline {subsection}{\numberline {7.1.31}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Uncheck(item)}{63}
+\contentsline {subsection}{\numberline {7.1.32}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Unselect(item)}{64}
+\contentsline {subsection}{\numberline {7.1.33}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WaitForReq(Wind)}{64}
+\contentsline {subsection}{\numberline {7.1.34}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WaitPointer(window)}{64}
+\contentsline {subsection}{\numberline {7.1.35}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WBBorder(rp, x, y, xsize, ysize)}{64}
+\contentsline {subsection}{\numberline {7.1.36}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WBDBorder(rp, x, y, xsize, ysize)}{64}
+\contentsline {subsection}{\numberline {7.1.37}PostScript Routines}{65}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSCross(X, Y, size) }{65}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSMove(X, Y) }{65}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSDraw(X, Y) }{65}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSDrawRel(X, Y) }{65}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSStroke() }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSFont(fontname, size) }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSRText(X, Y, label) }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSLText(X, Y, label) }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSCTText(X, Y, Offset, label) }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSCBText(X, Y, Offset, label) }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSSetDash(linepatt) }{66}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSClearDash() }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSThick(thickness) }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSEnd() }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSBox(X, Y, size) }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSFillBox(X, Y, size) }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSCircle(X, Y, size) }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSFillCircle(X, Y, size) }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSDiamond(X, Y, size) }{67}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSFillDiamond(X, Y, size) }{68}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSLTText(X, Y, label) }{68}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSRTText(X, Y, label) }{68}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSLText2(X1, X, Y1, Y, scale, label) }{68}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSRText2(X1, X, Y1, Y, scale, label) }{68}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSLTText2(X1, X, Y1, Y, scale, label) }{68}
+\contentsline {subsubsection}{\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ PSRTText2(X1, X, Y1, Y, scale, label) }{69}
+\contentsline {subsection}{\numberline {7.1.38}HPGL Routines}{69}
+\contentsline {subsection}{\numberline {7.1.39}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLInit()}{69}
+\contentsline {subsection}{\numberline {7.1.40}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLPen(num)}{69}
+\contentsline {subsection}{\numberline {7.1.41}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLMove(x, y)}{70}
+\contentsline {subsection}{\numberline {7.1.42}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLDraw(x, y)}{70}
+\contentsline {subsection}{\numberline {7.1.43}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLLText(x, y, string)}{70}
+\contentsline {subsection}{\numberline {7.1.44}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ HPGLFont(font, size)}{70}
+\contentsline {section}{\numberline {7.2}AMLib.lib}{71}
+\contentsline {subsection}{\numberline {7.2.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ chresize(array, insize, outsize)}{71}
+\contentsline {subsection}{\numberline {7.2.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ CSClip(x1, y1, x2, y2, left, up, right, down)}{71}
+\contentsline {subsection}{\numberline {7.2.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ GetParam(string, value, nletters)}{72}
+\contentsline {subsection}{\numberline {7.2.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ GetString(string1, string2)}{72}
+\contentsline {subsection}{\numberline {7.2.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ index(string, ch)}{72}
+\contentsline {subsection}{\numberline {7.2.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ KillLeadSpaces(string)}{72}
+\contentsline {subsection}{\numberline {7.2.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ KillLine(fp)}{72}
+\contentsline {subsection}{\numberline {7.2.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ match(string1, string2, nletters)}{73}
+\contentsline {subsection}{\numberline {7.2.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ pad(string, length)}{73}
+\contentsline {subsection}{\numberline {7.2.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ padterm(string, length)}{73}
+\contentsline {subsection}{\numberline {7.2.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ parse(comline, nkeys, keywords, floatparam, strparam)}{73}
+\contentsline {subsection}{\numberline {7.2.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ setextn(file, extn)}{74}
+\contentsline {subsection}{\numberline {7.2.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ StringToLower(string1, string2)}{74}
+\contentsline {subsection}{\numberline {7.2.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ StringToUpper(string1, string2)}{75}
+\contentsline {subsection}{\numberline {7.2.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ terminate(string)}{75}
+\contentsline {subsection}{\numberline {7.2.16}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ Word(string1, string2)}{75}
+\contentsline {section}{\numberline {7.3}Biop.lib}{75}
+\contentsline {subsection}{\numberline {7.3.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ angle(xi, yi, zi, xj, yj, zj, xk, yk, zk)}{75}
+\contentsline {subsection}{\numberline {7.3.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ IndexPDB(pdb, natom, indx)}{76}
+\contentsline {subsection}{\numberline {7.3.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ invert33(s, ss)}{76}
+\contentsline {subsection}{\numberline {7.3.4}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ matfit(x1, x2, rm, n, iw, wt1, flag, column)}{76}
+\contentsline {subsection}{\numberline {7.3.5}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ NormaliseCSSR(cssr, cell, alpha, beta, gamma)}{77}
+\contentsline {subsection}{\numberline {7.3.6}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ NormalisePDB(pdb, cell, alpha, beta, gamma)}{77}
+\contentsline {subsection}{\numberline {7.3.7}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ortho(cell, alpha, beta, gamma, amatrx, isw, ncode)}{77}
+\contentsline {subsection}{\numberline {7.3.8}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ phi(xi, yi, zi, xj, yj, zj, xk, yk, zk, xl, yl, zl)}{78}
+\contentsline {subsection}{\numberline {7.3.9}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadCSSR(fp, cssr, natom, name, title)}{78}
+\contentsline {subsection}{\numberline {7.3.10}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadCSSRasPDB(fp, pdb, natom)}{78}
+\contentsline {subsection}{\numberline {7.3.11}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ ReadPDB(fp, pdb, natom)}{79}
+\contentsline {subsection}{\numberline {7.3.12}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ float simpleang(ang)}{79}
+\contentsline {subsection}{\numberline {7.3.13}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WriteCSSR(fp, cssr, name, title)}{79}
+\contentsline {subsection}{\numberline {7.3.14}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WritePDB(fp, pdb) }{79}
+\contentsline {subsection}{\numberline {7.3.15}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WritePDBRecord(fp,pdb)}{80}
+\contentsline {section}{\numberline {7.4}PDLib.lib}{80}
+\contentsline {subsection}{\numberline {7.4.1}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ DoColorWindow(Screen, Left, Top, FirstPen, UseRGB)}{80}
+\contentsline {subsection}{\numberline {7.4.2}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ get\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}fname(Wind, Scr, prompt, fname, fdir))}{80}
+\contentsline {subsection}{\numberline {7.4.3}\tolerance 10000 \hfuzz .5\p@ \vfuzz .5\p@ WriteIFF(wind, frontScreen, filename, flag)}{81}
+\contentsline {section}{\numberline {7.5}MoG\unhbox \voidb@x \kern .06em \vbox {\hrule width.3em}FPU.lib}{81}

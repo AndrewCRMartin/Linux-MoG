@@ -1,0 +1,35 @@
+;
+;  Create complete backup disk
+;
+;  V1.0  14.07.93 Original    By: ACRM
+;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;  Create sub-directories
+makedir df0:nodebug
+makedir df0:copro
+makedir df0:demo
+makedir df0:pw
+
+;  Source code and make info for `current' version
+copy *.(c|h) df0: clone quiet
+copy makefile df0: clone quiet
+copy linkfile df0: clone quiet
+
+;  Copy specific files for nodebug
+copy nodebug/makefile df0:nodebug
+copy nodebug/linkfile df0:nodebug
+
+;  Copy specific files for copro
+copy copro/makefile df0:copro
+copy copro/linkfile df0:copro
+
+;  Copy specific files for demo
+copy demo/makefile df0:demo
+copy demo/linkfile df0:demo
+copy demo/interface.c df0:demo
+
+;  PowerWindows stuff
+copy /pw/mog.pw df0:pw clone
+
+

@@ -1,0 +1,30 @@
+echo "*E[33mThis script will place files on your Workbench"
+echo "disk required for using the PLT: device.
+echo "Add the following line to your Startup-Sequence"
+echo "*E[32mexecute s:PLT-Startup*E[31m"
+;
+; *** Modify the mount list ***
+;
+copy devs:mountlist ram:
+join ram:mountlist mountlist.fragment to devs:mountlist
+delete ram:mountlist quiet
+echo "The mountlist has been updated."
+;
+; *** Install the plt: handler ***
+;
+copy plt-handler l:
+echo "The Plt-handler has been copied to the l: directory."
+;
+; *** Create a file in S: to mount the plt: device
+;
+echo >S:Plt-Startup "mount plt:"
+;
+; *** Mount the plt: device ***
+;
+mount plt:
+;
+; *** A completion message ***
+;
+echo "PLTDATA: has been assigned and PLT: mounted."
+echo "Installation complete."
+

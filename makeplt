@@ -1,0 +1,7 @@
+.key quickver
+format drive df0: name PLTDATA noicons <quickver>
+makedir df0:c
+copy user:mog/distribution/c/muchmore df0:c/MuchMore clone
+copy user:mog/plt df0: all clone
+copy user:mog/distribution/Fraglib/#? df0:Fraglib all
+delete df0:.info

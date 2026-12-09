@@ -1,0 +1,5 @@
+cd >ram:MoGAssign
+c:edit from ram:MoGAssign to ram:MoGAssign2 with edit-commands
+execute ram:MoGAssign2
+delete ram:MoGAssign  quiet
+delete ram:MoGAssign2 quiet

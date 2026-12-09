@@ -1,0 +1,150 @@
+MoG for Linux
+=============
+
+Builds the original, unmodified MoG sources (../current, ../routines) on
+64-bit Linux against an AmigaOS compatibility shim (shim/) and an SDL2
+backend.
+
+    cmake -S linux -B build && cmake --build build && (cd build && ctest)
+    build/mog
+
+Status
+------
+exec.library   real (POSIX threads): libraries, memory, lists, tasks,
+               signals, message ports. OpenLibrary() logs every call
+               ("LIB: ..." on stderr); libraries the shim does not provide
+               (e.g. asl.library) give NULL, as on the Amiga; versions
+               above 40 are faked.
+dos.library    real (POSIX file descriptors): Open/Close/Read/Write/Seek,
+               IoErr, Lock/UnLock/DupLock, Examine/ExNext, CurrentDir,
+               DeleteFile, Rename, Delay, Execute, Input/Output
+SAS/C extras   real: getcd(), system() (takes AmigaDOS command lines)
+graphics       real, on planar bitmaps laid out as on the Amiga: pens,
+               JAM1/JAM2/COMPLEMENT/INVERSVID, rp->Mask, Move/Draw, Text
+               (built-in 8x8 font standing in for Topaz 8), RectFill,
+               SetRast, WritePixel/ReadPixel, BltBitMap and
+               BltBitMapRastPort with minterms; palettes of 8 bits per
+               gun as in V39 (SetRGB4/LoadRGB4/GetRGB4 and
+               SetRGB32/LoadRGB32/GetRGB32).
+intuition      real, drawn into the screen bitmap 2.0-style with the
+               screen's SA_Pens: screens (one SDL window each, showing
+               the ViewPort's RasInfo bitmap, so double buffering works),
+               OpenScreenTags, OpenWindowTags (WA_ tags, inner sizes,
+               public screens), windows with layers that keep what they
+               cover, drag bars
+               and close gadgets, IDCMP messages, boolean/string/
+               proportional gadgets, requesters (ENDGADGET, REQSET,
+               REQCLEAR), menus with sub-items, checkmarks and Amiga-key
+               shortcuts, AutoRequest, SetPointer, AllocRemember.
+               Not provided: window depth/size gadgets, menu multi-select,
+               GIMMEZEROZERO and custom bitmaps (MoG uses none of them).
+GetAFile       (MoG's file requester, linux/moglib) shows the original
+               Heath/Aegis Intuition requester (routines/GetAFile/
+               getfile.c, compiled unchanged), as the original GetAFile
+               does when asl.library is missing. Type a drawer (AmigaDOS
+               or Linux path) and press Return to list it.
+
+Display and input
+-----------------
+Each screen is an SDL window with its own renderer and a streaming
+32-bit texture. Every frame the bitplanes the screen shows are turned
+into pixels through the screen's palette as it is at that moment, so
+palette changes and buffer swaps show exactly as on the Amiga
+(up to 8 planes, 256 colours; EHB and HAM are not decoded). Windows are
+layers drawn into their screen, not separate SDL windows.
+The picture keeps the Amiga's proportions: a hires pixel is half as wide
+as a lores one, a non-interlaced line twice as high as an interlaced one.
+The window can be resized. The right mouse button shows the menus;
+Amiga-key shortcuts are typed with the Super (Windows) key or Alt held.
+Closing the window sends CLOSEWINDOW to the active window, or if it does
+not take it to the frontmost window that does; only if no window takes
+CLOSEWINDOW does it end the program.
+
+SDL events are read whenever the program waits (Wait/WaitPort on a
+window's UserPort) or polls an empty port with GetMsg, and become
+IntuiMessages on the active window's port: MOUSEBUTTONS, MOUSEMOVE (with
+REPORTMOUSE), RAWKEY (key down and up), VANILLAKEY (printable keys, when
+asked for), CLOSEWINDOW, INTUITICKS (every 100 ms), plus the gadget,
+menu and requester classes. ReplyMsg returns them to Intuition, which
+frees them. Whatever was drawn is presented as soon as the program
+starts to wait. Both the 1.3 names (RAWKEY) and the V36 ones
+(IDCMP_RAWKEY) are defined.
+
+  AMIGA_SCALE=n        initial window size multiplier (default 1)
+  AMIGA_FPS=n          display buffer swaps per second, which paces
+                       MoG's continuous rotation (default 50; 0 = as fast
+                       as the machine goes)
+  AMIGA_WBSIZE=WxH     size reported for the Workbench screen, from which
+                       MoG sizes its own (default 640x256, 640x200 NTSC)
+  SDL_VIDEODRIVER=dummy  run with no visible window (used by ctest)
+
+Scripted input, for testing: AMIGA_EVENT_SCRIPT=file runs one command per
+line (screen pixel coordinates; '#' comments), each after the previous:
+
+  idle                 wait until the program waits for input
+  wait <ms>            let time pass
+  move <x> <y>         move the pointer
+  down|up|rdown|rup <x> <y>   left / right button
+  click <x> <y>        left click
+  menu <x1> <y1> <x2> <y2>    right button down at 1, up at 2 (press over
+                       the menu's title; 2 is the item)
+  type <text>          type text;  key <name>: return, escape, backspace,
+                       delete, tab, up, down, left, right, amiga-<c>
+  dump <file.ppm>      save the screen as seen
+  quit [status]        exit
+
+For example, with MoG (screen 640x400, interlaced):
+
+  idle
+  # Project > Open; the path is then read from stdin
+  menu 10 5 20 15
+  idle
+  # hold the X rotation gadget for 0.7 s
+  down 570 31
+  wait 700
+  up 570 31
+  idle
+  dump /tmp/mog.ppm
+  quit
+
+64-bit safety
+-------------
+ctest runs tools/check64.py, which recompiles every source in the build
+and fails on any pointer/integer cast of a different size, any narrowing
+of a 64-bit value (long, BPTR, size_t, ...), and any function that
+returns or takes a pointer or BPTR but is declared elsewhere, or called
+undeclared, as int. All BPTRs the shim hands out (file handles, locks)
+are small numbers below 0x7FFF, so the original code may keep them in a
+LONG, as routines/iff.c does.
+
+AmigaDOS names
+--------------
+File names are AmigaDOS names, translated by shim/src/shim_dospath.c:
+
+  NIL:                /dev/null
+  CON:..., RAW:..., * the terminal
+  NAME:path           assign NAME: from $AMIGA_ASSIGN_<NAME>, e.g.
+                        AMIGA_ASSIGN_MOG=/opt/mog       (mog:convert)
+                        AMIGA_ASSIGN_MOGDEMO=~/mogdemo
+                      Several directories may be given, ':'-separated.
+                      Defaults: PROGDIR: = the executable's directory;
+                      T:, RAM: = $TMPDIR or /tmp; PRT:, PAR:, SER: none;
+                      any other NAME: = $AMIGA_ROOT/NAME, where
+                      AMIGA_ROOT defaults to ~/.config/amiga.
+                      So MoG's defaults file s:mog.def is
+                      ~/.config/amiga/S/mog.def (./mog.def is tried first).
+  a//b                AmigaDOS parent: a/../b
+  /abs/path           a Linux absolute path (on AmigaDOS a leading "/"
+                      would mean the parent directory)
+
+Names are case-insensitive and case-preserving, as on FFS in
+international mode: ASCII and Latin-1 letters (A/a, Ä/ä) match. If a
+Linux directory holds names differing only in case, an exact match wins,
+otherwise the smallest name (strcmp) is used. Creating "FOO" where "foo"
+exists reuses "foo"; Rename() can change just the case.
+
+Lock 0 means the directory the program was started in. CurrentDir()
+changes the process's working directory.
+
+Other settings: AMIGA_DISPLAY=NTSC makes graphics.library report an NTSC
+display (default PAL).

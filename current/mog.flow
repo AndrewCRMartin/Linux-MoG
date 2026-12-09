@@ -1,0 +1,731 @@
+
+    1	MakeTrue [rou2b.c]
+    2		abs
+    3		sin
+    4		cos
+
+    5	main [main.c]
+    6		strcpy
+    7		sin
+    8		cos
+    9		malloc
+   10		free
+   11		Die [main.c]
+   12			ReqMessage2
+   13			QuitProgram [main.c]
+   14				ReqMessage
+   15				RefreshDisplay [rou2a.c]
+   16					printf
+   17					Erase [rou2a.c]
+   18						SetAPen
+   19						RectFill
+   20					DrawIt [rou2a.c]
+   21						SetAPen
+   22						ClipDraw
+   23						ShowTorAngle [rou2b.c]
+   24							phi
+   25							sprintf
+   26							SetAPen
+   27							Move
+   28							Text
+   29							strlen
+   30					DisplayLabels [rou2a.c]
+   31						SetAPen
+   32						stpcpy
+   33						sprintf
+   34						Move
+   35						Text
+   36						strlen
+   37					GroupMenusOff [rou2b.c]
+   38						OffMenu
+   39				FreeDBuff
+   40				ClearMenuStrip
+   41				CloseWindow
+   42				CloseScreen
+   43				CloseLibrary
+   44				free
+   45				exit
+   46		MAKEKEY
+   47		OpenLibraries [main.c]
+   48			OpenLibrary
+   49			Die [see line 11]
+   50		ReadDefaults [main.c]
+   51			Open
+   52			Interpret [rou2a.c]
+   53				mygets
+   54				terminate [FileIO.c]
+   55				parse
+   56				ReqMessage
+   57				RefreshDisplay [see line 15]
+   58				SetRGB4
+   59				GetRGB4
+   60				strcpy
+   61				Check
+   62				SetDCColours [rou2a.c]
+   63					GetRGB4
+   64					SetRGB4
+   65				sin
+   66				cos
+   67				sscanf
+   68				SetAtomColour [rou2a.c]
+   69					StringToUpper
+   70					strcpy
+   71					index
+   72					strncmp
+   73				SetResColour [rou2a.c]
+   74					StringToUpper
+   75					strcpy
+   76					strncmp
+   77				SetZoneColour [rou2a.c]
+   78				SetLinkColour [rou2a.c]
+   79					StringToUpper
+   80					strcpy
+   81					strncmp
+   82				Uncheck
+   83				ResetDCColours [rou2a.c]
+   84					SetRGB4
+   85				disptype
+   86			Close
+   87		OpenDisplay [main.c]
+   88			GetScreenSizes [main.c]
+   89				GetScreenData
+   90			OpenScreenTags
+   91			OpenScreen
+   92			Die [see line 11]
+   93			PubScreenStatus
+   94			LoadRGB4
+   95			ShowTitle
+   96			OpenWindow
+   97			InitDBuff
+   98			ReqMessage
+   99			QuitProgram [see line 13]
+  100			SetMenuStrip
+  101			SetDrMd
+  102			RemakeDisplay
+  103			DisplayGadgets [main.c]
+  104				InitBitMap
+  105				AllocRaster
+  106				Die [see line 11]
+  107				movewords
+  108				SetView1
+  109				BltBitMap
+  110				SetView2
+  111				SwapView
+  112				FreeRaster
+  113			DisplayLogo [main.c]
+  114				InitBitMap
+  115				AllocRaster
+  116				Die [see line 11]
+  117				movewords
+  118				SetView1
+  119				BltBitMap
+  120				SetView2
+  121				SwapView
+  122				FreeRaster
+  123			RefreshGadgets
+  124			ClearPointerV2
+  125		Check
+  126		SetDCColours [see line 62]
+  127		Choose [main.c]
+  128			CreateIText
+  129			MyAutoRequest
+  130		LoadDemoStruc [main.c]
+  131			Open
+  132			ReqMessage
+  133			RefreshDisplay [see line 15]
+  134			ReadCoord [FileIO.c]
+  135				WaitPointer
+  136				free
+  137				mygetsbuff
+  138				terminate
+  139				sscanf
+  140				malloc
+  141				chresize
+  142				Die [see line 11]
+  143				min
+  144				max
+  145				ReqMessage
+  146				strlen
+  147				CheckUnlinked [rou2b.c]
+  148				MakeGroups [rou2a.c]
+  149					ReqMessage
+  150					Uncheck
+  151				ClearPointerV2
+  152			DoInitialScaling [rou2a.c]
+  153				min
+  154				printf
+  155			Display [rou2a.c]
+  156				printf
+  157				SetView2
+  158				SetView1
+  159				Erase [see line 17]
+  160				MakeDispArray [rou2a.c]
+  161				DrawIt [see line 20]
+  162				SwapView
+  163			EndDisplay [rou2a.c]
+  164				SetView1
+  165				Erase [see line 17]
+  166				DrawIt [see line 20]
+  167				SwapView
+  168				DisplayLabels [see line 30]
+  169			free
+  170			malloc
+  171			Close
+  172		OffMenu
+  173		Wait
+  174		GetMsg
+  175		ReplyMsg
+  176		HandleMenu [main.c]
+  177			ItemAddress
+  178			HandleEvent [interface.c]
+  179				OpenFile [rou1.c]
+  180					getcd
+  181					GetAFile
+  182					CheckExt
+  183					Open
+  184					ReqMessage
+  185					RefreshDisplay [see line 15]
+  186					ReadCoord [see line 134]
+  187					DoInitialScaling [see line 152]
+  188					Display [see line 155]
+  189					EndDisplay [see line 163]
+  190					Close
+  191				AddFile [rou1.c]
+  192					getcd
+  193					GetAFile
+  194					CheckExt
+  195					Open
+  196					ReqMessage
+  197					RefreshDisplay [see line 15]
+  198					ReadCoord [see line 134]
+  199					DoInitialScaling [see line 152]
+  200					Display [see line 155]
+  201					EndDisplay [see line 163]
+  202					free
+  203					malloc
+  204					Close
+  205				Save [rou1.c]
+  206					getcd
+  207					GetAFile
+  208					RefreshDisplay [see line 15]
+  209					CheckExt
+  210					Open
+  211					ReqMessage
+  212					WaitPointer
+  213					WriteCoords [FileIO.c]
+  214						min
+  215						max
+  216						sprintf
+  217						myputs
+  218					Close
+  219					ClearPointerV2
+  220				SaveAs [rou1.c]
+  221					getcd
+  222					GetAFile
+  223					Save [see line 205]
+  224					RefreshDisplay [see line 15]
+  225				IFFPlot [rou1.c]
+  226					getcd
+  227					GetAFile
+  228					WaitPointer
+  229					RefreshDisplay [see line 15]
+  230					WriteIFF
+  231					ClearPointerV2
+  232				PSPlot [rou1.c]
+  233					getcd
+  234					GetAFile
+  235					Open
+  236					ReqMessage
+  237					WaitPointer
+  238					doPSPlot [rou2b.c]
+  239						PSInit
+  240						PSThick
+  241						myputs
+  242						PSMove
+  243						PSDraw
+  244						ScaleForPlot [rou2b.c]
+  245						CSClip
+  246						PSStroke
+  247						PSFont
+  248						stpcpy
+  249						sprintf
+  250						PSLText
+  251						PSEnd
+  252					Close
+  253					ClearPointerV2
+  254					RefreshDisplay [see line 15]
+  255				HPGLPlot [rou1.c]
+  256					strcpy
+  257					GetAFile
+  258					Open
+  259					ReqMessage
+  260					WaitPointer
+  261					doHPGLPlot [rou2b.c]
+  262						HPGLInit
+  263						HPGLPen
+  264						HPGLMove
+  265						HPGLDraw
+  266						ScaleForPlot
+  267						CSClip
+  268						HPGLFont
+  269						stpcpy
+  270						sprintf
+  271						HPGLLText
+  272					Close
+  273					ClearPointerV2
+  274					RefreshDisplay [see line 15]
+  275				SetPaper [rou1.c]
+  276					sprintf
+  277					Select
+  278					Unselect
+  279					Request
+  280					Make3D
+  281					OffGadget
+  282					OnGadget
+  283					Wait
+  284					GetMsg
+  285					printf
+  286					ReplyMsg
+  287					toggle
+  288					sscanf
+  289					RefreshDisplay [see line 15]
+  290				SetConvert [rou1.c]
+  291					strcpy
+  292					Request
+  293					Make3D
+  294					ActivateGadget
+  295					WaitForReq
+  296					RefreshDisplay [see line 15]
+  297				Convert [rou1.c]
+  298					getcd
+  299					GetAFile
+  300					stpcpy
+  301					setextn
+  302					system
+  303					ReqMessage
+  304					RefreshDisplay [see line 15]
+  305				ReadDef [rou1.c]
+  306					strcpy
+  307					GetAFile
+  308					strncmp
+  309					CheckExt
+  310					Open
+  311					ReqMessage
+  312					RefreshDisplay [see line 15]
+  313					WBenchToFront
+  314					Interpret [see line 52]
+  315					Close
+  316					WBenchToBack
+  317				WriteDef [rou1.c]
+  318					getcd
+  319					GetAFile
+  320					CheckExt
+  321					Open
+  322					ReqMessage
+  323					WaitPointer
+  324					doWriteDef [rou2b.c]
+  325						sprintf
+  326						myputs
+  327					Close
+  328					ClearPointerV2
+  329					RefreshDisplay [see line 15]
+  330				About [rou1.c]
+  331					Request
+  332					Make3D
+  333					WaitForReq
+  334					RefreshDisplay [see line 15]
+  335				User [rou1.c]
+  336					ReqMessage2
+  337					RefreshDisplay [see line 15]
+  338				QuitProgram [see line 13]
+  339				ToggleShowCoords [rou1.c]
+  340					toggle
+  341				LabAllAtoms [rou1.c]
+  342					RefreshDisplay [see line 15]
+  343				LabelsOff [rou1.c]
+  344					RefreshDisplay [see line 15]
+  345				DepthCue [rou1.c]
+  346					toggle
+  347					SetDCColours [see line 62]
+  348					ResetDCColours [see line 83]
+  349					RefreshDisplay [see line 15]
+  350				SetStepSize [rou1.c]
+  351					sprintf
+  352					Request
+  353					Make3D
+  354					WaitForReq
+  355					sscanf
+  356					RANGECHECK
+  357					sin
+  358					cos
+  359					RefreshDisplay [see line 15]
+  360				ToBackScreen [rou1.c]
+  361					ScreenToBack
+  362				CentreAtom [rou1.c]
+  363					OnePointer
+  364					WaitAndFindAtom [rou2a.c]
+  365						OffMenu
+  366						Wait
+  367						GetMsg
+  368						ReplyMsg
+  369						DisplayLabels [see line 30]
+  370						OnMenu
+  371					MakeDispArray
+  372					RefreshDisplay [see line 15]
+  373					ClearPointerV2
+  374				CalcDist [rou1.c]
+  375					TwoPointer
+  376					WaitAndFindAtom [see line 364]
+  377					OnePointer
+  378					ClearPointerV2
+  379					sqrt
+  380					sprintf
+  381					ReqMessage
+  382					RefreshDisplay [see line 15]
+  383				CalcAngle [rou1.c]
+  384					ThreePointer
+  385					WaitAndFindAtom [see line 364]
+  386					TwoPointer
+  387					OnePointer
+  388					ClearPointerV2
+  389					angle
+  390					simpleangle
+  391					sprintf
+  392					ReqMessage
+  393					RefreshDisplay [see line 15]
+  394				CalcTorsion [rou1.c]
+  395					FourPointer
+  396					WaitAndFindAtom [see line 364]
+  397					ThreePointer
+  398					TwoPointer
+  399					OnePointer
+  400					ClearPointerV2
+  401					phi
+  402					sprintf
+  403					ReqMessage
+  404					RefreshDisplay [see line 15]
+  405				CalcView [rou1.c]
+  406					matfit
+  407					ReqMessage
+  408					RefreshDisplay [see line 15]
+  409					sprintf
+  410					ReqMessage4
+  411				SetTor [rou1.c]
+  412					toggle
+  413					ReqMessage
+  414					Uncheck
+  415					FourPointer
+  416					WaitAndFindAtom [see line 364]
+  417					ThreePointer
+  418					TwoPointer
+  419					OnePointer
+  420					ClearPointerV2
+  421					MakeTorsionGroup [rou2b.c]
+  422						DoBreak [rou2b.c]
+  423							CheckUnlinked
+  424						MakeGroups [see line 148]
+  425						DoMake [rou2b.c]
+  426							CheckUnlinked
+  427					GroupMenusOff [see line 37]
+  428					GroupMenusOn [rou2b.c]
+  429						OnMenu
+  430						OffMenu
+  431					RefreshDisplay [see line 15]
+  432				MoveAtoms [rou1.c]
+  433					toggle
+  434					ReqMessage
+  435					Uncheck
+  436					MakeGroups [see line 148]
+  437					OnePointer
+  438					WaitAndFindAtom [see line 364]
+  439					GroupMenusOff [see line 37]
+  440					CalcCofG [rou2b.c]
+  441					ClearPointerV2
+  442					GroupMenusOn [see line 428]
+  443					RefreshDisplay [see line 15]
+  444				BondMake [rou1.c]
+  445					TwoPointer
+  446					WaitAndFindAtom [see line 364]
+  447					OnePointer
+  448					ClearPointerV2
+  449					sqrt
+  450					sprintf
+  451					ReqMessage3
+  452					DoMake [see line 425]
+  453					ReqMessage
+  454					RefreshDisplay [see line 15]
+  455				BondBreak [rou1.c]
+  456					TwoPointer
+  457					WaitAndFindAtom [see line 364]
+  458					OnePointer
+  459					ClearPointerV2
+  460					DoBreak [see line 422]
+  461					ReqMessage
+  462					RefreshDisplay [see line 15]
+  463				SetView [rou1.c]
+  464					sprintf
+  465					Request
+  466					Make3D
+  467					WaitForReq
+  468					sscanf
+  469					ApplyMatrix [rou2a.c]
+  470						MakeDispArray
+  471						RefreshDisplay [see line 15]
+  472					RefreshDisplay [see line 15]
+  473				KillUnlinked [rou1.c]
+  474					ReqMessage2
+  475					malloc
+  476					CopyItem [rou2b.c]
+  477						strcpy
+  478					BlankItem [rou2b.c]
+  479					RefreshDisplay [see line 15]
+  480					free
+  481				ChangeLabel [rou1.c]
+  482					OnePointer
+  483					WaitAndFindAtom [see line 364]
+  484					ClearPointerV2
+  485					sprintf
+  486					Request
+  487					Make3D
+  488					WaitForReq
+  489					strncpy
+  490					sscanf
+  491					RefreshDisplay [see line 15]
+  492				SetColours [rou1.c]
+  493					ResetColourReq [rou1.c]
+  494					Request
+  495					Make3D
+  496					Wait
+  497					GetMsg
+  498					ReplyMsg
+  499					strlen
+  500					sscanf
+  501					RANGECHECK
+  502					SetZoneColour
+  503					SetResColour [see line 73]
+  504					SetAtomColour [see line 68]
+  505					SetLinkColour [see line 78]
+  506					RefreshDisplay [see line 15]
+  507					RefreshGadgets
+  508				ReadCol [rou1.c]
+  509					getcd
+  510					GetAFile
+  511					CheckExt
+  512					Open
+  513					ReqMessage
+  514					Interpret [see line 52]
+  515					Close
+  516					RefreshDisplay [see line 15]
+  517				SetPalette [rou1.c]
+  518					DoColorWindow
+  519					GetRGB4
+  520					RefreshDisplay [see line 15]
+  521				SavePalette [rou1.c]
+  522					getcd
+  523					GetAFile
+  524					CheckExt
+  525					Open
+  526					ReqMessage
+  527					GetRGB4
+  528					sprintf
+  529					myputs
+  530					Close
+  531					RefreshDisplay [see line 15]
+  532				LoadPalette [rou1.c]
+  533					getcd
+  534					GetAFile
+  535					CheckExt
+  536					Open
+  537					ReqMessage
+  538					Interpret [see line 52]
+  539					Close
+  540					RefreshDisplay [see line 15]
+  541				CPKSetup [rou1.c]
+  542					sprintf
+  543					Unhighlight [rou1.c]
+  544					Highlight [rou1.c]
+  545					Request
+  546					Make3D
+  547					Wait
+  548					GetMsg
+  549					ReplyMsg
+  550					RefreshGList
+  551					sscanf
+  552					RANGECHECK
+  553					RefreshDisplay [see line 15]
+  554				RunCPK [rou1.c]
+  555					time
+  556					localtime
+  557					sprintf
+  558					asctime
+  559					strlen
+  560					terminate
+  561					strcat
+  562					Open
+  563					ReqMessage
+  564					WaitPointer
+  565					myputs
+  566					RANGECHECK
+  567					Close
+  568					strcpy
+  569					getcd
+  570					system
+  571					remove
+  572					ClearPointerV2
+  573		PickAtom [rou2a.c]
+  574			RefreshDisplay [see line 15]
+  575			sprintf
+  576			ReqMessage
+  577		HandleGadget [gadgets.c]
+  578			DoXRot1 [rou3.c]
+  579				printf
+  580				xrotate1b [rou2a.c]
+  581					Origin [rou2b.c]
+  582					DeOrigin [rou2b.c]
+  583				Display [see line 155]
+  584				GetMsg
+  585				MakeTrueFit [rou2b.c]
+  586					malloc
+  587					free
+  588					ReqMessage
+  589					printf
+  590					matfit
+  591				xrotate1 [rou2a.c]
+  592				ReplyMsg
+  593				EndDisplay [see line 163]
+  594			DoXRot2 [rou3.c]
+  595				printf
+  596				xrotate2b [rou2a.c]
+  597					Origin
+  598					DeOrigin
+  599				Display [see line 155]
+  600				GetMsg
+  601				MakeTrueFit [see line 585]
+  602				xrotate2 [rou2a.c]
+  603				ReplyMsg
+  604				EndDisplay [see line 163]
+  605			DoYRot1 [rou3.c]
+  606				printf
+  607				yrotate1b [rou2a.c]
+  608					Origin
+  609					DeOrigin
+  610				Display [see line 155]
+  611				GetMsg
+  612				MakeTrueFit [see line 585]
+  613				yrotate1 [rou2a.c]
+  614				ReplyMsg
+  615				EndDisplay [see line 163]
+  616			DoYRot2 [rou3.c]
+  617				printf
+  618				yrotate2b [rou2a.c]
+  619					Origin
+  620					DeOrigin
+  621				Display [see line 155]
+  622				GetMsg
+  623				MakeTrueFit [see line 585]
+  624				yrotate2 [rou2a.c]
+  625				ReplyMsg
+  626				EndDisplay [see line 163]
+  627			DoZRot1 [rou3.c]
+  628				printf
+  629				zrotate2b [rou2a.c]
+  630					Origin
+  631					DeOrigin
+  632				Display [see line 155]
+  633				GetMsg
+  634				MakeTrueFit [see line 585]
+  635				zrotate2 [rou2a.c]
+  636				ReplyMsg
+  637				EndDisplay [see line 163]
+  638			DoZRot2 [rou3.c]
+  639				printf
+  640				zrotate1b [rou2a.c]
+  641					Origin
+  642					DeOrigin
+  643				Display [see line 155]
+  644				GetMsg
+  645				MakeTrueFit [see line 585]
+  646				zrotate1 [rou2a.c]
+  647				ReplyMsg
+  648				EndDisplay [see line 163]
+  649			DoXTrans1 [rou3.c]
+  650				printf
+  651				translateb [rou2a.c]
+  652					CalcCofG
+  653				Display [see line 155]
+  654				GetMsg
+  655				MakeTrueFit [see line 585]
+  656				translate [rou2a.c]
+  657				ReplyMsg
+  658				EndDisplay [see line 163]
+  659			DoXTrans2 [rou3.c]
+  660				printf
+  661				translateb [see line 651]
+  662				Display [see line 155]
+  663				GetMsg
+  664				MakeTrueFit [see line 585]
+  665				translate
+  666				ReplyMsg
+  667				EndDisplay [see line 163]
+  668			DoYTrans1 [rou3.c]
+  669				printf
+  670				translateb [see line 651]
+  671				Display [see line 155]
+  672				GetMsg
+  673				MakeTrueFit [see line 585]
+  674				translate
+  675				ReplyMsg
+  676				EndDisplay [see line 163]
+  677			DoYTrans2 [rou3.c]
+  678				printf
+  679				translateb [see line 651]
+  680				Display [see line 155]
+  681				GetMsg
+  682				MakeTrueFit [see line 585]
+  683				translate
+  684				ReplyMsg
+  685				EndDisplay [see line 163]
+  686			DoZTrans1 [rou3.c]
+  687				printf
+  688				SpinTor [rou2b.c]
+  689					sqrt
+  690					cos
+  691					sin
+  692				Display [see line 155]
+  693				GetMsg
+  694				SpinTorTrue [rou2b.c]
+  695					sqrt
+  696					cos
+  697					sin
+  698				translateb [see line 651]
+  699				MakeTrueFit [see line 585]
+  700				translate
+  701				ReplyMsg
+  702				EndDisplay [see line 163]
+  703			DoZTrans2 [rou3.c]
+  704				printf
+  705				SpinTor [see line 688]
+  706				Display [see line 155]
+  707				GetMsg
+  708				SpinTorTrue [see line 694]
+  709				translateb [see line 651]
+  710				MakeTrueFit [see line 585]
+  711				translate
+  712				ReplyMsg
+  713				EndDisplay [see line 163]
+  714			DoMagnify [rou3.c]
+  715				printf
+  716				magnify [rou2a.c]
+  717				Display [see line 155]
+  718				GetMsg
+  719				ReplyMsg
+  720				EndDisplay [see line 163]
+  721			DoReduce [rou3.c]
+  722				printf
+  723				reduce [rou2a.c]
+  724				Display [see line 155]
+  725				GetMsg
+  726				ReplyMsg
+  727				EndDisplay [see line 163]
+  728		printf
+  729		ActivateWindow

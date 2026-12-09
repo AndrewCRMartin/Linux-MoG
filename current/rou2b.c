@@ -1,0 +1,1626 @@
+/****************************************************************************
+
+   Program:    MoG
+   File:       rou2b.c
+   
+   Version:    V1.2
+   Date:       08.02.91
+   Function:   Scaling and display routines
+   
+   Copyright:  1991
+   Author:     Andrew C. R. Martin
+   EMail:      andrew@andrew-martin.org
+               
+*****************************************************************************
+
+   This program is copyright and is licenced under the GPL V3.0
+   Contact the author for any other licencing requirements.
+
+*****************************************************************************
+
+   Description:
+   ============
+
+*****************************************************************************
+
+   Usage:
+   ======
+
+*****************************************************************************
+
+   Revision History:
+   =================
+   V1.0  25.09.91
+   First full working version
+   V1.1  04.10.91
+   Small fix to MakeTorsionGroups() to check atoms in a torsion bond are not
+   linked by a ring structure.
+   V1.2  15.10.91
+   Routines to switch menus off and on during group movement.
+   Routines to support removing unlinked atoms.
+   MakeTrue() commented out as no longer needed.
+
+****************************************************************************/
+#ifdef FPU
+#include <m68881.h>
+#endif
+
+#include <math.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "includes.h"
+#include "mog.h"
+#include "menudefs.h" /* Translates menu item names to PW generated names  */
+
+#include "mylib:AmigaSupp.h"
+#include "mylib:MyIO.h"
+
+/***************************************************************************/
+/*>CalcCofG(void)
+   --------------
+   Calculate the CofG of a group. Compares the group number of each atom
+   with the global group variable. The CofG is stored in the global CofG
+   array.
+   19.05.92 ANSIed
+*/
+CalcCofG(void)
+{
+   int j,k;
+   
+   CofG[0]  = CofG[1]  = CofG[2]  = 0.0;
+   k=0;
+   
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         CofG[0] += mol[j].x;
+         CofG[1] += mol[j].y;
+         CofG[2] += mol[j].z;
+         k++;
+      }
+   }
+   CofG[0] /= k;
+   CofG[1] /= k;
+   CofG[2] /= k;
+   
+   return(0);
+}
+
+/***************************************************************************/
+/*>Origin(void)
+   ------------
+   Moves CofG of a group to origin. Compares the group number of each atom
+   with the global group variable. The CofG is stored in the global CofG
+   array.
+   19.05.92 ANSIed
+*/
+Origin(void)
+{
+   int j;
+   
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         mol[j].x -= CofG[0];
+         mol[j].y -= CofG[1];
+         mol[j].z -= CofG[2];
+      }
+   }
+   return(0);
+}
+
+/***************************************************************************/
+/*>DeOrigin(void)
+   --------------
+   Moves a group back from the origin to the coordinates stored in the CofG
+   array. Compares the group number of each atom with the global group 
+   variable. 
+   19.05.92 ANSIed
+*/
+DeOrigin(void)
+{
+   int j;
+   
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         mol[j].x += CofG[0];
+         mol[j].y += CofG[1];
+         mol[j].z += CofG[2];
+      }
+   }
+   return(0);
+}
+
+
+/***************************************************************************/
+/*>MakeTrueFit(void)
+   -----------------
+   This routine updates the true coordinate arrays from the display arrays.
+   The display coordinates not in `group' are fitted to the true coordinates
+   and the true coordinates in `group' are then updated from the fitted
+   display coordinates.
+   This is used after translations of groups. (A simple translation is
+   difficult as it would be necessary to work out in what direction the
+   translation should be applied to the true coordinates.)
+   19.05.92 ANSIed
+*/
+MakeTrueFit(void)
+{
+   int   j,
+         NFit = 0,
+         ungrouped = 0;
+   COOR  *true,
+         *disp,
+         *final;
+   REAL cg1[3],
+         cg2[3],
+         rm[3][3];
+   
+   /* First count the ungrouped (actually not-in-this-group) atoms */
+   for (j=0;j<NAtom;j++) if(mol[j].group != group) ungrouped++;
+   
+   /* If all the atoms are in the same group, simply return */
+   if(ungrouped == 0) return(0);
+
+   /* Allocate space */
+   true  = (COOR *)malloc((ungrouped+1) * sizeof(COOR));
+   disp  = (COOR *)malloc((ungrouped+1) * sizeof(COOR));
+   final = (COOR *)malloc(NAtom * sizeof(COOR));
+
+   if(!true || !disp || !final)
+   {
+      if(true)  free(true);
+      if(disp)  free(disp);
+      if(final) free(final);
+      ReqMessage(DWindow,"Insufficient free memory.",0);
+#ifdef DEBUG
+      printf("NEED TO DO SOMETHING HERE!!!!\n");
+#endif
+      return(0);
+   }
+   
+   /* Copy in the coordinates and find CofG's */
+   cg1[0] = cg1[1] = cg1[2] = 0.0;
+   cg2[0] = cg2[1] = cg2[2] = 0.0;
+   for (j=0;j<NAtom;j++)
+   {
+      if(mol[j].group != group)
+      {
+         true[NFit].x = mol[j].truex;
+         true[NFit].y = mol[j].truey;
+         true[NFit].z = mol[j].truez;
+         cg1[0]   += true[NFit].x;
+         cg1[1]   += true[NFit].y;
+         cg1[2]   += true[NFit].z;
+         
+         disp[NFit].x = mol[j].x;
+         disp[NFit].y = mol[j].y;
+         disp[NFit].z = mol[j].z;
+         cg2[0]   += disp[NFit].x;
+         cg2[1]   += disp[NFit].y;
+         cg2[2]   += disp[NFit].z;
+         NFit++;
+      }
+   }
+   cg1[0] /= NFit;
+   cg1[1] /= NFit;
+   cg1[2] /= NFit;
+   cg2[0] /= NFit;
+   cg2[1] /= NFit;
+   cg2[2] /= NFit;
+
+   /* Move to origin */
+   for(j=0;j<NFit;j++)
+   {
+      true[j].x -= cg1[0];
+      true[j].y -= cg1[1];
+      true[j].z -= cg1[2];
+
+      disp[j].x -= cg2[0];
+      disp[j].y -= cg2[1];
+      disp[j].z -= cg2[2];
+   }
+   
+   /* Fit */
+   if(!matfit(true,disp,rm,NFit,0,NULL,0,0))
+   {
+      ReqMessage(DWindow,"Fewer than 2 reference points.",0);
+#ifdef DEBUG
+      printf("NEED TO DO SOMETHING HERE!!!!\n");
+#endif
+      return(0);
+   }
+   
+   /* Apply the rotation matrix to the displayed coordinates */
+   for(j=0;j<NAtom;j++)
+   {
+      final[j].x =  (mol[j].x-cg2[0]) * rm[0][0] +
+                    (mol[j].y-cg2[1]) * rm[1][0] +
+                    (mol[j].z-cg2[2]) * rm[2][0];
+      final[j].y =  (mol[j].x-cg2[0]) * rm[0][1] +
+                    (mol[j].y-cg2[1]) * rm[1][1] +
+                    (mol[j].z-cg2[2]) * rm[2][1];
+      final[j].z =  (mol[j].x-cg2[0]) * rm[0][2] +
+                    (mol[j].y-cg2[1]) * rm[1][2] +
+                    (mol[j].z-cg2[2]) * rm[2][2];
+/* Column-wise matrix:
+      final[j].x =  (mol[j].x-cg2[0]) * rm[0][0] +
+                    (mol[j].y-cg2[1]) * rm[0][1] +
+                    (mol[j].z-cg2[2]) * rm[0][2];
+      final[j].y =  (mol[j].x-cg2[0]) * rm[1][0] +
+                    (mol[j].y-cg2[1]) * rm[1][1] +
+                    (mol[j].z-cg2[2]) * rm[1][2];
+      final[j].z =  (mol[j].x-cg2[0]) * rm[2][0] +
+                    (mol[j].y-cg2[1]) * rm[2][1] +
+                    (mol[j].z-cg2[2]) * rm[2][2];
+*/
+   }
+   
+   /* Copy the final coordinates into the true coords */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group) /* If it's in the moved group */
+      {
+         mol[j].truex = final[j].x+cg1[0];
+         mol[j].truey = final[j].y+cg1[1];
+         mol[j].truez = final[j].z+cg1[2];
+      }
+   }
+
+   free(true);
+   free(disp);
+   free(final);
+
+   /* Update CofG's */
+   CofG[0]  = mol[centreatom].x;
+   CofG[1]  = mol[centreatom].y;
+   CofG[2]  = mol[centreatom].z;
+   TCofG[0] = mol[centreatom].truex;
+   TCofG[1] = mol[centreatom].truey;
+   TCofG[2] = mol[centreatom].truez;
+   
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>DoBreak(int atom1, int atom2)
+   -----------------------------
+   Does the actual work of breaking a bond between 2 atoms.
+   19.05.92 ANSIed
+*/
+DoBreak(int atom1,
+        int atom2)
+{
+   int   offset,
+         j,
+         k,
+         found = FALSE;
+         
+   /* Swap them if necessary */
+   if(atom1 > atom2)
+   {
+      int temp;
+      
+      temp  = atom2;
+      atom2 = atom1;
+      atom1 = temp;
+   }
+   
+   offset = atom2 - atom1;
+
+   /* Find the link which describes this bond */
+   for (j=0; j < MAXLINK && mol[atom1].link[j]; j++)
+   {
+      if(mol[atom1].link[j] == offset)
+      {
+         /* We have found the link we're looking for */
+         found = TRUE;
+         mol[atom1].link[j] = 0;    /* Remove this link */
+
+         /* Now move the rest of the links down in the array */
+         for(k = j+1; k < MAXLINK; k++)
+            mol[atom1].link[k-1] = mol[atom1].link[k];
+         mol[atom1].link[k-1] = 0;
+         break;
+      }
+   }
+
+   if(!found)  /* We didn't find the link forward, so it must be backward  */
+   {
+      for (j=0; j < MAXLINK && mol[atom2].link[j]; j++)
+      {
+         if(mol[atom2].link[j] == -offset)
+         {
+            /* We have found the link */
+            found = TRUE;
+            mol[atom2].link[j] = 0;  /* Remove this link */
+
+            /* Move the rest of the links down */
+            for(k = j+1; k < MAXLINK; k++)
+            {
+               mol[atom2].link[k-1] = mol[atom2].link[k];
+            }
+            mol[atom2].link[k-1] = 0;
+            break;
+         }
+      }
+   }
+
+   if(found) CheckUnlinked();
+
+   return(found);
+}
+
+/***************************************************************************/
+/*>DoMake(int atom1, int atom2)
+   ----------------------------
+   Does the actual work of making a new bond
+   19.05.92 ANSIed
+*/
+DoMake(int atom1,
+       int atom2)
+{
+   int   offset,
+         j;
+   
+   /* Swap them if necessary */
+   if(atom1 > atom2)
+   {
+      int temp;
+      
+      temp  = atom2;
+      atom2 = atom1;
+      atom1 = temp;
+   }
+   
+   offset = atom2 - atom1;
+
+   /* Set j to point to the first free space in the link array,
+      Return if link already exists */
+   for(j=0; j < MAXLINK && mol[atom1].link[j]; j++)
+      if(mol[atom1].link[j] == offset) return(0);
+
+   /* Now check this space really is free and we haven't run out of spaces */
+   if (j < MAXLINK && mol[atom1].link[j] == 0)
+   {
+      mol[atom1].link[j]   = offset;
+      mol[atom1].colour[j] = 1;
+   }
+   else     /* That link array WAS full, so make the link the other way */
+   {
+      for(j=0; j < MAXLINK && mol[atom2].link[j]; j++)
+         if(mol[atom2].link[j] == -offset) return(0);
+      /* Now check THIS space is really free */
+      if (j < MAXLINK && mol[atom2].link[j] == 0)
+      {
+         mol[atom2].link[j]   = -offset;
+         mol[atom2].colour[j] = 1;
+      }
+      else
+      {
+         return(0);
+      }
+   }
+
+   CheckUnlinked();
+   
+   return(1);
+}
+
+/***************************************************************************/
+/*>MakeTorsionGroup(int atom1, int atom2)
+   --------------------------------------
+   Defines the atoms in a torsion group. This is done by breaking the bond
+   between the 2 atoms, making groups with MakeGroups() and remaking the
+   bond. If all went OK and the 2 atoms are in diffent groups, returns TRUE
+   else returns FALSE.
+   19.05.92 ANSIed
+*/
+MakeTorsionGroup(int atom1,
+                 int atom2)
+{
+   int ok;
+   /* Break the bond */
+   DoBreak(atom1,atom2);
+   /* Make groups */
+   ok = MakeGroups();
+   /* Remake the bond */
+   DoMake(atom1,atom2);
+   
+   group = mol[atom2].group;
+   tor1  = atom1;
+   tor2  = atom2;
+
+   /* V1.1: If the atoms at either end of the torsion bond are in the same
+      group 'cos of some other bond (i.e. a ring structure) return FALSE
+   */
+   if(mol[atom1].group == mol[atom2].group) return(FALSE);
+
+   return(ok);
+}
+
+/***************************************************************************/
+/*>SpinTor(int step)
+   -----------------
+   Spins a displayed torsion angle. The torsion group is moved such that the
+   first atom of the torsion would be at the origin. The group is then spun 
+   around the arbitrary torsion bond axis and translated back.
+   19.05.92 ANSIed
+*/
+SpinTor(int step)
+{
+   int j;
+   REAL s,
+         x,y,z,
+         n1,n2,n3,
+         cosrot,sinrot,
+         matrix[3][3];
+   
+   /* Move atoms in the torsion group such that tor1 would be at the origin.
+      tor1 itself is not moved.
+   */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         mol[j].x -= mol[tor1].x;
+         mol[j].y -= mol[tor1].y;
+         mol[j].z -= mol[tor1].z;
+      }
+   }
+   
+   /* Rotate about an arbitrary axis using routine C-11 from Rogers & Adams,
+      `Mathematical Elements for Computer Graphics'
+   */
+   x = mol[tor2].x;
+   y = mol[tor2].y;
+   z = mol[tor2].z;
+   s = sqrt(x * x + y * y + z * z);
+   
+   n1 = x/s;
+   n2 = y/s;
+   n3 = z/s;
+   
+   cosrot = cos((REAL)step * PI * rotstep/180.0);
+   sinrot = sin((REAL)step * PI * rotstep/180.0);
+   
+   /* Set up the transformation matrix */
+   matrix[0][0] = n1*n1+(1-n1*n1)*cosrot;
+   matrix[0][1] = n1*n2*(1-cosrot)+n3*sinrot;
+   matrix[0][2] = n1*n3*(1-cosrot)-n2*sinrot;
+   matrix[1][0] = n1*n2*(1-cosrot)-n3*sinrot;
+   matrix[1][1] = n2*n2+(1-n2*n2)*cosrot;
+   matrix[1][2] = n2*n3*(1-cosrot)+n1*sinrot;
+   matrix[2][0] = n1*n3*(1-cosrot)+n2*sinrot;
+   matrix[2][1] = n2*n3*(1-cosrot)-n1*sinrot;
+   matrix[2][2] = n3*n3+(1-n3*n3)*cosrot;
+   
+   /* Do the matrix multiplication */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         REAL tempx,
+               tempy,
+               tempz;
+               
+         tempx =  mol[j].x * matrix[0][0] +
+                  mol[j].y * matrix[1][0] +
+                  mol[j].z * matrix[2][0];
+         tempy =  mol[j].x * matrix[0][1] +
+                  mol[j].y * matrix[1][1] +
+                  mol[j].z * matrix[2][1];
+         tempz =  mol[j].x * matrix[0][2] +
+                  mol[j].y * matrix[1][2] +
+                  mol[j].z * matrix[2][2];
+
+         mol[j].x = tempx;
+         mol[j].y = tempy;
+         mol[j].z = tempz;
+      }
+   }
+
+   /* Translate back from the origin */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         mol[j].x += mol[tor1].x;
+         mol[j].y += mol[tor1].y;
+         mol[j].z += mol[tor1].z;
+      }
+   }
+   
+   return(0);
+}
+
+/***************************************************************************/
+/*>SpinTorTrue(int step)
+   ---------------------
+   Spins a true torsion angle. The torsion group is moved such that the
+   first atom of the torsion would be at the origin. The group is then spun 
+   around the arbitrary torsion bond axis and translated back.
+   19.05.92 ANSIed
+*/
+SpinTorTrue(int step)
+{
+   int j;
+   REAL s,
+         x,y,z,
+         n1,n2,n3,
+         cosrot,sinrot,
+         matrix[3][3];
+   
+   /* Move atoms in the torsion group such that tor1 would be at the origin.
+      tor1 itself is not moved.
+   */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         mol[j].truex -= mol[tor1].truex;
+         mol[j].truey -= mol[tor1].truey;
+         mol[j].truez -= mol[tor1].truez;
+      }
+   }
+   
+   /* Rotate about an arbitrary axis using routine C-11 from Rogers & Adams,
+      `Mathematical Elements for Computer Graphics'
+   */
+   x = mol[tor2].truex;
+   y = mol[tor2].truey;
+   z = mol[tor2].truez;
+   s = sqrt(x * x + y * y + z * z);
+   
+   n1 = x/s;
+   n2 = y/s;
+   n3 = z/s;
+   
+   cosrot = cos((REAL)step * PI * rotstep/180.0);
+   sinrot = sin((REAL)step * PI * rotstep/180.0);
+   
+   /* Set up the transformation matrix */
+   matrix[0][0] = n1*n1+(1-n1*n1)*cosrot;
+   matrix[0][1] = n1*n2*(1-cosrot)+n3*sinrot;
+   matrix[0][2] = n1*n3*(1-cosrot)-n2*sinrot;
+   matrix[1][0] = n1*n2*(1-cosrot)-n3*sinrot;
+   matrix[1][1] = n2*n2+(1-n2*n2)*cosrot;
+   matrix[1][2] = n2*n3*(1-cosrot)+n1*sinrot;
+   matrix[2][0] = n1*n3*(1-cosrot)+n2*sinrot;
+   matrix[2][1] = n2*n3*(1-cosrot)-n1*sinrot;
+   matrix[2][2] = n3*n3+(1-n3*n3)*cosrot;
+   
+   /* Do the matrix multiplication */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         REAL tempx,
+               tempy,
+               tempz;
+               
+         tempx =  mol[j].truex * matrix[0][0] +
+                  mol[j].truey * matrix[1][0] +
+                  mol[j].truez * matrix[2][0];
+         tempy =  mol[j].truex * matrix[0][1] +
+                  mol[j].truey * matrix[1][1] +
+                  mol[j].truez * matrix[2][1];
+         tempz =  mol[j].truex * matrix[0][2] +
+                  mol[j].truey * matrix[1][2] +
+                  mol[j].truez * matrix[2][2];
+
+         mol[j].truex = tempx;
+         mol[j].truey = tempy;
+         mol[j].truez = tempz;
+      }
+   }
+
+   /* Translate back from the origin */
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].group == group)
+      {
+         mol[j].truex += mol[tor1].truex;
+         mol[j].truey += mol[tor1].truey;
+         mol[j].truez += mol[tor1].truez;
+      }
+   }
+   
+   return(0);
+}
+
+/***************************************************************************/
+/*>doPSPlot(char *FName)
+   ---------------------
+   Actually plots a PostScript file. Calls ScaleForPlot().
+   19.05.92 ANSIed
+   08.12.92 Added support for crosses on unlinked atoms (oops!).
+*/
+doPSPlot(char *FName)
+{
+   int   linknum,
+         offset,
+         behind   = FALSE,
+         first    = TRUE,
+         thinit   = FALSE,
+         thickit  = FALSE,
+         j,
+         x1i,  y1i,
+         x2i,  y2i;
+   REAL lastx = 99999.9,
+         lasty = 99999.9,
+         x1,   y1,
+         x2,   y2;
+   char  string[20],
+         *p;
+
+   PSInit(FName,"MoG, Copyright SciTech Software, 1991",
+          (REAL)0.0,(REAL)0.0);
+   PSThick((REAL)1.0);
+   if(boxit)
+   {
+      myputs(PSFile,"newpath\n");
+      PSMove((REAL)0.0,(REAL)0.0);
+      PSDraw((REAL)1.0,(REAL)0.0);
+      PSDraw((REAL)1.0,(REAL)1.0);
+      PSDraw((REAL)0.0,(REAL)1.0);
+      myputs(PSFile,"closepath\nstroke\n");
+   }
+   myputs(PSFile,"newpath\n");
+   ScaleForPlot();
+   
+   /* For each atom */
+   for(j=0;j<NAtom;j++)
+   {
+      linknum = 0;
+
+      /* If unlinked draw a cross */
+      if(mol[j].unlinked)
+      {
+         if(DepthCueFlag)
+         {
+            /* If depth cueing, see if coord is behind 0.0 */
+            if(mol[j].z < 0.0)
+            {
+               /* If so, change thickness if not already behind */
+               if(!behind)
+               {
+                  /* Set thin line */
+                  if(first)   first = FALSE;
+                  else        PSStroke();
+
+                  PSThick((REAL)0.5);
+                  behind  = TRUE;
+                  thickit = FALSE;
+               }
+            }
+            else
+            {
+               /* Coord is > 0.0, so thicken if not already in front */
+               if(behind)
+               {
+                  /* Set thick line */
+                  if(first)   first = FALSE;
+                  else        PSStroke();
+
+                  PSThick((REAL)1.0);
+                  behind  = FALSE;
+                  thickit = FALSE;
+               }
+            }
+         }
+
+         if(first)
+            first = FALSE;
+         else
+            PSStroke();
+   
+
+         PSCross(mol[j].PSx,mol[j].PSy,(REAL)4.0);
+         first = TRUE;
+      }
+      else
+      {
+         /* For each possible link, while there _is_ a link */
+         while((linknum<MAXLINK) && mol[j].link[linknum] != 0)
+         {
+            /* Get the link offset */
+            offset = mol[j].link[linknum];
+            if(DepthCueFlag)
+            {
+               /* If we're depth cueing, see if either atom is behind 0.0     */
+               if((mol[j].z < 0.0) || (mol[j+offset].z) < 0.0)
+               {
+                  /* If so, are we already behind */
+                  if(!behind)
+                  {
+                     behind = TRUE;
+                     thinit = TRUE;
+                  }
+               }
+               else
+               {
+                  /* Choose the standard thickness */
+                  if(behind)
+                  {
+                     behind  = FALSE;
+                     thickit = TRUE;
+                  }
+               }
+            }
+   
+            /* We'll work to 5dp */
+            x1i = (int)((REAL)100000.0 * mol[j].PSx);
+            y1i = (int)((REAL)100000.0 * mol[j].PSy);
+            x2i = (int)((REAL)100000.0 * mol[j+offset].PSx);
+            y2i = (int)((REAL)100000.0 * mol[j+offset].PSy);
+   
+            if(!CSClip(&x1i,&y1i,&x2i,&y2i, 0,0,100000,100000))
+            {
+   
+               x1 = (REAL)x1i/(REAL)100000.0;  y1 = (REAL)y1i/(REAL)100000.0;
+               x2 = (REAL)x2i/(REAL)100000.0;  y2 = (REAL)y2i/(REAL)100000.0;
+               
+               if(x1==lastx && y1==lasty)
+               {
+                  if(thinit)
+                  {
+                     thinit = FALSE;
+                     PSStroke();
+                     PSThick((REAL)0.5);
+                     PSMove(x1,y1);
+                  }
+                  else if(thickit)
+                  {
+                     thickit = FALSE;
+                     PSStroke();
+                     PSThick((REAL)1.0);
+                     PSMove(x1,y1);
+                  }
+                  PSDraw(x2,y2);
+                  lastx = x2;
+                  lasty = y2;
+               }
+               else if(x2==lastx && y2==lasty)
+               {
+                  if(thinit)
+                  {
+                     thinit = FALSE;
+                     PSStroke();
+                     PSThick((REAL)0.5);
+                     PSMove(x2,y2);
+                  }
+                  else if(thickit)
+                  {
+                     thickit = FALSE;
+                     PSStroke();
+                     PSThick((REAL)1.0);
+                     PSMove(x2,y2);
+                  }
+                  PSDraw(x1,y1);
+                  lastx = x1;
+                  lasty = y1;
+               }
+               else
+               {
+                  if(first)
+                     first = FALSE;
+                  else
+                     PSStroke();
+   
+                  if(thinit)
+                  {
+                     thinit = FALSE;
+                     PSThick((REAL)0.5);
+                     PSMove(x2,y2);
+                  }
+                  else if(thickit)
+                  {
+                     thickit = FALSE;
+                     PSThick((REAL)1.0);
+                     PSMove(x2,y2);
+                  }
+                  
+                  PSMove(x1,y1);
+                  PSDraw(x2,y2);
+                  lastx = x2;
+                  lasty = y2;
+               }
+            }
+   
+            /* Increment the link number */
+            linknum++;
+         }
+      }
+   }
+
+   PSStroke();
+
+
+   /* Do PS labels */
+   PSFont(labelfont,labelsize);
+
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].label)
+      {
+         p=string;
+         p=stpcpy(p,mol[j].resnam);
+         sprintf(p,"%5d-",mol[j].resnum);
+         p+=6;
+         p=stpcpy(p,mol[j].atnam);
+         
+         if((mol[j].PSx > 0.0) && (mol[j].PSx < 1.0) &&
+            (mol[j].PSy > 0.0) && (mol[j].PSy < 1.0))
+            PSLText(mol[j].PSx,mol[j].PSy,string);
+      }
+   }
+
+   PSEnd();
+   return(0);
+}
+
+/***************************************************************************/
+/*>ScaleForPlot(void)
+   ------------------
+   This routine works out the limits which are currently displayed on the
+   screen and scales the coordinates so that they will be clipped correctly
+   when plotting. The output is squared up to the larger dimension to clip
+   the image to the boundaries.
+   19.05.92 ANSIed
+*/
+ScaleForPlot(void)
+{
+   int j;
+   REAL lxmin,   lxmax,
+         lymin,   lymax,
+         xsquare, ysquare,
+         scale;
+         
+   /* Square up our PS output to the larger dimension. This means that
+      the image will be clipped to the boundaries
+   */
+   ysquare = (PSxpicsize > PSypicsize) ? PSxpicsize/PSypicsize : 1.0;
+   xsquare = (PSxpicsize < PSypicsize) ? PSypicsize/PSxpicsize : 1.0;
+
+   /* Calc. the displayed limits in terms of true coords. */
+   lxmin    = -(HalfScrWidth  * mol[0].h);
+   lxmax    =   HalfScrWidth  * mol[0].h;
+   lymin    = -(HalfScrHeight * mol[0].h / Aspect);
+   lymax    =   HalfScrHeight * mol[0].h / Aspect;
+
+   /* Scale down by the bigger dimension */
+   scale = (lxmax-lxmin > lymax-lymin) ? lxmax-lxmin : lymax-lymin;
+
+   /* Now scale into the mol[].PSx/y arrays */
+   for (j=0;j<NAtom;j++)
+   {
+      mol[j].PSx = xsquare * (mol[j].x-lxmin)/scale;
+      mol[j].PSy = ysquare * (mol[j].y-lymin)/scale;
+   }
+   
+   return(0);
+}
+
+/***************************************************************************/
+/*>doHPGLPlot(void)
+   ----------------
+   Actually plots an HPGL file. Calls ScaleForPlot().
+   19.05.92 ANSIed
+   08.12.92 Added support for crosses on unlinked atoms (oops!).
+*/
+doHPGLPlot(void)
+{
+   int   linknum,
+         offset,
+         behind   = FALSE,
+         thinit   = FALSE,
+         thickit  = FALSE,
+         j,
+         x1i,  y1i,
+         x2i,  y2i;
+   REAL lastx = 99999.9,
+         lasty = 99999.9,
+         x1,   y1,
+         x2,   y2;
+   char  string[20],
+         *p;
+
+   HPGLInit();
+   HPGLPen(1);
+   if(boxit)
+   {
+      HPGLMove((REAL)0.0,(REAL)0.0);
+      HPGLDraw((REAL)1.0,(REAL)0.0);
+      HPGLDraw((REAL)1.0,(REAL)1.0);
+      HPGLDraw((REAL)0.0,(REAL)1.0);
+      HPGLDraw((REAL)0.0,(REAL)0.0);
+   }
+   ScaleForPlot();
+   
+   /* For each atom */
+   for(j=0;j<NAtom;j++)
+   {
+      linknum = 0;
+
+
+      /* If unlinked draw a cross */
+      if(mol[j].unlinked)
+      {
+         if(DepthCueFlag)
+         {
+            /* If depth cueing, see if coord is behind 0.0 */
+            if(mol[j].z < 0.0)
+            {
+               /* If so, change thickness if not already behind */
+               if(!behind)
+               {
+                  /* Set thin line */
+                  HPGLPen(2);
+                  behind  = TRUE;
+                  thickit = FALSE;
+               }
+            }
+            else
+            {
+               /* Coord is > 0.0, so thicken if not already in front */
+               if(behind)
+               {
+                  /* Set thick line */
+                  HPGLPen(1);
+                  behind  = FALSE;
+                  thickit = FALSE;
+               }
+            }
+         }
+
+         HPGLCross(mol[j].PSx,mol[j].PSy,(REAL)4.0);
+      }
+      else
+      {
+         /* For each possible link, while there _is_ a link */
+         while((linknum<MAXLINK) && mol[j].link[linknum] != 0)
+         {
+            /* Get the link offset */
+            offset = mol[j].link[linknum];
+            if(DepthCueFlag)
+            {
+               /* If we're depth cueing, see if either atom is behind 0.0 */
+               if((mol[j].z < 0.0) || (mol[j+offset].z) < 0.0)
+               {
+                  /* If so, are we already behind */
+                  if(!behind)
+                  {
+                     behind = TRUE;
+                     thinit = TRUE;
+                  }
+               }
+               else
+               {
+                  /* Choose the standard thickness */
+                  if(behind)
+                  {
+                     behind  = FALSE;
+                     thickit = TRUE;
+                  }
+               }
+            }
+   
+            /* We'll work to 5dp */
+            x1i = (int)((REAL)100000.0 * mol[j].PSx);
+            y1i = (int)((REAL)100000.0 * mol[j].PSy);
+            x2i = (int)((REAL)100000.0 * mol[j+offset].PSx);
+            y2i = (int)((REAL)100000.0 * mol[j+offset].PSy);
+   
+            if(!CSClip(&x1i,&y1i,&x2i,&y2i, 0,0,100000,100000))
+            {
+   
+               x1 = (REAL)x1i/(REAL)100000.0;  y1 = (REAL)y1i/(REAL)100000.0;
+               x2 = (REAL)x2i/(REAL)100000.0;  y2 = (REAL)y2i/(REAL)100000.0;
+               
+               if(x1==lastx && y1==lasty)
+               {
+                  if(thinit)
+                  {
+                     thinit = FALSE;
+                     HPGLPen(2);
+                     HPGLMove(x1,y1);
+                  }
+                  else if(thickit)
+                  {
+                     thickit = FALSE;
+                     HPGLPen(1);
+                     HPGLMove(x1,y1);
+                  }
+                  HPGLDraw(x2,y2);
+                  lastx = x2;
+                  lasty = y2;
+               }
+               else if(x2==lastx && y2==lasty)
+               {
+                  if(thinit)
+                  {
+                     thinit = FALSE;
+                     HPGLPen(2);
+                     HPGLMove(x2,y2);
+                  }
+                  else if(thickit)
+                  {
+                     thickit = FALSE;
+                     HPGLPen(1);
+                     HPGLMove(x2,y2);
+                  }
+                  HPGLDraw(x1,y1);
+                  lastx = x1;
+                  lasty = y1;
+               }
+               else
+               {
+                  if(thinit)
+                  {
+                     thinit = FALSE;
+                     HPGLPen(2);
+                     HPGLMove(x2,y2);
+                  }
+                  else if(thickit)
+                  {
+                     thickit = FALSE;
+                     HPGLPen(1);
+                     HPGLMove(x2,y2);
+                  }
+                  
+                  HPGLMove(x1,y1);
+                  HPGLDraw(x2,y2);
+                  lastx = x2;
+                  lasty = y2;
+               }
+            }
+   
+            /* Increment the link number */
+            linknum++;
+         }
+      }
+   }
+
+
+   /* Do HPGL labels */
+   HPGLFont(0,labelsize);
+   HPGLPen(2);
+
+   for(j=0;j<NAtom;j++)
+   {
+      if(mol[j].label)
+      {
+         p=string;
+         p=stpcpy(p,mol[j].resnam);
+         sprintf(p,"%5d-",mol[j].resnum);
+         p+=6;
+         p=stpcpy(p,mol[j].atnam);
+         
+         if((mol[j].PSx > 0.0) && (mol[j].PSx < 1.0) &&
+            (mol[j].PSy > 0.0) && (mol[j].PSy < 1.0))
+            HPGLLText(mol[j].PSx,mol[j].PSy,string);
+      }
+   }
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>doWriteDef(struct FileHandle *fh)
+   ---------------------------------
+   Actually write an AmigaDOS defaults file
+   19.05.92 ANSIed
+*/
+doWriteDef(struct FileHandle *fh)
+{
+   int      j;
+   char     buffer[80];
+   USHORT   r,g,b;
+   
+   /* PEN pen r g b */
+   for(j=0;j<16;j++)
+   {
+      r = (Pen[j] >> 8) & 0xF;
+      g = (Pen[j] >> 4) & 0xF;
+      b = (Pen[j] >> 0) & 0xF;
+      sprintf(buffer,"PEN %d %d %d %d\n",j,r,g,b);
+      myputs(fh,buffer);
+   }
+   
+   /* SIZE x y */
+   sprintf(buffer,"SIZE %6.3lf %6.3lf\n",PSxpicsize,PSypicsize);
+   myputs(fh,buffer);
+
+   /* OFFSET x y */
+   sprintf(buffer,"OFFSET %6.3lf %6.3lf\n",PSxoffset,PSyoffset);
+   myputs(fh,buffer);
+
+   /* EPSF */
+   if(EPSF) myputs(fh,"EPSF\n");
+
+   /* OUTLINE or NOOUTLINE */
+   if(boxit) myputs(fh,"OUTLINE\n");
+   else      myputs(fh,"NOOUTLINE\n");
+
+   /* CONVERT command */
+   sprintf(buffer,"CONVERT %s\n",ConvertCommand);
+   myputs(fh,buffer);
+
+   /* ASPECT ratio */
+   sprintf(buffer,"ASPECT %6.3lf\n",Aspect);
+   myputs(fh,buffer);
+   
+   /* SHOWCOORDS */
+   if(showcoords) myputs(fh,"SHOWCOORDS\n");
+
+   /* DEPTHCUE */
+   if(DepthCueFlag) myputs(fh,"DEPTHCUE\n");
+   else             myputs(fh,"NODEPTHCUE\n");
+
+   /* ROTSTEP step */
+   sprintf(buffer,"ROTSTEP %lf\n",rotstep);
+   myputs(fh,buffer);
+
+   /* TRANSSTEP step */
+   sprintf(buffer,"TRANSSTEP %lf\n",transstep);
+   myputs(fh,buffer);
+
+   /* MAGSTEP step */
+   sprintf(buffer,"MAGSTEP %lf\n",magstep);
+   myputs(fh,buffer);
+
+   /* LABELSIZE size */
+   sprintf(buffer,"LABELSIZE %d\n",labelsize);
+   myputs(fh,buffer);
+
+   /* LABELFONT font */
+   sprintf(buffer,"LABELFONT %s\n",labelfont);
+   myputs(fh,buffer);
+
+   /* DISPLAY x y */
+   sprintf(buffer,"DISPLAY %d %d\n",ScreenWidth,ScrHeight);
+   myputs(fh,buffer);
+
+
+   /* LABELPEN colour */
+   sprintf(buffer,"LABELPEN %d\n",labelpen);
+   myputs(fh,buffer);
+
+   /* CPK display mode */
+   switch(CPKMode)
+   {
+      case 1: myputs(fh,"PREVIEW\n");
+              break;
+      case 2: myputs(fh,"SHADE\n");
+              break;
+      case 3: myputs(fh,"RAYTRACE\n");
+              break;
+   }
+
+   /* CPK screen type */
+   switch(CPKDisplay)
+   {
+      case 1: myputs(fh,"HAM\n");
+              break;
+      case 2: myputs(fh,"EHB\n");
+              break;
+   }
+   
+   /* CPK surface type */
+   switch(CPKSurface)
+   {
+      case 1: myputs(fh,"SHINY\n");
+              break;
+      case 2: myputs(fh,"MATT\n");
+              break;
+   }
+
+   /* CPK rendering size */
+   switch(CPKSize)
+   {
+      case 1: myputs(fh,"CPKSIZE FULL\n");
+              break;
+      case 2: myputs(fh,"CPKSIZE HALF\n");
+              break;
+      case 4: myputs(fh,"CPKSIZE QUARTER\n");
+              break;
+      case 8: myputs(fh,"CPKSIZE EIGHTH\n");
+              break;
+   }
+   
+   /* BACKGROUND r g b */
+   sprintf(buffer,"BACKGROUND %5.3lf %5.3lf %5.3lf\n",CPKBack[0],
+                                                      CPKBack[1],
+                                                      CPKBack[2]);
+   myputs(fh,buffer);
+
+   /* AMBIENT r g b */
+   sprintf(buffer,"AMBIENT %5.3lf %5.3lf %5.3lf\n",CPKAmb[0],
+                                                   CPKAmb[1],
+                                                   CPKAmb[2]);
+   myputs(fh,buffer);
+
+   /* YOFFSET n */
+   if(CPKYoff)
+   {
+      sprintf(buffer,"YOFFSET %d\n",CPKYoff);
+      myputs(fh,buffer);
+   }
+
+   /* DISPOSE */
+   if(CPKDispose) myputs(fh,"DISPOSE\n");
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>CheckUnlinked(void)
+   -------------------
+   Check through the structure to mark unlinked atoms
+   19.05.92 ANSIed
+*/
+CheckUnlinked(void)
+{
+   int j,
+       k,
+       offset;
+   
+   /* Start off assuming all atoms are unlinked */
+   for(j=0; j<NAtom; j++)
+      mol[j].unlinked = TRUE;
+   
+   /* Now mark all atoms which have links specified as being linked */
+   for(j=0; j<NAtom; j++)
+   {
+      if(mol[j].link[0])
+      {
+         /* Set this one */
+         mol[j].unlinked = FALSE;
+         /* Now set all linked atoms */
+         for(k=0; k<MAXLINK; k++)
+         {
+            /* Break if we've run out of links */
+            offset = mol[j].link[k];
+            if(!offset) break;
+            /* Set the linked atom */
+            mol[j+offset].unlinked = FALSE;
+         }
+      }
+   }
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>ShowTorAngle(struct RastPort *ras_p)
+   ------------------------------------
+   Calc the torsion angle being rotated and display it on the screen.
+   19.05.92 ANSIed
+*/
+ShowTorAngle(struct RastPort *ras_p)
+{
+   REAL tor;
+   char  string[32];
+   
+   tor = phi(mol[tor3].x,mol[tor3].y,mol[tor3].z,
+             mol[tor1].x,mol[tor1].y,mol[tor1].z,
+             mol[tor2].x,mol[tor2].y,mol[tor2].z,
+             mol[tor4].x,mol[tor4].y,mol[tor4].z);
+   tor *= 180.0;
+   tor /= PI;
+   sprintf(string,"Tor: %7.2lf",tor);
+
+   SetAPen(ras_p,labelpen);
+
+   Move(ras_p,10,20);
+   Text(ras_p,string,strlen(string));
+   
+   return(0);
+}
+
+/***************************************************************************/
+/*>GroupMenusOff(int flag)
+   -----------------------
+   Switch off menus for group movement.
+   If flag is 1, this is for Move.
+   If flag is 2, this is for Torsion.
+   19.05.92 ANSIed
+*/
+GroupMenusOff(int flag)
+{
+   /* Whole Menus */
+   OffMenu(DWindow,MenuNumProject);
+   OffMenu(DWindow,MenuNumColour);
+   OffMenu(DWindow,MenuNumSpaceFill);
+   /* Items in Modify menu */
+   OffMenu(DWindow,MenuNumMakeBond);
+   OffMenu(DWindow,MenuNumBreakBond);
+   OffMenu(DWindow,MenuNumSetView);
+   OffMenu(DWindow,MenuNumKillUnlink);
+   
+   /* Items depending on flag */
+   switch(flag)
+   {
+   case 1:
+      OffMenu(DWindow,MenuNumTorsion);
+      break;
+   case 2:
+      OffMenu(DWindow,MenuNumMoveGroup);
+      break;
+   default:
+      break;
+   }
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>GroupMenusOn(int flag)
+   ----------------------
+   Switch on menus which have been switched off for group movement.
+   If flag is 1, this is after Move.
+   If flag is 2, this is after Torsion.
+   19.05.92 ANSIed
+*/
+GroupMenusOn(int flag)
+{
+   /* Whole Menus */
+   OnMenu(DWindow,MenuNumProject);
+   OnMenu(DWindow,MenuNumColour);
+   OnMenu(DWindow,MenuNumSpaceFill);
+   /* Items in Modify menu */
+   OnMenu(DWindow,MenuNumMakeBond);
+   OnMenu(DWindow,MenuNumBreakBond);
+   OnMenu(DWindow,MenuNumSetView);
+   OnMenu(DWindow,MenuNumKillUnlink);
+   
+   /* Items depending on flag */
+   switch(flag)
+   {
+   case 1:
+      OnMenu(DWindow,MenuNumTorsion);
+      break;
+   case 2:
+      OnMenu(DWindow,MenuNumMoveGroup);
+      break;
+   default:
+      break;
+   }
+
+#ifdef DEMO_VERSION
+
+   /* Disable certain menuitems */
+   OffMenu(DWindow,MenuNumOpen);
+   OffMenu(DWindow,MenuNumAddFrag);
+   OffMenu(DWindow,MenuNumSave);
+   OffMenu(DWindow,MenuNumSaveAs);
+   OffMenu(DWindow,MenuNumSetConvert);
+   OffMenu(DWindow,MenuNumConvert);
+   OffMenu(DWindow,MenuNumRunCPK);
+
+#endif
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>CopyItem(ENTRY *molout, ENTRY molin)
+   ------------------------------------
+
+   Copy an item in the mol atom array. This is used by KillUnlink() to shift
+   all the atoms after a deleted atom back down the array.
+   19.05.92 ANSIed
+*/
+CopyItem(ENTRY *molout,
+         ENTRY molin)
+{
+   int j;
+   
+   molout->truex  = molin.truex;
+   molout->truey  = molin.truey;
+   molout->truez  = molin.truez;
+   molout->x      = molin.x;
+   molout->y      = molin.y;
+   molout->z      = molin.z;
+   molout->PSx    = molin.PSx;
+   molout->PSy    = molin.PSy;
+   molout->dispx  = molin.dispx;
+   molout->dispy  = molin.dispy;
+   for(j=0; j<MAXLINK; j++)
+   {
+      molout->link[j]   = molin.link[j];
+      molout->colour[j] = molin.colour[j];
+   }
+   molout->resnum = molin.resnum;
+   molout->group  = molin.group;
+   molout->label  = molin.label;
+   molout->atcol  = molin.atcol;
+   molout->unlinked = molin.unlinked;
+   strcpy(molout->atnam,  molin.atnam);
+   strcpy(molout->resnam, molin.resnam);
+   strcpy(molout->chain,  molin.chain);
+   
+   return(0);
+}
+
+/***************************************************************************/
+/*>BlankItem(ENTRY *molout)
+   ------------------------
+   Blank an item in the mol array.
+   19.05.92 ANSIed
+*/
+BlankItem(ENTRY *molout)
+{
+   int j;
+   
+   molout->truex  = 0.0;
+   molout->truey  = 0.0;
+   molout->truez  = 0.0;
+   molout->x      = 0.0;
+   molout->y      = 0.0;
+   molout->z      = 0.0;
+   molout->PSx    = 0.0;
+   molout->PSy    = 0.0;
+   molout->dispx  = 0;
+   molout->dispy  = 0;
+   for(j=0; j<MAXLINK; j++)
+   {
+      molout->link[j]   = 0;
+      molout->colour[j] = 0;
+   }
+   molout->resnum = 0;
+   molout->group  = 0;
+   molout->label  = 0;
+   molout->atcol  = 0;
+   molout->unlinked  = 0;
+   molout->atnam[0]  = '\0';
+   molout->resnam[0] = '\0';
+   molout->chain[0]  = '\0';
+   
+   return(0);
+}
+
+///***************************************************************************/
+///*
+//   This routine applies the rotations just done to a group on screen to
+//   the same group in the true coordinates. Just one rotation is performed,
+//   but this means calculating appropriate sin's & cos's
+//*/
+//MakeTrue(int x,
+//         int y,
+//         int z)
+//{
+//   int   j;
+//   REAL ang,
+//         sinang,cosang,
+//         tempx,tempy,tempz;
+//         
+//   /* Move group to origin */
+//   for(j=0;j<NAtom;j++)
+//   {
+//      if(mol[j].group == group)
+//      {
+//         mol[j].truex -= TCofG[0];
+//         mol[j].truey -= TCofG[1];
+//         mol[j].truez -= TCofG[2];
+//      }
+//   }
+//
+//   if(x)
+//   {
+//      ang = abs(x) * (PI*rotstep/180.0);
+//      sinang = sin(ang);
+//      cosang = cos(ang);
+//      if(x > 0)
+//      {
+//         for (j=0; j<NAtom; j++)
+//         {
+//            if(mol[j].group == group)
+//            {
+//               tempy = (mol[j].truey * cosang) - (mol[j].truez * sinang);
+//               tempz = (mol[j].truey * sinang) + (mol[j].truez * cosang);
+//               mol[j].truey = tempy;
+//               mol[j].truez = tempz;
+//            }
+//         }
+//      }
+//      else
+//      {
+//         for (j=0; j<NAtom; j++)
+//         {
+//            if(mol[j].group == group)
+//            {
+//               tempy = (mol[j].truey * cosang) + (mol[j].truez * sinang);
+//               tempz = (mol[j].truez * cosang) - (mol[j].truey * sinang);
+//               mol[j].truey = tempy;
+//               mol[j].truez = tempz;
+//            }
+//         }
+//      }
+//   }
+//   else if(y)
+//   {
+//      ang = abs(y) * (PI*rotstep/180.0);
+//      sinang = sin(ang);
+//      cosang = cos(ang);
+//      if(y > 0)
+//      {
+//         for (j=0; j<NAtom; j++)
+//         {
+//            if(mol[j].group == group)
+//            {
+//               tempx = (mol[j].truex * cosang) - (mol[j].truez * sinang);
+//               tempz = (mol[j].truex * sinang) + (mol[j].truez * cosang);
+//               mol[j].truex = tempx;
+//               mol[j].truez = tempz;
+//            }
+//         }
+//      }
+//      else
+//      {
+//         for (j=0; j<NAtom; j++)
+//         {
+//            if(mol[j].group == group)
+//            {
+//               tempx = (mol[j].truex * cosang) + (mol[j].truez * sinang);
+//               tempz = (mol[j].truez * cosang) - (mol[j].truex * sinang);
+//               mol[j].truex = tempx;
+//               mol[j].truez = tempz;
+//            }
+//         }
+//      }
+//   }
+//   else if(z)
+//   {
+//      ang = abs(z) * (PI*rotstep/180.0);
+//      sinang = sin(ang);
+//      cosang = cos(ang);
+//      if(z > 0)
+//      {
+//         for (j=0; j<NAtom; j++)
+//         {
+//            if(mol[j].group == group)
+//            {
+//               tempx = (mol[j].truex * cosang) - (mol[j].truey * sinang);
+//               tempy = (mol[j].truex * sinang) + (mol[j].truey * cosang);
+//               mol[j].truex = tempx;
+//               mol[j].truey = tempy;
+//            }
+//         }
+//      }
+//      else
+//      {
+//         for (j=0; j<NAtom; j++)
+//         {
+//            if(mol[j].group == group)
+//            {
+//               tempx = (mol[j].truex * cosang) + (mol[j].truey * sinang);
+//               tempy = (mol[j].truey * cosang) - (mol[j].truex * sinang);
+//               mol[j].truex = tempx;
+//               mol[j].truey = tempy;
+//            }
+//         }
+//      }
+//   }
+//
+//   /* Move group back from origin */
+//   for(j=0;j<NAtom;j++)
+//   {
+//      if(mol[j].group == group)
+//      {
+//         mol[j].truex += TCofG[0];
+//         mol[j].truey += TCofG[1];
+//         mol[j].truez += TCofG[2];
+//      }
+//   }
+//
+//   return(0);
+//}

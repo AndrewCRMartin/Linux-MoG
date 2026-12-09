@@ -1,0 +1,9 @@
+   rm -rf linux/build
+    cmake -S linux -B linux/build && cmake --build linux/build && ctest --test-dir linux/build
+
+
+
+
+Implement the shim functions in shim/src using SDL2
+
+cmake -S linux -B linux/build && cmake --build linux/build && ctest --test-dir linux/build

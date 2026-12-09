@@ -1,0 +1,223 @@
+/***************************************************************************
+
+   Program:    MoG
+   File:       mog.h
+   
+   Version:    V1.0
+   Date:       08.02.91
+   Function:   Main include file
+   
+   Copyright:  1991
+   Author:     Andrew C. R. Martin
+   EMail:      andrew@andrew-martin.org
+
+****************************************************************************
+
+   This program is copyright and is licenced under the GPL V3.0
+   Contact the author for any other licencing requirements.
+
+****************************************************************************
+
+   Description:
+   ============
+
+****************************************************************************
+
+   Usage:
+   ======
+
+****************************************************************************
+
+   Revision History:
+   =================
+
+***************************************************************************/
+
+/************* Defines *****************/
+#define SMALLBUFF 101
+#define LARGEBUFF 255
+#define MAXGROUPS 40
+#define MAXLINK   5
+
+#define GRAPHICS_REV 29
+#define INTUITION_REV 29
+#define ASL_REV 36
+
+/************* Command parser defines *****************/
+#define NCOMM 40
+#define MAXSTRPARAM 5
+#define MAXFLOATPARAM 10
+
+/**************** Type definitions ****************/
+typedef double REAL;
+
+/************* Structure definitions **************/
+typedef struct
+{
+   REAL truex,            /* x,y,z from file               */
+         truey,
+         truez,
+         x,                /* x,y,z,h after transformations */
+         y,
+         z,
+         h,
+         PSx,              /* PostScript stuff              */
+         PSy;
+   int   dispx,            /* x,y for display               */
+         dispy,
+         link[MAXLINK],    /* Bond links                    */
+         colour[MAXLINK],  /* Bond colours                  */
+         resnum,           /* Residue number                */
+         group,            /* Flag for independent group    */
+         label,            /* Flag to indicate atom label   */
+         atcol,            /* Colour for CPK on this atom   */
+         unlinked;         /* Flag to show unbonded atom    */
+   char  atnam[5],         /* Atom name                     */
+         resnam[5],        /* Residue name                  */
+         chain[2];         /* Chain name                    */
+} ENTRY;
+
+/*------------------------------------------------------------------------*/
+/* Externals from interface.c */
+extern struct Menu Menu1;
+
+/*------------------------------------------------------------------------*/
+#ifdef MAIN
+/* System globals */
+struct Window        *DWindow       = NULL,
+                     *CWindow       = NULL;
+struct Screen        *MyScreen      = NULL;
+struct GfxBase       *GfxBase       = NULL;
+struct IntuitionBase *IntuitionBase = NULL;
+struct Library       *AslBase       = NULL;
+struct RastPort      *rp1           = NULL,
+                     *rp2           = NULL,
+                     *rp            = NULL;
+
+/* The main structure array */
+ENTRY  *mol                         = NULL;
+/* Other globals */
+int    NAtom                        = 0,        /* Number of atoms            */
+       ScrHeight                    = 400,      /* Display height             */
+       ScrWidth                     = 600,      /* Display width              */
+       HalfScrHeight                = 200,      /* Half Display height        */
+       HalfScrWidth                 = 300,      /* Half Display width         */
+       ScreenWidth                  = 700,      /* Screen width               */
+       DepthCueFlag                 = FALSE,    /* Depth cueing               */
+       RenumFlag                    = TRUE,     /* Renumber on adding frags.  */
+       showcoords                   = FALSE,    /* Flag to show coordinates   */
+       boxit                        = TRUE,     /* Flag to box PS picture     */
+       PSOverride                   = FALSE,    /* Override auto PS sizing    */
+       DispOverride                 = FALSE,    /* Override auto display size */
+       DoGroups                     = FALSE,    /* Transformations of groups  */
+       group                        = 0,        /* Group to move              */
+       DoTorsion                    = FALSE,    /* Spin torsion angle         */
+       tor1,tor2,                               /* Atoms in torsion spin      */
+       tor3,tor4,                               /* End atoms in torsion       */
+       centreatom                   = 0,        /* Centre atom of group       */
+       labelpen                     = 13,       /* Pen for screen labels      */
+       labelsize                    = 8,        /* Pt size for labels         */
+       CPKMode                      = 1,        /* Preview/Shade/RayTrace     */
+       CPKDisplay                   = 1,        /* HAM/EHB                    */
+       CPKSurface                   = 1,        /* Shiny/Matt                 */
+       CPKYoff                      = 0,        /* Screen Y Offset            */
+       CPKSize                      = 1,        /* Reduction factor           */
+       CPKDispose                   = FALSE,    /* Dispose of CPK files       */
+       Style3D                      = FALSE,    /* Use 3D style gadgets       */
+       Lace                         = TRUE;     /* Interlaced screen          */
+REAL  xmin,xmax,ymin,ymax,zmin,zmax;           /* Coordinate ranges          */
+char   ConvertCommand[SMALLBUFF],               /* Command to convert format  */
+       labelfont[20];                           /* Font for labels            */
+REAL  Aspect                       = 1.0,      /* Aspect ratio               */
+       sinxrot,cosxrot,                         /* sin's & cos's of rotations */
+       sinyrot,cosyrot,
+       sinzrot,coszrot,
+       rotstep,                                 /* Transformation step sizes  */
+       transstep,
+       magstep,
+       CofG[3],                                 /* Group CofG                 */
+       TCofG[3],                                /* CofG in true coords        */
+       CPKBack[3] = {0.05,0.05,0.05},           /* Background colour          */
+       CPKAmb[3]  = {0.3, 0.3, 0.3},            /* Ambient light level        */
+       MaxLen     = 4.0;                        /* Max bond length for warning*/
+UWORD  Pen[16];                                 /* The Packed RGB's for pens  */
+COOR   *fit_true=NULL,                          /* Arrays for fitting         */
+       *fit_disp=NULL;
+/* Command parser */
+KeyWd keywords[NCOMM];                          /* Keywords array             */
+char  *strparam[MAXSTRPARAM];                   /* String parameters          */
+REAL  floatparam[MAXFLOATPARAM];                /* Numeric parameters         */
+
+/*------------------------------------------------------------------------*/
+#else
+/* System globals */
+extern struct Window        *DWindow,
+                            *CWindow;
+extern struct Screen        *MyScreen;
+extern struct GfxBase       *GfxBase;
+extern struct IntuitionBase *IntuitionBase;
+extern struct Library       *AslBase;
+extern struct RastPort      *rp1,
+                            *rp2,
+                            *rp;
+
+/* The main structure array */
+extern ENTRY  *mol;
+/* Other globals */
+extern int    NAtom,                            /* Number of atoms            */
+              ScrHeight,                        /* Display height             */
+              ScrWidth,                         /* Display width              */
+              HalfScrHeight,                    /* Half Display height        */
+              HalfScrWidth,                     /* Half Display width         */
+              ScreenWidth,                      /* Screen width               */
+              DepthCueFlag,                     /* Depth cueing               */
+              RenumFlag,                        /* Renumber on adding frags.  */
+              showcoords,                       /* Flag to show coordinates   */
+              boxit,                            /* Flag to box PS picture     */
+              PSOverride,                       /* Override auto PS sizing    */
+              DispOverride,                     /* Override auto display size */
+              DoGroups,                         /* Transformations of groups  */
+              group,                            /* Group to move              */
+              DoTorsion,                        /* Spin torsion angle         */
+              tor1,tor2,                        /* Atoms in torsion spin      */
+              tor3,tor4,                        /* End atoms in torsion       */
+              centreatom,                       /* Centre atom of group       */
+              labelpen,                         /* Pen for screen labels      */
+              labelsize,                        /* Pt size for labels         */
+              CPKMode,                          /* Preview/Shade/RayTrace     */
+              CPKDisplay,                       /* HAM/EHB                    */
+              CPKSurface,                       /* Shiny/Matt                 */
+              CPKYoff,                          /* Screen Y Offset            */
+              CPKSize,                          /* Reduction factor           */
+              CPKDispose,                       /* Dispose of CPK files       */
+              Style3D,                          /* Use 3D style gadgets       */
+              Lace;                             /* Interlaced screen          */
+extern REAL  xmin,xmax,ymin,ymax,zmin,zmax;    /* Coordinate ranges          */
+extern char   ConvertCommand[SMALLBUFF],        /* Command to convert format  */
+              labelfont[20];                    /* Font for labels            */
+extern REAL  Aspect,                           /* Aspect ratio               */
+              sinxrot,cosxrot,                  /* sin's & cos's of rotations */
+              sinyrot,cosyrot,
+              sinzrot,coszrot,
+              rotstep,                          /* Transformation step sizes  */
+              transstep,
+              magstep,
+              CofG[3],                          /* Group CofG                 */
+              TCofG[3],                         /* CofG in true coords        */
+              CPKBack[3],                       /* Background colour          */
+              CPKAmb[3],                        /* Ambient light level        */
+              MaxLen;                           /* Max bond length for warning*/
+extern UWORD  Pen[16];                          /* The Packed RGB's for pens  */
+extern COOR   *fit_true,                        /* Arrays for fitting         */
+              *fit_disp;
+/* Command parser */
+extern KeyWd keywords[NCOMM];                   /* Keywords array             */
+extern char  *strparam[MAXSTRPARAM];            /* String parameters          */
+extern REAL  floatparam[MAXFLOATPARAM];         /* Numeric parameters         */
+
+#endif
+
+/*------------------------------------------------------------------------*/
+/* Include the prototypes
+*/
+#include "protos.h"

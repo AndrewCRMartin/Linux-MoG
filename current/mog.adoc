@@ -1,0 +1,747 @@
+/*>main(void)
+   ---------0
+   The main program.
+   1. Initialises some variables
+   2. Sets up the command parser
+   3. Opens libraries
+   4. Reads defaults file
+   5. Opens the display
+   6. Checks menu items as appropriate
+   7. If its the DEMO version, prompts user for structure and disables 
+      some menu items
+   8. Starts the IDCMP event loop waiting for events from the 2 windows
+
+   19.05.92 ANSIed and documented
+*/
+/*>HandleMenu(USHORT firstcode)
+   ----------------------------
+   Handles the menu event linked list calling HandleEvent() to dispatch
+   the actual events.
+   19.05.92 ANSIed and documented
+*/
+/*>OpenLibraries(void)
+   -------------------
+   Opens the Intuition, Graphics and ASL libraries
+   19.05.92 ANSIed and documented
+*/
+/*>OpenDisplay(void)
+   -----------------
+   Opens the Amiga screen and the 2 windows. Calls routines to initialise 
+   the double buffered display.
+   19.05.92 ANSIed and documented
+*/
+/*>Die(char *string)
+   -----------------
+   Displays a failure message and calls QuitProgram() to exit.
+   19.05.92 ANSIed and documented
+*/
+/*>QuitProgram(APTR object)
+   ------------------------
+   Frees memory and closes the display and libraries. If object is not
+   NULL (i.e. this has come from the menu), displays an `Are You Sure?'
+   requester.
+   19.05.92 ANSIed and documented
+*/
+/*>DisplayGadgets(void)
+   --------------------
+   This routine displays the `gadgets' by creating a bitmap from the
+   graphics data, then blitting this into both of the display bitmaps.
+   19.05.92 ANSIed and documented
+*/
+/*>DisplayLogo(void)
+   -----------------
+   This routine displays the MoG logo graphics
+   19.05.92 ANSIed and documented
+*/
+/*>GetScreenSizes(void)
+   --------------------
+   This routine gets the screen sizes from the WB and sets up to use
+   the same size. The global Lace flag will over-ride the Workbench's
+   dimensions, doubling or halving the y-resolution as appropriate.
+   19.05.92 ANSIed and documented
+*/
+/*>ReadDefaults(void)
+   ------------------
+   This routine attempts to open a defaults file from the current
+   directory. If not found, looks in S: and then gives up.
+   If a file is opened, it calls the interpreter with the setup flag set
+   and closes the file again.
+   19.05.92 ANSIed and documented
+*/
+/*>Choose(void)
+   ------------
+   Get the user to select which demo structure to choose. Returns either
+   0 or 1 depending on user's selection.
+   19.05.92 ANSIed and documented
+*/
+/*>LoadDemoStruc(char *filename, int atoms, float firstx, float firsty,
+                 float firstz, float thrntx, float thrnty, float thrntz)
+   ---------------------------------------------------------------------
+   Load one fo the two demo structures. Checks the number of atoms and 
+   two of the coordinates to check the correct structure has been loaded.
+   19.05.92 ANSIed and documented
+*/
+/*>OpenFile(APTR object)
+   ---------------------
+   Puts up a file requester, reads a file, does initial scaling and display
+   of the structure. NULL routine if DEMO_VERSION defined.
+   19.05.92 ANSIed
+*/
+/*>AddFile(APTR object)
+   --------------------
+   Puts up a file requester, reads a file, does initial scaling and display
+   of the structure. As OpenFile(), but adds this structure to the last.
+   NULL routine if DEMO_VERSION defined
+   19.05.92 ANSIed
+*/
+/*>SetConvert(APTR object)
+   -----------------------
+   Puts up a requester which prompts for the file conversion command to be
+   used. NULL routine if DEMO_VERSION defined.
+   19.05.92 ANSIed
+*/
+/*>Convert(APTR object)
+   --------------------
+   Performs the actual file format conversion by calling system() to execute
+   the specified command.
+   19.05.92 ANSIed
+*/
+/*>About(APTR object)
+   ------------------
+   Displays the About Requester
+   19.05.92 ANSIed
+*/
+/*>SetStepSize(APTR object)
+   ------------------------
+   Display requester to get the step sizes for the transformations
+   19.05.92 ANSIed
+*/
+/*>SetView(APTR object)
+   --------------------
+   Displays requester to set the current view from a rotation matrix
+   19.05.92 ANSIed
+*/
+/*>LabAllAtoms(APTR object)
+   ------------------------
+   Switches on labels for all atoms
+   19.05.92 ANSIed
+*/
+/*>LabelsOff(APTR object)
+   ----------------------
+   Switches off labels for all atoms
+   19.05.92 ANSIed
+*/
+/*>ToggleShowCoords(APTR object)
+   -----------------------------
+   Toggles the flag for showing coordinates when an atom is selected
+   19.05.92 ANSIed
+*/
+/*>CalcDist(APTR object)
+   ---------------------
+   Waits for the user to click on 2 atoms, calculates and displays the
+   distance between them.
+   19.05.92 ANSIed
+*/
+/*>CalcAngle(APTR object)
+   ----------------------
+   Waits for the user to click on 3 atoms, calculates and displays the
+   angle between them.
+   19.05.92 ANSIed
+*/
+/*>CalcTorsion(APTR object)
+   ------------------------
+   Waits for the user to click on 4 atoms, calculates and displays the
+   torsion angle between them.
+   19.05.92 ANSIed
+*/
+/*>SetPalette(APTR object)
+   -----------------------
+   Put up the colour requester window
+   19.05.92 ANSIed
+*/
+/*>BondMake(APTR object)
+   ---------------------
+   Waits for the user to click on 2 atoms and makes a bond between them by
+   adding a link.
+   19.05.92 ANSIed
+*/
+/*>BondBreak(APTR object)
+   ----------------------
+   Waits for the user to click on 2 atoms and breaks a bond between them by
+   removing a link.
+   19.05.92 ANSIed
+*/
+/*>IFFPlot(APTR object)
+   --------------------
+   Displays a file requester and writes the screen as an IFF-ILBM file.
+   19.05.92 ANSIed
+*/
+/*>DepthCue(APTR object)
+   ---------------------
+   Toggle the depth cueing flag and set the colours as appropriate
+   19.05.92 ANSIed
+*/
+/*>ToBackScreen(APTR object)
+   -------------------------
+   Send the MoG screen to the back
+   19.05.92 ANSIed
+*/
+/*>SetPaper(APTR object)
+   ---------------------
+   Get paper size, EPSF flag and outline flag for PS output
+   19.05.92 ANSIed
+*/
+/*>SavePalette(APTR object)
+   ------------------------
+   Displays a file requester and saves the current palette from the Pen
+   array. Filenames, etc are global and are used by both save and load
+   palette.
+   19.05.92 ANSIed
+*/
+/*>LoadPalette(APTR object)
+   ------------------------
+   Displays a requester and reads a palette. Is actually the same as reading
+   a defaults file and thus calls Interpret().
+   19.05.92 ANSIed
+*/
+/*>ReadDef(APTR object)
+   --------------------
+   Displays a file requester and reads a defaults file by calling the main
+   command interpreter, Interpret(). Defaults to reading from the CON:
+   device. If it is reading from CON: it temporarily puts the Workbench to 
+   the front.
+   19.05.92 ANSIed
+*/
+/*>ReadCol(APTR object)
+   --------------------
+   Displays a file requester and reads a colouring file to specify zones, 
+   atom and residue types.
+   19.05.92 ANSIed
+*/
+/*>SetColours(APTR object)
+   -----------------------
+   Displays a requester to set colours of atoms. Also builds list of atom
+   colour specifications which have been used.
+   19.05.92 ANSIed
+*/
+/*>ResetColourReq(void)
+   --------------------
+   Clears the items in the colour requester.
+   19.05.92 ANSIed
+*/
+/*>SaveAs(APTR object)
+   -------------------
+   Displays file requester and calls Save() to save the structure. The 
+   filename, etc. are external so they can be shared by Save(). NULL routine
+   if DEMO_VERSION is defined.
+   19.05.92 ANSIed
+*/
+/*>Save(APTR object)
+   -----------------
+   If a file name has previously been specified by SaveAs(), the structure 
+   is saved under this name, otherwise a file requester is displayed first.
+   NULL routine id DEMO_VERSION is defined.
+   19.05.92 ANSIed
+*/
+/*>MoveAtoms(APTR object)
+   ----------------------
+   Calls MakeGroups() to defines groups then waits for the user to click
+   on an atom. Sets flag so transformations act only on the group containing
+   this atom.
+   19.05.92 ANSIed
+*/
+/*>CalcView(APTR object)
+   ---------------------
+   Calculates the current view matrix by LSQ fitting and displays the matrix
+   19.05.92 ANSIed
+*/
+/*>User(APTR object)
+   -----------------
+   Dummy for user interface
+   19.05.92 ANSIed
+*/
+/*>CentreAtom(APTR object)
+   -----------------------
+   Waits for the user to click on an atom and centres the display on this
+   atom.
+   19.05.92 ANSIed
+*/
+/*>SetTor(APTR object)
+   -------------------
+   Waits for the user to click on 4 atoms. The atoms connected to the last
+   atom clicked then become mobile and may be rotated as a torsion group.
+   Calls MakeTorsionGroup() to flag the mobile atoms.
+   19.05.92 ANSIed
+*/
+/*>CPKSetup(APTR object)
+   ---------------------
+   Display and process setup requester for CPK spacefilling program
+   19.05.92 ANSIed
+*/
+/*>Highlight(struct Gadget *gadget)
+   --------------------------------
+   Highlight a gadget by changing the pen colour
+   19.05.92 ANSIed
+*/
+/*>Unhighlight(struct Gadget *gadget)
+   ----------------------------------
+   Unhighlight a gadget by changing the pen colour
+   19.05.92 ANSIed
+*/
+/*>RunCPK(APTR object)
+   -------------------
+   Writes a CPK control file and runs the program. The filename for the 
+   control file is created from the current date and time. If DEMO_VERSION
+   is defined this is a NULL routine. If the global CPKDispose flag is set, 
+   the control file will be deleted after CPK has been run.
+   19.05.92 ANSIed
+*/
+/*>PSPlot(APTR object)
+   -------------------
+   Displays a file requester and opens a file for a PS plot. Calls the main
+   plotting routine, doPSPlot().
+   19.05.92 ANSIed
+*/
+/*>HPGLPlot(APTR object)
+   ---------------------
+   Displays a file requester and opens a file for a HPGL plot. Calls the main
+   plotting routine, doHPGLPlot().
+   19.05.92 ANSIed
+*/
+/*>WriteDef(APTR object)
+   ---------------------
+   Displays a file requester and writes a defaults file from the current
+   settings by calling doWriteDef().
+   19.05.92 ANSIed
+*/
+/*>KillUnlinked(void)
+   ------------------
+   Remove any unlinked atoms from the structure. First displays an `Are You
+   Sure?' requester.
+   19.05.92 ANSIed
+*/
+/*>ChangeLabel(APTR object)
+   ------------------------
+   Waits for the user to click on an atom then displays a requester allowing
+   the atom label to be changed.
+   19.05.92 ANSIed
+*/
+/*>DoInitialScaling(void)
+   ----------------------
+   This routine does initial positioning and scaling of a newly opened
+   structure file.
+   19.05.92 ANSIed and documented
+*/
+/*>Display(int init)
+   -----------------
+   Each call to Display() will call DrawIt() to draw the structure on 
+   alternating rastports and swap the view. Unless the init flag is set
+   the current image will be erased first.
+   19.05.92 ANSIed and documented
+*/
+/*>MakeDispArray(void)
+   -------------------
+   Applies scaling and offset to create integer display arrays
+   19.05.92 ANSIed and documented
+*/
+/*>Erase(struct RastPort *ras_p)
+   -----------------------------
+   Erases the rastport by doing a RectFill()
+   19.05.92 ANSIed and documented
+*/
+/*>EndDisplay(void)
+   ----------------
+   This routine ensures that any display sequence ends up on the
+   Intuition-based RastPort so that menus, etc. all behave properly.
+   19.05.92 ANSIed and documented
+*/
+/*>RefreshDisplay(int flag)
+   ------------------------
+   This routine refreshes the display on the Intuition-based RastPort
+   (after menus, file requesters, modifications to the structure, etc.)
+   If flag is set the current view will be erased first. This is only
+   necessary when things have been removed from display by the menu
+   activity (e.g. Break Bond, Kill labels, etc.)
+   19.05.92 ANSIed and documented
+*/
+/*>xrotate1(void)
+   --------------
+   Performs +ve x rotation of the whole structure
+   19.05.92 ANSIed and documented
+*/
+/*>xrotate2(void)
+   --------------
+   Performs -ve x rotation of the whole structure
+   19.05.92 ANSIed and documented
+*/
+/*>yrotate1(void)
+   --------------
+   Performs +ve y rotation of the whole structure
+   19.05.92 ANSIed and documented
+*/
+/*>yrotate2(void)
+   --------------
+   Performs -ve y rotation of the whole structure
+   19.05.92 ANSIed and documented
+*/
+/*>zrotate1(void)
+   --------------
+   Performs +ve z rotation of the whole structure
+   19.05.92 ANSIed and documented
+*/
+/*>zrotate2(void)
+   --------------
+   Performs -ve z rotation of the whole structure
+   19.05.92 ANSIed and documented
+*/
+/*>translate(int x, int y, int z)
+   ------------------------------
+   Perform translation along one of the three axes
+   19.05.92 ANSIed and documented
+*/
+/*>magnify(void)
+   -------------
+   Magnify the structure
+   19.05.92 ANSIed and documented
+*/
+/*>reduce(void)
+   ------------
+   Reduce the structure
+   19.05.92 ANSIed and documented
+*/
+/*>xrotate1b(void)
+   ---------------
+   Performs +ve x rotation of the currently defined group
+   19.05.92 ANSIed and documented
+*/
+/*>xrotate2b(void)
+   ---------------
+   Performs -ve x rotation of the currently defined group
+   19.05.92 ANSIed and documented
+*/
+/*>yrotate1b(void)
+   ---------------
+   Performs +ve y rotation of the currently defined group
+   19.05.92 ANSIed and documented
+*/
+/*>yrotate2b(void)
+   ---------------
+   Performs -ve y rotation of the currently defined group
+   19.05.92 ANSIed and documented
+*/
+/*>zrotate1b(void)
+   ---------------
+   Performs +ve z rotation of the currently defined group
+   19.05.92 ANSIed and documented
+*/
+/*>zrotate2b(void)
+   ---------------
+   Performs -ve z rotation of the currently defined group
+   19.05.92 ANSIed and documented
+*/
+/*>translateb(int x, int y, int z)
+   -------------------------------
+   Translate a group along one of the three axes
+   19.05.92 ANSIed and documented
+*/
+/*>DrawIt(struct RastPort *ras_p)
+   ------------------------------
+   This routine does the hard work of drawing the molecule. If atoms are
+   unlinked, a cross is drawn, otherwise bonds are drawn. If either of the
+   global flags DoGroups or DoTorsions is defined, colouring is based on 
+   group number, else it is done on the stored colour number. The routine
+   also handles depth cueing, etc.
+   19.05.92 ANSIed and documented
+*/
+/*>ApplyMatrix(float matrix[3][3])
+   -------------------------------
+   This routine sets the display coordinates by applying a rotation matrix 
+   to the original true coordinate set. It then updates the scaling and
+   refreshed the display.
+   19.05.92 ANSIed and documented
+*/
+/*>DisplayLabels(void)
+   -------------------
+   This routine displays any labels on atoms.
+   19.05.92 ANSIed and documented
+*/
+/*>PickAtom(int mousex, int mousey)
+   --------------------------------
+   This routine identifies the atom nearest to the mouse click and labels
+   it. If the global showcoords flag is set, a requester is displayed 
+   showing the coordinates of the atom.
+   19.05.92 ANSIed and documented
+*/
+/*>WaitAndFindAtom(float *x, float *y, float *z)
+   ---------------------------------------------
+   This routine waits for a mouse click & outputs the coordinates of a
+   picked atom. Also returns the index in the mol[] array to the found atom.
+   19.05.92 ANSIed and documented
+*/
+/*>SetDCColours(struct Screen *Scrn)
+   ---------------------------------
+   This routine sets colours 7-12 to 2/3 brightness versions of 1-6
+   13, 14 & 15 are kept for text. The previous colour map is saved first
+   in the global Pen[] array.
+   19.05.92 ANSIed and documented
+*/
+/*>ResetDCColours(struct Screen *Scrn)
+   -----------------------------------
+   This routine resets colours 7-12 from the global Pen[] array to turn off
+   depth cueing.
+   19.05.92 ANSIed and documented
+*/
+/*>Interpret(struct FileHandle *fh, int setup)
+   -------------------------------------------
+   Interpret commands from the defaults file, colour file, etc. The file
+   has previously been opened as an AmigaDOS file. If the setup flag is
+   TRUE, commands only applicable to the mog.def file read on startup
+   will be processed; else they will be ignored.
+   19.05.92 ANSIed and documented
+*/
+/*>SetAtomColour(char *atnam, int  colour)
+   ---------------------------------------
+   Sets bonds to atom type `atnam' to given colour. A trailing wildcard (*)
+   may be used.
+   19.05.92 ANSIed and documented
+*/
+/*>SetResColour(char *resnam, int colour)
+   --------------------------------------
+   Sets residue type `resnam' to a specified colour
+   19.05.92 ANSIed and documented
+*/
+/*>SetZoneColour(int resnum1, int resnum2, int colour)
+   ---------------------------------------------------
+   Sets colours of atoms within residue range resnum1--resnum2 to specified
+   colour
+   19.05.92 ANSIed and documented
+*/
+/*>SetLinkColour(char *atnam1, char *atnam2, int colour)
+   -----------------------------------------------------
+   Sets colours of links between atom type `atnam1' and `atnam2' to 
+   specified colour.
+   19.05.92 ANSIed and documented
+*/
+/*>MakeGroups(void)
+   ----------------
+   Examines the link arrays and defines groups based on unlinked atoms.
+   19.05.92 ANSIed and documented
+*/
+/*>CalcCofG(void)
+   --------------
+   Calculate the CofG of a group. Compares the group number of each atom
+   with the global group variable. The CofG is stored in the global CofG
+   array.
+   19.05.92 ANSIed
+*/
+/*>Origin(void)
+   ------------
+   Moves CofG of a group to origin. Compares the group number of each atom
+   with the global group variable. The CofG is stored in the global CofG
+   array.
+   19.05.92 ANSIed
+*/
+/*>DeOrigin(void)
+   --------------
+   Moves a group back from the origin to the coordinates stored in the CofG
+   array. Compares the group number of each atom with the global group 
+   variable. 
+   19.05.92 ANSIed
+*/
+/*>MakeTrueFit(void)
+   -----------------
+   This routine updates the true coordinate arrays from the display arrays.
+   The display coordinates not in `group' are fitted to the true coordinates
+   and the true coordinates in `group' are then updated from the fitted
+   display coordinates.
+   This is used after translations of groups. (A simple translation is
+   difficult as it would be necessary to work out in what direction the
+   translation should be applied to the true coordinates.)
+   19.05.92 ANSIed
+*/
+/*>DoBreak(int atom1, int atom2)
+   -----------------------------
+   Does the actual work of breaking a bond between 2 atoms.
+   19.05.92 ANSIed
+*/
+/*>DoMake(int atom1, int atom2)
+   ----------------------------
+   Does the actual work of making a new bond
+   19.05.92 ANSIed
+*/
+/*>MakeTorsionGroup(int atom1, int atom2)
+   --------------------------------------
+   Defines the atoms in a torsion group. This is done by breaking the bond
+   between the 2 atoms, making groups with MakeGroups() and remaking the
+   bond. If all went OK and the 2 atoms are in diffent groups, returns TRUE
+   else returns FALSE.
+   19.05.92 ANSIed
+*/
+/*>SpinTor(int step)
+   -----------------
+   Spins a displayed torsion angle. The torsion group is moved such that the
+   first atom of the torsion would be at the origin. The group is then spun 
+   around the arbitrary torsion bond axis and translated back.
+   19.05.92 ANSIed
+*/
+/*>SpinTorTrue(int step)
+   ---------------------
+   Spins a true torsion angle. The torsion group is moved such that the
+   first atom of the torsion would be at the origin. The group is then spun 
+   around the arbitrary torsion bond axis and translated back.
+   19.05.92 ANSIed
+*/
+/*>doPSPlot(char *FName)
+   ---------------------
+   Actually plots a PostScript file. Calls ScaleForPlot().
+   19.05.92 ANSIed
+*/
+/*>ScaleForPlot(void)
+   ------------------
+   This routine works out the limits which are currently displayed on the
+   screen and scales the coordinates so that they will be clipped correctly
+   when plotting. The output is squared up to the larger dimension to clip
+   the image to the boundaries.
+   19.05.92 ANSIed
+*/
+/*>doHPGLPlot(void)
+   ----------------
+   Actually plots an HPGL file. Calls ScaleForPlot().
+   19.05.92 ANSIed
+*/
+/*>doWriteDef(struct FileHandle *fh)
+   ---------------------------------
+   Actually write an AmigaDOS defaults file
+   19.05.92 ANSIed
+*/
+/*>CheckUnlinked(void)
+   -------------------
+   Check through the structure to mark unlinked atoms
+   19.05.92 ANSIed
+*/
+/*>ShowTorAngle(struct RastPort *ras_p)
+   ------------------------------------
+   Calc the torsion angle being rotated and display it on the screen.
+   19.05.92 ANSIed
+*/
+/*>GroupMenusOff(int flag)
+   -----------------------
+   Switch off menus for group movement.
+   If flag is 1, this is for Move.
+   If flag is 2, this is for Torsion.
+   19.05.92 ANSIed
+*/
+/*>GroupMenusOn(int flag)
+   ----------------------
+   Switch on menus which have been switched off for group movement.
+   If flag is 1, this is after Move.
+   If flag is 2, this is after Torsion.
+   19.05.92 ANSIed
+*/
+/*>CopyItem(ENTRY *molout, ENTRY molin)
+   ------------------------------------
+
+   Copy an item in the mol atom array. This is used by KillUnlink() to shift
+   all the atoms after a deleted atom back down the array.
+   19.05.92 ANSIed
+*/
+/*>BlankItem(ENTRY *molout)
+   ------------------------
+   Blank an item in the mol array.
+   19.05.92 ANSIed
+*/
+/*>DoXRot1(APTR object)
+   --------------------
+   Handles gadget to perform +ve x rotation
+   19.05.92 ANSIed and documented
+*/
+/*>DoXRot2(APTR object)
+   --------------------
+   Handles gadget to perform -ve x rotation
+   19.05.92 ANSIed and documented
+*/
+/*>DoYRot1(APTR object)
+   --------------------
+   Handles gadget to perform +ve y rotation
+   19.05.92 ANSIed and documented
+*/
+/*>DoYRot2(APTR object)
+   --------------------
+   Handles gadget to perform -ve y rotation
+   19.05.92 ANSIed and documented
+*/
+/*>DoZRot1(APTR object)
+   --------------------
+   Handles gadget to perform +ve z rotation
+   19.05.92 ANSIed and documented
+*/
+/*>DoZRot2(APTR object)
+   --------------------
+   Handles gadget to perform -ve z rotation
+   19.05.92 ANSIed and documented
+*/
+/*>DoXTrans1(APTR object)
+   ----------------------
+   Handles gadget to perform -ve x translation
+   19.05.92 ANSIed and documented
+*/
+/*>DoXTrans2(APTR object)
+   ----------------------
+   Handles gadget to perform +ve x translation
+   19.05.92 ANSIed and documented
+*/
+/*>DoYTrans1(APTR object)
+   ----------------------
+   Handles gadget to perform +ve y translation
+   19.05.92 ANSIed and documented
+
+*/
+/*>DoYTrans2(APTR object)
+   ----------------------
+   Handles gadget to perform -ve y translation
+   19.05.92 ANSIed and documented
+*/
+/*>DoZTrans1(APTR object)
+   ----------------------
+   Handles gadget to perform +ve z translation or +ve torsion spin
+   19.05.92 ANSIed and documented
+*/
+/*>DoZTrans2(APTR object)
+   ----------------------
+   Handles gadget to perform -ve z translation or -ve torsion spin
+   19.05.92 ANSIed and documented
+*/
+/*>DoMagnify(APTR object)
+   ----------------------
+   Handles gadget to perform magnification
+   19.05.92 ANSIed and documented
+*/
+/*>DoReduce(APTR object)
+   ---------------------
+   Handles gadget to perform reduction
+   19.05.92 ANSIed and documented
+*/
+/*>ReadCoord(struct FileHandle *fp, int addcoords)
+   -----------------------------------------------
+   Reads an AmigaDOS MoG coordinate file. If the addcoords flag is set, the
+   original dataset will not be removed.
+   19.05.92 ANSIfied
+*/
+/*>terminate(char *string)
+   -----------------------
+   Terminates a string at the first \n
+   19.05.92 ANSIfied
+*/
+/*>WriteCoords(struct FileHandle *fh)
+   ----------------------------------
+   Writes coordinates to an AmigaDOS file.
+   19.05.92 ANSIfied
+*/
+/*>void HandleEvent(object)
+   ------------------------
+   Handles menu events
+*/
+/*>HandleGadget(APTR object)
+   -------------------------
+   Handles rotation, translation and scaling gadgets in the control window.
+*/

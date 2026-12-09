@@ -1,0 +1,35 @@
+
+
+
+
+
+                  PPPPP    LL     TTTTTTTT
+                  PP  PP   LL        TT
+                  PP  PP   LL        TT
+                  PPPPP    LL        TT
+                  PP       LL        TT
+                  PP       LL        TT
+                  PP       LL        TT
+                  PP       LLLLLL    TT
+                  
+                  ************************
+                  
+                  
+PLT: is an AmigaDOS device handler which will interpret HPGL files
+and send them to any Preferences supported printer.
+
+PLT: is written by Rich Champeaux and Jimmy Miller and, while not in
+the public domain, is freely distributable. For further details, see
+the file PLT.doc in the PLT_DOCS directory.
+
+Note that PLT: is supplied free of charge with MoG and with the
+permission of the authors.
+
+
+The Install-Plt icon will create a directory called PLT on a disk
+or logical device named DH0: and install PLT: there. The Install-Plt-2 
+icon will create a directory called PLT on a disk or logical device 
+named INSTALL: and install PLT: there. Use the command:
+      ASSIGN INSTALL: <mydevice>
+(where <mydevice> is the device on which you wish to install PLT:) to
+use this option.

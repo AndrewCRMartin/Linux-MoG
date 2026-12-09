@@ -1,0 +1,10 @@
+
+/* This is the PD HPGL PLT: handler from Fish 373
+*/
+
+PLT:       Handler   = L:plt-handler
+           StartUp   = P/000-4/666-2
+           StackSize = 5000
+           Priority  = 5
+           GlobVec   = 1
+#

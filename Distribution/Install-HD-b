@@ -1,0 +1,22 @@
+echo "*E[33m   Installing MoG on DH0:  *E[31m*N"
+if exists dh0:MoG
+   ; Do Nothing
+else
+   makedir dh0:MoG
+   copy MakeMoG.info dh0:MoG.info
+endif
+copy MOG: dh0:MoG all
+delete dh0:MoG/Disk.info quiet
+;
+echo "*E[33m   Creating MoG-Startup Script  *E[31m*N"
+echo "   Add the line `execute s:MoG-Startup' to your Startup-Sequence"
+cd dh0:MoG
+cd >ram:MoG-Assign
+c:edit from ram:MoG-Assign to ram:MoG-Startup with edit-commands
+echo >>ram:MoG-Startup "assign FRAGLIB: mog:fraglib"
+echo >>ram:MoG-Startup "path mog: add"
+copy ram:MoG-Startup S:
+delete ram:MoG-Startup quiet
+delete ram:MoG-Assign  quiet
+copy PLTDATA:Fraglib/#?  dh0:MoG/Fraglib all
+copy PLTDATA:Examples/#? dh0:MoG/Examples all

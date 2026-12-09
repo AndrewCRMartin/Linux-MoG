@@ -1,0 +1,35 @@
+\documentstyle[12pt,a4]{article}
+\newcommand{\mog}{\mbox{\bf MoG}}
+\newcommand{\cpk}{\mbox{\bf CPK}}
+\newcommand{\RA}[1]{\mbox{{\em Right-Amiga}--{\bf #1}}}
+
+\hyphenation{promp-ted}
+\hyphenation{pro-ject}
+\hyphenation{res-i-dues}
+\hyphenation{mol-e-cules}
+
+\setcounter{secnumdepth}{0}
+
+\title{\mog\ Updates}
+\author{\sf SciTech Software}
+\date{May, 1992}
+
+\begin{document}
+\maketitle
+
+\mog\ is continually being updated and improved. This document outlines changes in
+new versions of the program.
+
+\section{V1.05}
+V1.05 adds a check on the length of bonds created using the make bond menu item.
+By default, a requester will appear if one tries to create bonds longer than 4.0\AA.
+This default may be altered using the MAXBOND keyword followed by a length.
+
+The following should be added to Section~4.1 of the manual.
+
+\subsubsection{MAXBOND}
+The MAXBOND command specifies the maximum length for a bond created with the make 
+bond menu item before a requester will appear to warn that a long bond is being 
+created. This defaults to 4.0\AA.
+
+\end{document}

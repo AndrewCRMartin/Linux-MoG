@@ -1,0 +1,43 @@
+/***************************************************************************
+
+   Program:    Build
+   File:       includes.h
+   
+   Version:    V0.1
+   Date:       08.03.91
+   Function:   Includes other include files
+   
+   Copyright:  1991
+   Author:     Andrew C. R. Martin
+   EMail:      andrew@andrew-martin.org
+
+****************************************************************************
+
+   This program is copyright and is licenced under the GPL V3.0
+   Contact the author for any other licencing requirements.
+
+****************************************************************************
+
+   Description:
+   ============
+
+****************************************************************************
+
+   Usage:
+   ======
+
+****************************************************************************
+
+   Revision History:
+   =================
+
+***************************************************************************/
+
+#include <proto/exec.h>
+#include <proto/intuition.h>
+#include "mylib:amihelp.h"
+#include "mylib:amlib.h"
+#include "mylib:biop.h"
+#include "mylib:macros.h"
+#include "mylib:fit.h"
+

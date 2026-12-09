@@ -1,0 +1,3867 @@
+\documentstyle[a5,iff,fignum]{report}
+%\documentstyle[12pt,a4binder]{report}
+\newcommand{\mog}{\mbox{\bf MoG}}
+\newcommand{\cpk}{\mbox{\bf CPK}}
+\newcommand{\stslib}{\mbox{\bf STSLib}}
+\newcommand{\RA}[1]{\mbox{{\em Right-Amiga}--{\bf #1}}}
+
+\hyphenation{promp-ted}
+\hyphenation{pro-ject}
+\hyphenation{res-i-dues}
+\hyphenation{mol-e-cules}
+\hyphenation{Post-Script}
+
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% COPYRIGHT %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\small
+\begin{center}
+\Large\sf SciTech Software \bf Licence\index{License} Agreement
+\end{center}
+\vspace*{1ex}
+This software is protected by United Kingdom Copyright
+Law and International 
+Treaty provisions. You must therefore treat this software like a book with the 
+exception that you are authorised to make {\bf two} backup
+copies for the sole purpose of protecting your investment in this software.
+
+The software is licensed for use on one Amiga computer at any one time by any
+number of people. Thus, you 
+may freely move the software from one computer to another as long as there is no 
+possibility of the software being used at one location while it is being used at 
+another location. Just as a book may only be read by one person at a time (unless 
+it is illegally photocopied\ldots), this software may only be used by one person 
+on a single computer at one time. If this software is in use on more than one 
+computer at the same time, you are in breach of {\sf SciTech Software's} 
+copyright and of this license agreement. Consequently, you are breaking the law 
+and forfeit the right to use this software.
+
+\vspace*{1em}
+\begin{center}
+\Large\bf Warranty\index{Warranty}
+\end{center}
+\vspace*{1ex}
+The physical diskette and documentation are warranted to be free from defects in 
+materials and workmanship for thirty (30) days from the date of purchase. If a 
+defect in the diskette or the documentation is notified within 30 days, {\sf 
+SciTech Software} will replace the defective diskette and/or documentation. Such 
+warranty is limited to the replacement and shall not, in any event,
+encompass any other damages, 
+including, but not limited to, loss of profit, special, incidental, consequential, 
+or other claims.
+
+The program and documentation is sold ``as is'' and without warranty as to 
+performance, merchantability, or fitness for a particular purpose. 
+If you identify any
+incompatibilities, you are encouraged to report them on the bug or enhancement
+request forms supplied.
+
+This warranty does not affect your statutory rights.
+
+\vspace*{1em}
+\begin{center}
+\Large\bf Registration
+\end{center}
+\vspace*{1ex}
+Please complete and return the registration
+form at the back of this manual.
+Doing so will entitle you to updates to one hour's free software support and updates
+to the software. Also supplied at the back 
+of the manual and on the disk are Bug Report and Enhancement Request forms.
+
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% INTRODUCTION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\normalsize
+
+\chapter{Introduction}
+\mog\ is a full-featured molecular graphics program for the Commodore 
+Amiga\footnote{Amiga, AmigaDOS and Intuition are trademarks of Commodore-Amiga, Inc.}.
+The program is fully compatible with AmigaDOS\index{AmigaDOS}
+V2.0, the enhanced chip set
+and the Amiga A3000.
+
+The \mog\ library allows you to add your own code to \mog. You can add a single
+feture, or add your own menu strip to add as many additional features to the
+program as you like.
+
+This manual describes in detail functions and data structures which you will need 
+for this purpose. In addition, other function calls which may be useful are 
+described briefly.
+
+{\bf
+Please note that the continuous development of \mog\ may lead to changes in these 
+functions and data structures in future versions. You should be aware of this when 
+writing your own code for \mog. Any such changes will be extensively documented and 
+every attempt will be made to minimise the disruption of the code.
+}
+
+Future major plans for the \mog\ code include switching all menus and requesters 
+to use the \stslib\ gadget and menu library and the addition of an ARexx port.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% WRITING YOUR CODE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Writing Your Code}
+This chapter describes the installation of the \mog\ library and gives some 
+guidelines and examples of adding code to \mog. It should be read in conjunction 
+with the main \mog\ manual and the following chapters of this manual which desribe 
+the data structures and available function calls in \mog.
+
+\section{Installation}
+To install the \mog\ library version you should first select which version of the 
+library code you require (ordinary or maths co-processor). You should then
+create a directory on your hard disk
+and copy all the files from the appropriate floppy disk to your directory. You should
+assign {\tt MoGLib:}\ to the Lib subdirectory:
+\begin{verbatim}
+ASSIGN MoGLib: <mydir>/lib
+\end{verbatim}
+
+If using a floppy-based system (not recommended!) backup the distribution disk,
+copy the contents of the Lib directory to a second floppy named {\tt MoGLib} and 
+delete the Lib directory from the first disk. Compile your additions to \mog\ on this
+first disk.
+
+\section{Source Code Requirements}
+Your source code should contain the following includes:
+\begin{verbatim}
+/* This will allow your code to compile properly with a 
+   maths coprocessor
+*/
+#ifdef FPU
+#include <m68881.h>
+#endif
+/* This include file includes all required Amiga system
+   includes
+*/
+#include "includes.h"
+/* External variables & structure definitions. Also
+   includes the prototypes files
+*/
+#include "mog.h"
+\end{verbatim}
+
+It is recommended that user routines should either be defined as static, 
+or should have the
+word `User' or `UM' (user-menu) in their names to ensure there is no
+conflict with functions and external variables defined elsewhere.
+
+\section{Problems}
+Please note that there appears to be a bug in Lattice~C whereby mixing standard 
+Level~2 C I/O (i.e.\ {\tt fprintf()}, etc.) with Intuition. Quite why this should be 
+so, we cannot determine\ldots\  The problem only occurs when using {\tt fclose()} or 
+{\tt freopen()}, but it is recommended that only AmigaDOS I/O is used. The functions 
+{\tt mygets(), mygetsbuff()} and {\tt myputs()} in {\bf AmiHelp.lib} (see 
+Section~\ref{sec:AmiHelp}) make this an easy option.
+
+
+\section{Compiling}
+The supplied object files and libraries were compiled with Lattice~C V5.10b. It is
+recommended that you use this compiler. The supplied source code should require 
+minimal changes to compile under Aztec~C. Under Lattice~C V5.02, you should comment 
+out the prototype for {\tt main()} in {\bf main\_protos.h}.
+
+To link \mog\ fully, you need to have {\bf amiga.lib} from AmigaDOS~V2.0; if you 
+don't have this and you are using AmigaDOS~V1.3, simply hit \verb1<return>1 at each 
+of the prmopts from the linker. These routines will only be called under 
+AmigaDOS~V2.0.
+
+To compile the supplied version, simply type:
+\begin{verbatim}
+touch UserSource.c
+make
+\end{verbatim}
+You will then obtain a copy of \mog\ identical to that supplied by {\sf SciTech 
+Software}.
+
+\section{Simple additions}  %%%%%%%%%%%%%%%%%%%%%%%%%%%%% Simple additions
+If you only have one function to add to \mog, you simply need to replace {\tt User()}
+in {\bf UserSource.c} with your own function.
+
+\section{Complex additions}  %%%%%%%%%%%%%%%%%%%%%%%%%%%%% Complex additions
+\label{sec:complex}
+If you have more complex requirements, you may attach your own menu strip to \mog.
+This should replace the main menu strip when you select the {\bf Project/User} menu
+item and should normally have an {\bf Exit} item to return you to the main menu.
+
+To attach your own menu (called {\tt MyMenu}) you should take the following steps:
+\begin{verbatim}
+   /* Remove the main menu    */
+   ClearMenuStrip(DWindow);         
+   /* Attach your menu        */
+   SetMenuStrip(DWindow, &MyMenu);   
+   /* Handle your menus       */
+   ....                             
+   /* Remove your menu        */
+   ClearMenuStrip(DWindow);         
+   /* Reattach the main menu  */
+   SetMenuStrip(DWindow, &Menu1);    
+\end{verbatim}
+Under AmigaDOS V2.0, you can call {\tt ResetMenuStrip()} rather than {\tt 
+SetMenuStrip()} to reattach the main menu.
+
+The source code supplied in {\bf Example.c} provides an example of this. You may 
+modify this code as required to implement your own menu. To compile this version
+you should type:
+\begin{verbatim}
+COPY Example.c UserSource.c
+make
+\end{verbatim}
+{\bf You should do this on your hard disk or copy of the distribution disk. Do not
+do it on your original distribution disk as you will loose the original 
+UserSource.c}.
+
+
+\section{Adding Keywords}  %%%%%%%%%%%%%%%%%%%%%%%%%%%%% Adding Keywords
+\label{sec:Interpret}
+This section describes the steps involved in adding a keyword for the {\bf mog.def} 
+file and defaults and colouring files.
+
+The constant {\tt NCOMM} {\tt \#defined}'d in {\bf mog.h} defines the number of 
+keywords recognised. This must be altered when you add keywords.
+
+The routine {\tt SetupParser()} in {\bf UserSource.c} must have the additional 
+keywords defined using the {\tt MAKEKEY()} macro. The first parameter to this macro 
+is the position in the keyword array in which this keyword is to be placed. The 
+second parameter is the keyword itself. This {\em must\/} be in capital letters 
+(though the parser recognises lower case keywords in the files being processed). The 
+third parameter must be either {\tt NUMBER} or {\tt STRING} depending on the type of 
+values which will follow the keyword. If the keyword has both string and numeric 
+values following it, {\tt STRING} should be used and the numeric values should be 
+read out of the strings using {\tt atoi()}, {\tt atof()} or {\tt sscanf()}. 
+The fourth parameter is the number of values which follow the keyword.
+
+The actual handling of a keyword is processed in the routine {\tt Interpret()}. This 
+calls the {\tt parse()} function before entering a large {\tt switch} statement 
+which handles each keyword. You should add additional keyword handlers to this 
+switch statement. If the keyword is of type {\tt NUMBER}, the array {\tt 
+floatparam[]} will contain the values following the keyword; if it is of type {\tt 
+STRING}, {\tt strparam[]} will contain the strings which follow the keyword. {\tt 
+case 16:} in the {\tt switch} statement which handles the `ATOM' keyword is an 
+example of a keyword which requires both string and numeric parameters. The number 
+is read from the second string parameter using {\tt sscanf()}.
+
+\subsection{Example}
+The following example shows the addition of a keyword `EXAMPLE' which simply 
+displays a requester when read from a defaults file. This keyword will not be valid 
+if read from the {\bf mog.def} file since the display will not have been opened when 
+this file is read. Thus the requester will only be displayed if {\tt setup} is not 
+defined.
+
+\subsubsection{Stage 1}
+The first stage is to alter {\tt NCOMM}. In the current release of \mog\ (V1.06) 
+{\tt NCOMM} is 40; we will change this to 41. Edit {\bf mog.h}, find the line:
+\begin{verbatim}
+   #define NCOMM 40
+\end{verbatim}
+and change it to:
+\begin{verbatim}
+   #define NCOMM 41
+\end{verbatim}
+
+\subsubsection{Stage 2}
+Add the new keyword to {\tt SetupParser()}. Edit {\bf UserSource.c} and find the 
+last {\tt MAKEKEY()} command in {\tt SetupParser()}. Add the line:
+\begin{verbatim}
+MAKEKEY(keywords[40],"EXAMPLE", NUMBER,0);
+\end{verbatim}
+
+\subsubsection{Stage 3}
+Add the keyword handler to {\tt Interpret()}. Edit {\bf UserSource.c} and find the
+{\tt default:} statement which follows the last {\tt case} statement in 
+{\tt Interpret()}.
+Immediately prior to the {\tt default:} statement, add the following lines:
+\begin{verbatim}
+case 40: /* EXAMPLE */
+if(!setup) ReqMessage(DWindow,"Example keyword found.",0);
+break;
+\end{verbatim}
+
+If you now compile the code by typing {\tt make}, the new version of the program 
+will be compiled with the additional keyword. The keyword will be ignored if found 
+in {\bf mog.def}, but if found in a defaults file or colouring file will display a 
+message requester.
+
+\section{Debugging}
+\begin{quotation}
+\em   The following section assumes you have the Lattice~C compiler and
+are debugging with the Lattice CodeProbe debugger.
+\end{quotation}
+
+Source code for the main routine and much of \mog\ is not supplied. However, 
+this does not prevent you from debugging your own code when linked to \mog.
+When compiling the code, you should use the {\tt -d3} flag. Using the supplied
+{\tt makefile}, you should simply alter the {\tt COPT} line by adding the
+{\tt -d3} flag.
+\begin{verbatim}
+COPT = -d3
+\end{verbatim}
+or, for the coprocessor version:
+\begin{verbatim}
+COPT = -dFPU -f8d -m3 -d3
+\end{verbatim}
+You should also link with the {\tt ADDSYM} option. Using the supplied {\tt makefile} 
+simple add the {\tt ADDSYM} command to the end of the link command:
+\begin{verbatim}
+blink with linkfile ADDSYM
+\end{verbatim}
+
+When you debug \mog\ with the command:
+\begin{verbatim}
+cpr mog
+\end{verbatim}
+you should type:
+\begin{verbatim}
+break User
+\end{verbatim}
+to set a break point at the entry to your code. Alternatively, you could set the
+break at the actual routine you wish to debug. You then simply type:
+\begin{verbatim}
+go
+\end{verbatim}
+to start \mog\ and select the {\bf Project/User} menu item. CodeProbe will halt 
+at the routine you have specified and will display the C source.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% DATA STRUCTURES %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Global Data Structures}
+\mog\ stores all major data structures as external variables as described in the
+include file {\bf mog.h}. In addition many flags which control the program are
+stored as externals. 
+
+
+\section{The ENTRY Structure}
+The most important data structure is the {\tt ENTRY} structure used to define details
+of an atom. The {\tt mol} array is an array of {\tt ENTRY} structures dimensioned to 
+store your molecule.
+
+The {\tt ENTRY} structure is defined as follows:
+
+\begin{center}
+\begin{tabular}{lll}
+   float & truex,           & The x,y,z coordinates read from the          \\
+         & truey,           & \hspace*{2em} file                           \\
+         & truez,           &                                              \\
+         & x,               & x,y,z,h coordinates after rotations,         \\
+         & y,               & \hspace*{2em} translations and scaling have  \\
+         & z,               & \hspace*{2em} been performed                 \\
+         & h,               &                                              \\
+         & PSx,             & Projection of the image for plotting         \\
+         & PSy;             &                                              \\
+   int   & dispx,           & Projection of the image for screen           \\
+         & dispy,           & \hspace*{2em} display                        \\
+         & link[MAXLINK],   & Offsets of linked atoms                      \\
+         & colour[MAXLINK], & Colours of the links                         \\
+         & resnum,          & Residue number                               \\
+         & group,           & Group number                                 \\
+         & label,           & Flag to label this atom                      \\
+         & atcol,           & Colour of this atom for \cpk\                \\
+         & unlinked;        & Flag to indicate an unbonded atom            \\
+   char  & atnam[5],        & Atom name                                    \\
+         & resnam[5],       & Residue name                                 \\
+         & chain[2];        & Chain name                                   \\
+\end{tabular}
+\end{center}
+
+The {\tt truex, truey, truez} variables are used to store the coordinates read
+from the {\bf .mog} file. These are only modified by \mog\ when group moves or 
+torsion spins are performed.
+
+A homogenous coordinate system is used for internal coordinate storage. This simply 
+means that an {\tt h} value is stored together with the {\tt x, y, z} coordinates of 
+each atom. Currently, this variable is only used for scaling, but it could be used 
+for skewing structures or applying perspective at a later date. Books such as Rogers 
+and Adams (1976) and Kingslake (1986) provide a full explanation of these topics.
+
+All view manipulations are performed on these arrays. A call to {\tt MakeDispArray()} 
+then converts these coordinates to display coordinates in the {\tt dispx} and 
+{\tt dispy} variables. Normally, this is done within the routine {\tt Display()} 
+which swaps {\tt ViewPort}s before calling {\tt MakeDispArray()} and {\tt DrawIt()} to 
+draw the molecule on the screen.
+
+The {\tt link} array for each atom is used to store offsets to bonded atoms. MAXLINK 
+is defined as 5 and must not be changed in user code. It may change in a future 
+release of \mog\ so should always be referenced by name. 
+If fewer than 5 links are stored for an atom, a 0 in the {\tt link} array is used 
+to terminate it. (Note that the link offsets may be specified without redundancy in
+{\em either\/} the positive or negative direction, so 5 links is not a significant 
+limitation.)
+
+The {\tt colour} array is used to store the colours of the bonds in the link array.
+
+\section{Intuition Variables}
+\subsection{Menus}
+In the current release of \mog, menus are stored in external variables. In a 
+future release, this will be changed to use the \stslib\ library which dynamically 
+allocates menu structures. The start of the normal menu which is attached to the main 
+display window is stored in the external variable {\tt Menu1} (this is not a pointer
+in the current release).
+
+See Section~\ref{sec:complex} for an example of replacing this with your own menu.
+
+\subsection{Windows and Screens}
+\mog\ uses two windows, one for the display of the structure and a second control 
+window for the gadgets. The pointer to the main display window is called 
+{\tt DWindow}, while the pointer to the control window is called {\tt CWindow}.
+
+\mog\ uses a 16 colour custom screen. The pointer to the screen is called 
+{\tt MyScreen}. Under AmigaDOS V2.0, if possible, this is opened as a public screen 
+named {\tt MoGScreen}. The {\bf Convert} and {\bf Unconvert} windows then attempt to 
+open on this screen.
+
+A second {\tt ViewPort} is attached to the screen for double buffering. The 
+variables {\tt rp1} and {\tt rp2} point to the Intuition supplied {\tt RastPort} 
+and the second double buffered {\tt RastPort} respectively. {\tt rp} is used to 
+store the {\tt RastPort} into which drawing is currently being performed.
+
+\subsection{Library Bases}
+Three libraries are opened on program startup by a call to the routine 
+{\tt OpenLibraries()}. The source code for this routine is supplied to allow you
+to open any additional libraries.
+The graphics library base pointer is 
+stored in {\tt GfxBase}, the Intuition library base pointer is stored in 
+{\tt IntuitionBase} and, under AmigaDOS V2.0, or above, the ASL library base pointer 
+is stored in {\tt AslBase}. This is set to {\tt NULL} if the ASL library is 
+unavailable. The ASL library is currently only used for the file requester; if 
+{\tt AslBase} is NULL, R.~J.\ Mical's ProSuite file requester is used.
+
+\section{Other Globals}
+\subsection{Variables}
+The following global variables are used:
+
+\subsubsection{(int) centreatom}
+   The central atom of a group about which rotations are performed.
+\subsubsection{(int) CPKDisplay}
+   The screen type to be used by the \cpk\ program (1: HAM, 2: EHB).
+\subsubsection{(int) CPKMode}
+   The mode to be used by the \cpk\ program (1: Preview, 2: Shade, 3: RayTrace).
+\subsubsection{(int) CPKSize}
+   The reduction factor to be used by the \cpk\ program.
+\subsubsection{(int) CPKSurface}
+   The surface type to be used by the \cpk\ program in RayTrace mode (1: Shiny, 2: 
+   Matt).
+\subsubsection{(int) CPKYoff}
+   The screen Y offset to be used by the \cpk\ program.
+\subsubsection{(int) group}
+   The atom group currently being manipulated.
+\subsubsection{(int) HalfScrHeight}
+   The centre point (height) of the main display window.
+\subsubsection{(int) HalfScrWidth}
+   The centre point (width) of the main display window.
+\subsubsection{(int) labelpen}
+   Pen number used for screen labels (default: 13).
+\subsubsection{(int) labelsize}
+   Point size for labels in plots.
+\subsubsection{(int) NAtom}
+   Total number of atoms in the structure.
+\subsubsection{(int) ScreenWidth}
+   The total width of the screen.
+\subsubsection{(int) ScrHeight}
+   Height of the main display window.
+\subsubsection{(int) ScrWidth}
+   Width of the main display window.
+\subsubsection{(int) tor1,tor2}
+   The atom numbers of the atoms at either end of a torsion bond being spun.
+The atoms being moved are attached to {\tt tor2}.
+\subsubsection{(int) tor3,tor4}
+   The atom numbers of the atoms attached to {\tt tor1} and {\tt tor2} respectively 
+   used to define the torsion angle.
+
+
+
+\subsubsection{(float) Aspect}
+   The screen's aspect ratio used in conversion to display coordinates.
+\subsubsection{(float) CofG[3]}
+   Used to store the centre of geometry of a group or the coordinates of a point 
+   about which rotations are to be performed.
+\subsubsection{(float) CPKAmb[3]}
+   Ambient light colour used by the \cpk\ program.
+\subsubsection{(float) CPKBack[3]}
+   Background colour used by the \cpk\ program.
+\subsubsection{(float) magstep}
+   The magnification scaling factor.
+\subsubsection{(float) MaxLen}
+   Maximum length of a bond allowed before a warning requester will appear.
+\subsubsection{(float) rotstep}
+   The rotation step size in degrees.
+\subsubsection{(float) sinxrot, cosxrot, sinyrot, cosyrot, sinzrot, coszrot}
+   Sin and cos of rotation step size about x, y, and z. In the current version
+   of \mog\ the step size for rotations about the three axes is always the same.
+\subsubsection{(float) TCofG[3]}
+   As {\tt CofG}, but used for true coordinates.
+\subsubsection{(float) transstep}
+   The translation step size in datafile coordinate units (normally this is
+   \AA ngstr\"{o}ms).
+\subsubsection{(float) xmin, xmax, ymin, ymax, zmin, zmax}
+   Coordinate ranges used for initial scaling of the display.
+
+
+
+\subsubsection{(char)  ConvertCommand[SMALLBUFF]}
+   Command to convert to {\bf .mog} format.
+\subsubsection{(COOR *) fit\_true, fit\_disp}
+   These pointers are used to allocate arrays of coordinates for performing
+   least squares fitting.
+\subsubsection{(float) floatparam[MAXFLOATPARAM]}
+   Array of numeric parameters returned by the command parser.
+\subsubsection{(KeyWd) keywords[NCOMM]}
+   The array of keywords recognised by the parser called by {\tt Interpret()}.
+\subsubsection{(char)  labelfont[20]}
+   PostScript font to be used for labels.
+\subsubsection{(UWORD)  Pen[16]}
+   Packed RGB values for the pens. Used when switching on and off depth cueing.
+\subsubsection{(char *) strparam[MAXSTRPARAM]}
+   Array of pointers to string parameters returned by the command parser.
+
+
+
+\subsection{Flags}
+The following global flags are used. These are all stored as integers.
+
+\subsubsection{boxit}
+   TRUE: Draw a box around PostScript or HPGL plots.
+\subsubsection{CPKDispose}
+   TRUE: Delete the intermediate control file for \cpk\ when \cpk\ has finished.
+\subsubsection{DepthCueFlag}
+   TRUE: Use depth cueing.
+\subsubsection{DispOverride}
+   TRUE: Override the automatic calculation of display size (i.e.\ the display size
+         has been specified in the {\bf mog.def} file.
+\subsubsection{DoGroups}
+   TRUE: Transformations are to apply to the current group ({\tt group}) rather than 
+         the whole structure. Colouring is to be performed on groups.
+\subsubsection{DoTorsion}
+   TRUE: The z-translate gadgets are to be interpreted as torsion spin gadgets and
+         colouring is to be performed on groups.
+\subsubsection{Lace}
+   TRUE: Use an interlaced screen.
+\subsubsection{PSOverride}
+   TRUE: Override the automatic sizing of PostScript of HPGL plots. FALSE: size the 
+         plot such that is has the same dimension ratio as the screen.
+\subsubsection{RenumFlag}
+   TRUE: Renumber fragments when they are added to the display.
+\subsubsection{showcoords}
+   TRUE: Show coordinates of atoms when they are clicked.
+\subsubsection{Style3D}
+   TRUE: Use 3D look gagdets.
+
+
+
+\section{References}
+
+\noindent Rogers,~D.~F.\ and Adams,~J.~A. (1976), `Mathematical Elements for Computer 
+Graphics', McGraw-Hill, New York.
+\vspace{1ex}
+
+\noindent Kingslake, R. (1986), `An Introductory Course in Computer Graphics', 
+Chartwell-Bratt, Bromley Kent England.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% SOURCE CODE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Source Code}
+The file {\bf UserSource.c} contains routines you may wish to alter when adding
+features to \mog. {\bf Example.c} shows how a replacement menu strip can be added to 
+\mog\ and how it should be handled. The handler routines are also described here.
+
+   
+\section{\sloppy Interpret(fh, setup)}
+\begin{verbatim}
+Interpret(struct FileHandle *fh, int setup)
+\end{verbatim}
+   Interpret commands from the defaults file, colour file, etc. The file
+   has previously been opened as an AmigaDOS file. If the {\tt setup} flag is
+   TRUE, commands only applicable to the {\bf mog.def}\/ file read on startup
+   will be processed otherwise they will be ignored. If you need to add additional 
+keywords, you should handle them here. An example is given in 
+Section~\ref{sec:Interpret}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+\section{\sloppy OpenLibraries()}
+\begin{verbatim}
+OpenLibraries(void)
+\end{verbatim}
+   Opens the Intuition, Graphics and ASL libraries. If you need to open any 
+additional libraries, you should add the appropriate code to this routine.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+\section{\sloppy SetupParser()}
+\begin{verbatim}
+SetupParser(void)
+\end{verbatim}
+   Allocates memory for returned strings and initialises keywords for the
+command parser. If you need to add additional keywords for use in {\bf mog.def}
+or defaults files read while the program is running, you should define the 
+additional keywords here. (See Section~\ref{sec:Interpret}.)
+
+\noindent
+\begin{tabular}{ll}
+   20.05.92 & Extracted from {\tt main()}\\
+\end{tabular}
+
+
+
+   
+\section{\sloppy UserInit()}
+\begin{verbatim}
+UserInit(void)
+\end{verbatim}
+   As supplied, this is a dummy routine. It is called by {\tt main()} after the 
+display has been opened, immediately prior to the IDCMP event loop. If you need to 
+perform any additional initialisation, it should be placed in this routine.
+
+\noindent
+\begin{tabular}{ll}
+   20.05.92 & Framework \\
+\end{tabular}
+
+
+
+   
+\section{\sloppy User(object)}
+\begin{verbatim}
+User(APTR object)
+\end{verbatim}
+   As supplied, this is a dummy routine. It is called when the {\bf Project/User}
+menu item is selected from the main menu. It is thus the main entry point for user's 
+code. If you are only adding one routine to \mog, you should call it {\tt User()}.
+A more complex example is given in Section~\ref{sec:complex} where this routine sets 
+up an alternative menu.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+   
+\section{\sloppy UserCleanup()}
+\begin{verbatim}
+UserCleanup(void)
+\end{verbatim}
+   As supplied, this is a dummy routine. If you open any additional libraries in
+{\tt OpenLibraries()} or have allocated any memory or other resources in {\tt 
+UserInit()}, you should close or free them here.
+
+\noindent
+\begin{tabular}{ll}
+   20.05.92 & Framework \\
+\end{tabular}
+
+
+
+
+\section{\sloppy Example.c/User(object)}
+\begin{verbatim}
+User(APTR object)
+\end{verbatim}
+This example shows how the main menu can be replaced by a user-supplied routine.
+The main menu is removed and the user menu is installed. The user's event loop is 
+then called. When this exits, the user menu is removed and the main menu is 
+re-installed. Finally the display is refreshed.
+
+\noindent
+\begin{tabular}{ll}
+   21.05.92 & Example code written \\
+\end{tabular}
+
+
+
+
+\section{\sloppy Example.c/UserEventLoop()}
+\begin{verbatim}
+UserEventLoop(void)
+\end{verbatim}
+This example shows an IDCMP event loop which waits for menu messages from the user's 
+menu in the main window. It also responds to mouse clicks in the display window and 
+to gadget clicks in the control window. It calls {\tt HandleUserMenu()} to process 
+menu events.
+
+\noindent
+\begin{tabular}{ll}
+   21.05.92 & Example code written \\
+\end{tabular}
+
+
+
+
+\section{\sloppy Example.c/ HandleUserMenu(firstcode)}
+\begin{verbatim}
+HandleUserMenu(USHORT firstcode)
+\end{verbatim}
+   Handles the menu event linked list calling {\tt HandleUserEvent()} to dispatch
+the actual events. The maximum value returned by calls to {\tt HandleUserEvent()} 
+is recorded.
+This is normally 0, but is 1 if the {\bf Exit} menu item has been selected. This
+value is returned to {\tt UserEventLoop()} and signals that the loop should exit.
+
+\noindent
+\begin{tabular}{ll}
+   21.05.92 & Adapted from {\tt HandleMenu()}
+\end{tabular}
+
+
+
+\section{\sloppy Example.c/ HandleUserEvent(object)}
+\begin{verbatim}
+HandleUserEvent(APTR object)
+\end{verbatim}
+This routine actually dispatches menu events. The {\bf Exit} menu item simply 
+returns 1. Other menu items cause appropriate routines to be called and return 0.
+
+\noindent
+\begin{tabular}{ll}
+   21.05.92 & Adapted from {\tt HandleEvent()} \\
+\end{tabular}
+
+
+\section{\sloppy Example.c/UserExample(object)}
+\begin{verbatim}
+UserExample(APTR object)
+\end{verbatim}
+This is the routine to handle the {\bf Example} menu item from the user menu. In 
+this example, the routine does nothing except display a requester.
+
+\noindent
+\begin{tabular}{ll}
+   21.05.92 & Example code written \\
+\end{tabular}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% MAJOR ROUTINES %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Useful Routines}
+This chapter contains details of routine which are most likely to be of use when
+adding new features to \mog. Chapter~\ref{ch:libraries} which describes the library 
+routines also contains useful calls.
+
+
+%%%%%%%%%%%
+\section{\sloppy ApplyMatrix(matrix)}
+\begin{verbatim}
+ApplyMatrix(float matrix[3][3])
+\end{verbatim}
+   This routine sets the display coordinates by applying a rotation matrix 
+   to the original true coordinate set. It then updates the scaling and
+   refreshes the display.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy BlankItem(molout)}
+\begin{verbatim}
+BlankItem(ENTRY *molout)
+\end{verbatim}
+   Blank an item in the mol array.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy CalcCofG()}
+\begin{verbatim}
+CalcCofG(void)
+\end{verbatim}
+   Calculate the centre of geometry of a group by comparing the group number of each 
+   atom with the global {\tt group} variable. The centre of geometry is stored in 
+   the global {\tt CofG} array.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy CheckUnlinked()}
+\begin{verbatim}
+CheckUnlinked(void)
+\end{verbatim}
+   Check through the structure to mark unlinked atoms
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy CopyItem(molout, molin)}
+\begin{verbatim}
+CopyItem(ENTRY *molout, ENTRY molin)
+\end{verbatim}
+   Copy an item in the mol atom array. This is used by {\tt KillUnlink()} to shift
+   all the atoms after a deleted atom back down the array.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy DeOrigin()}
+\begin{verbatim}
+DeOrigin(void)
+\end{verbatim}
+   Moves a group back from the origin such that its centre of geometry is at the 
+   coordinates stored in the {\tt CofG}
+   array. Compares the group number of each atom with the global {\tt group}
+   variable and adds the values stored in the {\tt CofG} array to each atom in the 
+   group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy Display(init)}
+\begin{verbatim}
+Display(int init)
+\end{verbatim}
+   Each call to {\tt Display()} will call {\tt DrawIt()} to draw the structure on 
+   alternating rastports and swap the view. Unless the {\tt init} flag is set
+   the current image will be erased first.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy DrawIt(ras\_p)}
+\begin{verbatim}
+DrawIt(struct RastPort *ras_p)
+\end{verbatim}
+   This routine does the hard work of drawing the molecule. If atoms are
+   unlinked, a cross is drawn, otherwise bonds are drawn. If either of the
+   global flags {\tt DoGroups} or {\tt DoTorsions} is defined, colouring is based on 
+   group number, otherwise it is done on the stored colour number. The routine
+   also handles depth cueing, etc.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy EndDisplay()}
+\begin{verbatim}
+EndDisplay(void)
+\end{verbatim}
+   This routine is called after any display sequence to ensure that it ends up on the
+   Intuition-based {\tt RastPort} so that menus, etc. all behave properly.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy Erase(ras\_p)}
+\begin{verbatim}
+Erase(struct RastPort *ras_p)
+\end{verbatim}
+   Erases the {\tt RastPort} by doing a {\tt RectFill()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy HandleGadget(object)}
+\begin{verbatim}
+HandleGadget(APTR object)
+\end{verbatim}
+   Handles rotation, translation and scaling gadgets in the control window.
+
+
+%%%%%%%%%%%
+\section{\sloppy Highlight(gadget)}
+\begin{verbatim}
+Highlight(struct Gadget *gadget)
+\end{verbatim}
+   Highlight a gadget by changing the pen colour
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy MakeDispArray()}
+\begin{verbatim}
+MakeDispArray(void)
+\end{verbatim}
+   Applies scaling and offset to create the integer display coordinates from the 
+   screen coordinates in the {\tt mol[]} array.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy MakeGroups()}
+\begin{verbatim}
+MakeGroups(void)
+\end{verbatim}
+   Examines the link arrays and defines groups based on unlinked atoms.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy MakeTrueFit()}
+\begin{verbatim}
+MakeTrueFit(void)
+\end{verbatim}
+   This routine updates the true coordinate arrays from the display arrays.
+   The display coordinates not in {\tt group} are fitted to the true coordinates
+   and the true coordinates in {\tt group} are then updated from the fitted
+   display coordinates.
+   This is used after translations and rotations of groups. A simple transformation is
+   difficult as it would be necessary to calculate the orientation of the transformed 
+   axes before it is applied.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy Origin()}
+\begin{verbatim}
+Origin(void)
+\end{verbatim}
+   Moves centre of geometry of a group to the origin. It compares the group number of 
+   each atom with the global {\tt group} variable and subtracts the values stored in
+   the global {\tt CofG} array from each atom in the defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy PickAtom(mousex, mousey)}
+\begin{verbatim}
+PickAtom(int mousex, int mousey)
+\end{verbatim}
+   This routine identifies the atom nearest to the {\tt mousex} and {\tt mousey}
+ and labels
+   it. If the global {\tt showcoords} flag is set, a requester is displayed 
+   showing the coordinates of the atom.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy QuitProgram(object)}
+\begin{verbatim}
+QuitProgram(APTR object)
+\end{verbatim}
+   Frees memory and closes the display and libraries. If object is not
+   NULL (i.e. this has come from the menu), displays an `Are You Sure?'
+   requester.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy ReadCoord(fp, addcoords)}
+\begin{verbatim}
+ReadCoord(struct FileHandle *fp, int addcoords)
+\end{verbatim}
+   Reads an AmigaDOS \mog\ coordinate file. If the {\tt addcoords} flag is set, the
+   original dataset will not be removed.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy RefreshDisplay(flag)}
+\begin{verbatim}
+RefreshDisplay(int flag)
+\end{verbatim}
+   This routine refreshes the display on the Intuition-based {\tt RastPort}
+   (after menus, file requesters, modifications to the structure, etc.)
+   If {\tt flag} is set, the current view will be erased first. This is only
+   necessary when things have been removed from display by the menu
+   activity (e.g. Break Bond, Kill labels, etc.)
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy ScaleForPlot()}
+\begin{verbatim}
+ScaleForPlot(void)
+\end{verbatim}
+   This routine works out the limits which are currently displayed on the
+   screen and scales the coordinates so that they will be clipped correctly
+   when plotting. The output is squared up to the larger dimension to clip
+   the image to the boundaries.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy SetAtomColour(atnam, colour)}
+\begin{verbatim}
+SetAtomColour(char *atnam, int  colour)
+\end{verbatim}
+   Sets bonds to atom type {\tt atnam} to given colour. A trailing wildcard (*)
+   may be used.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy SetLinkColour(atnam1, atnam2, colour)}
+\begin{verbatim}
+SetLinkColour(char *atnam1, char *atnam2, int colour)
+\end{verbatim}
+   Sets colours of links between atom type {\tt atnam1} and {\tt atnam2} to 
+   specified colour.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy SetResColour(resnam, colour)}
+\begin{verbatim}
+SetResColour(char *resnam, int colour)
+\end{verbatim}
+   Sets residue type {\tt resnam} to a specified colour.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy SetZoneColour(resnum1, resnum2, colour)}
+\begin{verbatim}
+SetZoneColour(int resnum1, int resnum2, int colour)
+\end{verbatim}
+   Sets colours of atoms within residue range {\tt resnum1}--{\tt resnum2} to
+specified colour.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy terminate(string)}
+\begin{verbatim}
+terminate(char *string)
+\end{verbatim}
+   Terminates a string at the first \verb1\n1.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy Unhighlight(gadget)}
+\begin{verbatim}
+Unhighlight(struct Gadget *gadget)
+\end{verbatim}
+   Unhighlight a gadget by changing the pen colour.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy WaitAndFindAtom(x, y, z)}
+\begin{verbatim}
+WaitAndFindAtom(float *x, float *y, float *z)
+\end{verbatim}
+   This routine waits for a mouse click and outputs the coordinates of a
+   picked atom. Also returns the index in the {\tt mol[]} array to the found atom.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\section{\sloppy WriteCoords(fh)}
+\begin{verbatim}
+WriteCoords(struct FileHandle *fh)
+\end{verbatim}
+   Writes coordinates to an AmigaDOS file.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% OTHER ROUTINES %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Other Routines}
+This chapter describes other routines which are likely to be less useful. Mainly
+these are handlers for the main menu routines and control window gadgets.
+
+
+\section{Miscellaneous} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Miscellaneous
+
+%  %%%%%%%%%%%
+%  \subsection{\sloppy Choose()}
+%  \begin{verbatim}
+%  Choose(void)
+%  \end{verbatim}
+%     Get the user to select which demo structure to choose. Returns either
+%     0 or 1 depending on user's selection.
+%  
+%  \noindent
+%  \begin{tabular}{ll}
+%     19.05.92 & ANSIed and documented
+%  \end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy Die(string)}
+\begin{verbatim}
+Die(char *string)
+\end{verbatim}
+   Displays a failure message and calls {\tt QuitProgram()} to exit.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DisplayGadgets()}
+\begin{verbatim}
+DisplayGadgets(void)
+\end{verbatim}
+   This routine displays the display control gadget graphics by creating a 
+   bitmap from the
+   graphics data, then blitting this into both the Intuition and double buffered
+   display bitmaps.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DisplayLabels()}
+\begin{verbatim}
+DisplayLabels(void)
+\end{verbatim}
+   This routine displays any labels on atoms.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DisplayLogo()}
+\begin{verbatim}
+DisplayLogo(void)
+\end{verbatim}
+   This routine displays the \mog\ logo graphics
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoBreak(atom1, atom2)}
+\begin{verbatim}
+DoBreak(int atom1, int atom2)
+\end{verbatim}
+   Does the actual work of breaking a bond between 2 atoms.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy doHPGLPlot()}
+\begin{verbatim}
+doHPGLPlot(void)
+\end{verbatim}
+   Actually plots an HPGL file. Calls {\tt ScaleForPlot()}. The HPGL file 
+is already open with its AmigaDOS {\tt FileHandle} stored in the global variable 
+{\tt HPGLFile}.
+
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoInitialScaling()}
+\begin{verbatim}
+DoInitialScaling(void)
+\end{verbatim}
+   This routine does initial positioning and scaling of a newly opened
+   structure file.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoMake(atom1, atom2)}
+\begin{verbatim}
+DoMake(int atom1, int atom2)
+\end{verbatim}
+   Does the actual work of making a new bond
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy doPSPlot(FName)}
+\begin{verbatim}
+doPSPlot(char *FName)
+\end{verbatim}
+   Actually plots a PostScript file. Calls {\tt ScaleForPlot()}. The PostScript file 
+is already open with its AmigaDOS {\tt FileHandle} stored in the global variable 
+{\tt PSFile}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy doWriteDef(fh)}
+\begin{verbatim}
+doWriteDef(struct FileHandle *fh)
+\end{verbatim}
+   Actually write an AmigaDOS defaults file.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy GetScreenSizes()}
+\begin{verbatim}
+GetScreenSizes(void)
+\end{verbatim}
+   This routine gets the screen sizes from the Workbench and sets up to use
+   the same size. The global {\tt Lace} flag will over-ride the Workbench's
+   dimensions, doubling or halving the y-resolution if appropriate.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy GroupMenusOff(flag)}
+\begin{verbatim}
+GroupMenusOff(int flag)
+\end{verbatim}
+   Switch off menus for group movement.
+   If {\tt flag} is 1, this is for Move.
+   If {\tt flag} is 2, this is for Torsion.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy GroupMenusOn(flag)}
+\begin{verbatim}
+GroupMenusOn(int flag)
+\end{verbatim}
+   Switch on menus which have been switched off for group movement.
+   If {\tt flag} is 1, this is after Move.
+   If {\tt flag} is 2, this is after Torsion.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+
+%  %%%%%%%%%%%
+%  \subsection{\sloppy LoadDemoStruc(filename, atoms, firstx, firsty,
+%              firstz, thrntx, thrnty, thrntz)}
+%  \begin{verbatim}
+%  LoadDemoStruc(char *filename, int atoms, float firstx, float firsty
+%              float firstz, float thrntx, float thrnty, float thrntz)}
+%  \end{verbatim}
+%              float firstz, float, thrntx, float thrnty, float thrntz)}
+%     Load one fo the two demo structures. Checks the number of atoms and 
+%     two of the coordinates to check the correct structure has been loaded.
+%     
+%     \noindent
+%     \begin{tabular}{ll}
+%     19.05.92 & ANSIed and documented
+%     \end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy KillUnlinked()}
+\begin{verbatim}
+KillUnlinked(void)
+\end{verbatim}
+   Remove any unlinked atoms from the structure. First displays an `Are You
+   Sure?' requester.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy main()}
+\begin{verbatim}
+main(void)
+\end{verbatim}
+   The main program.
+   \begin{enumerate}
+   \item Initialises variables
+   \item Sets up the command parser
+   \item Opens libraries
+   \item Reads defaults file
+   \item Opens the display
+   \item Checks menu items as appropriate
+%   \item If its the DEMO version, prompts user for structure and disables 
+%      some menu items
+   \item Starts the IDCMP event loop waiting for events from the 2 windows
+   \end{enumerate}
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+%%%%%%%%%%%
+\subsection{\sloppy MakeTorsionGroup(atom1, atom2)}
+\begin{verbatim}
+MakeTorsionGroup(int atom1, int atom2)
+\end{verbatim}
+   Defines the atoms in a torsion group. This is done by breaking the bond
+   between the 2 atoms, making groups with {\tt MakeGroups()} and remaking the
+   bond. If all went OK and the 2 atoms are in different groups, returns TRUE
+   otherwise returns FALSE.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy OpenDisplay()}
+\begin{verbatim}
+OpenDisplay(void)
+\end{verbatim}
+   Opens the Amiga screen and the 2 windows. Calls routines to initialise 
+   the double buffered display.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ReadDefaults()}
+\begin{verbatim}
+ReadDefaults(void)
+\end{verbatim}
+   This routine attempts to open a defaults file from the current
+   directory. If not found, looks in S:\ and then gives up.
+   If a file is opened, it calls {\tt Interpret()} with the {\tt setup} flag set
+   and closes the file again.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ResetColourReq()}
+\begin{verbatim}
+ResetColourReq(void)
+\end{verbatim}
+   Clears the items in the colour requester.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ResetDCColours(Scrn)}
+\begin{verbatim}
+ResetDCColours(struct Screen *Scrn)
+\end{verbatim}
+   This routine resets colours 7--12 from the global {\tt Pen[]} array to turn off
+   depth cueing.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetDCColours(Scrn)}
+\begin{verbatim}
+SetDCColours(struct Screen *Scrn)
+\end{verbatim}
+   This routine sets colours 7--12 to $\frac{2}{3}$ brightness versions of 1--6.
+   Pens 13, 14 \& 15 are kept for text. The previous colour map is saved first
+   in the global {\tt Pen[]} array.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ShowTorAngle(ras\_p)}
+\begin{verbatim}
+ShowTorAngle(struct RastPort *ras_p)
+\end{verbatim}
+   Calculate the torsion angle currently being rotated and display it on the screen.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SpinTor(step)}
+\begin{verbatim}
+SpinTor(int step)
+\end{verbatim}
+   Spins a displayed torsion angle. The torsion group is moved such that the
+   first atom of the torsion would be at the origin. The group is then spun 
+   around the arbitrary torsion bond axis and translated back. The amount of
+   rotation is {\tt step} multiplied by the global {\tt rotstep} variable.
+   Currently (V1.06), all calls to {\tt SpinTor()} have {\tt step} set to 1
+   or $-1$.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SpinTorTrue(step)}
+\begin{verbatim}
+SpinTorTrue(int step)
+\end{verbatim}
+   Spins a true torsion angle. The torsion group is moved such that the
+   first atom of the torsion would be at the origin. The group is then spun 
+   around the arbitrary torsion bond axis and translated back. This routine is
+   called after calls to {\tt SpinTor()} with {\tt step} set to reflect the number
+   of calls made to {\tt SpinTor()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+
+\section{Menu Handlers} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Menu Handlers
+
+%%%%%%%%%%%
+\subsection{\sloppy About(object)}
+\begin{verbatim}
+About(APTR object)
+\end{verbatim}
+   Displays the About Requester.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy AddFile(object)}
+\begin{verbatim}
+AddFile(APTR object)
+\end{verbatim}
+   Puts up a file requester, reads a file, does initial scaling and display
+   of the structure. As {\tt OpenFile()}, but adds this structure to the last.
+%   NULL routine if DEMO\_VERSION defined
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy BondBreak(object)}
+\begin{verbatim}
+BondBreak(APTR object)
+\end{verbatim}
+   Waits for the user to click on 2 atoms and breaks a bond between them by
+   calling {\tt DoBreak()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy BondMake(object)}
+\begin{verbatim}
+BondMake(APTR object)
+\end{verbatim}
+   Waits for the user to click on 2 atoms and makes a bond between them by
+   calling {\tt DoMake()}.
+
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy CalcAngle(object)}
+\begin{verbatim}
+CalcAngle(APTR object)
+\end{verbatim}
+   Waits for the user to click on 3 atoms, calculates and displays the
+   angle between them.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy CalcDist(object)}
+\begin{verbatim}
+CalcDist(APTR object)
+\end{verbatim}
+   Waits for the user to click on 2 atoms, calculates and displays the
+   distance between them.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy CalcTorsion(object)}
+\begin{verbatim}
+CalcTorsion(APTR object)
+\end{verbatim}
+   Waits for the user to click on 4 atoms, calculates and displays the
+   torsion angle between them.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy CalcView(object)}
+\begin{verbatim}
+CalcView(APTR object)
+\end{verbatim}
+   Calculates the current view matrix by least squares fitting and displays the 
+matrix.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy CentreAtom(object)}
+\begin{verbatim}
+CentreAtom(APTR object)
+\end{verbatim}
+   Waits for the user to click on an atom and centres the display on this
+   atom.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ChangeLabel(object)}
+\begin{verbatim}
+ChangeLabel(APTR object)
+\end{verbatim}
+   Waits for the user to click on an atom then displays a requester allowing
+   the atom label to be changed.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+%%%%%%%%%%%
+\subsection{\sloppy Convert(object)}
+\begin{verbatim}
+Convert(APTR object)
+\end{verbatim}
+   Performs the actual file format conversion by calling {\tt system()} to execute
+   the specified command.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy CPKSetup(object)}
+\begin{verbatim}
+CPKSetup(APTR object)
+\end{verbatim}
+   Display and process setup requester for \cpk\ spacefilling program.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DepthCue(object)}
+\begin{verbatim}
+DepthCue(APTR object)
+\end{verbatim}
+   Toggles the depth cueing flag ({\tt DepthCueFlag}) and sets the colours as 
+   appropriate.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy HandleEvent(object)}
+\begin{verbatim}
+void HandleEvent(object)
+\end{verbatim}
+   Main dispatch routine to handle menu events.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+%%%%%%%%%%%
+\subsection{\sloppy HandleMenu(firstcode)}
+\begin{verbatim}
+HandleMenu(USHORT firstcode)
+\end{verbatim}
+   Handles the menu event linked list calling {\tt HandleEvent()} to dispatch
+   the actual events.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy HPGLPlot(object)}
+\begin{verbatim}
+HPGLPlot(APTR object)
+\end{verbatim}
+   Displays a file requester and opens a file for an HPGL plot. Calls the main
+   plotting routine, {\tt doHPGLPlot()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy IFFPlot(object)}
+\begin{verbatim}
+IFFPlot(APTR object)
+\end{verbatim}
+   Displays a file requester and writes the screen as an IFF-ILBM file by calling 
+{\tt WriteIFF()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy LabAllAtoms(object)}
+\begin{verbatim}
+LabAllAtoms(APTR object)
+\end{verbatim}
+   Switches on labels for all atoms
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy LabelsOff(object)}
+\begin{verbatim}
+LabelsOff(APTR object)
+\end{verbatim}
+   Switches off labels for all atoms
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy LoadPalette(object)}
+\begin{verbatim}
+LoadPalette(APTR object)
+\end{verbatim}
+   Displays a file requester and reads a palette file. This is actually the same as 
+reading a defaults file and thus calls {\tt Interpret()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy MoveAtoms(object)}
+\begin{verbatim}
+MoveAtoms(APTR object)
+\end{verbatim}
+   Calls {\tt MakeGroups()} to define groups, then waits for the user to click
+   on an atom. Sets the {\tt DoGroups} flag and the {\tt group} global variable so 
+   transformations act only on the group containing this atom.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy OpenFile(object)}
+\begin{verbatim}
+OpenFile(APTR object)
+\end{verbatim}
+   Puts up a file requester, reads a file, and calls routines to do initial scaling 
+and display of the structure. 
+%   NULL routine if DEMO\_VERSION defined.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy PSPlot(object)}
+\begin{verbatim}
+PSPlot(APTR object)
+\end{verbatim}
+   Displays a file requester and opens a file for a PS plot. Calls the main
+   plotting routine, {\tt doPSPlot()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ReadCol(object)}
+\begin{verbatim}
+ReadCol(APTR object)
+\end{verbatim}
+   Displays a file requester and reads a colouring file to specify zones, 
+   atom and residue types.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ReadDef(object)}
+\begin{verbatim}
+ReadDef(APTR object)
+\end{verbatim}
+   Displays a file requester and reads a defaults file by calling the main
+   command interpreter, {\tt Interpret()}. Defaults to reading from the CON:\
+   device. If it is reading from CON:, it temporarily puts the Workbench to 
+   the front.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy RunCPK(object)}
+\begin{verbatim}
+RunCPK(APTR object)
+\end{verbatim}
+   Writes a \cpk\ control file and runs the program. The filename for the 
+   control file is created from the current date and time. If the global 
+   {\tt CPKDispose} flag is set, the control file will be deleted after \cpk\ has 
+   been run.
+%   If DEMO\_VERSION is defined this is a NULL routine. 
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy Save(object)}
+\begin{verbatim}
+Save(APTR object)
+\end{verbatim}
+   If a file name has previously been specified by {\tt SaveAs()}, the structure 
+   is saved under this name, otherwise a file requester is displayed first.
+%   NULL routine if DEMO\_VERSION is defined.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SaveAs(object)}
+\begin{verbatim}
+SaveAs(APTR object)
+\end{verbatim}
+   Displays file requester and calls {\tt Save()} to save the structure. The 
+   filename, etc. are external so they can be shared by {\tt Save()}. 
+%   NULL routine if DEMO\_VERSION is defined.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SavePalette(object)}
+\begin{verbatim}
+SavePalette(APTR object)
+\end{verbatim}
+   Displays a file requester and saves the current palette from the {\tt Pen{}}
+   array. Filenames, etc are global and are used by both save and load
+   palette.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetColours(object)}
+\begin{verbatim}
+SetColours(APTR object)
+\end{verbatim}
+   Displays a requester to set colours of atoms.  Calls {\tt SetAtomColour()},
+   {\tt SetResColour()}, {\tt SetLinkColour()}, {\tt SetZoneColour()} as
+   appropriate.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetConvert(object)}
+\begin{verbatim}
+SetConvert(APTR object)
+\end{verbatim}
+   Puts up a requester which prompts for the file conversion command to be
+   used.
+%   NULL routine if DEMO\_VERSION defined.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetPalette(object)}
+\begin{verbatim}
+SetPalette(APTR object)
+\end{verbatim}
+   Put up the colour requester window.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetPaper(object)}
+\begin{verbatim}
+SetPaper(APTR object)
+\end{verbatim}
+   Display requester to get paper size, EPSF flag ({\tt EPSF}) and outline 
+flag ({\tt boxit}) for PostScript and HPGL output.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetStepSize(object)}
+\begin{verbatim}
+SetStepSize(APTR object)
+\end{verbatim}
+   Display requester to get the step sizes for the transformations.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetTor(object)}
+\begin{verbatim}
+SetTor(APTR object)
+\end{verbatim}
+   Waits for the user to click on 4 atoms. The atoms connected to the last
+   atom clicked then become mobile and may be rotated as a torsion group.
+   Calls {\tt MakeTorsionGroup()} to define the mobile atoms to be in a group whose
+   number is stored in the global variable {\tt group} and sets the {\tt DoTorsion}
+   flag.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy SetView(object)}
+\begin{verbatim}
+SetView(APTR object)
+\end{verbatim}
+   Displays requester to set the current view from a rotation matrix.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ToBackScreen(object)}
+\begin{verbatim}
+ToBackScreen(APTR object)
+\end{verbatim}
+   Send the \mog\ screen to the back.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy ToggleShowCoords(object)}
+\begin{verbatim}
+ToggleShowCoords(APTR object)
+\end{verbatim}
+   Toggles the {\tt showcoords} flag for showing coordinates when an atom is 
+   selected.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy WriteDef(object)}
+\begin{verbatim}
+WriteDef(APTR object)
+\end{verbatim}
+   Displays a file requester and writes a defaults file from the current
+   settings by calling {\tt doWriteDef()}.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+
+
+
+
+
+
+
+\section{Gadget Handlers} %%%%%%%%%%%%%%%%%%%%%%%%%%%% Gadget Handlers
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoMagnify(object)}
+\begin{verbatim}
+DoMagnify(APTR object)
+\end{verbatim}
+   Handles gadget to perform magnification.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoReduce(object)}
+\begin{verbatim}
+DoReduce(APTR object)
+\end{verbatim}
+   Handles gadget to perform reduction.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoXRot1(object)}
+\begin{verbatim}
+DoXRot1(APTR object)
+\end{verbatim}
+   Handles gadget to perform positive x rotation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoXRot2(object)}
+\begin{verbatim}
+DoXRot2(APTR object)
+\end{verbatim}
+   Handles gadget to perform negative x rotation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoXTrans1(object)}
+\begin{verbatim}
+DoXTrans1(APTR object)
+\end{verbatim}
+   Handles gadget to perform negative x translation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoXTrans2(object)}
+\begin{verbatim}
+DoXTrans2(APTR object)
+\end{verbatim}
+   Handles gadget to perform positive x translation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoYRot1(object)}
+\begin{verbatim}
+DoYRot1(APTR object)
+\end{verbatim}
+   Handles gadget to perform positive y rotation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoYRot2(object)}
+\begin{verbatim}
+DoYRot2(APTR object)
+\end{verbatim}
+   Handles gadget to perform negative y rotation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoYTrans1(object)}
+\begin{verbatim}
+DoYTrans1(APTR object)
+\end{verbatim}
+   Handles gadget to perform positive y translation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoYTrans2(object)}
+\begin{verbatim}
+DoYTrans2(APTR object)
+\end{verbatim}
+   Handles gadget to perform negative y translation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoZRot1(object)}
+\begin{verbatim}
+DoZRot1(APTR object)
+\end{verbatim}
+   Handles gadget to perform positive z rotation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoZRot2(object)}
+\begin{verbatim}
+DoZRot2(APTR object)
+\end{verbatim}
+   Handles gadget to perform negative z rotation.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoZTrans1(object)}
+\begin{verbatim}
+DoZTrans1(APTR object)
+\end{verbatim}
+   Handles gadget to perform positive z translation or positive torsion spin.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy DoZTrans2(object)}
+\begin{verbatim}
+DoZTrans2(APTR object)
+\end{verbatim}
+   Handles gadget to perform negative z translation or negative torsion spin.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+\section{View Manipulation} %%%%%%%%%%%%%%%%%%%%%%%%%%%% View Manipulation
+
+
+%%%%%%%%%%%
+\subsection{\sloppy magnify()}
+\begin{verbatim}
+magnify(void)
+\end{verbatim}
+   Magnify the structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy reduce()}
+\begin{verbatim}
+reduce(void)
+\end{verbatim}
+   Reduce the structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy translate(x, y, z)}
+\begin{verbatim}
+translate(int x, int y, int z)
+\end{verbatim}
+   Perform translation along one of the three axes.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy translateb(x, y, z)}
+\begin{verbatim}
+translateb(int x, int y, int z)
+\end{verbatim}
+   Translate a group along one of the three axes.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+
+
+%%%%%%%%%%%
+\subsection{\sloppy xrotate1()}
+\begin{verbatim}
+xrotate1(void)
+\end{verbatim}
+   Performs positive x rotation of the whole structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy xrotate2()}
+\begin{verbatim}
+xrotate2(void)
+\end{verbatim}
+   Performs negative x rotation of the whole structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy xrotate1b()}
+\begin{verbatim}
+xrotate1b(void)
+\end{verbatim}
+   Performs positive x rotation of the currently defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy xrotate2b()}
+\begin{verbatim}
+xrotate2b(void)
+\end{verbatim}
+   Performs negative x rotation of the currently defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy yrotate1()}
+\begin{verbatim}
+yrotate1(void)
+\end{verbatim}
+   Performs positive y rotation of the whole structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy yrotate2()}
+\begin{verbatim}
+yrotate2(void)
+\end{verbatim}
+   Performs negative y rotation of the whole structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy yrotate1b()}
+\begin{verbatim}
+yrotate1b(void)
+\end{verbatim}
+   Performs positive y rotation of the currently defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy yrotate2b()}
+\begin{verbatim}
+yrotate2b(void)
+\end{verbatim}
+   Performs negative y rotation of the currently defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy zrotate1()}
+\begin{verbatim}
+zrotate1(void)
+\end{verbatim}
+   Performs positive z rotation of the whole structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy zrotate2()}
+\begin{verbatim}
+zrotate2(void)
+\end{verbatim}
+   Performs negative z rotation of the whole structure.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+%%%%%%%%%%%
+\subsection{\sloppy zrotate1b()}
+\begin{verbatim}
+zrotate1b(void)
+\end{verbatim}
+   Performs positive z rotation of the currently defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+
+%%%%%%%%%%%
+\subsection{\sloppy zrotate2b()}
+\begin{verbatim}
+zrotate2b(void)
+\end{verbatim}
+   Performs negative z rotation of the currently defined group.
+
+\noindent
+\begin{tabular}{ll}
+   19.05.92 & ANSIed and documented \\
+\end{tabular}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LIBRARIES  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{Libraries}
+\label{ch:libraries}
+Some of the routines used by \mog\ are stored in libraries which are used in
+other software from {\sf SciTech Software}. Some of these routines are 
+Freely Distributable and these will be clearly indicated in the descriptions which
+follow. Certain Freely Distributable routines are written by authors not connected
+with {\sf SciTech Software}. These authors are acknowledged in the main
+\mog\ manual.
+
+{\bf Please note, the Freely Distributable routines in these libraries are supplied
+without charge. They may be included in any software subject to distribution
+conditions of the respective authors.}
+
+Freely Distributable routines written by {\sf SciTech Software} are subject to the
+following distribution conditions:
+
+\begin{quotation}
+   Freely Distributable routines written by {\sf SciTech Software} are not 
+   in the public domain, but may be freely copied and distributed for no 
+   charge providing this distribution information is included.
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified. If someone
+   else breaks this code, {\sf SciTech Software} do not want to be blamed 
+   for code that does not work! The code may not be sold commercially without 
+   prior permission from the author, although it may be given away free with 
+   commercial products, providing it is made clear that these routines are
+   free and supplied by {\sf SciTech Software}.
+\end{quotation}
+
+Source code for any Freely Distributable routines written by {\sf SciTech Software} 
+is available from us by sending a blank disk and specifying which routines are
+required. Some of the routines are also available on the Fish disks.
+
+\section{AmiHelp.lib} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\label{sec:AmiHelp}
+This library contains Amiga specific routines.
+
+
+\subsection{\sloppy    Border3D(rp, x, y, xsize, ysize, tlpen, brpen)}
+\begin{verbatim}
+Border3D(struct RastPort *rp, int x, int y, 
+         int xsize, int ysize, int tlpen, int brpen)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Draws a 3D style raised border. The position and size should be
+   identical to the dimensions of the enclosed gadget. 
+This is used by {\tt Make3D()}.
+
+
+
+\subsection{\sloppy Check(item)}
+\begin{verbatim}
+Check(struct MenuItem *item)
+\end{verbatim}
+Places a check mark by a menu item.
+
+
+\subsection{\sloppy   CheckExt(wind, string, ext)}
+\begin{verbatim}
+CheckExt(struct Window *wind, char *string, char *ext)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Checks a filename for a particular extension. Returns 1 if correct match.
+   Otherwise, puts up a requester in the specified window and returns 1 or 0
+depending on the user's response to the requester.
+
+
+\subsection{\sloppy    ClearWindow(wind)}
+\begin{verbatim}
+ClearWindow(struct Window *wind)
+\end{verbatim}
+Clears an Intuition window using {\tt RectFill()}.
+
+
+\subsection{\sloppy   ClearPointerV2(window)}
+\begin{verbatim}
+ClearPointerV2(window)
+\end{verbatim}
+Sets the default AmigaDOS~V2.0 style pointer under AmigaDOS~V1.3 or~V2.0.
+
+
+\subsection{\sloppy ClipDraw(rp, x1, y1, x2, y2, left, up, right, down)}
+\begin{verbatim}
+ClipDraw(struct RastPort *rp, int x1, int y1, int x2, 
+         int y2, int left, int up, int right, int down)
+\end{verbatim}
+
+   {\tt ClipDraw()} implements Cohen-Sutherland line clipping and draws a line
+   to fit within the clipping limits. The routine is written in 68000 assembler
+   for speed. {\tt x1, y1, x2, y2} define the line to be drawn while {\tt left, up, 
+   right, down} define the clipping box.
+
+
+
+\subsection{\sloppy    CreateIText(itext, left, top, string)}
+\begin{verbatim}
+CreateIText(struct IntuiText *itext, SHORT left, SHORT top, 
+            UBYTE *string)
+\end{verbatim}
+   Fills in an {\tt IntuiText} structure from a character string using Topaz80
+   and JAM1 drawing mode. The structure must have been allocated beforehand.
+   {\tt left} and {\tt top} define the position of the string.
+
+
+
+\subsection{\sloppy    DBorder3D(rp, x, y, xsize, ysize, tlpen, brpen)}
+\begin{verbatim}
+DBorder3D(struct RastPort *rp, int x, int y, 
+         int xsize, int ysize, int tlpen, int brpen)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Draws a 3D style double outline border as used by text gadgets. The position and 
+size should be identical to the dimensions of the enclosed gadget. 
+This is used by {\tt Make3D()}.
+
+
+
+
+\subsection{\sloppy   disptype(GfxBase, pal, GenLock)}
+\begin{verbatim}
+disptype(struct GfxBase *GfxBase, USHORT *pal,
+         USHORT *GenLock)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine identifies the machine type. The graphics library base pointer must be 
+supplied. {\tt pal} is returned as TRUE is the 
+machine is PAL, FALSE if NTSC. {\tt GenLock} is returned TRUE if the display is
+genlocked, FALSE otherwise.
+
+\subsection{\sloppy InitDBuff(GfxBase, Screen, depth, Window)}
+\begin{verbatim}
+struct RastPort *InitDBuff(struct GfxBase *GfxBase,
+                           struct Screen  *Screen,
+                           int            depth,
+                           struct Window  *Window)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Initialises for double buffering. Creates a second {\tt ViewPort} attached to a
+window and screen and attaches a {\tt RastPort} to it. A pointer to this
+{\tt RastPort} is returned. When this routine is called, both the graphics and 
+intuition libraries should be open. The window should be {\tt NOBORDER} and have 
+a null title.
+
+\subsection{\sloppy   FourPointer(window)}
+\begin{verbatim}
+FourPointer(window)
+\end{verbatim}
+Sets the default AmigaDOS~V2.0 style pointer with a figure 4 next to it.
+
+
+\subsection{\sloppy FreeDBuff(screen, depth, RastPort)}
+\begin{verbatim}
+FreeDBuff(struct Screen *screen, int depth,
+          struct RastPort *RastPort)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Cleans up after using double buffering. Takes a pointer to the screen used, the
+depth of the screen and a pointer to the second {\tt RastPort} returned by {\tt 
+InitDBuff()}. When this routine is called, both the graphics and intuition 
+libraries should be open.
+
+
+\subsection{\sloppy   GetAFile(AslBase, Wind, Scr, prompt, fname, fdir, fbuff)}
+\begin{verbatim}
+GetAFile(struct Library *AslBase, struct Window *Wind,
+         struct Screen *Scr, char *prompt, char *fname,
+         char *fdir, char *fbuff)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   This routine puts up a file requester. If running under AmigaDOS~V2.0, or above,
+{\tt AslBase} contains the ASL library base pointer and the routine displays the ASL 
+file requester. If {\tt AslBase} is NULL, Charlie Heath's file requester is used.
+{\tt Wind} and {\tt Scr} specify the window and screen on which the requester is to 
+be displayed ({\tt Scr} is NULL if using the Workbench). {\tt prompt} is displayed 
+at the top of the requester, {\tt fname} and {\tt fdir} specify the default filename 
+and directory. If the latter is a blank string, the current directory will be 
+displayed. Normally these should be declared as {\tt static}, so they are maintained 
+between calls to the routine. {\tt fbuff} returns the complete selected path and 
+filename. The routine returns 1 if a file was selected, 0 if the Cancel gadget was 
+chosen. The Heath file requester is supplied in {\bf PDLib.lib}.
+
+
+\subsection{\sloppy   Make3D(parent, requester, usepens, tlpen, brpen)}
+\begin{verbatim}
+Make3D(APTR parent, int requester, int usepens,
+       int tlpen, int brpen)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine draws 3D style borders around all the gadgets in a linked list from 
+a {\tt Window} or a {\tt Requester}. This is a quick way to get 3D look gadgets 
+without having to define complex borders for them all.
+{\tt parent} is a pointer to the {\tt Window} or {\tt Requester} in which to find 
+the gadget list. {\tt requester} must be set to TRUE if this is a {\tt Requester}.
+If {\tt usepens} is FALSE, standard Workbench pen colours will be assumed to select 
+the pens for top-left and bottom-right (this will behave correctly under both 
+AmigaDOS~V1.3 and~V2.0). If {\tt usepens} is TRUE, {\tt tlpen} and {\tt brpen} 
+specify the pens to use.
+
+\subsection{\sloppy  mygets(fh, string, maxl)}
+\begin{verbatim}
+mygets(struct FileHandle *fh, char *string, int maxl)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   A routine equivalent to {\tt fgets()}, but using AmigaDOS I/O. The routine reads 
+in a line from the file up to a \verb1\n1. The \verb1\n1 is placed in the string.
+This routine is slow since it reads a character at a time unbuffered from the file.
+{\tt maxl} is the maximum length of the string and the routine returns the number of 
+characters read from the file (including the terminating NULL character). Returns 0 
+if the file has ended.
+
+\subsection{\sloppy   mygetsbuff(file, string, maxl, iobuff)}
+\begin{verbatim}
+mygetsbuff(struct FileHandle *file, char *string,
+           int maxl, IOBUFF *iobuff)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   A routine equivalent to {\tt fgets()}, but using AmigaDOS I/O. The routine reads 
+in a line from the file up to a \verb1\n1. The \verb1\n1 is placed in the string.
+This routine uses a buffer to speed reading from the file.
+{\tt maxl} is the maximum length of the string and the routine returns the number of 
+characters read from the file (including the terminating NULL character). Returns 0 
+if the file has ended. The {\tt IOBUFF} structure is defined in the file {\bf 
+myio.h}. \verb1iobuff->firstcall1 should be set to {\tt TRUE} before the first call
+on this file.
+   
+\subsection{\sloppy   myputs(file, string)}
+\begin{verbatim}
+myputs(struct FileHandle *file, char *string)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   A routine equivalent to {\tt fputs()}, but using AmigaDOS I/O. The routine writes
+a line to the file. The routine returns the number of characters written to the 
+file.
+   
+\subsection{\sloppy   OnePointer(window)}
+\begin{verbatim}
+OnePointer(window)
+\end{verbatim}
+Sets the default AmigaDOS~V2.0 style pointer with a figure 1 next to it.
+
+\subsection{\sloppy   ReqMessage(wind, string, flag)}
+\begin{verbatim}
+ReqMessage(struct Window *wind, char *string,int flag)
+\end{verbatim}
+Displays an STS auto-requester with a single line of text. If {\tt flag} is 0, only
+an OK prompt is shown on the requester; if 1, OK and Cancel gadgets are shown.
+{\tt wind} is the window on which the requester is displayed.
+
+\subsection{\sloppy   ReqMessage2(wind, string1, string2, flag)}
+\begin{verbatim}
+ReqMessage(struct Window *wind, char *string1,
+           char *string2, int flag)
+\end{verbatim}
+Displays an STS auto-requester with two lines of text. If {\tt flag} is 0, only
+an OK prompt is shown on the requester; if 1, OK and Cancel gadgets are shown.
+{\tt wind} is the window on which the requester is displayed.
+
+\subsection{\sloppy   ReqMessage3(wind, string1, string2, string3, flag)}
+\begin{verbatim}
+ReqMessage(struct Window *wind, char *string1, 
+           char *string2, char *string3, int flag)
+\end{verbatim}
+Displays an STS auto-requester with three lines of text. If {\tt flag} is 0, only
+an OK prompt is shown on the requester; if 1, OK and Cancel gadgets are shown.
+{\tt wind} is the window on which the requester is displayed.
+
+\subsection{\sloppy   ReqMessage4(wind, string1, string2, string3, string4, flag)}
+\begin{verbatim}
+ReqMessage(struct Window *wind, char *string1, 
+           char *string2, char *string3, char *string4,
+           int flag)
+\end{verbatim}
+Displays an STS auto-requester with four lines of text. If {\tt flag} is 0, only
+an OK prompt is shown on the requester; if 1, OK and Cancel gadgets are shown.
+{\tt wind} is the window on which the requester is displayed.
+
+\subsection{\sloppy    SafeRectFill(rastport, x1, y1, x2, y2)}
+\begin{verbatim}
+SafeRectFill(struct RastPort *rastport, int x1, int y1,
+             int x2, int y2)
+\end{verbatim}
+   This routine calls {\tt RectFill()} having checked the coordinates are in the
+   correct order. Also doesn't bother if the rectangle has zero size
+   in either direction.
+
+
+
+
+\subsection{\sloppy Select(item)}
+\begin{verbatim}
+Select(struct Gadget *item)
+\end{verbatim}
+Sets a toggle gadget as selected.
+
+\subsection{\sloppy SetView1()}
+\begin{verbatim}
+SetView1(void)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+When using double buffering, selects the Intuition view ready for drawing.
+
+\subsection{\sloppy SetView2()}
+\begin{verbatim}
+SetView2(void)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+When using double buffering, selects the alternate view ready for drawing.
+
+\subsection{\sloppy STSAutoRequest(wind, itext, oktext, canceltext, posflags, negflags, xsize, ysize)}
+\begin{verbatim}
+int STSAutoRequest(struct Window    *wind,
+                   struct IntuiText *itext,
+                   struct IntuiText *oktext,
+                   struct IntuiText *canceltext,
+                   ULONG            posflags,
+                   ULONG            negflags,
+                   int              xsize,
+                   int              ysize)
+\end{verbatim}
+Used exactly as {\tt AutoRequest()}, but produces a better looking requester under
+AmigaDOS V1.3. Under V2.0, it simply calls {\tt AutoRequest()}; under V1.3, it creates
+its own window-based requester (although {\tt posflags} and {\tt negflags} are 
+ignored). A further improved requester is present in \stslib\ and will be introduced 
+in a future version of \mog.
+
+
+\subsection{\sloppy  SwapView(Screen)}
+\begin{verbatim}
+SwapView(struct Screen *Screen)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+When using double buffering, swaps to the new view, after drawing.
+   
+\subsection{\sloppy   ThreePointer(window)}
+\begin{verbatim}
+ThreePointer(window)
+\end{verbatim}
+Sets the default AmigaDOS~V2.0 style pointer with a figure 3 next to it.
+
+\subsection{\sloppy   TwoPointer(window)}
+\begin{verbatim}
+TwoPointer(window)
+\end{verbatim}
+Sets the default AmigaDOS~V2.0 style pointer with a figure 2 next to it.
+
+
+\subsection{\sloppy Uncheck(item)}
+\begin{verbatim}
+Uncheck(struct MenuItem *item)
+\end{verbatim}
+Removes a check mark by a menu item.
+
+\subsection{\sloppy Unselect(item)}
+\begin{verbatim}
+Unselect(struct Gadget *item)
+\end{verbatim}
+Sets a toggle gadget as unselected.
+
+\subsection{\sloppy WaitForReq(Wind)}
+\begin{verbatim}
+APTR WaitForReq(struct Window *Wind)
+\end{verbatim}
+   This routine waits until a requester gadget with the {\tt REQCLEAR} flag set
+   has been clicked. It returns the address of the gadget clicked. All the
+   requester's gadgets may then be examined to find out what the user has
+   done.
+
+\subsection{\sloppy WaitPointer(window)}
+\begin{verbatim}
+WaitPointer(struct Window *window)
+\end{verbatim}
+Sets the pointer in {\tt window} to `Wait'.
+
+
+
+
+\subsection{\sloppy    WBBorder(rp, x, y, xsize, ysize)}
+\begin{verbatim}
+WBBorder(struct RastPort *rp, int x, int y, 
+         int xsize, int ysize)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Draws a 3D style raised border. The position and size should be
+   identical to the dimensions of the enclosed gadget. Colours are
+   selected based on the default workbench colours for V1.3 or V2.0.
+This is used by {\tt Make3D()}.
+   Assumes {\tt IntuitionBase} has been defined externally.
+
+
+\subsection{\sloppy    WBDBorder(rp, x, y, xsize, ysize)}
+\begin{verbatim}
+WBDBorder(struct RastPort *rp, int x, int y, 
+          int xsize, int ysize)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Draws a 3D style double outline border as used by text gadgets. The position 
+and size should be
+   identical to the dimensions of the enclosed gadget. Colours are
+   selected based on the default workbench colours for V1.3 or V2.0
+This is used by {\tt Make3D()}.
+   Assumes {\tt IntuitionBase} has been defined externally.
+
+
+
+
+
+
+\subsection{PostScript Routines}
+
+These routines supply simple PostScript support with simple commands from C.
+You should \verb1#include "moglib:PS.h"1 in your program and assign values to 
+the global variables {\tt PSxpicsize}, {\tt PSypicsize}, {\tt PSxoffset}
+and {\tt PSyoffset} (this is done by the {\bf Project/Paper} requester.
+All these values are in inches. Your plot should then run between 0.0 and 1.0 
+(you need to look after scaling to fit within these boundaries yourself).
+
+Only a few of these routines are currently used in \mog.
+
+The following global variables are defined and their values must be set:
+\begin{verbatim}
+   struct FileHandle *PSFile
+   int               EPSF
+\end{verbatim}
+{\tt EPSF} is set to TRUE to obtain EPSF output.
+
+Having opened your PostScript output file, you should call {\tt PSInit()}
+which will set up the scaling and other routines within the PostScript program.
+
+The following routines may then be used.
+\subsubsection{\sloppy      PSCross(X, Y, size)          }
+\begin{verbatim}
+PSCross(float X, float Y, float size)          
+\end{verbatim}
+Draws a cross of size {\tt size} at {\tt X,Y}.
+
+\subsubsection{\sloppy      PSMove(X, Y)                }
+\begin{verbatim}
+PSMove(float X, float Y)                
+\end{verbatim}
+Move to {\tt X,Y}.
+
+\subsubsection{\sloppy      PSDraw(X, Y)                }
+\begin{verbatim}
+PSDraw(float X, float Y)                
+\end{verbatim}
+Draw to {\tt X,Y}.
+
+\subsubsection{\sloppy      PSDrawRel(X, Y)             }
+\begin{verbatim}
+PSDrawRel(float X, float Y)             
+\end{verbatim}
+Draw to {\tt X,Y} in relative units (measured in points).
+
+\subsubsection{\sloppy      PSStroke()            }
+\begin{verbatim}
+PSStroke(void)            
+\end{verbatim}
+     Actually draw what you've just done onto the paper.
+
+\subsubsection{\sloppy      PSFont(fontname, size)      }
+\begin{verbatim}
+PSFont(char *fontname, int size)      
+\end{verbatim}
+Select font and pointsize.
+
+\subsubsection{\sloppy      PSRText(X, Y, label)         }
+\begin{verbatim}
+PSRText(float X, float Y, char *label)         
+\end{verbatim}
+Right justify text.
+
+\subsubsection{\sloppy      PSLText(X, Y, label)         }
+\begin{verbatim}
+PSLText(float X, float Y, char *label)         
+\end{verbatim}
+Left justify text.
+
+\subsubsection{\sloppy      PSCTText(X, Y, Offset, label) }
+\begin{verbatim}
+PSCTText(float X, float Y, float Offset, char *label) 
+\end{verbatim}
+Centre top justify text with an offset.
+
+\subsubsection{\sloppy      PSCBText(X, Y, Offset, label) }
+\begin{verbatim}
+PSCBText(float X, float Y, float Offset, char *label) 
+\end{verbatim}
+Centre bottom justify text
+
+\subsubsection{\sloppy      PSSetDash(linepatt)        }
+\begin{verbatim}
+PSSetDash(char *linepatt)        
+\end{verbatim}
+Set dashed lines. {\tt linepatt} is a string to specify the pattern (see PostScript 
+manuals).
+
+\subsubsection{\sloppy      PSClearDash()              }
+\begin{verbatim}
+PSClearDash(void)              
+\end{verbatim}
+Clear dashed lines.
+
+\subsubsection{\sloppy      PSThick(thickness)         }
+\begin{verbatim}
+PSThick(float thickness)         
+\end{verbatim}
+Set line thickness in points.
+
+\subsubsection{\sloppy      PSEnd()                    }
+\begin{verbatim}
+PSEnd(void)                    
+\end{verbatim}
+End of page.
+
+\subsubsection{\sloppy      PSBox(X, Y, size)            }
+\begin{verbatim}
+PSBox(float X, float Y, float size)            
+\end{verbatim}
+Draws a box.
+
+\subsubsection{\sloppy      PSFillBox(X, Y, size)        }
+\begin{verbatim}
+PSFillBox(float X, float Y, float size)        
+\end{verbatim}
+Draws a filled box.
+
+\subsubsection{\sloppy      PSCircle(X, Y, size)         }
+\begin{verbatim}
+PSCircle(float X, float Y, float size)         
+\end{verbatim}
+Draws a circle.
+
+\subsubsection{\sloppy      PSFillCircle(X, Y, size)     }
+\begin{verbatim}
+PSFillCircle(float X, float Y, float size)     
+\end{verbatim}
+Draws a filled circle.
+
+\subsubsection{\sloppy      PSDiamond(X, Y, size)        }
+\begin{verbatim}
+PSDiamond(float X, float Y, float size)        
+\end{verbatim}
+Draws a diamond.
+
+\subsubsection{\sloppy      PSFillDiamond(X, Y, size)    }
+\begin{verbatim}
+PSFillDiamond(float X, float Y, float size)    
+\end{verbatim}
+Draws a filled diamond.
+
+\subsubsection{\sloppy      PSLTText(X, Y, label)        }
+\begin{verbatim}
+PSLTText(float X, float Y, char *label)        
+\end{verbatim}
+Left top justfy text.
+
+\subsubsection{\sloppy      PSRTText(X, Y, label)        }
+\begin{verbatim}
+PSRTText(float X, float Y, char *label)        
+\end{verbatim}
+Right top justfy text.
+      
+\subsubsection{\sloppy      PSLText2(X1, X, Y1, Y, scale, label)  }
+\begin{verbatim}
+PSLText2(float X1, float X, float Y1, float Y, 
+         char *scale, char *label)  
+\end{verbatim}
+As {\tt PSLText()}, but the scaling to be used ({\tt xscale} or {\tt yscale})
+is specified as a string.
+
+\subsubsection{\sloppy      PSRText2(X1, X, Y1, Y, scale, label)  }
+\begin{verbatim}
+PSRText2(float X1, float X, float Y1, float Y,
+         char *scale, char *label)  
+\end{verbatim}
+As {\tt PSRText()}, but the scaling to be used ({\tt xscale} or {\tt yscale})
+is specified as a string.
+
+\subsubsection{\sloppy      PSLTText2(X1, X, Y1, Y, scale, label) }
+\begin{verbatim}
+PSLTText2(float X1, float X, float Y1, float Y,
+          char *scale, char *label) 
+\end{verbatim}
+As {\tt PSLTText()}, but the scaling to be used ({\tt xscale} or {\tt yscale})
+is specified as a string.
+
+\subsubsection{\sloppy      PSRTText2(X1, X, Y1, Y, scale, label) }
+\begin{verbatim}
+PSRTText2(float X1, float X, float Y1, float Y, 
+          char *scale, char *label) 
+\end{verbatim}
+As {\tt PSRTText()}, but the scaling to be used ({\tt xscale} or {\tt yscale})
+is specified as a string.
+
+      
+\subsection{HPGL Routines}
+
+These routines supply simple HPGL support with simple commands from C.
+You should place the following lines in your program:
+\begin{verbatim}
+      #include "moglib:hpgl.h
+      #include "moglib:ps.h"
+\end{verbatim}
+and assign values to the global variables {\tt PSxpicsize}, 
+{\tt PSypicsize}, {\tt PSxoffset} and {\tt PSyoffset}. These are the same variables 
+used by the PostScript routines and are set by the {\bf Project/Paper} requester. 
+All these values are in inches. Your plot should 
+then run between 0.0 and 1.0 (you need to look after scaling to fit within these 
+boundaries yourself).
+
+The following global variables are defined and their values must be set.
+\begin{verbatim}
+   struct FileHandle *HPGLFile
+\end{verbatim}
+
+Having opened your HPGL output file, you should call {\tt HPGLInit()}
+which will set up the scaling for the HPGL output.
+
+The following routines may then be used.
+
+\subsection{\sloppy HPGLInit()}
+\begin{verbatim}
+HPGLInit(void)
+\end{verbatim}
+Initialise an HPGL plot.
+
+
+\subsection{\sloppy HPGLPen(num)}
+\begin{verbatim}
+HPGLPen(int num)
+\end{verbatim}
+Select a Pen.
+
+\subsection{\sloppy HPGLMove(x, y)}
+\begin{verbatim}
+HPGLMove(float x, float y)
+\end{verbatim}
+Move to sepcified position.
+
+\subsection{\sloppy HPGLDraw(x, y)}
+\begin{verbatim}
+HPGLDraw(float x, float y)
+\end{verbatim}
+Draw to specified position.
+
+\subsection{\sloppy HPGLLText(x, y, string)}
+\begin{verbatim}
+HPGLLText(float x, float y, char *string)
+\end{verbatim}
+Write text at specified position.
+
+\subsection{\sloppy HPGLFont(font, size)}
+\begin{verbatim}
+HPGLFont(int font, int size)
+\end{verbatim}
+Set font for HPGL plot.
+
+
+
+
+
+
+\newpage
+\section{AMLib.lib}  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+The AMLib library contains general purpose non-Amiga specific routines.
+
+
+
+
+
+
+
+\subsection{\sloppy    chresize(array, insize, outsize)}
+\begin{verbatim}
+chresize(char **array, int insize, int outsize)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   {\tt chresize()} takes a pointer to an array with its old size (in bytes) and 
+   redimensions it to a new size. It is thus similar to {\tt realloc()}.
+
+   The routine should be called thus:
+\begin{verbatim}
+   char *array;
+   array = (char *)malloc(insize * sizeof(char));
+   chresize(&array, insize * sizeof(char),
+            outsize * sizeof(char));
+\end{verbatim}
+   
+   The routine can also be used to resize non-character arrays:
+\begin{verbatim}
+   int *array;
+   array = (int *)malloc(insize * sizeof(int));
+   chresize((char **)&array, insize * sizeof(int),
+            outsize * sizeof(int));
+\end{verbatim}
+
+
+
+\subsection{\sloppy   CSClip(x1, y1, x2, y2, left, up, right, down)}
+\begin{verbatim}
+CSClip(int *x1, int *y1, int *x2, int *y2, 
+       int left, int up, int right, int down)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Implements Cohen-Sutherland line clipping. The first four parameters are
+used for input of the line end coordinates and output the clipped coordinates.
+The second four coordinates are used to define the clipping box. Note that all
+these values are integers. If the line is totally outside the clip box the
+routine returns 1, otherwise 0.
+
+
+
+
+
+
+\subsection{\sloppy GetParam(string, value, nletters)}
+\begin{verbatim}
+GetParam(char *string, float *value, int *nletters)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine extracts the first space-delimited number from {\tt string}, placing it
+in {\tt value}. {\tt nletters} is returned with the number of characters pulled out 
+of {\tt string}. The routine returns 1 if OK, 0 if there was an error.
+Used by {\tt parse()}.
+
+\subsection{\sloppy GetString(string1, string2)}
+\begin{verbatim}
+GetString(char *string1, char *string2)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine is similar to {\tt Word()}. It returns the first space-delimited 
+group of characters from {\tt string1} placing them in {\tt string2}. It returns the 
+number of characters it pulled out of {\tt string1}. Used by {\tt parse()}.
+
+
+
+
+
+\subsection{\sloppy    index(string, ch)}
+\begin{verbatim}
+index(char *string, char *ch)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Returns the offset of character {\tt ch} in {\tt string}. -1 if not found.
+   
+   
+\subsection{\sloppy KillLeadSpaces(string)}
+\begin{verbatim}
+KillLeadSpaces(char *string)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine strips leading spaces from {\tt string}. It returns a pointer to the 
+string with the leading spaces removed.
+
+
+
+\subsection{\sloppy    KillLine(fp)}
+\begin{verbatim}
+KillLine(FILE *fp)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   This routine reads characters from a file until it reaches a \verb1\n1 or 
+the end of file. The characters read are simply ignored.
+
+
+
+
+\subsection{\sloppy match(string1, string2, nletters)}
+\begin{verbatim}
+match(char *string1, char *string2, int *nletters)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine matches two strings, but stops the comparison as soon
+as a space or NULL is found in either string. The returned value
+indicates which string finished first (1 or 2) or 0 if the letters before the
+space or NULL have a mismatch. The routine calls {\tt StringToUpper()}
+on {\tt string1} only, before the comparison. Used by {\tt parse()}.
+
+
+\subsection{\sloppy    pad(string, length)}
+\begin{verbatim}
+pad(char *string, int length)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Pads {\tt string} to {\tt length} with spaces.
+   
+   
+\subsection{\sloppy    padterm(string, length)}
+\begin{verbatim}
+padterm(char *string, int length)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   Pads {\tt string} to {\tt length} with spaces and puts a null in the next position.
+   
+
+
+
+
+\subsection{\sloppy parse(comline, nkeys, keywords, floatparam, strparam)}
+\begin{verbatim}
+parse(char *comline, int nkeys, KeyWd *keywords, 
+      float *floatparam, char **strparam)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+      {\tt parse()} is a command line parser which will accept upper or
+      lower case commands and abbreviations. Comment lines may be
+      indicated using a !.
+
+      {\bf parse.h} must be included before using this routine.
+
+The command line is input in {\tt comline}.
+The keyword structure array and returned string array are defined thus:
+\begin{verbatim}
+      KeyWd keywords[NCOMM];
+      char  *strparam[MAXSTRPARAM];
+\end{verbatim}
+{\tt nkeys} defines the number of keywords recognised. The returned float 
+parameters are defined thus:
+\begin{verbatim}
+      float floatparam[MAXFLOATPARAM];
+\end{verbatim}
+      Space for the returned strings must be allocated thus:
+\begin{verbatim}
+      strparam[n]=(char *)malloc(MAXSTRLEN*sizeof(char));
+\end{verbatim}
+      and repeated for each parameter.
+
+      The keyword list with type and numbers of returned parameters
+      is constructed using the {\tt MAKEKEY} macro:
+\begin{verbatim}
+      MAKEKEY(keywords[0], "RANGE",  NUMBER, 2);
+      MAKEKEY(keywords[1], "STRING", STRING, 1);
+\end{verbatim}
+      Here, the keywords {\em must\/} be defined in upper case.
+
+The routine returns the position in the {\tt keywords} array of the keyword found in 
+the command line. It may also return {\tt PARSE\_ERRC} (unrecognised keyword), {\tt 
+PARSE\_ERRP} (error in parameters), {\tt PARSE\_COMMENT} (line was a comment).
+
+See Section~\ref{sec:Interpret} for further details.
+
+
+
+
+\subsection{\sloppy    setextn(file, extn)}
+\begin{verbatim}
+setextn(char *file, char *extn)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   This routine modifies a string ({\tt file}) to force a particular extension.
+
+
+
+
+\subsection{\sloppy StringToLower(string1, string2)}
+\begin{verbatim}
+StringToLower(char *string1, char *string2)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine converts a lower or mixed case string ({\tt string1}) to lower case
+({\tt string2}).
+
+
+\subsection{\sloppy StringToUpper(string1, string2)}
+\begin{verbatim}
+StringToUpper(char *string1, char *string2)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine converts a lower or mixed case string ({\tt string1}) to upper case
+({\tt string2}).
+
+
+
+\subsection{\sloppy terminate(string)}
+\begin{verbatim}
+terminate(string)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine terminates {\tt string} at the first \verb1\n1. The macro {\tt 
+TERMINATE()} defined in {\bf macros.h} performs the same function.
+
+
+
+
+
+
+\subsection{\sloppy    Word(string1, string2)}
+\begin{verbatim}
+Word(char *string1, char *string2)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Takes {\tt string1} as input. Removes any leading spaces and copies characters up to 
+the first space into {\tt string2}, thus isolating the first word from {\tt string1} 
+and placing it in {\tt string2}.
+
+
+
+
+
+
+
+
+
+
+\section{Biop.lib}   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+The Biop library contains routines particularly associated with Biophysics. These 
+routines are not Amiga-specific.
+
+
+
+
+\subsection{\sloppy   angle(xi, yi, zi, xj, yj, zj, xk, yk, zk)}
+\begin{verbatim}
+float angle(float xi, float yi, float zi, 
+            float xj, float yj, float zj,
+            float xk, float yk, float zk)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine takes the coordinates of 3 points in space and returns the angle between 
+them.
+
+
+
+
+
+\subsection{\sloppy   IndexPDB(pdb, natom, indx)}
+\begin{verbatim}
+IndexPDB(PDB *pdb, int natom, PDB **indx)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+{\tt IndexPDB()} creates an array of pointers to each {\tt PDB} record in a linked
+list ({\tt indx}). The number of atoms must be specified. This allows random access 
+to atoms without having to step through the {\tt PDB} linked list.
+
+The calling code must define {\tt indx} as:
+\begin{verbatim}
+      PDB **indx;
+\end{verbatim}
+and allocate space for the index using the macro defined in {\bf pdb.h}:
+\begin{verbatim}
+      init_index(indx, natoms);
+\end{verbatim}
+   
+
+
+
+
+\subsection{\sloppy   invert33(s, ss)}
+\begin{verbatim}
+invert33(float s[3][3], float ss[3][3])
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Performs simple inversion of a $3\times3$ matrix. {\tt s[][]} is input and {\tt 
+ss[][]} is output.
+
+
+
+
+\subsection{\sloppy   matfit(x1, x2, rm, n, iw, wt1, flag, column)}
+\begin{verbatim}
+matfit(COOR *x1, COOR *x2, float rm[3][3], 
+       int n, int iw, float *wt1, int flag, int column)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine is passed two coordinate arrays of length {\tt n} both of which are 
+centred around the origin. 
+It returns the rotation matrix required to fit {\tt x2} onto {\tt x1}. If {\tt iw} 
+is TRUE, the fitting will be weighted by the {\tt wt1} array. If {\tt flag} is TRUE, 
+the routine will issue error messages internally to {\tt stdout}. If {\tt column} is 
+TRUE the matrix is output column-wise rather than row-wise. {\tt rm[][]} contains 
+the resultant matrix.
+
+
+
+
+\subsection{\sloppy   NormaliseCSSR(cssr, cell, alpha, beta, gamma)}
+\begin{verbatim}
+NormaliseCSSR(CSSR *cssr, float cell[3], 
+              float alpha, float beta, float gamma)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Given the unit cell dimensions, converts a CSSR linked list to orthonormal
+coordinates.
+
+\subsection{\sloppy   NormalisePDB(pdb, cell, alpha, beta, gamma)}
+\begin{verbatim}
+NormalisePDB(PDB *pdb, float cell[3],
+             float alpha, float beta, float gamma)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Given the unit cell dimensions, converts a PDB linked list to orthonormal 
+coordinates.
+
+
+
+
+\subsection{\sloppy   ortho(cell, alpha, beta, gamma, amatrx, isw, ncode)}
+\begin{verbatim}
+ortho(float cell[3], float alpha, float beta, float gamma, 
+      float amatrx[3][3], int isw, int ncode)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Calculates the 3$\times$3 matrix required to convert between fractional and
+orthonormal coordinates given the unit cell dimensions. {\tt isw} is 0 to convert 
+fractional to orthonormal or 1 for orthonormal to fractional. {\tt ncode} specifies 
+the orientation of the reciprocal axes with respect to the true axes:
+
+\begin{center}
+\begin{tabular}{lll}
+1: & \makebox[1.5em]{a} $\parallel$ xo  &  \makebox[1.5em]{c*} $\parallel$ zo   \\
+2: & \makebox[1.5em]{b} $\parallel$ xo  &  \makebox[1.5em]{a*} $\parallel$ zo   \\
+3: & \makebox[1.5em]{c} $\parallel$ xo  &  \makebox[1.5em]{b*} $\parallel$ zo   \\
+4: & hexagonal a \& b $\parallel$ xo    &  \makebox[1.5em]{c*} $\parallel$ zo   \\
+5: & \makebox[1.5em]{a*} $\parallel$ xo &  \makebox[1.5em]{c}  $\parallel$ zo   \\
+\end{tabular}
+\end{center}
+
+
+
+\subsection{\sloppy   phi(xi, yi, zi, xj, yj, zj, xk, yk, zk, xl, yl, zl)}
+\begin{verbatim}
+float phi(float xi, float yi, float zi,
+          float xj, float yj, float zj,
+          float xk, float yk, float zk, 
+          float xl, float yl, float zl)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine takes the coordinates of 4 points in space and returns the torsion 
+angle between them.
+The definition of a torsion angle is the chemical definition. i.e.\ Assuming the 
+atoms are co-planar:
+\begin{verbatim}
+            A---B          A---B
+                | = 0.0        |     = 180.0
+                |              |
+            D---C              C---D
+\end{verbatim}
+
+
+
+
+
+\subsection{\sloppy   ReadCSSR(fp, cssr, natom, name, title)}
+\begin{verbatim}
+ReadCSSR(FILE *fp, CSSR *cssr, int *natom, char *name, 
+         char *title)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   This routine reads a CSSR file ({\tt fp}) of any size and forms a linked list 
+({\tt cssr}) 
+   of type {\tt CSSR}. The strucure is defined by including the file 
+   {\bf cssr.h}. For details of the structure, see this file. The number of atoms is 
+returned in {\tt natom}, the molecule's name is returned in {\tt name} and the title 
+in {\tt title}.
+
+The list may be initialised with the macro {\tt init\_cssr(cssr)} or {\tt 
+INIT(cssr,CSSR)}.
+To free the space created by this routine, use the macro {\tt FREELIST(cssr,CSSR)} 
+defined in {\bf macros.h}.
+
+
+
+\subsection{\sloppy   ReadCSSRasPDB(fp, pdb, natom)}
+\begin{verbatim}
+ReadCSSRasPDB(FILE *fp, PDB *pdb, int *natom)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   As {\tt ReadCSSR()}, but reads the structure into a {\tt PDB} type linked list.
+   Atom connection information is ignored, and charges are stored in the B-value
+variable.
+
+
+
+\subsection{\sloppy   ReadPDB(fp, pdb, natom)}
+\begin{verbatim}
+ReadPDB(FILE *fp, PDB *pdb, int *natom)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine reads a PDB format file ({\tt fp}) of any size and forms a linked list 
+({\tt pdb}) of type {\tt PDB}. The strucure is set up by including the file 
+{\bf pdb.h}.
+For details of the structure, see this file. The number of atoms read is returned in
+{\tt natom}.
+
+The list may be initialised with the macro {\tt init\_pdb(pdb)} (defined in {\bf 
+pdb.h}) or {\tt INIT(pdb,PDB)} (defined in {\bf macros.h}).
+To free the space created by this routine, use the macro {\tt FREELIST(pdb,PDB)} 
+(defined in {\bf macros.h}).
+
+Note that although some of the fields are represented by a single character,
+they are still stored in character arrays.
+
+
+
+\subsection{\sloppy   float simpleang(ang)}
+\begin{verbatim}
+   float simpleang(ang)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Simplifies a signed angle {\tt ang}, returning an unsigned angle $<= 2\times\pi$
+   
+
+
+
+
+
+\subsection{\sloppy   WriteCSSR(fp, cssr, name, title)}
+\begin{verbatim}
+   WriteCSSR(FILE *fp, CSSR *cssr, char *name, char *title)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+   This routine writes a CSSR file ({\tt fp}) from a linked list ({\tt cssr}) of 
+structures of type CSSR. This strucure is defined by including the file {\bf cssr.h}.
+For details of the structure, see this file.
+The molecule's name and title are specified in the function call.
+
+
+
+
+\subsection{\sloppy     WritePDB(fp, pdb) }
+\begin{verbatim}
+WritePDB(FILE *fp, PDB *pdb) 
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine writes a PDB file ({\tt fp}) from a linked list ({\tt pdb}) of the 
+protein structure.
+This list is contained in a linked list of type PDB. This strucure is defined 
+by including the file {\bf pdb.h}. For details of the structure, see this file.
+
+
+\subsection{\sloppy WritePDBRecord(fp,pdb)}
+\begin{verbatim}
+WritePDBRecord(FILE *fp, PDB *pdb)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+Writes a single PDB record to the file, {\tt fp}.   
+
+
+
+
+
+
+\section{PDLib.lib}     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+This library contains Freely Distributable and Public Domain routines most of which 
+are not written by {\sf SciTech Software}. Only three entry points are supported
+and documented here. The library also contains the Electronic Arts and Commodore
+IFF file writing code which is available on Fish Disk~185.
+
+\subsection{\sloppy DoColorWindow(Screen, Left, Top, FirstPen, UseRGB)}
+\begin{verbatim}
+BOOL DoColorWindow(struct Screen *Screen, SHORT Left, 
+                   SHORT Top, SHORT FirstPen, BOOL UseRGB)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: R.\ J.\ Mical
+\end{center}
+This is Robert J. Mical's colour window requester from ProSuite on Fish Disk~107.
+The colour window opens at the position specified by {\tt Left} and {\tt Top} on
+{\tt Screen} and modifies {\tt Screen}'s colours. {\tt FirstPen} specifies which pen 
+should be active for modifying when the window opens. If {\tt UseRGB} is TRUE, the 
+colour control uses the RGB colouring model; if FALSE, the HSL model is used. The 
+user may change this by clicking in the letters RGB in the window.
+
+
+\subsection{\sloppy get\_fname(Wind, Scr, prompt, fname, fdir))}
+\begin{verbatim}
+get_fname(struct Window *Wind, struct Screen *Scr,
+          char *prompt, char *fname, char *fdir))
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: Charlie Heath
+\end{center}
+This is Charlie Heath's (Microsmiths) file requester window from Fish Disk~41.
+The requester is attached to window {\tt wind} on screen {\tt Scr}. 
+{\tt prompt} is displayed at the top of the requester. The filename and directory 
+are stored in {\tt fname} and {\tt fdir} on input and output.
+Using {\tt GetAFile()} in {\bf amihelp.lib} is recommended since it will use the ASL 
+file requester under AmigaDOS~V2.0.
+
+
+\subsection{\sloppy   WriteIFF(wind, frontScreen, filename, flag)}
+\begin{verbatim}
+WriteIFF(struct Window *wind, struct Screen *Scrn, 
+         char *filename, int flag)
+\end{verbatim}
+\begin{center}
+\bf FREELY DISTRIBUTABLE, Author: {\sf SciTech Software}
+\end{center}
+This routine calls the Commodore/Electronic Arts code to write an IFF file. {\tt 
+Scrn} is saved to file {\tt filename}. If {\tt flag} is TRUE, a message will be 
+displayed in a requester in window {\tt wind} when the save is complete.
+
+
+
+
+
+
+\section{MoG\_FPU.lib}  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+This library duplicates routines supplied in the other libraries which have been 
+recompiled to make use of the maths coprocessor and have been compiled with the 
+Lattice {\tt -m3} flag for optimal performance on a 68030 processor. The {\tt -f8d} 
+flag is also set.
+
+If compiling for the maths coprocessor version, this library should be specified 
+before any of the other libraries so as to override routines from the other 
+libraries. All the {\bf Biop.lib} 
+routines are included here, so this library need not be included at all.
+
+\begin{center}
+\begin{tabular}{ll|ll}
+angle             &  Biop.lib       &  correctcase       &  Amihelp.lib    \\
+GetParam          &  AMLib.lib      &  GetString         &  AMLib.lib      \\
+HPGLDraw          &  Amihelp.lib    &  HPGLFont          &  Amihelp.lib    \\
+HPGLInit          &  Amihelp.lib    &  HPGLLText         &  Amihelp.lib    \\
+HPGLMove          &  Amihelp.lib    &  HPGLPen           &  Amihelp.lib    \\
+indexf            &  ---            &  IndexPDB          &  Biop.lib       \\
+invert33          &  Biop.lib       &  matfit            &  Biop.lib       \\
+phi               &  Biop.lib       &  simpleangle       &  Biop.lib       \\
+terminate         &  AMLib.lib      &  match             &  AMLib.lib      \\
+NormaliseCSSR     &  Biop.lib       &  NormalisePDB      &  Biop.lib       \\
+ortho             &  Biop.lib       &  parse             &  AMLib.lib      \\
+PSBox             &  Amihelp.lib    &  PSCBText          &  Amihelp.lib    \\
+PSCircle          &  Amihelp.lib    &  PSClearDash       &  Amihelp.lib    \\
+PSCross           &  Amihelp.lib    &  PSCTText          &  Amihelp.lib    \\
+PSDiamond         &  Amihelp.lib    &  PSDraw            &  Amihelp.lib    \\
+PSDrawRel         &  Amihelp.lib    &  PSEnd             &  Amihelp.lib    \\
+PSFillBox         &  Amihelp.lib    &  PSFillCircle      &  Amihelp.lib    \\
+PSFillDiamond     &  Amihelp.lib    &  PSFont            &  Amihelp.lib    \\
+PSInit            &  Amihelp.lib    &  PSLText           &  Amihelp.lib    \\
+PSLText2          &  Amihelp.lib    &  PSLTText          &  Amihelp.lib    \\
+PSLTText2         &  Amihelp.lib    &  PSMove            &  Amihelp.lib    \\
+PSStroke          &  Amihelp.lib    &  PSRText           &  Amihelp.lib    \\
+PSRText2          &  Amihelp.lib    &  PSRTText          &  Amihelp.lib    \\
+PSRTText2         &  Amihelp.lib    &  PSSetDash         &  Amihelp.lib    \\
+PSThick           &  Amihelp.lib    &  ReadCSSR          &  Biop.lib       \\
+ReadCSSRasPDB     &  Biop.lib       &  ReadPDB           &  Biop.lib       \\
+WriteCSSR         &  Biop.lib       &  WritePDB          &  Biop.lib       \\
+WritePDBRecord    &  Biop.lib       &                    &                 \\
+\end{tabular}
+\end{center}
+
+
+\end{document}
+
+
+

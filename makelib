@@ -1,0 +1,113 @@
+.key quickver
+
+echo "*N*E[33m*E[1mPrepare FPU disk*N*E[31m*E[0m"
+format drive df0: name MoGLibFPU noicons <quickver>
+
+makedir df0:Lib
+
+; Copy FPU object code
+echo "Installing .o and .h files..."
+copy user:mog/current/copro/main.o              df0:
+copy user:mog/current/copro/rou1.o              df0:
+copy user:mog/current/copro/rou2a.o             df0:
+copy user:mog/current/copro/rou2b.o             df0:
+copy user:mog/current/copro/rou3.o              df0:
+copy user:mog/current/copro/FileIO.o            df0:
+copy user:mog/current/libversion/Interface.o    df0:
+copy user:mog/current/copro/tinymain.o          df0:
+copy user:mog/current/copro/gadgets.o           df0:
+copy user:mog/current/copro/usersource.o        df0:
+copy user:mog/current/*.h                       df0:     quiet
+copy user:mog/current/libversion/Includes.h     df0:
+
+; Copy makefiles and linkfiles
+echo "Installing makefile and linkfile files..."
+copy user:mog/current/libversion/makefile.FPU   df0:makefile
+copy user:mog/current/libversion/linkfile.FPU   df0:linkfile
+
+; Copy the required source
+echo "Installing source file..."
+copy user:mog/current/UserSource.c              df0:
+copy user:mog/current/libversion/Example.c      df0:
+
+; Copy libraries
+echo "Installing libraries..."
+copy m:fpu.lib                                  df0:Lib/MoG_fpu.lib
+copy m:PDLib.lib                                df0:Lib
+copy m:Amihelp.lib                              df0:Lib
+copy m:AMLib.lib                                df0:Lib
+
+; Copy other includes
+echo "Installing library includes..."
+copy user:mog/current/libversion/amihelp.h      df0:Lib
+copy user:mog/current/libversion/amlib.h        df0:Lib
+copy m:biop.h                                   df0:Lib
+copy m:macros.h                                 df0:Lib
+copy m:fit.h                                    df0:Lib
+copy m:hpgl.h                                   df0:Lib
+copy m:font.h                                   df0:Lib
+copy m:WaitForReq.h                             df0:Lib
+copy m:ps.h                                     df0:Lib
+copy m:CSClip.h                                 df0:Lib
+copy m:general.h                                df0:Lib
+copy m:parse.h                                  df0:Lib
+copy m:myio.h                                   df0:Lib
+copy m:pdb.h                                    df0:Lib
+copy m:cssr.h                                   df0:Lib
+;;;;;;;;;;;;;;;;
+
+echo "*N*E[33m*E[1mPrepare Ordinary disk*N*E[31m*E[0m"
+format drive df0: name MoGLibOrd noicons <quickver>
+
+makedir df0:Lib
+
+; Copy ordinary object code
+echo "Installing .o and .h files..."
+copy user:mog/current/nodebug/main.o            df0:
+copy user:mog/current/nodebug/rou1.o            df0:
+copy user:mog/current/nodebug/rou2a.o           df0:
+copy user:mog/current/nodebug/rou2b.o           df0:
+copy user:mog/current/nodebug/rou3.o            df0:
+copy user:mog/current/nodebug/FileIO.o          df0:
+copy user:mog/current/libversion/Interface.o    df0:
+copy user:mog/current/nodebug/tinymain.o        df0:
+copy user:mog/current/nodebug/gadgets.o         df0:
+copy user:mog/current/nodebug/usersource.o      df0:
+copy user:mog/current/*.h                       df0:     quiet
+copy user:mog/current/libversion/Includes.h     df0:
+
+; Copy makefiles and linkfiles
+echo "Installing makefile and linkfile files..."
+copy user:mog/current/libversion/makefile.ord   df0:makefile
+copy user:mog/current/libversion/linkfile.ord   df0:linkfile
+
+; Copy the required source
+echo "Installing source file..."
+copy user:mog/current/UserSource.c              df0:
+copy user:mog/current/libversion/Example.c      df0:
+
+; Copy libraries
+echo "Installing libraries..."
+copy m:PDLib.lib                                df0:Lib
+copy m:Amihelp.lib                              df0:Lib
+copy m:AMLib.lib                                df0:Lib
+copy m:Biop.lib                                 df0:Lib
+
+; Copy other includes
+echo "Installing library includes..."
+copy user:mog/current/libversion/amihelp.h      df0:Lib
+copy user:mog/current/libversion/amlib.h        df0:Lib
+copy m:biop.h                                   df0:Lib
+copy m:macros.h                                 df0:Lib
+copy m:fit.h                                    df0:Lib
+copy m:hpgl.h                                   df0:Lib
+copy m:font.h                                   df0:Lib
+copy m:WaitForReq.h                             df0:Lib
+copy m:ps.h                                     df0:Lib
+copy m:CSClip.h                                 df0:Lib
+copy m:general.h                                df0:Lib
+copy m:parse.h                                  df0:Lib
+copy m:myio.h                                   df0:Lib
+copy m:pdb.h                                    df0:Lib
+copy m:cssr.h                                   df0:Lib
+

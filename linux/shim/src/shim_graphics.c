@@ -1,0 +1,662 @@
+/* graphics.library on planar bitmaps: see <clib/graphics_protos.h> and
+ * the model described in shim_internal.h.
+ *
+ * Draw modes: JAM1 draws the foreground pen only, JAM2 foreground and
+ * background, COMPLEMENT inverts the bits of the planes in rp->Mask,
+ * INVERSVID swaps a glyph's set and clear pixels. Area patterns, line
+ * patterns and fonts other than the built-in 8x8 one are not supported.
+ *
+ * Text uses the 8x8 font of the SDL2 test library (zlib licence), taken
+ * from it once at start-up, in place of Topaz 8. Baseline is row 6. */
+#include <SDL.h>
+#include <SDL_test_font.h>
+#include "shim_internal.h"
+
+int shim_gfx_dirty = 1;
+
+/* ================================================================ */
+/* Font                                                              */
+/* ================================================================ */
+static UBYTE font[256][SHIM_FONT_H];
+static int   font_ready = 0;
+
+static void font_init(void)
+{
+   SDL_Surface  *surf;
+   SDL_Renderer *r;
+   int c, x, y;
+
+   font_ready = 1;
+   surf = SDL_CreateRGBSurfaceWithFormat(0, 16 * 8, 16 * 8, 32,
+                                         SDL_PIXELFORMAT_ARGB8888);
+   if(!surf) return;
+   if((r = SDL_CreateSoftwareRenderer(surf)) != NULL)
+   {
+      SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+      SDL_RenderClear(r);
+      SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+      for(c = 32; c < 256; c++)
+         SDLTest_DrawCharacter(r, (c % 16) * 8, (c / 16) * 8, (Uint32)c);
+      SDL_RenderPresent(r);
+      SDL_LockSurface(surf);
+      for(c = 32; c < 256; c++)
+         for(y = 0; y < 8; y++)
+         {
+            UBYTE bits = 0;
+            Uint32 *row = (Uint32 *)((Uint8 *)surf->pixels +
+                          ((c / 16) * 8 + y) * surf->pitch) + (c % 16) * 8;
+            for(x = 0; x < 8; x++)
+               if((row[x] & 0x00FFFFFF) > 0x00404040) bits |= (UBYTE)(0x80 >> x);
+            font[c][y] = bits;
+         }
+      SDL_UnlockSurface(surf);
+      SDLTest_CleanupTextDrawing();
+      SDL_DestroyRenderer(r);
+   }
+   SDL_FreeSurface(surf);
+}
+
+const UBYTE *shim_font_glyph(unsigned char c)
+{
+   if(!font_ready) font_init();
+   return(font[c]);
+}
+
+/* ================================================================ */
+/* Planar pixels                                                     */
+/* ================================================================ */
+int shim_bm_width(const struct BitMap *bm)
+{
+   return(bm->BytesPerRow * 8);
+}
+
+int shim_bm_get(const struct BitMap *bm, int x, int y)
+{
+   size_t off = (size_t)y * bm->BytesPerRow + (size_t)(x >> 3);
+   UBYTE  bit = (UBYTE)(0x80 >> (x & 7));
+   int    p, pen = 0;
+   for(p = 0; p < bm->Depth && p < 8; p++)
+      if(bm->Planes[p] && (bm->Planes[p][off] & bit)) pen |= 1 << p;
+   return(pen);
+}
+
+static void plane_op(struct BitMap *bm, int x, int y, int op, int pen,
+                     UBYTE mask)
+{
+   size_t off = (size_t)y * bm->BytesPerRow + (size_t)(x >> 3);
+   UBYTE  bit = (UBYTE)(0x80 >> (x & 7));
+   int    p;
+   for(p = 0; p < bm->Depth && p < 8; p++)
+   {
+      PLANEPTR pl = bm->Planes[p];
+      if(!pl || !(mask & (1 << p))) continue;
+      if(op == SHIM_OP_XOR)   pl[off] ^= bit;
+      else if(pen & (1 << p)) pl[off] |= bit;
+      else                    pl[off] &= (UBYTE)~bit;
+   }
+   shim_gfx_dirty = 1;
+}
+
+void shim_bm_put(struct BitMap *bm, int x, int y, int pen, UBYTE mask)
+{
+   if(x < 0 || y < 0 || x >= shim_bm_width(bm) || y >= bm->Rows) return;
+   plane_op(bm, x, y, SHIM_OP_PEN, pen, mask);
+}
+
+BOOL shim_bm_alloc(struct BitMap *bm, int depth, int w, int h)
+{
+   int p;
+   InitBitMap(bm, depth, w, h);
+   for(p = 0; p < depth; p++)
+   {
+      if(!(bm->Planes[p] = AllocRaster((ULONG)w, (ULONG)h)))
+      {
+         shim_bm_free(bm);
+         return(FALSE);
+      }
+   }
+   return(TRUE);
+}
+
+void shim_bm_free(struct BitMap *bm)
+{
+   int p;
+   for(p = 0; p < 8; p++)
+   {
+      if(bm->Planes[p]) FreeRaster(bm->Planes[p], (ULONG)shim_bm_width(bm),
+                                   (ULONG)bm->Rows);
+      bm->Planes[p] = NULL;
+   }
+}
+
+void shim_bm_copy(const struct BitMap *src, int sx, int sy,
+                  struct BitMap *dst, int dx, int dy, int w, int h)
+{
+   int i, j;
+   for(j = 0; j < h; j++)
+      for(i = 0; i < w; i++)
+      {
+         int x = sx + i, y = sy + j;
+         if(x < 0 || y < 0 || x >= shim_bm_width(src) || y >= src->Rows)
+            continue;
+         shim_bm_put(dst, dx + i, dy + j, shim_bm_get(src, x, y), 0xFF);
+      }
+}
+
+/* ================================================================ */
+/* RastPort drawing: layers, clipping, covers                        */
+/* ================================================================ */
+/* The cover that holds what lies at (x, y) for something at depth z:
+ * the lowest cover in front of z containing the point, or NULL. */
+static struct ShimCover *cover_at(struct ShimScreen *s, int z, int x, int y)
+{
+   struct ShimCover *c, *best = NULL;
+   for(c = s->covers; c; c = c->next)
+      if(c->z > z && x >= c->x && y >= c->y && x < c->x + c->w &&
+         y < c->y + c->h && (!best || c->z < best->z))
+         best = c;
+   return(best);
+}
+
+/* Write one pixel of screen `s`'s bitmap as seen from depth z. */
+static void screen_put(struct ShimScreen *s, int z, int x, int y, int op,
+                       int pen, UBYTE mask)
+{
+   struct BitMap    *bm = &s->screen.BitMap;
+   struct ShimCover *c  = s->covers ? cover_at(s, z, x, y) : NULL;
+   if(c) { bm = &c->save; x -= c->x; y -= c->y; }
+   if(x < 0 || y < 0 || x >= shim_bm_width(bm) || y >= bm->Rows) return;
+   plane_op(bm, x, y, op, pen, mask);
+}
+
+int shim_screen_get(struct ShimScreen *s, int z, int x, int y)
+{
+   struct ShimCover *c = s->covers ? cover_at(s, z, x, y) : NULL;
+   if(c) return(shim_bm_get(&c->save, x - c->x, y - c->y));
+   if(x < 0 || y < 0 || x >= shim_bm_width(&s->screen.BitMap) ||
+      y >= s->screen.BitMap.Rows) return(0);
+   return(shim_bm_get(&s->screen.BitMap, x, y));
+}
+
+void shim_screen_put(struct ShimScreen *s, int z, int x, int y, int pen)
+{
+   screen_put(s, z, x, y, SHIM_OP_PEN, pen, 0xFF);
+}
+
+void shim_rp_pixel(struct RastPort *rp, int x, int y, int op, int pen)
+{
+   struct ShimLayer *l = (struct ShimLayer *)rp->Layer;
+   struct BitMap    *bm = rp->BitMap;
+
+   if(!bm) return;
+   if(l)
+   {
+      x += l->layer.bounds.MinX;
+      y += l->layer.bounds.MinY;
+      if(x < l->layer.bounds.MinX || x > l->layer.bounds.MaxX ||
+         y < l->layer.bounds.MinY || y > l->layer.bounds.MaxY) return;
+      if(l->screen && bm == &l->screen->screen.BitMap)
+      {
+         screen_put(l->screen, l->z, x, y, op, pen, rp->Mask);
+         return;
+      }
+   }
+   if(x < 0 || y < 0 || x >= shim_bm_width(bm) || y >= bm->Rows) return;
+   plane_op(bm, x, y, op, pen, rp->Mask);
+}
+
+int shim_rp_read(struct RastPort *rp, int x, int y)
+{
+   struct ShimLayer *l = (struct ShimLayer *)rp->Layer;
+   struct BitMap    *bm = rp->BitMap;
+
+   if(!bm) return(-1);
+   if(l)
+   {
+      x += l->layer.bounds.MinX;
+      y += l->layer.bounds.MinY;
+      if(x < l->layer.bounds.MinX || x > l->layer.bounds.MaxX ||
+         y < l->layer.bounds.MinY || y > l->layer.bounds.MaxY) return(-1);
+   }
+   if(x < 0 || y < 0 || x >= shim_bm_width(bm) || y >= bm->Rows) return(-1);
+   if(l && l->screen && bm == &l->screen->screen.BitMap)
+      return(shim_screen_get(l->screen, l->z, x, y));
+   return(shim_bm_get(bm, x, y));
+}
+
+void shim_rp_rect(struct RastPort *rp, int x0, int y0, int x1, int y1,
+                  int op, int pen)
+{
+   int x, y;
+   if(x0 > x1) { x = x0; x0 = x1; x1 = x; }
+   if(y0 > y1) { y = y0; y0 = y1; y1 = y; }
+   /* Clip to the bitmap/layer first so huge rectangles stay cheap */
+   if(rp->Layer)
+   {
+      struct Rectangle *b = &rp->Layer->bounds;
+      if(x0 < 0) x0 = 0;
+      if(y0 < 0) y0 = 0;
+      if(x1 > b->MaxX - b->MinX) x1 = b->MaxX - b->MinX;
+      if(y1 > b->MaxY - b->MinY) y1 = b->MaxY - b->MinY;
+   }
+   else if(rp->BitMap)
+   {
+      if(x0 < 0) x0 = 0;
+      if(y0 < 0) y0 = 0;
+      if(x1 >= shim_bm_width(rp->BitMap)) x1 = shim_bm_width(rp->BitMap) - 1;
+      if(y1 >= rp->BitMap->Rows) y1 = rp->BitMap->Rows - 1;
+   }
+   for(y = y0; y <= y1; y++)
+      for(x = x0; x <= x1; x++)
+         shim_rp_pixel(rp, x, y, op, pen);
+}
+
+void shim_rp_line(struct RastPort *rp, int x0, int y0, int x1, int y1,
+                  int op, int pen)
+{
+   int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+   int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+   int err = dx + dy, e2;
+   for(;;)
+   {
+      shim_rp_pixel(rp, x0, y0, op, pen);
+      if(x0 == x1 && y0 == y1) break;
+      e2 = 2 * err;
+      if(e2 >= dy) { err += dy; x0 += sx; }
+      if(e2 <= dx) { err += dx; y0 += sy; }
+   }
+}
+
+void shim_rp_text(struct RastPort *rp, int x, int top, const char *s, int n,
+                  int fg, int bg, int mode)
+{
+   int i, r, b;
+   for(i = 0; i < n; i++)
+   {
+      const UBYTE *g = shim_font_glyph((unsigned char)s[i]);
+      for(r = 0; r < SHIM_FONT_H; r++)
+         for(b = 0; b < SHIM_FONT_W; b++)
+         {
+            int on = (g[r] >> (7 - b)) & 1;
+            int px = x + i * SHIM_FONT_W + b, py = top + r;
+            if(mode & INVERSVID) on = !on;
+            if(mode & COMPLEMENT)
+            {
+               if(on) shim_rp_pixel(rp, px, py, SHIM_OP_XOR, 0);
+            }
+            else if(on)          shim_rp_pixel(rp, px, py, SHIM_OP_PEN, fg);
+            else if(mode & JAM2) shim_rp_pixel(rp, px, py, SHIM_OP_PEN, bg);
+         }
+   }
+}
+
+void shim_rp_image(struct RastPort *rp, struct Image *im, int x, int y)
+{
+   for(; im; im = im->NextImage)
+   {
+      int wpr = (im->Width + 15) / 16, i, j, p;
+      for(j = 0; j < im->Height; j++)
+         for(i = 0; i < im->Width; i++)
+         {
+            int pen = 0, k = 0;
+            for(p = 0; p < 8; p++)
+            {
+               if(im->PlanePick & (1 << p))
+               {
+                  if(k < im->Depth && im->ImageData)
+                  {
+                     UWORD w = im->ImageData[((size_t)k * im->Height + j) * wpr
+                                             + i / 16];
+                     if(w & (0x8000 >> (i & 15))) pen |= 1 << p;
+                  }
+                  k++;
+               }
+               else if(im->PlaneOnOff & (1 << p)) pen |= 1 << p;
+            }
+            shim_rp_pixel(rp, x + im->LeftEdge + i, y + im->TopEdge + j,
+                          SHIM_OP_PEN, pen);
+         }
+   }
+}
+
+/* ================================================================ */
+/* Covers                                                            */
+/* ================================================================ */
+struct ShimCover *shim_cover_add(struct ShimScreen *s, int x, int y,
+                                 int w, int h, int z)
+{
+   struct ShimCover *c;
+   int i, j;
+
+   if(x < 0) { w += x; x = 0; }
+   if(y < 0) { h += y; y = 0; }
+   if(x + w > s->screen.Width)  w = s->screen.Width - x;
+   if(y + h > s->screen.Height) h = s->screen.Height - y;
+   if(w <= 0 || h <= 0) w = h = 1;
+   if(!(c = calloc(1, sizeof(*c)))) return(NULL);
+   if(!shim_bm_alloc(&c->save, s->screen.BitMap.Depth, w, h))
+   {
+      free(c);
+      return(NULL);
+   }
+   c->x = x; c->y = y; c->w = w; c->h = h; c->z = z;
+   /* Save what is visible there now, as seen from just below z */
+   for(j = 0; j < h; j++)
+      for(i = 0; i < w; i++)
+      {
+         struct ShimCover *above = cover_at(s, z, x + i, y + j);
+         int pen = above ? shim_bm_get(&above->save, x + i - above->x,
+                                       y + j - above->y)
+                         : shim_bm_get(&s->screen.BitMap, x + i, y + j);
+         shim_bm_put(&c->save, i, j, pen, 0xFF);
+      }
+   c->next = s->covers;
+   s->covers = c;
+   return(c);
+}
+
+void shim_cover_remove(struct ShimScreen *s, struct ShimCover *c)
+{
+   struct ShimCover **pp;
+   int i, j;
+   if(!c) return;
+   for(pp = &s->covers; *pp; pp = &(*pp)->next)
+      if(*pp == c) { *pp = c->next; break; }
+   /* Put the saved pixels back, under anything still in front */
+   for(j = 0; j < c->h; j++)
+      for(i = 0; i < c->w; i++)
+         screen_put(s, c->z, c->x + i, c->y + j, SHIM_OP_PEN,
+                    shim_bm_get(&c->save, i, j), 0xFF);
+   shim_bm_free(&c->save);
+   free(c);
+}
+
+/* ================================================================ */
+/* graphics.library                                                  */
+/* ================================================================ */
+void SetAPen(struct RastPort *rp, ULONG pen)     { rp->FgPen = (BYTE)pen; }
+void SetBPen(struct RastPort *rp, ULONG pen)     { rp->BgPen = (BYTE)pen; }
+void SetDrMd(struct RastPort *rp, ULONG drawMode){ rp->DrawMode = (BYTE)drawMode; }
+
+void Move(struct RastPort *rp, LONG x, LONG y)
+{
+   rp->cp_x = (WORD)x;
+   rp->cp_y = (WORD)y;
+}
+
+void Draw(struct RastPort *rp, LONG x, LONG y)
+{
+   shim_rp_line(rp, rp->cp_x, rp->cp_y, (int)x, (int)y,
+                (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN,
+                (UBYTE)rp->FgPen);
+   rp->cp_x = (WORD)x;
+   rp->cp_y = (WORD)y;
+}
+
+LONG Text(struct RastPort *rp, CONST_STRPTR string, ULONG count)
+{
+   int base = rp->TxHeight ? rp->TxBaseline : SHIM_FONT_BASELINE;
+   shim_rp_text(rp, rp->cp_x, rp->cp_y - base, string, (int)count,
+                (UBYTE)rp->FgPen, (UBYTE)rp->BgPen, rp->DrawMode);
+   rp->cp_x = (WORD)(rp->cp_x + (int)count * SHIM_FONT_W);
+   return(0);
+}
+
+/* WritePixel: the A pen (JAM1/JAM2), or complement in COMPLEMENT mode */
+LONG WritePixel(struct RastPort *rp, LONG x, LONG y)
+{
+   if(!rp || shim_rp_read(rp, (int)x, (int)y) < 0) return(-1);
+   shim_rp_pixel(rp, (int)x, (int)y,
+                 (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN,
+                 (UBYTE)rp->FgPen);
+   return(0);
+}
+
+LONG ReadPixel(struct RastPort *rp, LONG x, LONG y)
+{
+   return(rp ? shim_rp_read(rp, (int)x, (int)y) : -1);
+}
+
+void RectFill(struct RastPort *rp, LONG xMin, LONG yMin, LONG xMax, LONG yMax)
+{
+   shim_rp_rect(rp, (int)xMin, (int)yMin, (int)xMax, (int)yMax,
+                (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN,
+                (UBYTE)rp->FgPen);
+}
+
+void InitRastPort(struct RastPort *rp)
+{
+   memset(rp, 0, sizeof(*rp));
+   rp->Mask       = 0xFF;
+   rp->FgPen      = -1;
+   rp->AOlPen     = -1;
+   rp->DrawMode   = JAM2;
+   rp->LinePtrn   = 0xFFFF;
+   rp->TxHeight   = SHIM_FONT_H;
+   rp->TxWidth    = SHIM_FONT_W;
+   rp->TxBaseline = SHIM_FONT_BASELINE;
+}
+
+void SetRast(struct RastPort *rp, ULONG pen)
+{
+   int p;
+   if(rp->Layer)
+   {
+      struct Rectangle *b = &rp->Layer->bounds;
+      shim_rp_rect(rp, 0, 0, b->MaxX - b->MinX, b->MaxY - b->MinY,
+                   SHIM_OP_PEN, (int)pen);
+      return;
+   }
+   if(!rp->BitMap) return;
+   for(p = 0; p < rp->BitMap->Depth && p < 8; p++)
+      if(rp->BitMap->Planes[p] && (rp->Mask & (1 << p)))
+         memset(rp->BitMap->Planes[p], (pen & (1u << p)) ? 0xFF : 0,
+                (size_t)rp->BitMap->BytesPerRow * rp->BitMap->Rows);
+   shim_gfx_dirty = 1;
+}
+
+/* A new copper list: the display shows the ViewPort's bitmap now. */
+LONG MrgCop(struct View *view)
+{
+   (void)view;
+   shim_display_frame();
+   return(0);
+}
+
+/* ---------------------------------------------------------------- */
+/* Colours: 8 bits per gun, kept as in V39 graphics.library: the high */
+/* nibbles in ColorTable (0x0RGB, what GetRGB4() returns) and the low */
+/* nibbles in LowColorBits. SetRGB4() doubles each nibble (0xF ->     */
+/* 0xFF), as AGA graphics.library does.                                */
+/* ---------------------------------------------------------------- */
+ULONG shim_cm_rgb24(const struct ColorMap *cm, int i)
+{
+   const UWORD *hi = cm->ColorTable;
+   const UWORD *lo = cm->LowColorBits ? cm->LowColorBits : cm->ColorTable;
+   UWORD h, l;
+   if(!hi || i < 0 || i >= cm->Count) return(0);
+   h = hi[i];
+   l = lo[i];
+   return((ULONG)(((h >> 8) & 15) << 4 | ((l >> 8) & 15)) << 16 |
+          (ULONG)(((h >> 4) & 15) << 4 | ((l >> 4) & 15)) << 8 |
+          (ULONG)((h & 15) << 4 | (l & 15)));
+}
+
+static void set_rgb8(struct ViewPort *vp, ULONG n, unsigned r, unsigned g,
+                     unsigned b)
+{
+   struct ColorMap *cm = vp ? vp->ColorMap : NULL;
+   if(!cm || !cm->ColorTable || n >= cm->Count) return;
+   ((UWORD *)cm->ColorTable)[n] =
+      (UWORD)(((r >> 4) & 15) << 8 | ((g >> 4) & 15) << 4 | ((b >> 4) & 15));
+   if(cm->LowColorBits)
+      ((UWORD *)cm->LowColorBits)[n] =
+         (UWORD)((r & 15) << 8 | (g & 15) << 4 | (b & 15));
+   shim_gfx_dirty = 1;
+}
+
+void SetRGB4(struct ViewPort *vp, LONG index, ULONG red, ULONG green,
+             ULONG blue)
+{
+   if(index < 0) return;
+   set_rgb8(vp, (ULONG)index, (unsigned)(red & 15) * 0x11,
+            (unsigned)(green & 15) * 0x11, (unsigned)(blue & 15) * 0x11);
+}
+
+ULONG GetRGB4(struct ColorMap *colorMap, LONG entry)
+{
+   if(!colorMap || !colorMap->ColorTable || entry < 0 ||
+      entry >= colorMap->Count)
+      return((ULONG)-1);
+   return(((UWORD *)colorMap->ColorTable)[entry]);
+}
+
+void LoadRGB4(struct ViewPort *vp, UWORD *colors, LONG count)
+{
+   LONG i;
+   for(i = 0; i < count; i++)
+      SetRGB4(vp, i, (colors[i] >> 8) & 15, (colors[i] >> 4) & 15,
+              colors[i] & 15);
+}
+
+void SetRGB32(struct ViewPort *vp, ULONG n, ULONG r, ULONG g, ULONG b)
+{
+   set_rgb8(vp, n, (unsigned)(r >> 24), (unsigned)(g >> 24),
+            (unsigned)(b >> 24));
+}
+
+void LoadRGB32(struct ViewPort *vp, ULONG *table)
+{
+   ULONG count;
+   if(!table) return;
+   while((count = table[0] >> 16) != 0)
+   {
+      ULONG first = table[0] & 0xFFFF, k;
+      table++;
+      for(k = 0; k < count; k++, table += 3)
+         SetRGB32(vp, first + k, table[0], table[1], table[2]);
+   }
+}
+
+void GetRGB32(struct ColorMap *cm, ULONG firstcolor, ULONG ncolors,
+              ULONG *table)
+{
+   ULONG k;
+   if(!cm || !table) return;
+   for(k = 0; k < ncolors; k++)
+   {
+      ULONG c = shim_cm_rgb24(cm, (int)(firstcolor + k));
+      table[3 * k]     = ((c >> 16) & 0xFF) * 0x01010101u;
+      table[3 * k + 1] = ((c >> 8) & 0xFF) * 0x01010101u;
+      table[3 * k + 2] = (c & 0xFF) * 0x01010101u;
+   }
+}
+
+/* ---------------------------------------------------------------- */
+/* Bitmaps                                                           */
+/* ---------------------------------------------------------------- */
+void InitBitMap(struct BitMap *bitMap, LONG depth, LONG width, LONG height)
+{
+   memset(bitMap, 0, sizeof(*bitMap));
+   bitMap->BytesPerRow = (UWORD)(((width + 15) >> 4) << 1);
+   bitMap->Rows        = (UWORD)height;
+   bitMap->Depth       = (UBYTE)depth;
+}
+
+PLANEPTR AllocRaster(ULONG width, ULONG height)
+{
+   size_t size = (size_t)((width + 15) >> 4) * 2 * height;
+   return(size ? (PLANEPTR)calloc(1, size) : NULL);
+}
+
+void FreeRaster(PLANEPTR p, ULONG width, ULONG height)
+{
+   (void)width; (void)height;
+   free(p);
+}
+
+/* Blit with a minterm: for each plane in mask, D = f(B=source, C=dest)
+ * where bit (4 + 2B + C) of the minterm gives the result (A is the
+ * all-ones mask). 0xC0/0xCC copy, 0x30/0x33 copy inverted, 0x50 inverts
+ * the destination, 0x60 xors, 0x00 clears. */
+LONG BltBitMap(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
+               struct BitMap *destBitMap, LONG xDest, LONG yDest,
+               LONG xSize, LONG ySize, ULONG minterm, ULONG mask,
+               PLANEPTR tempA)
+{
+   struct BitMap tmp, *src = srcBitMap;
+   int   i, j, p, planes = 0;
+   (void)tempA;
+
+   if(!srcBitMap || !destBitMap || xSize <= 0 || ySize <= 0) return(0);
+   if(srcBitMap == destBitMap)                  /* may overlap: copy */
+   {
+      if(!shim_bm_alloc(&tmp, srcBitMap->Depth, (int)xSize, (int)ySize))
+         return(0);
+      shim_bm_copy(srcBitMap, (int)xSrc, (int)ySrc, &tmp, 0, 0,
+                   (int)xSize, (int)ySize);
+      src = &tmp; xSrc = ySrc = 0;
+   }
+   for(p = 0; p < destBitMap->Depth && p < 8; p++)
+   {
+      if(!(mask & (1u << p)) || !destBitMap->Planes[p]) continue;
+      planes++;
+      for(j = 0; j < ySize; j++)
+         for(i = 0; i < xSize; i++)
+         {
+            int sx = (int)xSrc + i, sy = (int)ySrc + j;
+            int dx = (int)xDest + i, dy = (int)yDest + j;
+            size_t doff;
+            UBYTE  dbit;
+            int    b = 0, c, d;
+            if(dx < 0 || dy < 0 || dx >= shim_bm_width(destBitMap) ||
+               dy >= destBitMap->Rows) continue;
+            if(sx >= 0 && sy >= 0 && sx < shim_bm_width(src) &&
+               sy < src->Rows && p < src->Depth && src->Planes[p])
+               b = (src->Planes[p][(size_t)sy * src->BytesPerRow + (sx >> 3)]
+                    >> (7 - (sx & 7))) & 1;
+            doff = (size_t)dy * destBitMap->BytesPerRow + (size_t)(dx >> 3);
+            dbit = (UBYTE)(0x80 >> (dx & 7));
+            c = (destBitMap->Planes[p][doff] & dbit) != 0;
+            d = (int)(minterm >> (4 + 2 * b + c)) & 1;
+            if(d) destBitMap->Planes[p][doff] |= dbit;
+            else  destBitMap->Planes[p][doff] &= (UBYTE)~dbit;
+         }
+   }
+   if(src == &tmp) shim_bm_free(&tmp);
+   shim_gfx_dirty = 1;
+   return(planes);
+}
+
+void BltBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
+                       struct RastPort *destRP, LONG xDest, LONG yDest,
+                       LONG xSize, LONG ySize, ULONG minterm)
+{
+   struct BitMap tmp, *src = srcBitMap;
+   int i, j, p;
+
+   if(!srcBitMap || !destRP || xSize <= 0 || ySize <= 0) return;
+   if(srcBitMap == destRP->BitMap)             /* may overlap: copy */
+   {
+      if(!shim_bm_alloc(&tmp, srcBitMap->Depth, (int)xSize, (int)ySize))
+         return;
+      shim_bm_copy(srcBitMap, (int)xSrc, (int)ySrc, &tmp, 0, 0,
+                   (int)xSize, (int)ySize);
+      src = &tmp; xSrc = ySrc = 0;
+   }
+   for(j = 0; j < ySize; j++)
+      for(i = 0; i < xSize; i++)
+      {
+         int sx = (int)xSrc + i, sy = (int)ySrc + j;
+         int dx = (int)xDest + i, dy = (int)yDest + j;
+         int c = shim_rp_read(destRP, dx, dy), b = 0, d = 0;
+         if(c < 0) continue;                       /* outside the layer */
+         if(sx >= 0 && sy >= 0 && sx < shim_bm_width(src) && sy < src->Rows)
+            b = shim_bm_get(src, sx, sy);
+         for(p = 0; p < 8; p++)
+            d |= (int)((minterm >> (4 + 2 * ((b >> p) & 1) + ((c >> p) & 1)))
+                       & 1) << p;
+         shim_rp_pixel(destRP, dx, dy, SHIM_OP_PEN, d);   /* honours Mask */
+      }
+   if(src == &tmp) shim_bm_free(&tmp);
+}

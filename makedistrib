@@ -1,0 +1,17 @@
+.key quickver
+format drive df0: name MoG noicons <quickver>
+cd user:mog/distribution
+; copy work:amplot/distrib/epsf#? df0: clone
+copy #? df0: clone
+makedir df0:c
+makedir df0:Data
+makedir df0:MakeMoG
+makedir df0:FragLib
+copy c/#? df0:c clone
+copy Data/#? df0:Data clone
+copy MakeMoG/#? df0:MakeMoG clone
+; copy FragLib/#? df0:FragLib clone
+cd user:mog/standard
+copy #? df0: clone
+cd user:mog
+copy demo/#?.iff df0:Data clone

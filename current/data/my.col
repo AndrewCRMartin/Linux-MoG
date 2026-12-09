@@ -1,0 +1,13 @@
+type glu 3
+type asp 3
+type arg 6
+type lys 6
+type tyr 5
+type trp 5
+type phe 5
+type cys 4
+link n ca 2
+link ca c 2
+link c n 2
+atom o 3
+atom oh 3

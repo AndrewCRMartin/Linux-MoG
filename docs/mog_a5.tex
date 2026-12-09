@@ -1,0 +1,2611 @@
+\documentstyle[a5,iff,fignum]{report}
+%\documentstyle[12pt,a4binder]{report}
+\newcommand{\mog}{\mbox{\bf MoG}}
+\newcommand{\cpk}{\mbox{\bf CPK}}
+\newcommand{\RA}[1]{\mbox{{\em Right-Amiga}--{\bf #1}}}
+
+\hyphenation{promp-ted}
+\hyphenation{pro-ject}
+\hyphenation{res-i-dues}
+\hyphenation{mol-e-cules}
+
+\makeindex
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% COPYRIGHT %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\small
+\begin{center}
+\Large\sf SciTech Software \bf Licence\index{License} Agreement
+\end{center}
+\vspace*{1ex}
+This software is protected by United Kingdom Copyright\index{Copyright}
+Law and International 
+Treaty provisions. You must therefore treat this software like a book with the 
+exception that you are authorised to make {\bf two} backup\index{Backing Up}
+copies for the sole purpose of protecting your investment in this software.
+
+The software is licensed for use on one Amiga computer at any one time by any
+number of people. Thus, you 
+may freely move the software from one computer to another as long as there is no 
+possibility of the software being used at one location while it is being used at 
+another location. Just as a book may only be read by one person at a time (unless 
+it is illegally photocopied\ldots), this software may only be used by one person 
+on a single computer at one time. If this software is in use on more than one 
+computer at the same time, you are in breach of {\sf SciTech Software's} 
+copyright and of this license agreement. Consequently, you are breaking the law 
+and forfeit the right to use this software.
+
+\vspace*{1em}
+\begin{center}
+\Large\bf Warranty\index{Warranty}
+\end{center}
+\vspace*{1ex}
+The physical diskette and documentation are warranted to be free from defects in 
+materials and workmanship for thirty (30) days from the date of purchase. If a 
+defect in the diskette or the documentation is notified within 30 days, {\sf 
+SciTech Software} will replace the defective diskette and/or documentation. Such 
+warranty is limited to the replacement and shall not, in any event,
+encompass any other damages, 
+including, but not limited to, loss of profit, special, incidental, consequential, 
+or other claims.
+
+The program and documentation is sold ``as is'' and without warranty as to 
+performance, merchantability, or fitness for a particular purpose. 
+If you identify any
+incompatibilities, you are encouraged to report them on the bug or enhancement
+request forms supplied.
+
+This warranty does not affect your statutory rights.
+
+\vspace*{1em}
+\begin{center}
+\Large\bf Registration
+\end{center}
+\vspace*{1ex}
+Please complete and return the registration\index{Registration}
+form at the back of this manual.
+Doing so will entitle you to updates to the software. Also supplied at the back 
+of the manual and on the disk are Bug Report and Enhancement Request forms.
+
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% INTRODUCTION %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\normalsize
+
+\chapter{Introduction}
+\mog\ is a full-featured molecular graphics program for the Commodore 
+Amiga\footnote{Amiga is a trademark of Commodore-Amiga, Inc.}.
+The program is fully compatible with AmigaDOS\index{AmigaDOS}
+V2.0, the enhanced chip set
+and the Amiga A3000.
+
+\mog\ allows you to view structures of proteins and organic molecules and manipulate 
+them on the screen. Calculations may be performed on the structures and modifications 
+may 
+be made by making and breaking bonds, moving parts of the structure or rotating 
+about torsion angles. Molecules may be assembled on-screen by reading fragments from 
+a supplied library. Plots may be produced from \mog\ in IFF-ILBM (16 colour, high 
+resolution interlaced), PostScript\footnote{PostScript is a trademark of Adobe 
+Systems, Inc.},
+EPSF and HPGL formats. The separate program \cpk\ allows 
+`space-filling' representations of molecules to be generated. \cpk\ can be run from 
+within \mog, or as a stand-alone program.
+
+%>>>>>>>> MoG INSTALLATION <<<<<<<<<<<<<
+\section{MoG Installation}
+\mog\ is\index{Installation} supplied on 2 floppy disks and
+requires V1.3\index{AmigaDOS}, or above, of the
+operating system. Ideally, the program should be run with V2.0\index{AmigaDOS} 
+on a machine 
+possessing a de-interlacing board, although it will run satisfactorily on other 
+systems. 
+\mog\ requires at least 1M byte of memory;\index{memory}
+two disk drives, or a hard disk\index{Disks}, are recommended. 1.5M bytes of 
+memory are required to generate space-filling pictures from {\em within\/} \mog.
+
+\subsection{A Floppy-Disk System}
+Before using \mog\ you should copy the disks provided and place the originals in 
+a safe place. Ensure that the main program disk is called {\bf MoG:}\ (not
+{\bf Copy of MoG:}) and that the second disk is called {\bf PLTDATA:}\ (not {\bf 
+Copy of PLTDATA:}).
+The frgament library\index{Fragment library} is contained on the 
+second distribution disk in the directory 
+named {\bf Fraglib}. You may find it convenient to copy the contents of this 
+directory to a separate disk and name it FRAGLIB: or to issue the CLI command:
+\begin{quote}
+         ASSIGN FRAGLIB: PLTDATA:Fraglib
+\end{quote}
+The tutorial section of this manual assumes the fragment library is on a disk named
+FRAGLIB:\ or in a directory assigned to this name.
+
+\subsection{A Hard-Disk System}
+If you are working with a hard disk, you have two options, depending where you
+wish to place the \mog\ program.\index{installation}
+\begin{itemize}
+\item If you double-click on the {\bf Install-HD} icon, \mog\ will be installed in a 
+directory named DH0:MoG. If the DH0:MoG directory does not exist, it will 
+be created.
+\item If you double-click on the {\bf Install-HD2} icon, \mog\ will be installed in a 
+directory named INSTALL:MoG. To use this option, you must first assign INSTALL: to a 
+directory or disk into which you wish \mog\ to be placed. Thus, if you want to install
+\mog\ on a hard disk called WORK:\ you should open a CLI and issue the command:
+\index{installation}
+\begin{quote}
+         ASSIGN INSTALL: WORK:
+\end{quote}
+Now you can double click on the {\bf Install-HD2} icon.
+If the MoG subdirectory does not exist, it will be created.
+\end{itemize}
+
+The install procedure will create a script in your S:\ directory named 
+`MoG-Startup'. If you intend to use \mog\ from a CLI, you should add the line:
+\begin{quote}
+      EXECUTE S:MoG-Startup
+\end{quote}
+to your S:Startup-Sequence\index{startup sequence}
+(or S:User-Startup if your are using AmigaDOS V2.0, or 
+above). If you only intend to run \mog\ from the Workbench, you should double-click 
+on the {\bf MoGAssigns} icon before running \mog. Note that it will be necessary to 
+remove the \mog\ floppy disk and close any of its windows and open the new \mog\ 
+drawer on your hard disk before double clicking on this icon.
+
+The fragment library will be installed into a directory which will be given 
+the logical name {\bf FRAGLIB:}.
+
+\vspace{1em}
+\noindent{\em Note:}
+
+Towards the end of the installation procedure, you will be prompted to put the
+second distribution disk (Volume name PLTDATA:) into a floppy disk drive so that 
+the fragment library can be installed. {\em This will not install the PLT:\ device
+which must be installed separately from this disk (see below).}
+
+\vspace{1em}
+If you have modified your Startup-Sequence, reboot your Amiga.
+
+%>>>>>>>> PLT INSTALLATION <<<<<<<<<<<<<
+\section{PLT:\ Installation}
+The PLT:\ utility\index{PLT} is written by Rich Champeaux and Jim Miller and, 
+while not in 
+the public domain, is freely distributable. PLT:\ is supplied free of charge with 
+\mog\ and with the permission of Jimmy Miller. PLT:\ is a device driver which allows 
+HPGL (Hewlett Packard Graphics Language)\index{HPGL} files to be printed at 
+the highest 
+resolution of any Preferences supported printer. \mog\ can create plots in both 
+PostScript\index{PostScript} and HPGL formats and the PLT:\ utility will allow 
+the latter to be 
+printed. PLT:\ acts as a standard Amiga device (like PRT:) and HPGL files are sent 
+to PLT:\ using a statement of the form:
+\begin{quote}
+COPY {\em filename} PLT:
+\end{quote}
+
+PLT:\ should be installed\index{installation} on a hard disk system using 
+the {\bf Install-PLT} or {\bf Install-PLT-2} icon; PLT:\ cannot be used directly 
+from the supplied disk without first installing it. The {\bf Install-PLT} icon will 
+install PLT:\ in a directory named DH0:PLT, while the {\bf Install-PLT-2} icon will 
+install PLT:\ in a directory named INSTALL:PLT. To use the {\bf Install-PLT-2} 
+option, you must first assign INSTALL:\ to a directory or disk into which you wish 
+\mog\ to be placed. Thus to install PLT:\ on a disk called WORK:\ you should open a
+CLI and issue the command:\index{installation}
+\begin{quote}
+         ASSIGN INSTALL: WORK:
+\end{quote}
+If the PLT subdirectory does not exist, it will be created.
+
+The installation procedure will also make changes to your Workbench or system disk:
+\begin{itemize}
+\item An entry will be added to the Mountlist in the DEVS:\ directory.
+\item A device handler will be placed in the L:\ directory.
+\item A file, `Plt-Startup' will be placed in the S:\ directory.
+\end{itemize}
+Before using PLT:, you should execute S:Plt-Startup. This is best done by adding 
+the line:
+\begin{quote}
+execute S:Plt-Startup
+\end{quote}
+to your Startup-Sequence\index{startup sequence} (or User-Startup under AmigaDOS V2.0, or above).
+
+If you wish to use PLT:\ on a floppy disk\index{PLT}\index{installation} system, 
+you should copy the supplied disk 
+ensuring that the copy is named {\bf PLTDATA:}\ (not {\bf Copy of PLTDATA:}) and
+double click on the {\bf Install-Floppy} icon to place the required files on 
+the Workbench 
+disk. As before, a file Plt-Startup will be created in your S:\ directory which 
+should be executed before using PLT:.
+
+%>>>>>>>> RUNNING MOG <<<<<<<<<<<<<
+\section{Running \mog}
+From the Workbench, \mog\ is run by double-clicking on its icon. 
+A high resolution interlaced custom screen\index{screen} will be opened in 
+which you will
+be able to display stick representations of molecules and manipulate them in real 
+time. If you have not modified your Startup-Sequence, as described above, you should 
+double click on the {\bf MoGAssigns} icon before running \mog.
+From a CLI, \mog\ is started by typing:
+\begin{quote}
+MoG 
+\end{quote}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% TUTORIAL %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{Tutorial}
+This tutorial will let you experiment with the features of \mog\ using 
+datafiles supplied with the program. You will be shown how to display and modify 
+organic molecules and protein structures and how to build structures on the screen.
+
+%>>>>>>>> GETTING STARTED <<<<<<<<<<<<<
+\section{Getting Started}
+The method used to start the tutorial depends on whether you are using a 
+hard-disk or a floppy-disk and whether you wish to use the CLI or the Workbench 
+to run the program.
+\begin{description}
+\item[CLI \& Hard-Disk] %
+Assuming you have added the execute statement, described above, to your 
+Startup-Sequence,
+set your default directory to the MOG:\ directory by giving the command:
+\begin{quote}
+         CD MOG:
+\end{quote}
+and start the program with the command:
+\begin{quote}
+         MoG
+\end{quote}
+
+\item[CLI \& Floppy-Disk] %
+Set your default directory to the \mog\ disk:
+\begin{quote}
+         CD MOG:
+\end{quote}
+Start the program with the command:
+\begin{quote}
+         MoG
+\end{quote}
+
+\item[Workbench \& Hard-Disk] %
+First open the \mog\ drawer. If you have not added the execute statement, described 
+above, to your Startup-Sequence, double click on the {\bf MoGAssigns} icon.
+Start the program by double clicking on the \mog\ icon.
+
+\item[Workbench \& Floppy-Disk] %
+If you are using a floppy disk system, insert the \mog\ disk and start the 
+program by double clicking on the \mog\ icon.
+
+\end{description}
+
+\section{Loading an Organic Structure}
+\label{sec:loadcssr}
+`Small' organic molecules are normally stored in a format known as CSSR\index{CSSR}
+ used to 
+store structures in the Cambridge Structural Database. \mog\ requires files to be in 
+its own \mog\ format\index{mog format}. Thus, the first job is to convert a 
+CSSR file to \mog\ format.
+Select the {\bf Project/Convert} menu\index{format conversion} item. 
+A file requester will appear where you 
+should select the {\bf Data} subdirectory and from this directory, you should select the 
+file {\bf timopen.cssr}. If you are using AmigaDOS\index{AmigaDOS} V2.0, 
+or above, a window will open on 
+the \mog\ screen; if using V1.3, the Workbench screen will move to the front and a 
+window will open there. The window contains a pair of gadgets under the title `File 
+Type'. Click on the `CSSR' gadget. Below the `Select File' gadget on the right of 
+the window is a text gadget containing the name of the file you selected in \mog. 
+If you made a mistake in selecting the filename in \mog, you can alter the name here,
+or you can click on the `Select File' gadget to display a file requester. To convert
+{\bf timopen.cssr} to \mog\ format, click on the `OK' gadget. After a short wait, the 
+window will close and, under V1.3, the \mog\ screen will again come to the front.
+
+Select the {\bf Project/Open} menu item and choose the {\bf Data} subdirectory. 
+Select the 
+{\bf timopen.mog} file which you have just created. After a few moments, the 
+structure will be displayed.
+
+\section{Manipulating the Structure}
+Once the structure has loaded and is displayed, you can rotate, 
+translate or scale it using the gadgets\index{view gadgets} on the right hand side of the 
+screen. The top pair of gadgets rotates the structure about the X-axis 
+(which runs horizontally across the screen); the next pair of gadgets 
+rotates about the Y-axis (which runs vertically up the screen); the 
+next pair of gadgets rotates about the Z-axis (which goes into the 
+screen); the next pair of gadgets translates the structure along the 
+X-axis; the next pair translates along the Y-axis; the next pair 
+translates along the Z-axis; the last pair magnifies or reduces the 
+structure. Parts of the structure which are farther away are indicated 
+by being in a darker colour than parts in the foreground. This is known as `depth 
+cueing'\index{depth cueing}. As you 
+translate the structure along the Z-axis, you will see parts of the 
+structure get lighter or darker.
+
+If you click on one of the gadgets and move the mouse away from the 
+gadget {\em while holding the left mouse button down}, the structure will 
+continue to move when you release the mouse button. To stop the 
+movement, click again on one of the gadgets. (Under AmigaDOS\index{AmigaDOS} V2.0, you
+should click in the logo at the bottom right of the screen rather than 
+on one of the gadgets.) This is particularly useful with rotation, where you can
+leave an animated display running.
+
+\section{Changing Colours}
+Typically, small molecules are shown with hydrogens, while proteins are 
+shown without hydrogens. We shall colour\index{colouring} the hydrogens in this 
+structure red and the nitrogens blue.
+
+Select the {\bf Colour/Set Colours} menu item. A requester will appear 
+where you can set colouring based on:
+\begin{itemize}
+\item   atom type;
+\item   amino acid (or `residue') type;
+\item   residue number range (zone);
+\item   bond (link) between specific atom pairs.
+\end{itemize}
+Colouring based on amino acid type or residue range is used with 
+proteins rather than small molecules. Enter H* as the atom type and 3 
+as the colour number then click on the `Do It!' gadget. The * is used as a wildcard
+to indicate all atoms names starting with an H. In naming the atoms of a structure, 
+it is conventional to specify the atom type before any positional information. Thus 
+H* will refer to all hydrogens and all bonds to 
+hydrogens will now be coloured in red. Repeat the process to set atom 
+type N* to colour 2. This will colour bonds to nitrogen in blue.
+Select the `EXIT' gadget to remove the requester. 
+
+\section{Changing the Palette}
+\index{Palette}\mog\ uses a 16 colour high resolution, interlaced screen. 
+The {\bf Colour/ Set Palette} 
+menu item will let you alter the available palette of colours.
+To modify the palette, click on one of the colour panels and use the sliders to 
+change the red, green and blue components of the colour.
+Colour~0 is used for the background, colours~14 and~15 are used for the gadgets and, 
+by default, colour~13 is used for atom labels. The remaining 12 colours are used for 
+colouring the molecule. When you are using depth cueing (parts of the molecule 
+farther away are shown in a darker colour) colours 1--6 are used for the foreground 
+while colours 7--12 are darker versions of colours 1--6 used for atoms farther away.
+If you alter the foreground colours, you should also alter the background colours 
+to maintain the depth cueing\index{depth cueing} effect. There is, however, an easy 
+way to do this. 
+Once you are happy with your foreground colours and have left the palette requester, 
+simply switch off depth cueing using the {\bf Display/Depth Cue} menu item and 
+switch it on again by 
+selecting the menu item a second time. This will automatically set the 
+background colours to darker versions of the foreground colours.
+Alternatively, switch off depth cueing before changing the palette and switch it on 
+again when you have made your changes.
+The rest of this tutorial assumes that you still have the default 
+colours, so select the `CANCEL' gadget in the palette requester, or 
+reload the default palette by selecting the {\bf Colour/Load Palette} menu
+item selecting the {\bf Data} subdirectory and loading the file {\bf tutorial.pal}.
+
+\section{Gaining Information}
+The lines which you see on the screen represent bonds between atoms; 
+the atoms themselves are represented by the joints between lines. Try 
+clicking the left mouse button on one of the atoms. A label will 
+appear near the atom, identifying it. With a small organic molecule, created from a 
+CSSR\index{cssr} file, the first three letters will always be ATM. 
+If you were examining a protein structure, these letters would identify the amino 
+acid type as shown in Table~\ref{tab:aatypes}.
+The three letter code is followed by the number 1. This number is used 
+to identify the amino acid number in proteins. Finally, after a dash,
+is the atom label.
+
+\begin{table}
+\begin{center}
+\begin{tabular}{|l|l||l|l|} \hline
+ALA & Alanine       & LEU & Leucine         \\
+ARG & Arginine      & LYS & Lysine          \\
+ASN & Asparagine    & MET & Methionine      \\
+ASP & Aspartate     & PHE & Phenylalanine   \\
+CYS & Cysteine      & PRO & Proline         \\
+GLN & Glutamine     & SER & Serine          \\
+GLU & Glutamate     & THR & Threonine       \\
+GLY & Glycine       & TRP & Tryptophan      \\
+HIS & Histidine     & TYR & Tyrosine        \\
+ILE & Isoleucine    & VAL & Valine          \\ \hline
+\end{tabular}
+\end{center}
+\caption[AA types]{\label{tab:aatypes}Amino acid types identified by their 
+three-letter codes\index{three letter code}.}
+\end{table}
+
+Select the {\bf Display/Labels/Show Coordinates} menu item. Now, when you 
+click on an atom, a requester will appear showing the x,y,z 
+coordinates\index{coordinates}
+of the atom as well as the atom name, residue name and residue number. 
+Click on one of the `OK' gadgets to proceed. When you have finished 
+experimenting with this feature, select the menu item again to switch 
+off the show coordinates feature. Selecting the {\bf Display/Labels/Off}
+menu item will remove all the labels from the display.\index{Removing labels}
+
+You can gain other information about the geometry of the structure. 
+Select the {\bf Calculate/Distance} menu\index{calc distance} item. The cursor 
+will change to 
+an arrow with a 2 next to it. This indicates that you must click on 
+two atoms. Select two atoms and a requester will appear indicating the 
+distance between them. Click on one of the `OK' gadgets in the
+requester to proceed. In the same way, you can measure angles\index{calc angles} and 
+torsion\index{calc torsion} (twist) angles. In these cases, you will have to 
+select 3~or 4 atoms respectively.
+
+\section{Changing the Structure}
+The {\bf Modify} menu allows you to make changes to the structure. First 
+identify the green bond between atom 1-C18 and atom 1-C20 by clicking on atoms until 
+you find the appropriate labels. Identify 
+atom 1-C17 attached to atom 1-C18 and atom 1-C23 attached to atom 
+1-C20. Select the {\bf Modify/Torsion} menu\index{change torsion} item and 
+click on the atoms in the order:
+\begin{quote}
+   1-C17, 1-C18, 1-C20, 1-C23
+\end{quote}
+
+A label will appear in the top left corner of the screen indicating the 
+torsion angle which these 4 atoms define. The structure will also change
+colour. Assuming you have not altered the palette, part of the structure
+will be blue and the rest green. The Z-translate gadgets now have a new 
+function. They now cause the part of the structure attached to the 
+third and fourth atoms you clicked (1-C20 and 1-C23) to rotate about the
+bond between the second and third atoms. As this part of the structure 
+rotates, the torsion angle indicated in the top left corner of the 
+screen will alter. All the other gadgets work as before letting you 
+change your view of the structure. Selecting the {\bf Modify/Torsion} menu 
+item again will retain the new torsion angle you have set and restore 
+the original colouring.
+
+The {\bf Modify/Break Bond} menu\index{break bond} item will remove a 
+bond between 2 atoms.
+Try breaking the bond between atoms 1-C18 and 1-C20. Now select the 
+{\bf Modify/Move Group} menu item and click on atom 1-C20. The two groups  
+of atoms which were formed by breaking the bond will now be coloured 
+blue and green and the group on which you clicked will now be moved by 
+the gadgets, the rest of the structure remaining stationary. Rotations 
+will occur about the atom on which you clicked to define the group to 
+move. Selecting the {\bf Modify/Move Group} menu item again will cause the 
+gadgets once again to move the whole structure and will restore the 
+colouring. You can now remake\index{make bond} the bond between atoms 1-C18 and 1-C20 
+using the {\bf Modify/Make Bond} menu item.
+
+\section{Saving a Structure}
+Having modified a structure, you can save it to disk using the {\bf Project/Save} or 
+{\bf Project/Save As} menu items. Once again, if you have not previously saved the 
+structure or you use the {\bf Save As} menu item, a file requester will appear where 
+you can select a directory and filename.
+
+\section{Generating a Space-Filled Image}
+Space filling (CPK)\index{space-filling} images are generated by the 
+separate program \cpk. However, if 
+you have sufficient memory, \cpk\ may be run from within \mog. In any case, \mog\ 
+can be used to create a control file which may be used later by \cpk.
+
+\subsection{With At Least 1.5M Bytes of Memory}
+\label{sec:CPK1}
+Rotate the image on the screen until you have a view you like. Now select the {\bf 
+Space Fill/CPK Setup} menu\index{space filling} item. A requester will appear 
+with 4 sets of mutual 
+exclude gadgets. Ensure the Mode gadget is set to `Preview' and Size is set to 
+`Full' and exit from the requester by selecting the `OK' gadget. Now select the {\bf 
+Space Fill/Run CPK} menu item. A new screen will open and a preview space-filling 
+image of the molecule will be generated. Simply click the right mouse button to 
+remove the image. Other modes may be selected from the {\bf 
+Space Fill/CPK Setup} requester, but with more than a few atoms on unaccelerated 
+machines, the time taken to render an image will be excessive. 
+
+\subsection{With Less Than 1.5M Bytes of Memory}
+If you have less than 1.5M bytes of memory, you will not be able to run \mog\ and 
+\cpk\ at the same time. \cpk\ can be run as a stand-alone program by double clicking 
+on its icon, or typing its name at a CLI prompt. In order to view the same image you 
+have in \mog\ as a CPK image, you have two alternatives.
+
+\subsubsection{Generate a Control File With \mog}
+First ensure that the DISPOSE keyword has {\em not\/} been specified in the {\bf 
+mog.def} \index{mog.def} file (See Chapter~\ref{ch:deffile}). Proceed as in 
+Section~\ref{sec:CPK1}. When you run CPK,\index{space filling} the program 
+will attempt to start, but will exit without the image appearing. However a \cpk\ 
+control file (with the extension {\bf .cpk}) will be created in the current directory.
+Exit \mog\ and start \cpk\ by double clicking on its icon or typing its name at a
+CLI prompt. Select the {\bf Project/Open} menu item and load the 
+\cpk\ control file which has just been created. The file's name will consist of the 
+day, month, date, hour, minute, second and year followed by the extension {\bf 
+.cpk}. See Chapter~\ref{ch:cpk} for details. A preview mode space-filling image will 
+be generated. Click the right mouse button to send the image to the back and quit 
+\cpk\ using the {\bf Project/Quit} menu item. If you are using a CLI, you may start 
+\cpk\ by specifying its name followed by the name of the control file. The image 
+will then be rendered without opening the control window.
+
+\subsubsection{Use the \cpk\ Interactive Interface}
+\index{space filling}\cpk\ has its own menu-driven interacive interface 
+which will allow you to specify 
+the structure, its view and the required rendering mode. First, you will require a 
+view matrix from \mog. In \mog, rotate the image on the screen until you have a 
+view you like. Now select the {\bf Calculate/View} menu item and make a note of 
+the view matrix. Exit \mog\ and start \cpk\ by double clicking on its icon or by 
+typing its name at a CLI prompt. Load the \mog\ structure file (in this case, 
+{\bf timopen.mog} from the {\bf Data} subdirectory)
+by using the {\bf Structure/Load/MOG} menu item. Having loaded the structure file, 
+the name will be displayed in the control window. You must now enter the view matrix 
+representing the view you require. Select the {\bf Structure/Set View} menu item and 
+enter the view matrix which you recorded from \mog. Click the `OK' gadget when you 
+have finished. To generate a preview image, select the {\bf Project/Preview} menu 
+item. Click the right mouse button to remove the image. You will have noticed that 
+the structure is coloured on atom types (See Section~\ref{sec:cpkcols}). To change 
+the colouring, select the {\bf Structure/Colouring} \index{colouring (cpk)}
+menu item. A familiar requester 
+will appear where you may set the colouring scheme. The requester is identical to 
+the colouring requester in \mog\ except that there is no LINK item. Because \cpk\ 
+displays atoms rather than bonds, you must specify the colours of the individual 
+atoms rather than the links between them. Enter H* as the atom type, 2 as the 
+colour and click the `Do It!' gadget. Now enter N* as the atom type, 4 as the 
+colour and click the `Do It!' gadget again. Enter pen number 3 in the Default Atom 
+Colour gadget and click the `Do It!' gadget. Finally click the `EXIT' gadget to exit 
+from the requester. Select the {\bf Project/Preview} menu item to preview the image 
+again. The colouring will now correspond to the colours used for the structure in 
+\mog. The default colours of the pens are detailed in Table~\ref{tab:pens}.
+
+\subsection{Saving Images}
+Having generated an image with \cpk, you can save it as a standard IFF-ILBM file 
+\index{IFF ILBM}
+which can be read by a painting program or displayed using an IFF file viewer. 
+When \cpk\ is started, the {\bf Project/Save IFF} menu item will be ghosted, but 
+will become available once a rendered or preview image has been generated.
+You can now select this menu item and specify a filename for the IFF file.
+
+\subsection{High Quality Images}
+From the \cpk\ interactive interface, you can select the {\bf Project/ Render} menu 
+item rather than {\bf Project/Preview} to produce a high quality image. This will 
+take several minutes or hours depending on the number of atoms in the structure. Two 
+types of rendering are possible (selected using the {\bf Display/Mode/RT} or {\bf 
+Display/ Mode/Shade} menu items). {\bf RT} gives a full ray-traced\index{ray tracing}
+image with cast 
+shadows while {\bf Shade} generates a simple shaded\index{shaded} sphere image 
+without shadows.
+The interactive interface may be used to define various other aspects of rendered 
+(as opposed to preview) images. 
+For example, the colour of the background\index{space fill, background}
+and ambient lighting\index{space fill, ambient} may 
+be set. The position of a single light for {\bf Shade} mode and the position and 
+colour of multiple lights\index{space fill, lights} may be defined for 
+{\bf RT} mode. For {\bf RT} mode the 
+surface of the atoms can be set to be Shiny or Matt. The size of the image may be 
+set to full, half, quarter or eighth; the smaller sizes being useful for generating 
+quick images.
+
+From within \mog, you can generate high quality images, but you will not normally 
+want to wait for the many minutes or hours required. Additionally, it is not 
+possible to save the image as an IFF file, so all that rendering time will be lost. 
+However, there is a way around this problem.
+
+First ensure that your {\bf mog.def} file\index{mog.def} does {\em not\/} contain the 
+DISPOSE keyword (See Chapter~\ref{ch:deffile}).
+Start \mog\ and load a structure as described previously, using the {\bf 
+Project/Open} menu item. Select `Preview' mode in the {\bf Space Fill/CPK Setup} 
+(not `Ray Trace' or `Shade'). Having selected the view required and defined the 
+colours you want, select the {\bf Space Fill/Run CPK} menu item. Click the right 
+mouse button to remove the preview image. Generate as many space-filled images like 
+this as you require. When you leave \mog, you will have a set of {\bf .cpk} files. 
+These may be read into \cpk\ with the {\bf Project/Open} menu item of the 
+interactive interface. When the preview image has appeared, click the right mouse 
+button to remove the image and select the {\bf Project/Render} menu item to produce 
+a high quality image. When the image has been rendered, it can be saved using the 
+{\bf Project/Save IFF} \index{IFF ILBM} menu item.
+
+\index{space filling}
+In many cases, however, you may wish to render a number of space-filled images 
+overnight and, therefore, do not want to have to save each image individually. Edit 
+the \cpk\ control files you have generated using your favourite editor (the {\bf ed} 
+editor provided as part of the system software will be adequate for this purpose).
+Move to the bottom of the file and replace the line which says \verb1PREVIEW1 with 
+\verb1RENDER RT1. Now add a line: \verb1SAVE <filename>1 where \verb1<filename>1 is 
+the name of the IFF file you want to create. Finally add another line with the 
+command: \verb1QUIT1. For example you might replace the \verb1PREVIEW1 line with the 
+following three lines:
+\begin{verbatim}
+         RENDER RT
+         SAVE timopen.iff
+         QUIT
+\end{verbatim}
+
+Save your modified \cpk\ control file and run the program from a CLI with the 
+following command:
+\begin{quote}
+CPK $<$filename$>$
+\end{quote}
+where $<$filename$>$ is the name of the \cpk\ control file you have just created.
+
+If you have a number of images to render, you should prepare all your \cpk\ control 
+files first, then create an AmigaDOS\index{AmigaDOS} batch file to run 
+each one in turn. This file will consist of a number of \verb1CPK <filename>1 
+commands, each on a separate line and 
+should be run using the AmigaDOS EXECUTE command. (See the Amiga manual for details.)
+
+\section{Loading a Protein Structure}
+Proteins and peptides are normally stored in a format known as PDB\index{PDB format}
+used to store structures in the Brookhaven Protein Databank. As with 
+CSSR\index{CSSR format} files, the first job is to convert a PDB file to 
+\mog\ format\index{\mog\ format}. Having entered \mog, 
+select the {\bf Project/Convert} menu item.\index{Format conversion}
+Choose the file, {\bf test.pdb} from the {\bf Data} subdirectory.
+As described in Section~\ref{sec:loadcssr}, a window will be opened on the \mog\ 
+screen (under AmigaDOS~V2.0 or above), or on the Workbench (AmigaDOS~V1.3). To 
+convert {\bf test.pdb} to \mog\ format, click on 
+the `CONVERT' gadget. After a short wait, when the mouse pointer goes back to 
+its normal form, click on the `N,CA,C,O' gadget under Atom Selection and again 
+click on the `CONVERT' gadget. Finally, click on the `C-alpha' gadget under Atom 
+Selection and click on the `OK' gadget. After a short wait, the window will close.
+
+You have now created three \mog\ files: one containing all the atoms from the 
+structure (this will be called {\bf test.mog}), one containing only the backbone (N, 
+C$\alpha$, C, O) atoms ({\bf test\_NCACO.mog}) and another containing only the 
+C$\alpha$ atoms from the structure\\ ({\bf test\_CA.mog}).
+Select the {\bf Project/Open} menu item and choose the {\bf Data} subdirectory. 
+Select the {\bf test.mog} file which you have just created. After a few moments, the 
+structure will be displayed.
+
+This is an $\alpha$-helix \index{$\alpha$-helix} region from a protein\index{protein}.
+Proteins are made up of amino acids\index{amino acids} each of which consists 
+of a `backbone' (or `mainchain') 
+with a sidechain. There are 20 amino acids each of which has the same 
+backbone, but varying sidechains.
+
+For example:
+
+\input{aa_a5}
+
+A protein is formed by linking amino acids {\em via\/} a nitrogen (N) to 
+carbon (C) bond in the backbone. These atoms are shown with arrows in the above 
+diagram.
+
+Because proteins can consist of hundreds of these amino acids and because x-ray 
+crystallography\index{x-ray crystallography} is unable to identify 
+hydrogens,\index{hydrogens} they
+are generally excluded from graphical representations.
+In each amino acid, the central backbone carbon to which the sidechain 
+is attached is known as the $\alpha$-carbon (or CA). Moving along the 
+sidechain, each non-hydrogen atom is named using the Greek alphabet 
+abbreviated with the \index{amino acid atom naming}
+{\samepage
+English equivalent:
+
+\begin{center}
+\begin{tabular}{lll}
+alpha   & $\alpha$   & A \\
+beta    & $\beta$    & B \\
+gamma   & $\gamma$   & G \\
+delta   & $\delta$   & D \\
+epsilon & $\epsilon$ & E \\
+zeta    & $\zeta$    & Z \\
+eta     & $\eta$     & H \\
+\end{tabular}
+\end{center}
+}
+
+\section{More on Changing Colours}
+Since you now have part of a protein loaded, you can now experiment with the amino 
+acid\index{amino acid}\index{colouring} colouring features of \mog.
+Select the {\bf Colour/Set Colours} menu item. The {\bf Set Colours} requester will 
+appear, as before.
+Enter ARG as the residue type and 6 as the colour number then click on 
+the `Do It!' gadget. Two of the amino acids (both arginines) will 
+change to a cyan colour. Repeat the process to set residue type PHE to 
+colour 5. Select the `EXIT' gadget to remove the requester. As you 
+rotate the structure, you will see that the backbone atoms of these 
+amino acids have also changed colour.
+
+As well as using the colouring requester to set colours, you can create a file 
+containing colouring commands.\index{colouring commands} The commands 
+(described in detail in 
+Chapter~\ref{ch:colfile}) are directly equivalent to the gadgets in the requester.
+Select the {\bf Colour/Read Colour File} menu item and select the file
+{\bf backbone.col} from the {\bf Data} subdirectory. The colours of the structure 
+will change such that the backbone\index{backbone} will be coloured 
+mainly in blue with its oxygens in red. As you rotate the structure, 
+you will be able to see how the backbone runs through the helix with 
+the sidechains sticking out from the bulk of the helix. Note also how 
+the backbone oxygens (shown in red) all point along the helix in the 
+same direction.
+
+\section{Atom Selections}
+\index{atom selections}
+When you converted {\bf test.pdb} to \mog\ format, you created 3 \mog\ files. Select 
+the {\bf Project/Open} menu item and load the\\ {\bf test\_NCACO.mog} file from the 
+{\bf Data} subdirectory. Displayed on the screen will be the 
+backbone\index{backbone} of the molecule. This type of representation is 
+particularly useful when you wish to examine the overall fold of a protein, since the 
+rotation speed\index{rotation spped} of a molecule as large as a complete 
+protein will be very 
+slow---particularly on an unaccelerated Amiga. The greatest simplification of a 
+protein structure is obtained by loading the {\bf test\_CA.mog} file where only the 
+C$\alpha$ atoms of a structure are shown.
+
+\section{Building Molecules}
+\mog\ allows you to assemble fragments\index{fragments} to build a molecule. 
+This is not an easy 
+procedure and requires a certain amount of practice. Ideally, structures should be 
+subjected to energy minimisation\index{energy minimisation} (or some equivalent 
+technique) after being built with \mog.
+
+The basic technique is to read the first fragment using the {\bf Project/Open} menu 
+item. Additional fragments are then read using the {\bf Project/Add Fragment} menu 
+item. Fragments are then moved with respect to one another using the {\bf 
+Modify/Move Group} menu item, linked using {\bf Modify/Make Bond} and atoms which 
+are not required are deleted using {\bf Modify/Kill Unlinked}.
+
+To demonstrate this procedure we shall build phenol from benzene and a hydroxyl group.
+
+Read in the structure of benzene ({\bf benzene.mog} from the {\bf Fraglib:} 
+directory) using the {\bf Project/Open} menu item. Now add the structure of the
+hydroxyl group
+from the same directory using {\bf Project/ Add Fragment}. Identify the C1 atom of 
+benzene and X of the hydroxyl group by clicking on the atoms. 
+Centre the display on benzene C1 
+using the {\bf Display/Centre on Atom} and break the bond to its hydrogen using the 
+{\bf Modify/Break Bond} menu item.  The hydrogen will now be unlinked from the rest 
+of the structure and should be removed by selecting {\bf Modify/Kill Unlinked}. 
+Break the bonds on either side of atom~C1 in benzene. Set the rotation step size 
+to 1 degree and 
+rotate the view about the X-axis until you are viewing benzene end-on (i.e.\ it 
+appears as a line rather than a ring). Now rotate the view about the Z-axis so the 
+ring is horizontal (Figure~\ref{fig:phenol1}). Change the rotation step size to 
+90~degrees and rotate about the X-axis by clicking once on an X-rotate gadget.
+
+\begin{figure}
+\centerline{\ifffile fig1.pic(3in,2in)}
+\caption[fig1]{\label{fig:phenol1}Building phenol. Stage 1.}
+\end{figure}
+
+Set the step size back to 1 degree or less and rotate the view about the Z-axis 
+until the bond between atoms~C4 and~H4 of benzene is vertical.
+
+Select the {\bf Modify/Move Group} menu item and select atom~X from the hydroxyl 
+group. Using 
+the X-translate and Y-translate gadgets, move this atom so it is superimposed on atom 
+C1 of benzene. Alter the translation step size as required and magnify the image for 
+accuracy. Now rotate the hydroxyl group about the z-axis so the bond between 
+atom~X and atom~O is 
+vertical on the screen (again setting the rotation step size to 1~degree or less for 
+accurate placing). See Figure~\ref{fig:phenol2}
+
+\begin{figure}
+\centerline{\ifffile fig2.pic(3in,2.89in)}
+\caption[fig1]{\label{fig:phenol2}Building phenol. Stage 2.}
+\end{figure}
+
+Select the {\bf Modify/Move Group} menu item to accept the new coordinates. Set the 
+rotation step size back to 90 degrees and click once on a Y-rotate gadget. Once 
+again, select the {\bf Modify/Move Group} menu item and select atom~X from the 
+hydroxyl group. 
+Now translate the hydroxyl group along the X-axis until the X~atom is superimposed 
+on atom~C1 of benzene. Set the rotation step size to 1~degree or less and rotate 
+the hydroxyl group about the Z-axis until the bond to the oxygen is vertical.
+
+Select the {\bf Modify/Move Group} menu item to accept the new coordinates. Set the 
+rotation step size back to 90 degrees and click once on a Y-rotate gadget. Now 
+select {\bf Modify/Kill Unlinked} to remove unlinked atoms and click on the `OK' 
+gadget in response to the requester. Make bonds between atom~X of the hydroxyl group
+and the C2 and C6~carbons of the benzene ring to complete the phenol structure.
+
+Finally, select the {\bf Modify/Change Label} menu item to correct the atom label on
+atom~X which was part of the hydroxyl group to make it a carbon now that it 
+is part of the ring. You can also repeat this procedure on the remaining hydroxyl
+group atoms to alter the residue type to Ph. The resulting molecule is shown in
+Figure~\ref{fig:phenol3}.
+
+\begin{figure}
+\centerline{\ifffile fig3.pic(3in,2.94in)}
+\caption[fig1]{\label{fig:phenol3}Building phenol. Stage 3. The final molecule.}
+\end{figure}
+
+You can now save your newly built phenol structure using {\bf Project/Save As}.
+
+\section{Customising \mog}
+The {\bf mog.def} file\index{mog.def} allows you to customise certain aspects 
+of \mog, depending on 
+your particular requirements. When \mog\ starts running, it first looks in the 
+current directory for the {\bf mog.def} file. If it does not find the file there, it 
+looks in the S:\ directory on the Workbench (system) disk and if it still fails to 
+find the file, it uses its own built in defaults.
+
+Commands may be entered in the {\bf mog.def} file in upper, lower or mixed case. 
+In addition, abbreviations may be used providing the abbreviations are not ambiguous.
+
+The commands which may be used in {\bf mog.def} are described in detail in 
+Chapter~\ref{ch:deffile}. Briefly, some of the most useful of these are:
+\begin{description}
+\item[DISPLAY \& ASPECT] Set the screen size\index{screen size} and aspect 
+ratio\index{aspect ratio} (see
+Section~\ref{sec:aspect}). By default, the screen will be opened with the same 
+dimensions as the Workbench screen, except that it will be interlaced if your 
+Workbench is not. If you are using AmigaDOS~V2.0 and have a fully overscanned 
+Workbench, the time taken to clear the screen between frames in the animated display 
+may make the animation too slow and you may prefer to set a smaller screen size.
+
+\item[PEN] Set the default palette. The palette\index{palette} can, of course, 
+be altered once 
+\mog\ is running, but it is often useful to be able to define the palette you 
+require by default. For example, you may choose pen~1 to be blue, pen~2 to be red, 
+etc.
+
+\item[DEPTHCUE] Turn on depth cueing.\index{depth cueing} The system default 
+is that depth cueing is 
+switched off, giving the maximum number of screen colours. However, for most 
+practical purposes, depth cueing is required, so it is generally preferable to have 
+the DEPTHCUE command in your {\bf mog.def} file.
+
+\item[DISPOSE] Cause the \cpk\ control file to be deleted when a space filling 
+\index{space filling} picture has been generated. This is generally useful 
+when creating preview images 
+from within \mog. (Note that you will need at least 1.5M bytes of memory to run 
+\cpk\ from within \mog.) If creating other types of images, you will generally want 
+to create a preview image and keep the \cpk\ control file to run with \cpk\ at a 
+later date.
+
+\item[CONVERT] Set the command for performing format conversion\index{format 
+conversion} (creating \mog\ format files). This defaults to the {\bf Convert} 
+program in the MOG:\ directory. {\bf Convert} defaults to converting 
+PDB\index{PDB format} files and including all atoms. If you normally use 
+CSSR\index{CSSR format} files rather than PDB files, you can enter the command:
+\verb1CONVERT "mog:convert -s"1. You can also cause {\bf Convert} to run silently 
+(i.e.\ it will not open a window) using the command: \verb1CONVERT "mog:convert 
+-q"1. Combinations of switches for {\bf Convert} should be entered in a single 
+command. See Chapter~\ref{ch:fileformats} for details.
+Similarly, if 
+you generally use a format other than PDB or CSSR to store molecules, you can modify 
+the code supplied in the {\bf MakeMoG} directory to read your own format and convert 
+it to \mog\ format. The CONVERT command can then be used to specify that your 
+program will be used by default. 
+\end{description}
+
+\section{Setting the Aspect Ratio}
+\label{sec:aspect}
+The aspect ratio\index{aspect ratio} is the ratio between the width and height 
+of a pixel. On PAL machines\index{PAL machines} this should be close to 1.0 while 
+on NTSC machines\index{NTSC machines}, it should be close to 
+0.85. The exact value will depend on the horizontal and vertical size settings of 
+your monitor. The default value is~1.0.
+
+The aspect ratio is set using the ASPECT command in the {\bf mog.def} file. 
+To set the aspect ratio correctly for your monitor you will have to experiment. 
+Start with the values given above and load the file {\bf Aspect.mog} from the {\bf 
+Data} subdirectory. Do not rotate the image which should almost fill the 
+screen. Using a ruler, measure the width and height as accurately as you can. Now 
+multiply your starting aspect ratio by the width and divide by the height. Exit from 
+\mog\ and modify your {\bf mog.def} file. When you restart \mog\ and reload the {\bf 
+Aspect.mog} file, you should find that the image is square. If not, repeat the 
+process until you obtain a near-perfect square.
+%
+%
+%
+%
+%
+%
+%
+%
+%
+%
+%
+%
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% MENUS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{The Interface}
+\label{ch:menus}
+\index{Intuition interface}
+This chapter will describe each of the functions available through the 
+Intuition\footnote{Intuition is a trademark of Commodore-Amiga, Inc.}
+interface to \mog. The use of the gadgets which appear on the right hand side of the 
+screen will be described first. The following sections will each describe one of the 
+menus with menu items described in sub-sections.
+
+%>>>>>>>> GADGETS <<<<<<<<<<<<<
+\section{Gadgets}
+\index{Gadgets}
+Seven pairs of gadgets appear on the right hand side of the screen. These are used to 
+manipulate the view of the structure. The top three pairs are used to 
+rotate\index{rotation} the view of the structure in either direction about X-, Y- 
+and Z-axes. The next three pairs are used to translate\index{translation} the 
+structure in either direction along X-, Y- and Z-axes. The remaining pair of 
+gadgets is used to scale\index{scaling} the picture: MAG magnifies the view 
+while RED reduces it.
+
+Rotation, translation or scaling of the view will continue while the left mouse 
+button is held down on the gadget. If the left mouse button is pressed down on a 
+gadget and the mouse pointer is moved away from the gadget {\em while holding the 
+button down}, the rotation, translation or scaling of the view will continue until 
+another gadget is clicked. This is particularly useful with rotation as it allows 
+an animated display\index{animation} to be left running. With AmigaDOS V2.0 or 
+above, clicking
+{\em anywhere\/} on the right hand side of the screen (for example in the logo 
+at the bottom of the screen) rather than on one of the gadgets will cease the 
+rotation.
+%>>>>>>>> PROJECT <<<<<<<<<<<<<
+\section{Project Menu}
+The {\bf Project} menu controls the overall operation of the program.
+
+\subsection{Project/Open}
+The {\bf Open} menu item (abbreviation \RA{O}) allows the user to read a \mog\ 
+format file.\index{Loading structure files} A file requester 
+will appear from which the user may select the file to be displayed. If a file is 
+chosen which does not have the {\bf .mog} extension, a requester will appear checking
+that the user really wants to load the file.
+
+\subsection{Project/Add Fragment}
+{\bf Add Fragment} behaves in the same way as {\bf Open}, but the previously 
+displayed molecule is not removed from the screen.\index{Loading structure files}
+This allows structures to be read
+as fragments which may then be merged by making bonds between them. A 
+library of amino acids and small molecule fragments is supplied in the FRAGLIB:\ 
+directory.
+
+\subsection{Project/Save}
+The {\bf Save} menu item (abbreviation \RA{S}) enables a \mog\ format file to be 
+saved\index{saving structures} with any changes made to 
+the structure using the modify menu. If no filename has been specified previously 
+for saving the structure, \mog\ will display a file requester.
+
+\subsection{Project/Save As}
+This menu item acts in the same way as {\bf Save}, except that a file requester is 
+always displayed.\index{saving structures}
+
+\subsection{Project/Plot}
+{\bf Plot} enables the user to save the current view of a molecule in one of three 
+formats.
+The plot will be clipped in the same manner as the plot currently on the screen.
+In the case of PostScript\index{plotting PostScript/HPGL} and HPGL plots, 
+the dimensions of the plot will default to having the same ratio as that of the
+screen; however this may be overridden using the {\bf Paper} menu item in which case 
+clipping of the picture will be governed by the smaller dimension.
+
+\subsubsection{IFF}
+(Abbreviation \RA{I}) The complete view of the screen is saved as a standard 
+IFF-ILBM \index{IFF-ILBM} graphics file. This 
+may then be imported into any painting program to be modified at will or displayed 
+using one of the many IFF file viewers which are available. Note that the 
+complete screen is saved---including the images of the gadgets. To remove these from 
+the picture, it is simply necessary to use the palette requester to set their 
+colours to that of the background.
+
+\subsubsection{PostScript}
+(Abbreviation \RA{P}) PostScript files \index{Plotting PostScript} may be printed 
+to a PostScript printer or sent to any Preferences printer {\em via\/} suitable 
+interpreter software such as PixelScript\footnote{PixelScript is 
+a trademark of Pixelations, Inc.}. If the EPSF\index{EPSF} option in 
+the Paper menu is set, an EPSF file will be produced which may be imported into a 
+suitable desk-top publishing program.
+
+\subsubsection{HPGL}
+(Abbreviation \RA{G}) HPGL (Hewlett Packard Graphics Language)\index{plotting-HPGL}
+is used by many pen plotters. A 
+public domain utility called PLT:\ is also available which acts as a standard Amiga 
+device allowing HPGL files to be printed on any Preferences printer. This utility 
+written by Rich Champeaux and Jim Miller is supplied free with \mog\ and is also 
+available on the Fish public domain disk collection. To install the utility, 
+double click on the Install-PLT or Install-PLT-2 icon on the PLT disk.
+
+The easiest way to produce `instant' plots from \mog\ is to send HPGL files 
+directly to PLT:.\index{PLT: device} Having selected an HPGL plot, a file 
+requester will appear. This 
+will default to having a blank path and the filename set to PLT:. Simply selecting 
+this as the filename will cause the plot to be sent directly to the PLT:\ device and 
+output will appear on your Preferences printer. The resolution of the plot will 
+depend on the density setting selected in Preferences (see your Amiga manual for 
+details). While PLT:\ is generating a plot, a small progress window will be opened 
+on the Workbench screen.
+
+\subsection{Project/Paper}
+{\bf Paper}\index{Paper} displays a requester in which the size of the output 
+and, for PostScript plots, the offset from the bottom left hand 
+corner of the paper can be set.\index{plotting-dimensions} These dimensions are 
+specified in inches. 
+The default paper size and position places the plot 2~inches from the bottom of the 
+paper with a 1~inch offset at the left. The HPGL output defaults to landscape
+orientation with the plot placed at the bottom left of the paper.
+
+In addition, there is a gadget for obtaining EPSF\index{EPSF} format output. 
+When this gadget is selected, the `Offset' gadgets become 
+ghosted. The program which imports the EPSF file will handle offsets and image 
+size. PostScript plots will now conform to the EPSF standard. If the size of text 
+in the plot is important the plot dimensions
+specified in this requester should match the final graph size as closely as possible.
+
+A\index{EPSF} small public domain utility named {\bf epsf} is supplied in the MOG:\ 
+directory for CLI users to scale and position EPSF files on a page and produce 
+standard PostScript output.
+
+\subsection{Project/Set Convert}
+The conversion utility to be used for creating \mog\ format\index{format conversion}
+files may be specified 
+here. The system default is for this to be the program {\bf Convert} in the MOG:\ 
+directory, though this may 
+be overridden in the defaults file. For further details of file format conversion, 
+see Chapter~\ref{ch:fileformats} and for the defaults file, see 
+Chapter~\ref{ch:deffile}.
+
+\subsection{Project/Convert}
+This displays a file requester in which the file to be converted\index{format 
+conversion} to \mog\ format can 
+be specified. The conversion utility specified by the {\bf Set Convert} menu item
+will then be run to create a \mog\ format file. See Chapter~\ref{ch:fileformats} for 
+further details.
+
+\subsection{Project/Defaults}
+\subsubsection{Read}
+(Abbreviation \RA{R}) Allows a new defaults file\index{defaults files} to be read (see
+Chapter~\ref{ch:deffile}). A file 
+requester will be displayed. The defaults file should have the extension {\bf .def}.
+
+\subsubsection{Write}
+(Abbreviation \RA{W}) Allows a defaults file\index{defaults files} to be written (see 
+Chapter~\ref{ch:deffile}). A file 
+requester will be displayed. The defaults file should have the extension {\bf .def}.
+
+\subsection{Project/About}
+This simply displays information about the program.
+
+\subsection{Project/User}
+This is implemented as a dummy routine, but allows you to interface\index{user code 
+interface} your own code to \mog\ if you have purchased the object 
+library.\index{object library}
+
+\subsection{Project/Quit}
+(Abbreviation \RA{Q}) Exits from the program. A requester is displayed first to
+ensure the user really wishes to leave \mog.
+
+%>>>>>>>> DISPLAY <<<<<<<<<<<<<
+\section{Display Menu}
+The {\bf Display} menu is used to control various aspects of the display.
+
+\subsection{Display/Labels}
+Labels are displayed on the molecule when atoms\index{atom labels} are clicked. 
+The sub-items in this 
+menu allow these to be controlled. By default, labels are shown in pen~13, though 
+this may be altered using the LABELPEN command in the defaults file (see 
+Chapter~\ref{ch:deffile}).
+
+\subsubsection{Show Coordinates}
+When this menu item is ticked, coordinates\index{atom coordinates} for the atom 
+will be displayed in a requester when an atom is clicked. The user must then cancel 
+the requester to continue.
+
+\subsubsection{Off}
+(Abbreviation \RA{L}) This menu option switches off all labels\index{atom labels}
+on atoms.
+
+\subsubsection{All Atoms}
+This menu item causes labels to be displayed\index{atom labels} on all atoms.
+
+\subsection{Display/Depth Cue}
+Toggles the use of depth cueing.\index{depth cueing}
+When depth cueing is on, only colours 1--6 should be used for colouring. Colours 
+7--12 are then set to two-thirds brightness version of colours 1--6 to represent 
+parts of the structure which are farther away.
+Note that if colours are changed using the palette 
+requester (see below), when depth cueing is on, the darker set of colours will not 
+be reset automatically when colours 1--6 are altered. This is, in fact useful, since 
+the brightness and colouring of the darker set of colours can be tailored to suit 
+the individual's requirements, for example, when taking photographs from the screen.
+To reset the darker colour set to the darker version 
+of colours 1--6, depth cueing should simply be toggled off and on again.
+
+\subsection{Display/Step Size}
+A requester is displayed where the step sizes\index{step sizes} for 
+rotation,\index{rotation} translation\index{translation} and scaling\index{scaling}
+may be set. The rotation step is in degrees, translation is in the 
+units in which the structure is read (normally \AA ngstr\"{o}ms) and the 
+scaling step is a multiplication factor. This should be set greater than $1.0$
+otherwise the MAG and RED gadgets will work the wrong way round!
+
+\subsection{Display/Screen To Back}
+(Abbreviation \RA{B}) Sends the \mog\ screen to the back allowing the Workbench 
+screen to be accessed.
+
+\subsection{Display/Centre On Atom}
+Allows the display to be centred\index{centering the display} on an atom. The 
+mouse pointer will change to 
+an arrow with a 1 next to it indicating one atom must be clicked. Once the atom has 
+been clicked, it will move to the centre of the screen and rotations will occur 
+around this atom.
+
+%>>>>>>>> CALCULATE <<<<<<<<<<<<<
+\section{Calculate Menu}
+This menu allows various calculations to be performed on the structure.
+
+\subsection{Calculate/Distance}
+(Abbreviation \RA{D}) The mouse pointer will change to an arrow with a 2 next to it 
+indicating two atoms\index{calculate distance}
+must be clicked. When the first atom is clicked, it will change to a 1. Once 
+two atoms have been clicked, a requester will be displayed to show the distance 
+between the two atoms. The `OK' gadget of the requester must be clicked before 
+proceeding.
+
+\subsection{Calculate/Angle}
+(Abbreviation \RA{A}) This works in much the same way as the {\bf Distance} item, 
+except that 3 atoms will\index{calculate angles}
+be requested and the angle between the atoms will be displayed.
+
+\subsection{Calculate/Torsion}
+(Abbreviation \RA{T}) This works in much the same way as the {\bf Distance} item,
+except that 4 atoms\index{calculate torsions} will be requested and the torsion 
+angle between the atoms will be displayed.
+
+\subsection{Calculate/View}
+This displays a requester with the view matrix\index{calculate view} of the current 
+view of the structure. 
+This may be used to reset the current view again (see Section~\ref{sec:setview}) or 
+used in other programs such as \cpk\ to set the view of a structure.
+
+
+%>>>>>>>> MODIFY <<<<<<<<<<<<<
+\section{Modify Menu}
+The {\bf Modify} menu allows changes to be made to the structure.
+
+\subsection{Modify/Torsion}
+The mouse pointer will change to an arrow with a 4 next to it indicating that four 
+atoms must be clicked. \index{Modify torsion} These will define a torsion 
+angle about which a portion of the 
+structure may be rotated. Note that the order in which the atoms are clicked is 
+important:
+\begin{itemize}
+\item The second \& third atoms must be bonded to one another;
+\item The first \& second and the third \& fourth atoms {\em should\/} be bonded to 
+one another. If not, rotation of the torsion angle will still proceed correctly, but 
+the displayed angle will be meaningless;
+\item The portion of the structure linked to the first atom will be held stationary, 
+while the portion linked to the second atom will be rotated. 
+\end{itemize}
+The two groups of atoms (stationary and moving) will now be coloured differently.
+The two Z-translate gadgets now control the rotation about this torsion angle. 
+All the other gadgets behave as normal allowing the view of the structure to be 
+changed. As the torsion angle is rotated, the current torsion angle defined by the 
+four atoms will be displayed in the top left of the screen. When the {\bf Torsion} 
+menu item is selected again, the new torsion angle will be fixed and the colours will 
+be restored to normal.
+
+\subsection{Modify/Move Group}
+(Abbreviation \RA{M}) Once groups of atoms have been isolated (using {\bf Break Bond},
+below) this menu item may be selected and the left mouse button can be clicked on one 
+of the groups.\index{moving groups} Each group 
+will then take on a different colour and the clicked group will now be controlled 
+using the gadgets with the rest of the structure remaining stationary. Rotations 
+will occur about the clicked atom until translations are made. 
+Selecting this menu item again 
+will restore the original colouring and the gadgets will once again cause 
+manipulations to be applied to the whole structure.
+
+\subsection{Modify/Make Bond}
+The mouse pointer will change to an arrow with a 2 next to it indicating that two
+atoms must\index{making bonds} be clicked. A new bond will be formed between these 
+atoms.
+
+\subsection{Modify/Break Bond}
+The mouse pointer will change to an arrow with a 2 next to it indicating that two
+atoms must\index{breaking bonds} be clicked. The bond between the two atoms will 
+be broken.
+
+\subsection{Modify/Set View}
+\label{sec:setview}
+A requester will appear in which a view matrix can be entered. Such a matrix may be 
+obtained by using the {\bf View} item\index{setting the view} in the {\bf Calculate} 
+menu.
+
+\subsection{Modify/Kill Unlinked}
+The {\bf Kill Unlinked} menu item is used to remove\index{removing atoms} any 
+unlinked atoms. Unlinked (or 
+unbonded) atoms are indicated on screen by a cross. This menu item will remove any 
+such atoms from the structure. This is used when assembling structures (especially of 
+organic molecules) from the fragment library using the {\bf Project/Add Fragment} 
+menu item.
+
+\subsection{Modify/Change Label}
+The {\bf Change Label} menu item is used to change\index{changing labels} the label 
+and hence the type of 
+an atom. Having selected the menu item, an atom to be changed must be clicked.
+A requester then appears in which the atom name, residue name, residue number and 
+chain name can be entered.
+
+%>>>>>>>> COLOUR <<<<<<<<<<<<<
+\section{Colour Menu}
+The {\bf Colour} menu allows various aspects of the colouring of a molecule to be 
+defined.\index{colouring} The colours of all bonds linked to a particular atom 
+type, all bonds in 
+and linked to a particular residue type, all bonds in a range of residues, or
+bonds between particular atom pairs may be set. Commands to define the colouring 
+may also be read from a file. This allows, for example, files to be created for 
+colouring the backbone atoms of proteins differently from the sidechains. A 
+palette\index{palettes} requester allows the palette to be altered. Palettes 
+may be saved to, or loaded from, files.
+
+\subsection{Colour/Set Colours}
+\label{sec:setcol}
+(Abbreviation \RA{C}) A requester will be displayed in which the 
+colouring\index{colouring} information for the molecule can 
+be set. The requester lets colours for four colouring classes based on residue type, 
+atom type, residue range or a particular link between atoms to be set.
+Data in more than one colouring class may be filled in at the same time. The changes 
+will be made when the `Do It!' gadget is clicked. The colouring commands are 
+cummulative i.e.\ their order is important. For example, specifying a residue 
+type to be in pen~1 before specifying bonds between N and CA to be in pen~2
+will have a different effect compared with specifying the bonds first and the 
+residue type second.
+Residue and atom names may be specified in upper or lower case; the colour is 
+specified as a pen number. To use depth cueing,\index{depth cueing} pen numbers 
+greater than 6 should not be used.
+Atom names may also be specified with a trailing * wildcard.\index{wildcard}
+For example H* will specify all hydrogens.
+
+\subsection{Colour/Read Colour File}
+This allows a colouring file\index{colouring files} set up previously using the 
+commands detailed below 
+in Section~\ref{ch:colfile} to be read. The colouring file should have the 
+extension {\bf .col}.
+
+\subsection{Colour/Set Palette}
+Allows the palette\index{palette} to be altered. N.B.\ It is generally best to 
+do this with depth 
+cueing switched off. If not, the darker set of colours will not be updated 
+(unless these are altered as well). This does enable the darker colour set to
+be fine-tuned. Switching depth cueing\index{depth cueing} off and on again will 
+reset the darker colour set automatically.
+
+The palette requester consists of three sliders for the red, green and blue 
+components of a colour, a panel of 16 colour gadgets and 4 gadgets labelled 
+`COPY', `RANGE', `OK', and `CANCEL'. To modify a colour, it is necessary to click on 
+the colour panel gadget of the colour to be modified and then to use the 3 sliders 
+to set the required colour. Clicking on the `OK' gadget will accept the new 
+combination of colours, while the `CANCEL' gadget will reset the original colours.
+
+The `COPY' gadget  will copy the currently selected colour into another colour: a 
+colour panel gadget selected after clicking on `COPY' will inherit the colour which 
+was current when `COPY' was selected. The `RANGE' gadget causes a range of colours 
+to be set. Having selected the `RANGE' gadget, two colour panel gadgets should be 
+selected: the colours of the colour panel gadgets between these will then be 
+modified to create a smoothly graduated range.
+
+Clicking the left mouse button on one of the letters R, G, or B, will cause the 
+letters to change to H, S and L. (Clicking again will change back to R, G and B). 
+The HSL colouring model is an alternative to RGB. The H~slider controls the hue from 
+red at the far left through green and blue and back to red at the far right. The 
+S~slider controls the saturation from fully saturated at the right to completely 
+unsaturated (white) at the left. The L~slider controls the luminance (brightness) 
+from full luminance at the right to zero luminance (black) at the left.
+
+\subsection{Colour/Save Palette}
+Produces a file requester enabling a palette\index{palette} to be saved to a file. 
+The palette file should have the extension {\bf .pal}.
+
+\subsection{Colour/Load Palette}
+Produces a file requester enabling a palette\index{palette} to be reloaded from 
+a file. The palette 
+file should have the extension {\bf .pal}. The commands to set the palette in 
+this file may also be used in the {\bf mog.def} file read on program startup.
+
+%>>>>>>>> SPACE FILL <<<<<<<<<<<<<
+\section{Space Fill Menu}
+\label{sec:mogcpk}
+Space filled\index{space filling} images are handled by the program, \cpk. This 
+may be run completely separately. However, the {\bf Space Fill} menu allows 
+parameters for \cpk\ to be set and runs the program from within \mog.
+
+\subsection{Space Fill/CPK Setup}
+{\bf CPK Setup} defines\index{space filling} all the parameters for running \cpk\ 
+although only one light is allowed. The stand-alone \cpk\ program allows as many 
+lights as required. Four sets of mutual exclude gadgets are supplied:
+
+\noindent {\em Mode}\\
+The mode gadgets define the image type. Preview\index{space fill-preview} uses 
+a simple sphere 
+stamping Painters' algorithm to generate a quick space filled picture. This performs 
+poorly when two bonded atoms are looked at face on, such that they have similar 
+positions along the Z-axis. Shade\index{space fill-shade} uses full shaded spheres 
+and correctly treats bonded atoms although atoms will not cast shadows on one 
+another. Ray Trace\index{space fill-ray trace} gives
+full simple ray-tracing with cast shadows. The latter options take a considerable 
+amount of time to run. \mog\ can be used to create command files for later 
+processing by \cpk. See Section~\ref{ch:cpk} for more details.
+
+\noindent {\em Display}\\
+Sets the screen type\index{space fill-screen type} to HAM or EHB for Shade and Ray 
+Trace modes.
+
+\noindent {\em Surface}\\
+Sets the surface type\index{space fill-surface} to Shiny or Matt for Ray Trace mode.
+
+\noindent {\em Size}\\
+Sets the image size\index{space fill-image size} to Full, Half, Quarter or Eighth 
+screen.
+
+The colour of the background\index{space fill-background} may be set using values 
+between 0.0 and 1.0 for red, green and blue. Similarly, the ambient\index{space 
+fill-ambient} light level and colour may be set.
+
+Finally the screen Y-offset\index{space fill-Y-offset} may be set. This allows the 
+space filled picture to be 
+displayed low down on the screen so that the conventional stick view from \mog\ and 
+the space filled picture may be viewed simultaneously. Values between 0 and 20 less 
+than the screen height\footnote{The screen height will be the same as your Workbench 
+screen unless you have an interlaced Workbench, in which case it will be half this 
+height.} may be specified.
+
+\subsection{Space Fill/Run CPK}
+{\bf Note that it will not be possible to run \cpk\ from within \mog\ with less than 
+1.5M of memory.}
+{\bf Run CPK} (abbreviation \RA{F}) causes\index{space filling} a data file to be 
+written and \cpk\ to be run using these data. If the DISPOSE keyword has been 
+specified in a defaults file, the datafile will be erased when \cpk\ has finished. 
+If not, it will remain and may be modified 
+to run \cpk\ later. The image displayed by \cpk\ is removed by clicking the right 
+mouse button. If the image is still being rendered, a requester will be displayed 
+asking if the rendering process should be interrupted.
+If there is insufficient memory to run \cpk\ from within \mog, it is still possible 
+to create a command file which may be processed later using \cpk.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% DEFAULTS FILE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{The Defaults File}
+\label{ch:deffile}
+\index{Defaults File}\index{mog.def}
+The defaults file is read on program startup. \mog\ will first look in the current 
+directory and then in the S:\ directory for a file called {\bf mog.def}. 
+If the file exists, it will be read and the commands will be parsed. 
+Most of the commands which may be specified, simply set defaults for parameters 
+which may be overridden using the menus. Some commands, however, are 
+only available from a defaults file. These are shown in italics.
+
+Commands may be entered in upper, lower or mixed case. In addition, abbreviations 
+may be used providing the abbreviations are not ambiguous.
+
+Defaults files may also be read and written from within \mog\ using the {\bf 
+Defaults/Read} and {\bf Defaults/Write} items of the {\bf Project} menu. This allows 
+the user to alter the parameters for which there are no menu items. In addition, it 
+allows sets of parameters to be created for different molecule types, which may be 
+read as required. Commands which alter the display screen (i.e.\ ASPECT, DISPLAY and 
+3DLOOK) will only take effect when read from the {\bf mog.def} file on startup.
+\vspace{1em}
+
+\noindent{\em Note for the Advanced User:}
+
+When the {\bf Project/Defaults/Read} menu item is first selected, the path is 
+blank and the 
+filename is set to 
+\begin{verbatim}
+         CON:10/10/600/100/MoG-Control
+\end{verbatim}
+If this is selected as the 
+filename, a console window\index{console window} will 
+be opened on the Workbench screen where any of the commands described in 
+Table~\ref{tab:deffile}
+may be entered interactively. The Workbench screen will be sent to the front and may
+be moved down so that the \mog\ screen can be seen as well. CTRL-$\backslash$ is used 
+to end the interactive session and finish the entry of commands. The console window 
+will then be removed and the Workbench screen will be sent to the back behind the 
+\mog\ screen.
+
+\begin{table}
+\begin{center}
+\scriptsize
+\begin{tabular}{|l|l|l|} \hline
+Screen   & {\em ASPECT\/} ratio &  Controls the aspect ratio of the display \\
+         & {\em DISPLAY\/} x y  &  Sets the dimensions of the screen \\
+         &              &  (default: same size as Workbench). \\
+         & {\em 3DLOOK} &  Enables 3D look for requester gadgets. \\
+         & {\em NOLACE} &  Produces a non-interlaced display screen. \\
+PostScript & SIZE x y   &  Sets the default size of the PostScript \\
+         &              &  or HPGL output \\
+         & OFFSET x y   &  Sets the offset for the PostScript output \\
+         & EPSF         &  Selects EPSF output as the default \\
+         & OUTLINE      &  Draws an outline round the plot \\
+         & NOOUTLINE    &  Does not draw an outline (default) \\
+         & {\em LABELSIZE\/} size & Point size of labels \\
+         & {\em LABELFONT\/} font & Font for labels \\
+Display  & PEN pen r g b  & Set colour of pen \\
+         &              &  (Also used in {\bf .pal} files) \\
+         & SHOWCOORDS   &  Coordinates will be shown when an \\
+         &              &  atom is clicked \\
+         & DEPTHCUE     &  Depth cueing on \\
+         & NODEPTHCUE   &  Depth cueing off (default) \\
+         & ROTSTEP step &  Step size for rotations (in degrees) \\
+         & TRANSSTEP step & Step size for translations (in \\
+         &              &  coordinate units) \\
+         & MAGSTEP step &  Step size for magnifications \\
+         & {\em LABELPEN\/} colour& Pen number for labels \\
+Space Fill & PREVIEW    &  Selects preview mode \\
+         & SHADE        &  Selects simple shading model \\
+         & RAYTRACE     &  Selects full ray-tracing \\
+         & HAM          &  Selects HAM screen \\
+         & EHB          &  Selects EHB screen \\
+         & SHINY        &  Selects shiny surface \\
+         & MATT         &  Selects matt surface \\
+         & \makebox[0.5in][l]{CPKSIZE }FULL &  Selects image size \\
+         & \hspace*{0.5in}HALF     &   \\
+         & \hspace*{0.5in}QUARTER  &   \\
+         & \hspace*{0.5in}EIGHTH   &   \\
+         & BACKGROUND r g b      & Sets background colour \\
+         & AMBIENT r g b         & Sets ambient light colour \\
+         & YOFFSET yoff          & Sets offset of space fill screen from \\
+         &                       & top of screen \\
+         & {\em DISPOSE}         &  Dispose of datafile used for space fill \\
+         &              &  when space fill is finished. \\
+         & {\em NODISPOSE}       &  Retain datafile used for space fill when \\
+         &              &  space fill is finished (default). \\
+Miscellaneous & !       &  Comment \\
+         & CONVERT command       & Command for performing \\
+         &              &  conversions to \mog\ format\\  
+         & {\em RENUMBER}        & Renumber fragments (default)   \\
+         & {\em NORENUMBER}      & Do not renumber fragments    \\  
+         & {\em MAXBOND\/} length  & Maximum allowed bond length \\ \hline
+\end{tabular}
+\end{center}
+\caption[Defaults File]{\label{tab:deffile}Commands available 
+in the defaults
+file. Commands shown in italics are only available from defaults files and may
+not be set from menus. The Screen commands may only be read from the {\bf mog.def}
+file read on startup and not from command files read once \mog\ is running.}
+\end{table}
+
+% >>>>>>>>>
+\section{Screen Commands}
+The screen commands may only be used in the {\bf mog.def} file read on program 
+startup. These commands define the screen parameters.
+
+\subsubsection{ASPECT}
+The ASPECT command is used to define the aspect ratio\index{aspect ratio} of the 
+screen and the value used will depend on the monitor being used. This command will 
+only take effect when used in the {\bf mog.def} file read on program startup.
+
+\subsubsection{DISPLAY}
+The DISPLAY command sets the dimensions\index{screen size} of the screen. If 
+dimensions outside the 
+allowed ranges are specified, the maximum or minimum dimensions will be set as 
+appropriate. The minimum and maximum screen sizes allowed on different systems is 
+shown in Table~\ref{tab:sizes}. This command will only take effect when used in 
+the {\bf mog.def} file read on program startup.
+
+
+\begin{table}
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|} \cline{2-6}
+\multicolumn{1}{c|}{ } & Minimum & \multicolumn{4}{c|}{Maximum} \\ \cline{3-6}
+\multicolumn{1}{c|}{ } &         & \multicolumn{2}{c|}{V1.3}   & \multicolumn{2}{c|}{V2.0} \\ \cline{3-6}
+\multicolumn{1}{c|}{ } &         & PAL & NTSC                  & PAL & NTSC \\ \hline
+X                      & 565     & 640 & 640                   & 724 & 724  \\
+Y                      & 400     & 512 & 400                   & 566 & 454  \\ \hline
+\end{tabular}
+\end{center}
+\caption[Screen sizes]{\label{tab:sizes}Minimum and maximum allowable screen sizes 
+under different operating conditions. The NOLACE command will halve the 
+Y-resolutions.}
+\end{table}
+
+\subsubsection{3DLOOK}
+The 3DLOOK command enables 3D style gadgets in requesters. This command will 
+only take effect when used in the {\bf mog.def} file read on program startup.
+The 3D effect is produced by drawing borders using two pens. Pen~15 is used for
+the top left and Pen~0 is used for the bottom right. The background of requesters
+is drawn in Pen~14.
+
+\subsubsection{NOLACE}
+\index{screen size}
+Creates a non-interlaced display screen. The quality of the screen image is much
+reduced as the vertical resolution is halved. However, for those who do not have a
+screen de-interlacer, this option removes the flicker associated with interlaced
+display modes. The Y-resolutions specified in Table~\ref{tab:sizes} are halved.
+Note that the \mog\ logo will not appear at the bottom right of the screen.
+
+% >>>>>>>>>
+\section{PostScript Commands}
+The PostScript\index{PostScript} commands are used to set various parameters for 
+PostScript plots of 
+the screen image. With the exception of the label commands, these parameters may be 
+overridden using the requester displayed with the {\bf Project/Paper} menu item.
+
+\subsubsection{SIZE}
+The SIZE command sets the size (in inches) of the PostScript\index{PostScript} plot. 
+If the X and Y 
+parameters are not in the same ratio as the dimensions of the screen, the image will 
+be clipped to match the smaller dimension.
+
+\subsubsection{OFFSET}
+The OFFSET command\index{PostScript} sets the position of the bottom left of the 
+plot measured in inches from the bottom left of the paper.
+
+\subsubsection{EPSF}
+The EPSF command\index{EPSF} selects EPSF as the default output format.
+
+\subsubsection{OUTLINE}
+Specifies that an outline\index{outline} should be drawn around the plot.
+
+\subsubsection{NOOUTLINE}
+Specifies that no outline\index{outline} should be drawn around the plot.
+
+\subsubsection{LABELSIZE}
+Specifies the point size of the labels\index{labels} to be drawn by atoms in 
+PostScript\index{PostScript} plots (Default: 8pt). This command also controls 
+the size of labels in HPGL\index{HPGL} plots, but 
+sizes in this case will simply be relative (i.e.\ the units are undefined).
+
+\subsubsection{LABELFONT}
+Specifies the font\index{PostScript font} to be used for atom labels in PostScript 
+plots (Default: {\bf Times-Roman}).
+
+% >>>>>>>>>
+\section{Display Commands}
+The Display commands are used to set defaults for overall display options. With the 
+exception of the LABELPEN command, these may be overridden using the {\bf Display} 
+or {\bf Colour} menu.
+
+\subsubsection{PEN}
+The PEN command is used to set the palette.\index{palette} The palette and 
+colouring files may also contain this 
+command. It is followed by a pen number (between 0 and 15) and the RGB settings 
+for this pen. Each RGB value should be an integer between 0 and 15.
+
+\subsubsection{SHOWCOORDS}
+Selects the display of coordinates\index{coordinates} when an atom is clicked.
+
+\subsubsection{DEPTHCUE}
+Switches on depth cueing.\index{depth cueing}
+
+\subsubsection{NODEPTHCUE}
+Switches off depth cueing.\index{depth cueing}
+
+\subsubsection{ROTSTEP}
+Sets the rotation step size in degrees.\index{rotation}\index{step size}
+
+\subsubsection{TRANSSTEP}
+Sets the translation step size in the same units used in the coordinate 
+file.\index{rotation}\index{step size}
+
+\subsubsection{MAGSTEP}
+Sets the scaling (magnification/reduction)\index{scaling} step size. The step 
+size is given as a 
+multiplication factor and should be greater than 1.0. Values less than 1.0 will 
+cause the MAG and RED gadgets to work the wrong way round!
+
+\subsubsection{LABELPEN}
+Defines the pen number\index{labels} to be used for labels. Defaults to pen~13.
+
+% >>>>>>>>>
+\section{Space Fill Commands}
+The Space Fill commands\index{space filling} are used to set defaults for the
+\mog\ interface to the 
+\cpk\ space filling program. With the exception of the DISPOSE/NODISPOSE command, 
+all these defaults may be overridden using the {\bf CPK Setup} item of the {\bf 
+Space Fill} menu.
+
+\subsubsection{PREVIEW}
+The PREVIEW command\index{space fill-preview} selects the preview rendering mode.
+
+\subsubsection{SHADE}
+The SHADE command\index{space fill-shade} selects the shaded rendering mode.
+
+\subsubsection{RAYTRACE}
+The RAYTRACE command\index{space fill-ray trace} selects the ray trace rendering mode.
+
+\subsubsection{HAM}
+Specifies that the rendering should be performed on an Amiga HAM 
+(hold and modify) screen.\index{space fill-screen}
+
+\subsubsection{EHB}
+Specifies that the rendering should be performed on an Amiga EHB 
+(extra half bright) screen.\index{space fill-screen}
+
+\subsubsection{SHINY}
+The SHINY command selects a shiny surface for the atoms in ray trace 
+mode.\index{space fill-surface}
+
+\subsubsection{MATT}
+The MATT command selects a matt surface for the atoms in ray trace mode.\index{space 
+fill-surface}
+
+\subsubsection{CPKSIZE}
+The CPKSIZE command is followed by one of the keywords FULL, HALF, QUARTER or EIGHTH 
+and specifies the size of the image to be created.\index{space fill-image size}
+
+\subsubsection{BACKGROUND}
+Selects the colour of the background using RGB colours specified using values 
+between 0.0 and 1.0.\index{space fill-background}
+
+\subsubsection{AMBIENT}
+Selects the colour of the ambient light using RGB colours specified using values 
+between 0.0 and 1.0.\index{space fill-ambient}
+
+\subsubsection{YOFFSET}
+Specifies the default Y-coordinate of the top of the screen. Allows the space filled 
+image and the \mog\ screen to be viewed simultaneously.\index{space fill-screen 
+offset}
+
+\subsubsection{DISPOSE}
+Causes the \cpk\ control file to be deleted once the \cpk\ program has been run.
+
+\subsubsection{NODISPOSE}
+Causes the \cpk\ control file to be retained once the \cpk\ program has been run. 
+This is the default action and allows the control file to be edited for later 
+processing by \cpk. For example, the \cpk\ program can be run from within \mog\ in 
+preview mode. The \cpk\ control file can then be edited to change the PREVIEW 
+keyword to RENDER RT and the file can then be processed using \cpk.
+
+
+% >>>>>>>>>
+\section{Miscellaneous Commands}
+\subsubsection{CONVERT}
+The CONVERT command is used to specify the utility used to create {\bf .mog} files.
+See Chapter~\ref{ch:fileformats} for details.\index{Format conversion}
+
+\subsubsection{RENUMBER}
+The RENUMBER command causes residues to be renumbered when fragments are read using 
+the {\bf Add Fragment} item of the {\bf Project} menu. This is useful when building 
+proteins using the amino acids in the fragment library.\index{Fragment renumbering}
+
+\subsubsection{NORENUMBER}
+The NORENUMBER command suppresses the renumbering of residues when fragments are read 
+using the {\bf Add Fragment} item of the {\bf Project} menu. This is useful when 
+building organic molecules from fragments in the fragment library.\index{Fragment 
+renumbering}
+
+\subsubsection{MAXBOND}
+\index{Making bonds}
+The MAXBOND command specifies the maximum length for a bond created with the make 
+bond menu item before a requester will appear to warn that a long bond is being 
+created. This defaults to 4.0\AA.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% COLOURING FILE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{The Colouring File}
+\label{ch:colfile}
+\index{Colouring File}
+The colouring file is read using the {\bf Read Colour File} menu item from the 
+{\bf Colouring} menu. Colour files may be created to impose predefined sets 
+of colouring 
+on a molecule. For example, the backbone atoms may be coloured differently from 
+the sidechains of a protein or peptide.
+
+The available commands are shown in Table~\ref{tab:colfile}.
+
+\begin{table}[h]
+\begin{center}
+\footnotesize
+\begin{tabular}{|ll|l|} \hline
+!    &                        &  Comment \\
+ATOM & atnam colour           &  Set colour of an atom\\
+TYPE & resnam colour          &  Set colour of a residue\\
+ZONE & resnum1 resnum2 colour &  Set colour of a residue range\\
+LINK & atnam1 atnam2 colour   &  Set colour of the link between\\
+     &                        &  two atoms\\ \hline
+\end{tabular}
+\end{center}
+\caption[Colouring File]{\label{tab:colfile}Commands to set the colour of a 
+molecule from a file.}
+\end{table}
+
+Note that, as described for colouring from the {\bf Set Colours} requester 
+(Section~\ref{sec:setcol}), the 
+order in which commands are given will change the effect. Each command is acted on 
+in turn. Thus the last commands given take precedence. In general, commands which 
+affect a large, or less specific, range of atoms should be specified before more 
+specific commands which relate to individual atoms or links. A sensible order in 
+which to specify the commands is thus ZONE, TYPE, ATOM, LINK.
+
+The PEN command, used to define the palette (Table~\ref{tab:deffile}), may also 
+be used in a colouring file. 
+
+\section{Example Colouring Files}
+\subsubsection{Colouring on Amino Acid Types}
+\index{Colouring files}
+This file will define the colours of the pens and set colours of residues and atoms
+to reflect their types. Negatively charged residues and oxygen atoms are coloured red;
+positively charged residues are coloured blue; aromatic residues are coloured magenta;
+sulphur-containing residues are coloured yellow; the backbone is coloured cyan.
+{\samepage
+\begin{verbatim}
+         ! Set foreground pens
+         PEN   0   0   0   0
+         PEN   1   0  15   0
+         PEN   2   0   0  15
+         PEN   3  15   0   0
+         PEN   4  15  15   0
+         PEN   5  15   0  15
+         PEN   6   0  15  15
+         ! Set the darker versions for depth cueing
+         PEN   7   0  10   0
+         PEN   8   0   0  10
+         PEN   9  10   0   0
+         PEN  10  10  10   0
+         PEN  11  10   0  10
+         PEN  12   0  10  10
+         ! Colour negatively charged residues in red
+         TYPE GLU 3
+         TYPE ASP 3
+         ! Colour positively charged residues in blue
+         TYPE ARG 2
+         TYPE LYS 2
+         ! Colour aromatic residues in magenta
+         TYPE TYR 5
+         TYPE TRP 5
+         TYPE PHE 5
+         ! Colour cys and met in yellow
+         TYPE CYS 4
+         TYPE MET 4
+         ! Colour the backbone in cyan
+         LINK N CA 6
+         LINK CA C 6
+         LINK C N  6
+         ! Colour all oxygens in red
+         ATOM O* 3
+\end{verbatim}
+}
+
+\subsubsection{Colouring the Backbone}
+This file will define pen~2 to be blue and pen~3 to be red. It will then set the 
+backbone of a protein (N,C$\alpha$,C) to pen~2 with the backbone oxygens set to 
+pen~3.
+
+{\samepage
+\begin{verbatim}
+         ! Set the foreground pens to blue and red
+         PEN 2  0 0 15
+         PEN 3 15 0  0
+         ! Set the darker versions for depth cueing
+         PEN 8  0 0 10
+         PEN 9 10 0  0
+         ! Now define the colours of the backbone
+         LINK N  CA 2
+         LINK CA C  2
+         LINK C  N  2
+         LINK C  O  3
+\end{verbatim}
+}   
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% FILE FORMATS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{File Formats}
+\label{ch:fileformats}
+\index{File Formats}\index{PDB Files}\index{CSSR Files}\index{\mog\ Files}
+A number of formats are commonly used to store atomic coordinates. PDB and CSSR are 
+the most common of these and are used for proteins and small molecules respectively.
+\mog\ reads its own file format, but a utility is supplied allowing PDB and CSSR 
+files to be converted to \mog\ format. The utility may be run from within \mog. Source
+code is also supplied for a simple conversion utility, which the user may modify to 
+fulfill his own conversion requirements. A second utility is supplied to create PDB 
+and CSSR files from \mog\ files.\index{Format conversion}
+
+\section{The \mog\ File Creation Utility, {\bf Convert}}
+\index{Convert utility}\index{Format conversion}
+{\bf Convert} is a utility to convert PDB and CSSR files to \mog\ format. Double 
+clicking on the program's icon or typing its name in a CLI will cause a window to 
+open containing a number of gadgets. Under AmigaDOS\index{AmigaDOS} V2.0, or above, 
+\mog\ opens a public screen\index{public screen} named {\bf MoGScreen}. If the 
+\mog\ public screen is available, the 
+Convert window will open on the \mog\ screen rather than on the Workbench.
+(Note that if \mog\ is running more than once on the same machine,
+{\bf Convert} will open on the instance of \mog\ run first.)
+
+{\bf Convert} (or any other conversion utility)\index{Convert utility}
+\index{Format conversion}  may be run from within \mog. The 
+{\bf Set Convert} item in the {\bf Project} menu allows the conversion utility to be 
+specified. The defaults file keyword Convert also allows this to be set. Selecting 
+the {\bf Convert} item in the {\bf Project} menu then displays a file requester in 
+which the file to be converted is selected. The conversion utility is then run 
+automatically.
+
+A pair of mutual exclude gadgets allows the file type to be specified---either PDB 
+or CSSR. \index{PDB files}\index{CSSR files}
+A second group of mutual exclude gadgets allows the atom selection\index{atom 
+selection} to be 
+specified---all atoms; no hydrogens; C$\alpha$; N,C$\alpha$,C, or N,C$\alpha$,C,O 
+may be selected. Only the all atoms and no hydrogens options are relevant to CSSR 
+files; any of the other options will act the same as all atoms.
+A text gadget allows the input filename to be set. Alternatively 
+the `Select~File' gadget allows the filename to be set {\em via\/} a file requester. 
+Finally, 3 gadgets control the actual conversion process. The `OK' gadget causes the 
+conversion to be performed and the program to exit; the `CONVERT' gadget causes the 
+conversion to proceed, but does not exit the program, allowing further conversions 
+to be performed; the `CANCEL' gadget exits from {\bf Convert} without performing the 
+conversion.
+
+By default, the \mog\ file created by {\bf Convert}\index{Convert utility}
+ will have a filename which is 
+created from the input filename with the extension replaced by `.mog' and characters 
+inserted into the filename before the extension to indicate the atom selection. If 
+all atoms are selected no characters will be inserted. The filenames 
+created for a file named `test.pdb' for each atom selection would thus be:
+
+\begin{center}
+\begin{tabular}{ll}
+All atoms      &  test.mog        \\
+No Hydrogens   &  test\_NoH.mog   \\
+C$\alpha$      &  test\_CA.mog    \\
+N,C$\alpha$,C  &  test\_NCAC.mog  \\
+N,C$\alpha$,C,O&  test\_NCACO.mog \\
+\end{tabular}
+\end{center}
+
+The -r switch described below suppresses the renaming and the output 
+file will simply have the name of the input file, but with the extension replaced 
+with `.mog' (i.e.\ in the above example, the output file would always be `test.mog').
+
+When running {\bf Convert} from a CLI or when specifying it using the {\bf Set 
+Convert} item in the {\bf Project} menu or the defaults file keyword 
+CONVERT\footnote{When 
+specifying the CONVERT keyword to run the utility with switches, the utility name and 
+switches should be enclosed in double inverted commas. e.g. CONVERT 
+``mog:convert -q''}, a number of switches may be specified to control the operation 
+of the program as shown in Table~\ref{tab:convert}. With the exception of the -q and 
+-r switches, these simply change the default actions of the program (i.e.\ which 
+gadgets are highlighted when the program window opens). In addition to the switches, 
+the filename may be specified when running the program from a CLI. (This should 
+{\em not\/} be done when specifying the name of the utility to be run from within 
+\mog.)
+
+\begin{table}[h]
+\begin{center}
+\begin{tabular}{|l|l|} \hline
+-q &  Quiet mode; do not open the window \\
+-p &  Input format PDB (default) \\
+-s &  Input format CSSR \\
+-a &  Convert all atoms (default) \\
+-h &  Ignore hydrogens  \\
+-c &  Convert only C$\alpha$ atoms (PDB files only) \\
+-b &  Convert N,C$\alpha$,C atoms (PDB files only) \\
+-m &  Convert N,C$\alpha$,C,O atoms (PDB files only) \\
+-r &  Suppress renaming of output files \\ \hline
+\end{tabular}
+\end{center}
+\caption[Convert Utility]{\label{tab:convert}Switches which may be specified when 
+running the {\bf Convert} utility.}
+\end{table}
+
+The quiet mode (specified with the -q switch) is particularly useful if you almost 
+always wish to perform the same type of conversion from within \mog. For example, if 
+you generally use PDB files and only wish to look at C$\alpha$ atoms, you could 
+place the following line in your {\bf mog.def}\index{mog.def} file:
+\begin{quote}
+         CONVERT ``mog:convert -q -c''
+\end{quote}
+
+\section{The PDB and CSSR File Creation Utility, {\bf UnConvert}}
+{\bf UnConvert} is a companion utility\index{UnConvert utility} for {\bf Convert}. 
+It allows a PDB or CSSR\index{PDB files}\index{CSSR files}
+file to be recreated from a \mog\ file. Normally this utility will be used 
+separately from \mog\ when structure files are required for input into other 
+programs. It is, however, possible to run {\bf UnConvert} from within \mog\ by 
+specifying its name using the {\bf Set Convert} menu item.
+
+Double clicking on the program's icon, or typing its name in a CLI, will cause a 
+window to open containing a number of gadgets. If \mog\ is running under
+AmigaDOS\index{AmigaDOS} V2.0, or above, the window will be opened on the 
+\mog\ public screen\index{public screen} rather than 
+on the Workbench. (Note that if \mog\ is running more than once on the same 
+machine, {\bf UnConvert} will open on the instance of \mog\ run first.)
+
+A pair of mutual exclude gadgets allows specification of the file type to be 
+created---either PDB or CSSR. 
+A text gadget allows the input filename to be set. Alternatively 
+the `Select~File' gadget allows the filename to be set {\em via\/} a file requester. 
+Finally, 3 gadgets control the actual conversion process. The `OK' gadget causes the 
+conversion to be performed and the program to exit; the `CONVERT' gadget causes the 
+conversion to proceed, but does not exit the program, allowing further conversions 
+to be performed; the `CANCEL' gadget exits from {\bf UnConvert} without performing 
+the conversion.
+
+When running {\bf UnConvert} from a CLI, three switches may be specified to 
+control the operation of the program as shown in Table~\ref{tab:unconvert}. 
+The -p (default) and -s switches select conversion to PDB or CSSR format 
+respectively. The -q switch causes the program to operate without opening a window.
+In addition to the switches, the filename may be specified when running the 
+program from a CLI.
+
+\begin{table}[h]
+\begin{center}
+\begin{tabular}{|l|l|} \hline
+-q &  Quiet mode; do not open the window \\
+-p &  Output format PDB (default) \\
+-s &  Output format CSSR \\ \hline
+\end{tabular}
+\end{center}
+\caption[UnConvert Utility]{\label{tab:unconvert}Switches which may be specified 
+when running the {\bf UnConvert} utility.}
+\end{table}
+
+\section{The Format of the \mog\ File}
+\index{\mog\ file format}
+The \mog\ file uses a simple format to store the coordinate and linkage information.
+
+The first record contains the number of atoms in the file. This is used by \mog\ to 
+allocate memory to store the structure. If a number greater than the number of 
+atoms contained in the file is specified, the file will be read as normal, but some 
+memory will be wasted. If a number smaller than the number of atoms is specified, 
+only that number of atoms will be read and \mog\ will produce a warning requester 
+to indicate that the structure has been truncated.
+
+The second record contains the maximum and minimum x, y and z coordinates. These 
+are used to perform the initial scaling of the molecule.
+
+The remaining records contain the coordinate and linkage information. First the x, 
+y and z coordinates are specified. These are followed by 4 link numbers which 
+indicate offsets to bonded atoms. For example, a value of 1 indicates that this 
+atom is linked to the next atom in the file. These links should {\em not\/} contain 
+any redundancy (i.e.\ a bond should only be specified in one direction). Negative 
+offsets may be specified if an atom has more than 4 bonds. The offsets {\em must\/} 
+be filled from the first column (i.e.\ any zero values must follow any non-zero 
+values). These are followed by the atom name (up to 4 characters), the residue name 
+(up to 4 characters), the residue number and the chain name (0 if no name).
+
+An example tripeptide is shown below:
+
+{\samepage\small
+\begin{verbatim}
+   18
+  43.109  50.194  41.095  47.954  26.485  32.490
+  49.765  47.954  32.490    1    0    0    0 N    GLY     1 0
+  50.194  46.595  32.191    1    0    0    0 CA   GLY     1 0
+  49.118  45.712  31.563    1    2    0    0 C    GLY     1 0
+  49.418  44.578  31.127    0    0    0    0 O    GLY     1 0
+  47.917  46.237  31.471    1    0    0    0 N    GLY     2 0
+  46.772  45.492  30.945    1    0    0    0 CA   GLY     2 0
+  46.425  45.762  29.484    1    2    0    0 C    GLY     2 0
+  47.325  45.773  28.615    0    0    0    0 O    GLY     2 0
+  45.156  45.679  29.217    1    0    0    0 N    HIS     3 0
+  44.651  45.551  27.840    1    7    0    0 CA   HIS     3 0
+  43.569  44.451  27.710    1    0    0    0 CB   HIS     3 0
+  44.116  43.060  28.068    1    2    0    0 CG   HIS     3 0
+  44.047  42.546  29.395    2    0    0    0 ND1  HIS     3 0
+  44.797  42.204  27.290    2    0    0    0 CD2  HIS     3 0
+  44.739  41.305  29.399    1    0    0    0 CE1  HIS     3 0
+  45.206  41.095  28.080    0    0    0    0 NE2  HIS     3 0
+  44.095  46.853  27.267    1    0    0    0 C    HIS     3 0
+  43.109  46.796  26.485    0    0    0    0 O    HIS     3 0
+\end{verbatim}
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% CPK %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\chapter{The CPK Program}
+\label{ch:cpk}
+\index{Space Filling}\index{CPK Pictures}
+\cpk\ is a program designed to create space filling pictures of molecules. 
+Three types of image may be produced: a quick preview, a shaded sphere model or a 
+full ray-traced picture.
+
+When \cpk\ is run, it looks first in the current directory and then in the S:\ 
+directory for a file named {\bf cpk.def}. \index{cpk.def} This file is used, 
+like the \mog\ defaults 
+file to define defaults for the program. The commands described in 
+Section~\ref{sec:cpkcom} and marked with a * in Table~\ref{tab:cpkcom} may be used 
+in this file.
+
+The program may be run in three ways:
+\begin{enumerate}
+\item From within \mog. This is the easiest way to use the program, but is, in most 
+cases, impractical for producing anything other than preview images, as the time 
+required for shaded and ray-traced pictures is too large. At least 1.5M bytes of 
+memory is required to run \cpk\ from within \mog. Additionally, one is 
+limited to a single light when creating ray-traced images from within \mog.
+However, the \mog\ interface may be used to generate control files which may later
+be edited and used with \cpk. (This is possible with just 1M byte of memory.)
+\item From the interactive interface. This allows all parameters to be set for \cpk\ 
+using pull-down menus and requesters.
+\item From a control file. Although the most complex, this is frequently the most 
+practical way to run \cpk\ since a number of space-filling images may be generated 
+and stored as IFF files in an overnight run.
+\end{enumerate}
+When \cpk\ is rendering a ray-traced or shaded image, it may be aborted by clicking 
+the right mouse button in the \cpk\ image screen. A requester will be displayed 
+asking if the rendering process should be aborted.
+
+\section{The \mog\ Interface}
+Use of the \mog\ interface is described in Section~\ref{sec:mogcpk}.
+The \mog\ interface\index{\cpk\ \mog\ interface} may be used to generate control 
+files which may later be edited and used with \cpk. When the 
+{\bf Space Fill/Run CPK} menu item is selected within 
+\mog, a command file is written for \cpk\ and the program is run. If the DISPOSE 
+keyword has been specified in a \mog\ defaults file, the command file will be 
+deleted when the image is removed from the screen. Otherwise, the command file will 
+remain and may be edited for later use by \cpk. The command file's\index{CPK command 
+file} name will consist 
+of the date, time and year on which the file was created with the extension {\bf 
+.cpk} in the following format:
+\begin{quote}
+         Day-Month-Date-Hour-Minute-Second-Year.cpk
+\end{quote}
+For example:
+\begin{quote}
+         Wed-Sep-25-17-12-15-1991.cpk
+\end{quote}
+
+\section{The Interactive Interface}
+When \cpk\ \index{CPK interactive interface} is run by double clicking 
+on its icon, or by typing its name in a CLI 
+without any parameters, a window is opened on the Workbench screen which contains 
+the current settings of various parameters. Attached to this window are 4 menus 
+whose functions are described below.
+
+\subsection{Project/Open}
+{\bf Open} (abbreviation \RA{O}) allows a \cpk\ command file to be read and processed.
+Such a command file can be created by hand using an editor, or by the \mog\ interface.
+
+\subsection{Project/Preview}
+{\bf Preview} is\index{space fill-preview} used to preview the image. 
+Previews are produced quickly, but 
+have poor quality. The menu item will be ghosted until a structure has been read 
+using the {\bf Load} item of the {\bf Structure} menu. The Preview image is created 
+on a low resolution, extra half bright (EHB) screen.
+
+\subsection{Project/Render}
+{\bf Render} (abbreviation \RA{R}) starts the rendering process to produce a high 
+quality image. The menu item will be ghosted until a structure has been read 
+using the {\bf Load} item of the {\bf Structure} menu.
+
+\subsection{Project/Save IFF}
+{\bf Save IFF} allows\index{Space fill-IFF images} the finished rendered image 
+to be saved as an IFF file. A file 
+requester will appear where the name of the IFF file to be saved can be specified.
+The menu item will be ghosted until the image has been rendered.
+
+\subsection{Project/Remove Image}
+{\bf Remove Image} is used to remove the rendered image screen. The menu item will 
+be ghosted until the image has been rendered.
+
+\subsection{Project/About}
+{\bf About} gives information about the program.
+
+\subsection{Project/Quit}
+{\bf Quit} (abbreviation \RA{Q}) exits from \cpk. A requester is displayed first to 
+ensure the user wishes to exit.
+
+\subsection{Structure/Load}
+{\bf Load} has two sub-items allowing PDB\index{PDB files} and \mog\ 
+files\index{\mog\ files} to be read. In each case a 
+file requester will be displayed where the structure file to be loaded is specified.
+When a file is loaded, its filename will be displayed in the window.
+
+\subsection{Structure/Set View}
+{\bf Set View} displays\index{space fill-set view} a requester in which a view 
+matrix may be entered in order 
+to define the view of the molecule required. Such a view matrix may be obtained from 
+\mog.
+
+\subsection{Structure/Colouring}
+{\bf Colouring} displays a requester in which the colouring\index{space 
+fill-colouring} may be defined. This is 
+similar to the {\bf Set Colours} requester in \mog\ except that there is no option 
+to set the colour of a link. Atom types and residue types may be given a colour 
+specified as a pen number. Alternatively a zone of residue numbers may be given a 
+colour. There is an additional gadget which allows the default pen number to be 
+specified. The `Do It!' gadget should be clicked to apply the colours to the 
+structure. Finally the `EXIT' gadget removes the requester.
+
+The default pen colours available are shown in Table~\ref{tab:pens}.
+\begin{table}
+\begin{center}
+\begin{tabular}{|l|l|l|l|l|} \hline
+Pen & Colour & R & G & B \\ \hline
+0  &  Black       & 0.0 & 0.0 & 0.0 \\
+1  &  White       & 1.0 & 1.0 & 1.0 \\
+2  &  Red         & 1.0 & 0.0 & 0.0 \\
+3  &  Green       & 0.0 & 1.0 & 0.0 \\
+4  &  Blue        & 0.0 & 0.0 & 1.0 \\
+5  &  Yellow      & 1.0 & 1.0 & 0.0 \\
+6  &  Cyan        & 0.0 & 1.0 & 1.0 \\
+7  &  Magenta     & 1.0 & 0.0 & 1.0 \\
+8  &  Mid-grey    & 0.5 & 0.5 & 0.5 \\
+9  &  Orange      & 1.0 & 0.5 & 0.0 \\
+10 &  Pink        & 1.0 & 0.0 & 0.5 \\
+11 &  Leaf green  & 0.0 & 1.0 & 0.5 \\
+12 &  Apple green & 0.5 & 1.0 & 0.0 \\
+13 &  Light blue  & 0.0 & 0.5 & 1.0 \\
+14 &  Mauve       & 0.5 & 0.0 & 1.0 \\
+15 &  Light grey  & .75 & .75 & .75 \\ \hline
+\end{tabular}
+\end{center}
+\caption[Default pens]{\label{tab:pens}Default RGB (red, green, blue) colours for 
+each pen number. These are the basic colours used for spheres and will be used by 
+the rendering algorithms to shade the spheres.}
+\end{table}
+These defaults may be changed using the PALETTE keyword in {\bf cpk.def}.
+
+\subsection{Display/HAM}
+{\bf HAM} specifies rendering to be performed on an Amiga HAM screen.\index{space 
+fill-screen} This is mutually exclusive with the {\bf EHB} mode.
+
+\subsection{Display/EHB}
+{\bf EHB} specifies rendering to be performed on an Amiga EHB (Extra Half Bright)
+screen.\index{space fill-screen} This is mutually exclusive with the {\bf HAM} mode.
+
+\subsection{Display/Size}
+Four sizes may be selected for the display: Full, Half, Quarter or Eighth. The 
+latter sizes are useful for performing test runs. \index{space fill-image size}
+
+\subsection{Display/Mode}
+Two rendering modes may be selected: RT (ray trace)\index{space fill-ray trace} or 
+Shade.\index{space fill-shade} The ray trace mode 
+gives the highest quality with atoms casting shadows on one another while the shade 
+mode is slightly faster and produces high quality images without cast shadows.
+
+\subsection{Attributes/Background}
+Allows the colour of the background\index{space fill-background} to be set using 
+values between 0.0 and 1.0 for the red, green and blue components of the colour.
+
+\subsection{Attributes/Ambient Light}
+Allows the colour of the ambient light\index{space fill-ambient} to be set using 
+values between 0.0 and 1.0 for the red, green and blue components of the light.
+
+\subsection{Attributes/Lights}
+{\bf Lights} allows the definition of lights\index{space fill-lights} shining on 
+the molecule. For each 
+light, the position, colour and radius may be defined. As many lights as required 
+may be created, clicking on the `NEXT' gadget to define a new light. The current 
+light
+number is indicated in the bottom right of the requester. The `PREV' gadget allows 
+the user to step back to a previously defined light while the `KILL' gadget removes a 
+light. The colour of each light is defined using values between 0.0 and 1.0 for the 
+red, green and blue components of the colour. For a light to shine on the front of 
+the molecule, the Z position should be negative.
+
+\subsection{Attributes/Surface}
+The surface\index{space fill-surface} may be defined as Shiny or Matt. This is 
+only applicable to ray traced images.
+
+
+\section{The Command File Interface}
+\label{sec:cpkcom}
+The command file\index{space fill-command file} interface to \cpk\ is the most 
+complex to use, but gives the 
+greatest control. It is often the most practical since multiple runs can be 
+set up so that rendering can proceed overnight, if required. The available 
+commands are shown in Table~\ref{tab:cpkcom}. A command file may be read into \cpk\ 
+using the {\bf Project/Open} menu item or by specifying the name of the file on the 
+command line when starting the program from a CLI. In the latter case, the Intuition 
+interface will not be opened.
+
+
+\begin{table}
+\begin{center}
+\scriptsize
+\begin{tabular}{|l|ll|l|} \hline
+Control     & * & !                       &  Comment                             \\
+            & * & ASPECT val              &  Sets the screen aspect ratio         \\
+            & * & YPOSITION pos           &  Sets Y-position of screen \\
+            & * & 3DLOOK                  &  Enables 3D look for gadgets. \\
+            &   & SAVE file.iff           &  Saves image as an IFF file \\
+            &   & QUIT                    &  Exits from CPK                       \\
+Data        &   & PDB file.pdb            &  Reads a PDB file                     \\
+            &   & MOG file.mog            &  Reads a \mog\ file                   \\
+            &   & VIEW 11 12 13           &  Sets the view matrix                \\
+            &   & \hspace*{1em}21 22 23 31 32 33  &                              \\
+            &   & SPHERE nsphere          &  Reads in atom data from the file     \\
+Image type  &   & PREVIEW                 &  Creates a preview image              \\
+            &   & \makebox[0.5in][l]{RENDER }RT &  Renders RT or shaded image \\
+            &   & \hspace*{0.5in}SHADE      &                                      \\
+            & * & SHINY                   &  Ray-traced images will be shiny      \\
+            & * & MATT                    &  Ray-traced images will be matt       \\
+            & * & HAM                     &  Screen will be HAM                  \\
+            & * & EHB                     &  Screen will be EHB                  \\
+            & * & SIZE frac               &  Sets the reduction factor            \\
+Colouring   &   & ZONE res1 res2 pen      &  Sets pen colour of residues \\
+            &   & ATOM atnam pen          &  Sets pen colour of atom type        \\
+            &   & RESIDUE resnam pen      &  Sets pen colour of residue typem    \\
+            & * & DEFAULT pen             &  Sets default pen colour              \\
+            & * & BACKGROUND r g b        &  Sets RGB colour of background        \\
+            & * & AMBIENT r g b           &  Sets RGB colour of ambient light     \\
+            & * & LIGHT x y z r g b rad   &  Sets position, colour and radius   \\
+            &   &                         &  of a light.                          \\
+            & * & PALETTE pen r g b       &  Sets RGB colour of a pen             \\ \hline
+\end{tabular}
+\end{center}
+\caption[CPK Command File]{\label{tab:cpkcom}Commands to create a space filling
+picture from a file. RGB values are specified with values between 0.0 and 1.0.
+Keywords marked with a * may be used in the {\bf cpk.def} file---other keywords will 
+be ignored. The 3DLOOK command is only usable from {\bf cpk.def}.}
+\end{table}
+
+\subsection{Control Commands}
+These are used to control the overall operation of \cpk. 
+
+\subsubsection{ASPECT}
+The ASPECT command\index{space fill-aspect ratio} allows the aspect ratio to 
+be set for an individual monitor. By altering this parameter one can ensure 
+that the atoms appear properly spherical. Once a 
+suitable value has been found, this command should be placed in your {\bf cpk.def} 
+file. Note that this command has no effect in Preview mode.
+
+\subsubsection{YPOSITION}
+YPOSITION allows the position of the top of the screen to be defined. This is most 
+useful when \cpk\ is being run from the \mog\ interface as it allows the display 
+screen to be opened low down on the monitor so the \mog\ screen and the \cpk\ screen 
+can be seen simultaneously. Values between 0 and 20 less than the screen 
+height\footnote{The screen height will be the same as your Workbench 
+screen unless you have an interlaced Workbench, in which case it will be half this 
+height.} may be specified.\index{space fill-Y offset}
+
+\subsubsection{3DLOOK}
+The 3DLOOK command enables 3D style gadgets in requesters. This command will 
+only take effect when used in the {\bf cpk.def} file read on program startup.
+
+\subsubsection{SAVE}
+SAVE is followed by the name of an IFF-ILBM file to be written. This command should 
+be given after a RENDER or PREVIEW command.\index{Space fill-IFF image}
+
+\subsubsection{QUIT}
+QUIT is used to cause the program to exit. If the command is not specified, \cpk\ 
+will wait for the right mouse button to be clicked in the image screen before the 
+program will exit.
+
+\subsection{Data Commands}
+These are used to read atom coordinate data into \cpk.
+
+\subsubsection{PDB}
+The PDB command is followed by the name of a PDB file and is used to read a structure
+in standard PDB format.\index{PDB files}
+
+\subsubsection{MOG}
+The MOG command is followed by the name of a \mog\ file and is used to read a 
+structure in \mog\ format.\index{\mog\ files}
+
+\subsubsection{SPHERE}
+The SPHERE command is followed by an integer indicating the number of atoms to 
+follow.\index{Space fill-sphere data} These are specified by records of the form:
+\begin{verbatim}
+         x y z r g b radius atnam resnam resnum
+\end{verbatim}
+That is, the x, y, z coordinates of the atom, its RGB colour (specified with values 
+between 0.0 and 1.0 for each component), the radius, the atom name, the residue name 
+and the residue number. The following is an example of this form:
+{\samepage\footnotesize
+\begin{verbatim}
+SPHERE 18
+1.084000  1.163998  4.293998 0.00 0.00 1.00 1.70 N    GLY  214
+1.382999 -0.195000  4.723000 0.00 0.00 1.00 1.70 CA   GLY  214
+2.011001 -1.077999  3.646999 0.00 0.00 1.00 1.70 C    GLY  214
+2.447000 -2.212002  3.946998 1.00 0.00 0.00 1.35 O    GLY  214
+2.103001 -0.553001  2.445999 0.00 0.00 1.00 1.70 N    GLY  215
+2.629002 -1.298000  1.300999 0.00 0.00 1.00 1.70 CA   GLY  215
+4.090002 -1.028000  0.953998 0.00 0.00 1.00 1.70 C    GLY  215
+4.959001 -1.017002  1.854000 1.00 0.00 0.00 1.35 O    GLY  215
+4.357002 -1.111000 -0.315003 0.00 0.00 1.00 1.70 N    HIS  216
+5.734001 -1.239002 -0.819999 0.00 0.00 1.00 1.70 CA   HIS  216
+5.864002 -2.339001 -1.902000 0.00 1.00 0.00 1.70 CB   HIS  216
+5.506000 -3.730000 -1.354999 0.00 1.00 0.00 1.70 CG   HIS  216
+4.179001 -4.243999 -1.424000 0.00 1.00 0.00 1.70 ND1  HIS  216
+6.284000 -4.586002 -0.673999 0.00 1.00 0.00 1.70 CD2  HIS  216
+4.175001 -5.485001 -0.732002 0.00 1.00 0.00 1.70 CE1  HIS  216
+5.494001 -5.695000 -0.265000 0.00 1.00 0.00 1.70 NE2  HIS  216
+6.307001  0.063000 -1.375999 0.00 0.00 1.00 1.70 C    HIS  216
+7.089000  0.006001 -2.361999 1.00 0.00 0.00 1.35 O    HIS  216
+\end{verbatim}
+}
+
+\subsubsection{VIEW}
+The VIEW command\index{space fill-view} is followed by 9 numbers representing 
+a view matrix. This causes 
+the structural coordinates specified by PDB, MOG or SPHERE commands to be rotated to 
+a particular view. A view matrix may be 
+obtained from \mog\ using the {\bf Calculate/View} menu item. The 9 numbers should be 
+entered {\em row-wise\/} from the matrix displayed in \mog.
+
+\subsection{Image Type Commands}
+These are used to define parameters for the image.
+
+\subsubsection{PREVIEW}
+Causes the generation of a preview\index{space fill-preview} image. 
+These are generated quickly, but the image 
+quality is poor, especially when bonded atoms are viewed such that both are in the 
+same plane along the Z-axis, since the intersection between the atoms is not treated 
+correctly.
+
+\subsubsection{RENDER}
+The RENDER command is followed by either RT or SHADE. This causes the generation of 
+an image in either ray-traced or simple shaded\index{space fill-shade} mode. 
+The ray-trace\index{space fill-ray trace} mode gives the 
+highest quality with atoms casting shadows on one another. Multiple coloured lights 
+and definition of the surface\index{space fill-shade} type (Shiny or matt) are 
+only available in this mode. The faster shaded mode also gives high quality, 
+but shadows are not cast and only simple lighting is allowed (one white light).
+
+\subsubsection{SHINY}
+This sets the surface\index{space fill-surface} of the atoms to be shiny when 
+rendering is performed in ray-trace mode. (This is the default.)
+
+\subsubsection{MATT}
+This sets the surface\index{space fill-surface} of the atoms to be matt when 
+rendering is performed in ray-trace mode.
+
+\subsubsection{HAM}
+Causes rendering to be performed on an Amiga HAM (hold and modify)\index{space 
+fill-screen} screen. (This is the default.) Note that this has no effect in 
+Preview mode where the image is always generated on an EHB screen.
+
+\subsubsection{EHB}
+Causes rendering to be performed on an Amiga EHB (extra half bright)\index{space 
+fill-screen} screen. This mode will not work on some very early Amiga 1000s.
+
+\subsubsection{SIZE}
+The SIZE command is followed by an integer. The size of the image is then divided by 
+this value. For example, if a value of 2 is specified, the image will be half size.
+\index{space fill-image size}
+
+\subsection{Colouring Commands}
+\label{sec:cpkcols}
+These are used to set the colours\index{space fill-colouring} to be used for atoms. 
+If no ZONE, ATOM or RESIDUE
+colouring commands are specified, the following colours will be used:
+
+\begin{center}
+\begin{tabular}{ll}
+Carbon   &  White    \\
+Oxygen   &  Red      \\
+Nitrogen &  Blue     \\
+Sulphur  &  Yellow   \\
+Hydrogen &  Grey     \\
+Other    &  Green    \\
+\end{tabular}
+\end{center}
+
+\noindent In preview mode, hydrogens will be displayed in white.
+
+\subsubsection{ZONE}
+The ZONE command, like the ZONE command used in \mog, is followed by a residue range 
+and a pen number. All residues (amino acids) with numbers in this range are set to 
+the specified pen colour.
+
+\subsubsection{ATOM}
+The ATOM command is followed by an atom type and a pen number. All atoms with this 
+atom name will be set to the specified colour.
+
+\subsubsection{RESIDUE}
+The RESIDUE command is followed by a residue (amino acid) type name and a pen number.
+All atoms in amino acids of the name given will be set to the specified colour.
+
+\subsubsection{DEFAULT}
+The DEFAULT command is followed by a pen number and specifies the colour to be used 
+for any atoms whose colour has not been set by ZONE, ATOM or RESIDUE commands.
+
+\subsubsection{BACKGROUND}
+The BACKGROUND command is followed by a RGB colour specification using values 
+between 0.0 and 1.0 for red, green and blue. This sets the colour of the background 
+on which the image is rendered. The preview mode always renders on a black 
+background.\index{Space fill-background}
+
+\subsubsection{AMBIENT}
+The AMBIENT command is followed by an RGB colour specification using values 
+between 0.0 and 1.0 for red, green and blue. This sets the colour of the ambient 
+light level.\index{Space fill-ambient}
+
+\subsubsection{LIGHT}
+The LIGHT command\index{Space fill-light} is followed by x, y, z coordinates, RGB 
+colour specification (using values between 0.0 and 1.0 for red, green and blue)
+and a radius for the light. For a light to shine on the front of the molecule, a 
+negative value should be given for z. The colour and radius of the light and 
+additional lights (if more than one is specified) are only relevant to the ray 
+traced rendering mode.
+
+\subsubsection{PALETTE}
+The PALETTE command\index{Space fill-palette} is followed by a pen number 
+and an RGB colour specification 
+using values between 0.0 and 1.0 for red, green and blue. This command is similar to 
+the PEN command in \mog. However, the \mog\ pen command is followed by RGB values 
+between 0 and 15 as it sets screen pens; the \cpk\ PALETTE command is followed by 
+RGB values between 0.0 and 1.0 since it specifies colours used as a basis for the 
+ray tracing or sphere shading algorithms used in \cpk. The actual colour specified 
+by PALETTE {\em may\/} never occur on screen since it will be modified by the colour 
+of the lighting.
+
+
+\subsection{Example Runs}
+\subsubsection{Multiple Structures}
+Multiple runs can be achieved within a 
+single command file simply by reading a structure (with a PDB, MOG or SPHERE 
+command), setting any other parameters and saving the picture as an IFF file for 
+each structure in turn. For example:
+{\samepage
+\begin{verbatim}
+         ! Set lights, etc.
+         BACKGROUND 0.05 0.05 0.05
+         AMBIENT    0.3  0.3  0.3
+         HAM
+         SHINY
+         SIZE 1
+         ! Read and render the first structure
+         PDB test1.pdb
+         RENDER rt
+         SAVE test1.iff
+         ! Read and render the second structure
+         PDB test2.pdb
+         RENDER rt
+         SAVE test2.iff
+         QUIT
+\end{verbatim}
+}
+
+% \newpage
+\subsubsection{Multiple Lights}
+The following example shows how two images of the same structure can be generated 
+with different lighting:
+{\samepage
+\begin{verbatim}
+         ! Set lights, etc.
+         BACKGROUND 0.05 0.05 0.05
+         AMBIENT    0.3  0.3  0.3
+         ! This is the default first light.
+         LIGHT 100.0 100.0 -100.0 1.0 1.0 1.0 10.0
+         HAM
+         SHINY
+         SIZE 1
+         ! Read and render the structure
+         PDB test.pdb
+         RENDER rt
+         SAVE test1.iff
+         ! Add a second (red) light and re-render.
+         LIGHT -100.0 100.0 -100.0 1.0 0.0 0.0 10.0
+         RENDER rt
+         SAVE test2.iff
+         QUIT
+\end{verbatim}
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% HISTORY %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\chapter{History of \mog}
+\index{History}
+The first version of \mog\ was written in 1986 when the graphics capabilities of the 
+Amiga made it unique amongst personal computers. At this time, molecular graphics 
+programs were rare on anything less that Evans and Sutherland vector graphics 
+workstations and Silicon Graphics workstations costing tens or hundreds of times the 
+price of the Amiga.
+
+\mog\ was developed by Dr.\ Andrew Martin on an Amiga\\ 3000/25/100 computer.
+The manual was produced using Amiga\TeX\ (Radical Eye Software) and \LaTeX.
+
+{\sf SciTech Software} acknowledges the use of Charlie Heath's file requester and
+the palette requester from the copyrighted, but freely distributable
+`The Amiga Programmer's Suite Book~1' by R.\ J.\ Mical which is available on Fish 
+Disk~107.
+
+
+The following is quoted from the documentation accompanying the file
+requester:
+\begin{quotation}
+***	This material is copyright (c) 1986 by C. Heath of Microsmiths, Inc.
+Permission is granted to use these files in any way with the following
+exceptions:
+\begin{enumerate}
+\item The files shall not be posted on any telecommunications service, public
+or private, except for BIX until January 15, 1987.
+
+\item The files may only be distributed in archive format, with no modifications.
+If you make any improvements on the file requester and would like to
+generally distribute them, please contact ``cheath'' on BIX, or write to:
+	Microsmiths Inc, PO Box 561, Cambridge, MA 02140
+
+\item The requester may be used in any commercial product, but must be in
+object code format.  You are free to make modifications for use in your
+product.  Permission is granted to Lattice, Inc, and to Manx, Inc, to
+include the source files in archive format.
+\end{enumerate}
+
+	Thank you, and enjoy.
+   
+		...cheath
+
+\end{quotation}
+
+%
+% Input the index....
+%
+\newpage
+\input{mog_a5.index}
+
+\newpage
+\thispagestyle{empty}
+\begin{center}
+\Large\mog\bf\ Registration Form
+\end{center}
+\vspace*{1ex}
+Please complete this registration form and return to {\sf SciTech
+  Software}, andrew@andrew-martin.org
+\vspace*{3em}
+
+Name:\hrulefill
+
+Address 1:\hrulefill
+
+Address 2:\hrulefill
+
+Town:\hrulefill
+
+County:\hrulefill
+
+Postcode:\hrulefill
+
+Country:\hrulefill
+
+\vspace*{2em}
+
+Principal use of this software:
+
+SCIENTIFIC / EDUCATION / OTHER\hrulefill
+
+Computer: A500 / A1000 / A1500 / B2000 / A2500 / A3000
+
+Memory:\hrulefill
+
+Operating System: V1.3 / V2.0 / OTHER\hrulefill
+
+Display Enhancer:\hrulefill
+
+Hard Disk:\hrulefill
+
+Printer:\hrulefill
+
+Other Hardware:\hrulefill
+
+\newpage
+\thispagestyle{empty}
+\begin{center}
+\Large\mog\bf\ Bug Report
+\end{center}
+\vspace*{1ex}
+Please complete this form and return to {\sf SciTech Software}, 
+andrew@andrew-martin.org
+\vspace*{3em}
+
+Name:\hrulefill
+
+Address 1:\hrulefill
+
+Address 2:\hrulefill
+
+Town:\hrulefill
+
+County:\hrulefill
+
+Postcode:\hrulefill
+
+Country:\hrulefill
+
+\vspace*{2em}
+
+Computer: A500 / A1000 / A1500 / B2000 / A2500 / A3000
+
+Memory:\hrulefill
+
+Operating System: V1.3 / V2.0 / OTHER\hrulefill
+
+Other Software Running Concurrently:\hrulefill
+\vspace*{1em}
+
+Please describe the error or bug you are seeing and {\em enclose a data file which
+causes this problem}.
+If this is an internal error (the software has exited, asking you to report an 
+internal error), please write the error number and enclose a data file.
+\vfill\vfill
+\begin{center}
+Thankyou for your assistance
+\end{center}
+
+\newpage
+\thispagestyle{empty}
+\begin{center}
+\Large\mog\bf\ Enhancement Request
+\end{center}
+\vspace*{1ex}
+Please complete this form and return to {\sf SciTech Software},
+andrew@andrew-martin.org
+\vspace*{3em}
+
+Name:\hrulefill
+
+Address 1:\hrulefill
+
+Address 2:\hrulefill
+
+Town:\hrulefill
+
+County:\hrulefill
+
+Postcode:\hrulefill
+
+Country:\hrulefill
+
+\vspace*{2em}
+
+If there are any new features you would like to see incorporated in the software,
+please detail them below. All requests will be considered for addition to the 
+next version of the software.
+\vfill\vfill
+\begin{center}
+Thankyou for your assistance
+\end{center}
+\end{document}

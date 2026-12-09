@@ -1,0 +1,4 @@
+.key quickver
+format drive df0: name MoGDemo noicons <quickver>
+copy user:mog/demo df0: all clone
+copy user:mog/distribution/c/MuchMore df0: clone

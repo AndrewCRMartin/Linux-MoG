@@ -1,0 +1,7 @@
+list >ram:copylist *.~(o|bak|mog|cssr|pdb) since today lformat="copy %s df0:small clone quiet"
+list >>ram:copylist makefile since today lformat="copy %s df0:small clone quiet"
+list >>ram:copylist backup since today lformat="copy %s df0:small clone quiet"
+; list >>ram:copylist /pw/convert.pw since today lformat="copy /pw/%s df0:small clone quiet"
+type ram:copylist
+execute ram:copylist
+delete ram:copylist quiet
