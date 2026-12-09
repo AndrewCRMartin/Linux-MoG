@@ -13,8 +13,8 @@ Status
 exec.library   real (POSIX threads): libraries, memory, lists, tasks,
                signals, message ports. OpenLibrary() logs every call
                ("LIB: ..." on stderr); libraries the shim does not provide
-               (e.g. asl.library) give NULL, as on the Amiga; versions
-               above 40 are faked.
+               (e.g. diskfont.library) give NULL, as on the Amiga;
+               versions above 40 are faked.
 dos.library    real (POSIX file descriptors): Open/Close/Read/Write/Seek,
                IoErr, Lock/UnLock/DupLock, Examine/ExNext, CurrentDir,
                DeleteFile, Rename, Delay, Execute, Input/Output
@@ -38,11 +38,22 @@ intuition      real, drawn into the screen bitmap 2.0-style with the
                shortcuts, AutoRequest, SetPointer, AllocRemember.
                Not provided: window depth/size gadgets, menu multi-select,
                GIMMEZEROZERO and custom bitmaps (MoG uses none of them).
-GetAFile       (MoG's file requester, linux/moglib) shows the original
+asl.library    real: the file requester (AllocAslRequest, AslRequest,
+               FreeAslRequest, the V36 RequestFile/AllocFileRequest, and
+               the Tags forms; V36 ASL_ and V38 ASLFR_ tags). Drawers
+               listed first, click a drawer to enter it, double-click a
+               file or press Return for OK; Parent, Volumes (Linux root,
+               home, current directory, AmigaDOS assigns); cursor keys and
+               the mouse wheel scroll. Patterns know #?, *, ? and #c.
+               Not provided: font and screen-mode requesters,
+               multi-select, hook functions.
+               Since asl.library opens, MoG takes it as AmigaOS 2.0 and
+               allows a mog.def DISPLAY wider than 640 or taller than
+               512 (overscan), as it did on a 2.0 Amiga.
+GetAFile       (MoG's file requester, linux/moglib) as the original: the
+               asl.library requester, or if that cannot be had, the
                Heath/Aegis Intuition requester (routines/GetAFile/
-               getfile.c, compiled unchanged), as the original GetAFile
-               does when asl.library is missing. Type a drawer (AmigaDOS
-               or Linux path) and press Return to list it.
+               getfile.c, compiled unchanged).
 
 Display and input
 -----------------
@@ -64,7 +75,9 @@ SDL events are read whenever the program waits (Wait/WaitPort on a
 window's UserPort) or polls an empty port with GetMsg, and become
 IntuiMessages on the active window's port: MOUSEBUTTONS, MOUSEMOVE (with
 REPORTMOUSE), RAWKEY (key down and up), VANILLAKEY (printable keys, when
-asked for), CLOSEWINDOW, INTUITICKS (every 100 ms), plus the gadget,
+asked for), CLOSEWINDOW, INTUITICKS (every 100 ms), the mouse wheel
+as RAWKEY 0x7A (up) and 0x7B (down) as with the NewMouse driver, plus the
+gadget,
 menu and requester classes. ReplyMsg returns them to Intuition, which
 frees them. Whatever was drawn is presented as soon as the program
 starts to wait. Both the 1.3 names (RAWKEY) and the V36 ones

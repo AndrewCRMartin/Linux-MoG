@@ -106,6 +106,7 @@ add_library(amigashim STATIC
     shim/src/shim_dos.c
     shim/src/shim_intuition.c
     shim/src/shim_gadgets.c
+    shim/src/shim_asl.c
     shim/src/shim_menus.c
     shim/src/shim_graphics.c
     shim/src/shim_dospath.c
@@ -142,6 +143,12 @@ target_include_directories(intuition_test PRIVATE shim/src)
 target_compile_definitions(intuition_test PRIVATE _GNU_SOURCE)
 target_link_libraries(intuition_test PRIVATE amigashim)
 add_test(NAME intuition_test COMMAND intuition_test)
+
+add_executable(asl_test tests/asl_test.c)
+target_include_directories(asl_test PRIVATE shim/src)
+target_compile_definitions(asl_test PRIVATE _GNU_SOURCE)
+target_link_libraries(asl_test PRIVATE amigashim)
+add_test(NAME asl_test COMMAND asl_test)
 
 # The POSIX exec.library and dos.library.
 add_executable(exec_test tests/exec_test.c)
@@ -273,7 +280,7 @@ if(MOG_BUILD_APP)
   original_sasc_code(mog)
 endif()
 
-foreach(_t compat_test gfx_test intuition_test exec_test dos_test iff_test amigashim moglib mog)
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

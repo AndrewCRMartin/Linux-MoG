@@ -562,6 +562,17 @@ static void handle_event(SDL_Event *e)
       else
          shim_gfx_dirty = 1;
       break;
+   case SDL_MOUSEWHEEL:
+      /* As the NewMouse driver: raw keys 0x7A (up) and 0x7B (down) */
+      if(e->wheel.y && (s = event_screen(e->wheel.windowID)))
+      {
+         int up = e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED
+                  ? e->wheel.y < 0 : e->wheel.y > 0;
+         UWORD k = up ? 0x7A : 0x7B;
+         shim_input_key(s, k, 0, qualifiers());
+         shim_input_key(s, (UWORD)(k | IECODE_UP_PREFIX), 0, qualifiers());
+      }
+      break;
    case SDL_QUIT:
       /* SDL also sends this after the last window's close event: that
        * click has had its CLOSEWINDOW already. */

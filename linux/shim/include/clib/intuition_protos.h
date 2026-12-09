@@ -66,6 +66,17 @@ void  OffGadget(struct Gadget *gadget, struct Window *window,
                 struct Requester *requester);
 BOOL  ActivateGadget(struct Gadget *gadgets, struct Window *window,
                      struct Requester *requester);
+void  ModifyProp(struct Gadget *gadget, struct Window *window,
+                 struct Requester *requester, ULONG flags, ULONG horizPot,
+                 ULONG vertPot, ULONG horizBody, ULONG vertBody);
+void  NewModifyProp(struct Gadget *gadget, struct Window *window,
+                    struct Requester *requester, ULONG flags,
+                    ULONG horizPot, ULONG vertPot, ULONG horizBody,
+                    ULONG vertBody, LONG numGad);
+/* TRUE if the two times are within the double-click interval (0.5 s) */
+BOOL  DoubleClick(ULONG sSeconds, ULONG sMicros, ULONG cSeconds,
+                  ULONG cMicros);
+void  CurrentTime(ULONG *seconds, ULONG *micros);
 
 /* Requesters and text */
 BOOL Request(struct Requester *requester, struct Window *window);

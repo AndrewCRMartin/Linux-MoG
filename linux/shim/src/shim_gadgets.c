@@ -390,6 +390,32 @@ UWORD RemoveGadget(struct Window *window, struct Gadget *gadget)
    return(RemoveGList(window, gadget, 1));
 }
 
+/* ModifyProp/NewModifyProp: new pots and bodies, then redraw it */
+void ModifyProp(struct Gadget *gadget, struct Window *window,
+                struct Requester *requester, ULONG flags, ULONG horizPot,
+                ULONG vertPot, ULONG horizBody, ULONG vertBody)
+{
+   NewModifyProp(gadget, window, requester, flags, horizPot, vertPot,
+                 horizBody, vertBody, 1);
+}
+
+void NewModifyProp(struct Gadget *gadget, struct Window *window,
+                   struct Requester *requester, ULONG flags, ULONG horizPot,
+                   ULONG vertPot, ULONG horizBody, ULONG vertBody,
+                   LONG numGad)
+{
+   struct PropInfo *pi;
+   if(!gadget || gtype(gadget) != PROPGADGET ||
+      !(pi = gadget->SpecialInfo)) return;
+   pi->Flags     = (UWORD)((pi->Flags & KNOBHIT) | (flags & ~KNOBHIT));
+   pi->HorizPot  = (UWORD)horizPot;
+   pi->VertPot   = (UWORD)vertPot;
+   pi->HorizBody = (UWORD)horizBody;
+   pi->VertBody  = (UWORD)vertBody;
+   (void)numGad;                       /* only this gadget is redrawn */
+   if(window) shim_gadget_render(window, requester, gadget);
+}
+
 void OnGadget(struct Gadget *gadget, struct Window *window,
               struct Requester *requester)
 {

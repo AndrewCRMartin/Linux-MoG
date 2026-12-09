@@ -38,7 +38,10 @@ static void test_libraries(void)
    i2 = OpenLibrary("intuition.library", 41);
    CHECK(i2 == i1 && i2->lib_Version == 41, "v41 faked");
    CloseLibrary(i2);
-   CHECK(OpenLibrary("asl.library", 37) == NULL, "asl.library not provided");
+   i2 = OpenLibrary("LIBS:asl.library", 36);
+   CHECK(i2 != NULL && i2 != i1, "asl.library provided");
+   if(i2) CloseLibrary(i2);
+   CHECK(OpenLibrary("diskfont.library", 0) == NULL, "diskfont.library not provided");
    CHECK(OpenLibrary("nonesuch.library", 0) == NULL, "unknown library");
    CHECK(OpenLibrary(NULL, 0) == NULL, "no name, no library");
 

@@ -4,9 +4,10 @@ routines/ is compiled as-is by linux/CMakeLists.txt.
 
   moglib_dbuff.c     InitDBuff, FreeDBuff, SetView1/2, SwapView
                      (routines/DBuff.c returns its RastPort * as (int))
-  moglib_getafile.c  GetAFile: the original's non-asl path (its asl code
-                     reads varargs tags as a 68k stack array), with
-                     bounds checks for MoG's 101-byte buffers
+  moglib_getafile.c  GetAFile: asl.library first, then get_fname(), as
+                     the original (whose AslRequestTags() reads varargs
+                     tags as a 68k stack array: here the tags are a real
+                     array), with bounds checks for MoG's 101-byte buffers
   moglib_getfile.c   compiles routines/GetAFile/getfile.c unchanged
                      (declares its helpers static first, adds prototypes)
   moglib_iff.c       WriteIFF: runs routines/iff.c (renamed

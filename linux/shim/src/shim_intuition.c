@@ -76,6 +76,23 @@ static void timestamp(ULONG *secs, ULONG *micros)
    *micros = (ULONG)tv.tv_usec;
 }
 
+void CurrentTime(ULONG *seconds, ULONG *micros)
+{
+   ULONG s, m;
+   timestamp(&s, &m);
+   if(seconds) *seconds = s;
+   if(micros)  *micros  = m;
+}
+
+/* The Preferences default double-click time, 0.5 s */
+BOOL DoubleClick(ULONG sSeconds, ULONG sMicros, ULONG cSeconds,
+                 ULONG cMicros)
+{
+   long long d = ((long long)cSeconds - (long long)sSeconds) * 1000000LL +
+                 ((long long)cMicros - (long long)sMicros);
+   return(d >= 0 && d <= 500000LL);
+}
+
 static int wb_height(void)
 {
    const char *d = getenv("AMIGA_DISPLAY");

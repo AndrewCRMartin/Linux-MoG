@@ -1,34 +1,36 @@
-/* GetAFile(): routines/GetAFile.c (A. C. R. Martin) without its
- * asl.library half.
+/* GetAFile(): routines/GetAFile.c (A. C. R. Martin), ported.
  *
- * The original tries asl.library's file requester first and falls back
- * on get_fname(), the Heath/Aegis Intuition requester in
- * routines/GetAFile/getfile.c (built unchanged by moglib_getfile.c).
- * asl.library is not provided (OpenLibrary() gives NULL), so the
- * original would always take the fallback; its asl code is also not
- * 64-bit safe (AslRequestTags() reads the varargs as an array on the 68k
- * stack). This version is that fallback, step for step:
- *   1. get_fname() shows the requester on the program's screen;
- *   2. trailing spaces are removed from the directory;
- *   3. fbuff = directory + "/" (unless the directory is empty or ends
+ * As in the original: if asl.library is open (AslBase), its file
+ * requester is used (the shim's, shim/src/shim_asl.c); if there is no
+ * asl.library or the requester cannot be allocated, get_fname(), the
+ * Heath/Aegis Intuition requester in routines/GetAFile/getfile.c (built
+ * unchanged by moglib_getfile.c), is used instead. Then:
+ *   1. trailing spaces are removed from the directory;
+ *   2. fbuff = directory + "/" (unless the directory is empty or ends
  *      in ':') + file name.
  *
- * Linux paths are longer than Amiga ones, so the requester works on
- * buffers of its own, and the results are copied back only if they fit
- * MoG's (SMALLBUFF, 101 bytes); if not, the user is told and the call
- * counts as Cancel. The requester's drawer gadget holds 50 characters,
- * so a directory inside the current directory is shown relative to it
- * ("" for the current directory itself). Also, a directory ending in '/'
- * (the Linux root) gets no second '/', which AmigaDOS would read as
- * "parent".
+ * Why not the original file: its AslRequestTags() passes &tags as the
+ * tag array, which relies on the 68000 putting varargs one after the
+ * other on the stack; on x86-64 they arrive in registers. Here the tag
+ * list is a real TagItem array passed to AslRequest().
+ *
+ * Linux paths are longer than Amiga ones, so the requesters work on
+ * buffers of their own, and the results are copied back only if they
+ * fit MoG's (SMALLBUFF, 101 bytes); if not, the user is told and the
+ * call counts as Cancel. get_fname()'s drawer gadget holds 50
+ * characters, so a directory inside the current directory is shown
+ * relative to it ("" for the current directory itself). Also, a
+ * directory ending in '/' (the Linux root) gets no second '/', which
+ * AmigaDOS would read as "parent".
  *
  * Contract (docs/moglib.tex): on OK update fname and fdir, put the full
  * path in fbuff and return 1; on Cancel return 0.
  *
- * The original also points the process's pr_WindowPtr at Wind while the
- * requester is up, so DOS error requesters appear on MoG's screen. The
+ * The original also points the process's pr_WindowPtr at Wind while
+ * get_fname() is up, so DOS error requesters appear on MoG's screen. The
  * shim's DOS shows no such requesters, so that step is left out. */
 #include <proto/all.h>
+#include <proto/asl.h>
 #include <unistd.h>
 #include "mylib:AmigaSupp.h"
 
@@ -66,17 +68,40 @@ int GetAFile(struct Library *AslBase, struct Window *Wind,
              char *fbuff)
 {
    char name[NAME_ROOM], dir[DIR_ROOM], full[DIR_ROOM + NAME_ROOM + 2];
-   int  j;
+   int  j, asl_done = 0;
    size_t n;
 
-   (void)AslBase;
    memset(name, 0, sizeof(name));
    memset(dir, 0, sizeof(dir));
    if(fname) strncpy(name, fname, NAME_ROOM - 1);
    if(fdir)  strncpy(dir, fdir, DIR_ROOM - 1);
    relative(dir);
 
-   if(!get_fname(Wind, Scr, prompt, name, dir))
+   if(AslBase)
+   {
+      struct FileRequester *freq = AllocAslRequest(ASL_FileRequest, NULL);
+      if(freq)
+      {
+         struct TagItem tags[6];
+         BOOL ok;
+         tags[0].ti_Tag = ASL_Hail;   tags[0].ti_Data = (uintptr_t)prompt;
+         tags[1].ti_Tag = ASL_OKText; tags[1].ti_Data = (uintptr_t)"Select";
+         tags[2].ti_Tag = ASL_Window; tags[2].ti_Data = (uintptr_t)Wind;
+         tags[3].ti_Tag = ASL_Dir;    tags[3].ti_Data = (uintptr_t)dir;
+         tags[4].ti_Tag = ASL_File;   tags[4].ti_Data = (uintptr_t)name;
+         tags[5].ti_Tag = TAG_DONE;   tags[5].ti_Data = 0;
+         ok = AslRequest(freq, tags);
+         if(ok)
+         {
+            snprintf(dir, sizeof(dir), "%s", (char *)freq->rf_Dir);
+            snprintf(name, sizeof(name), "%s", (char *)freq->rf_File);
+         }
+         FreeFileRequest(freq);
+         if(!ok) return(0);
+         asl_done = 1;
+      }
+   }
+   if(!asl_done && !get_fname(Wind, Scr, prompt, name, dir))
       return(0);
 
    /* Kill any trailing spaces from the path */

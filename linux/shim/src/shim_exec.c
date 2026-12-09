@@ -503,6 +503,7 @@ static const struct KnownLibrary {
    { "intuition.library", sizeof(struct IntuitionBase), NULL          },
    { "layers.library",    sizeof(struct Library),       NULL          },
    { "utility.library",   sizeof(struct Library),       NULL          },
+   { "asl.library",       sizeof(struct Library),       NULL          },
 };
 #define NKNOWN (sizeof(known) / sizeof(known[0]))
 
