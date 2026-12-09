@@ -5,8 +5,9 @@
 #include "mylib:amihelp.h"
 #include "MyLib:AmigaSupp.h"
 
-/* Every SAS/C keyword must vanish. */
-static LONG __saveds __asm sasc_style(register __a0 STRPTR s,
+/* Every SAS/C keyword must vanish (except __asm, which GCC and glibc
+ * use themselves; MoG never uses it). */
+static LONG __saveds sasc_style(register __a0 STRPTR s,
                                       register __d0 LONG n)
 {
    return(s ? n : -n);

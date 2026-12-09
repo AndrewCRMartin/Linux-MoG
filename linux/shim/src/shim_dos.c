@@ -384,6 +384,8 @@ LONG Execute(CONST_STRPTR string, BPTR input, BPTR output)
    pid_t  pid;
    int    status, rc;
 
+   memset(&in, 0, sizeof(in));
+   memset(&out, 0, sizeof(out));
    if((input  && !get_handle(input,  &in)) ||
       (output && !get_handle(output, &out)))
       return(DOSFALSE);

@@ -36,7 +36,9 @@
  * the private library headers (mylib:/MoGlib:), if recovered, also compile.
  */
 #define __saveds
-#define __asm
+/* SAS/C's __asm (register parameters) is not defined away: GCC uses
+   __asm itself, and glibc's optimised inlines (-O1 and up, e.g. btowc
+   in <wchar.h>) need it. MoG never uses it. */
 #define __stdargs
 #define __regargs
 #define __chip
