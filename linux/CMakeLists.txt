@@ -229,17 +229,24 @@ add_library(moglib STATIC
     ${ROUTINES_DIR}/ILBM/packer.c
     ${ROUTINES_DIR}/Make3D.c
     ${ROUTINES_DIR}/myio.c
+    ${ROUTINES_DIR}/pad.c
     ${ROUTINES_DIR}/parse.c
     ${ROUTINES_DIR}/pointer.c
     ${ROUTINES_DIR}/PSRoutines.c
+    ${ROUTINES_DIR}/ReadCSSR.c
+    ${ROUTINES_DIR}/ReadPDB.c
     ${ROUTINES_DIR}/STSAutoRequest.c
     ${ROUTINES_DIR}/text.c
     ${ROUTINES_DIR}/WaitForReq.c
+    ${ROUTINES_DIR}/WriteCSSR.c
+    ${ROUTINES_DIR}/WritePDB.c
+    moglib/moglib_amlib.c
     moglib/moglib_dbuff.c
     moglib/moglib_getafile.c
     moglib/moglib_getfile.c
     moglib/moglib_iff.c
-    moglib/moglib_movewords.c)
+    moglib/moglib_movewords.c
+    moglib/moglib_scanf_double.c)
 # moglib/include (wrappers for iff/iff.h and iff/ilbm.h) must come before
 # the extracted headers: each wrapper #include_next's the real one. SYSTEM keeps the
 # 1988 headers' warnings (e.g. "#endif COMPILER_H") out of the log.
@@ -280,7 +287,73 @@ if(MOG_BUILD_APP)
   original_sasc_code(mog)
 endif()
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog)
+# ---------------------------------------------------------------------
+# Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB), the companion
+# programs: built from ../Convert and ../UnConvert unchanged, on the same
+# shim and moglib as MoG; and makemog (../Convert/small, the same as
+# ../Distribution/MakeMoG), the command-line converter distributed as
+# example source, which has its own 1991 PDB/CSSR readers and so links
+# the shim only. (Convert/new is a later copy of Convert with only its
+# library list changed, and is not built.)
+# ---------------------------------------------------------------------
+set(CONVERT_SRC_DIR   ${CMAKE_CURRENT_SOURCE_DIR}/../Convert)
+set(UNCONVERT_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert)
+if(MOG_BUILD_APP)
+  add_executable(convert
+      ${CONVERT_SRC_DIR}/main.c
+      ${CONVERT_SRC_DIR}/interface.c
+      ${CONVERT_SRC_DIR}/rou1.c
+      ${CONVERT_SRC_DIR}/rou2.c)
+  target_link_libraries(convert PRIVATE moglib amigashim)
+  original_sasc_code(convert)
+
+  set(MAKEMOG_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Convert/small)
+  add_executable(makemog
+      ${MAKEMOG_SRC_DIR}/main.c
+      ${MAKEMOG_SRC_DIR}/makemog.c
+      ${MAKEMOG_SRC_DIR}/readpdb.c
+      ${MAKEMOG_SRC_DIR}/readcssr.c)
+  target_link_libraries(makemog PRIVATE amigashim)
+  original_sasc_code(makemog)
+  # makemog.h includes no prototypes: an undeclared OpenLibrary() would
+  # return a truncated 64-bit pointer. And readcssr.c takes PI from SAS/C's
+  # <math.h> (glibc has only M_PI); routines/macros.h defines its own PI
+  # for MoG, so it is defined here for this file only.
+  target_compile_options(makemog PRIVATE "SHELL:-include proto/all.h")
+  set_source_files_properties(${MAKEMOG_SRC_DIR}/readcssr.c PROPERTIES
+      COMPILE_DEFINITIONS "PI=3.14159265358979323846")
+  add_test(NAME makemog_same
+           COMMAND ${CMAKE_COMMAND}
+                   -DCONVERT=$<TARGET_FILE:convert>
+                   -DMAKEMOG=$<TARGET_FILE:makemog>
+                   -DSRC=${CONVERT_SRC_DIR}
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/makemog_same
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/makemog_same.cmake)
+
+  add_executable(unconvert
+      ${UNCONVERT_SRC_DIR}/main.c
+      ${UNCONVERT_SRC_DIR}/interface.c
+      ${UNCONVERT_SRC_DIR}/rou1.c
+      ${UNCONVERT_SRC_DIR}/rou2.c)
+  target_link_libraries(unconvert PRIVATE moglib amigashim)
+  original_sasc_code(unconvert)
+  # Written when the PDB/CSSR coordinates were float, so it reads them
+  # with "%f"; in the library here they are double (see
+  # moglib/moglib_scanf_double.c).
+  set_source_files_properties(${UNCONVERT_SRC_DIR}/rou2.c PROPERTIES
+      COMPILE_OPTIONS
+      "-include;${CMAKE_CURRENT_SOURCE_DIR}/moglib/moglib_scanf_double.h")
+
+  add_test(NAME convert_roundtrip
+           COMMAND ${CMAKE_COMMAND}
+                   -DCONVERT=$<TARGET_FILE:convert>
+                   -DUNCONVERT=$<TARGET_FILE:unconvert>
+                   -DPDB=${CONVERT_SRC_DIR}/test.pdb
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_roundtrip
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
+endif()
+
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog convert unconvert makemog)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

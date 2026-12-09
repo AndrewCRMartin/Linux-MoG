@@ -3,10 +3,47 @@ MoG for Linux
 
 Builds the original, unmodified MoG sources (../current, ../routines) on
 64-bit Linux against an AmigaOS compatibility shim (shim/) and an SDL2
-backend.
+backend, together with MoG's file utilities: Convert (../Convert) and
+UnConvert (../UnConvert), which share the shim and moglib, and makemog
+(../Convert/small), which needs only the shim.
 
     cmake -S linux -B build && cmake --build build && (cd build && ctest)
     build/mog
+    build/convert          build/unconvert          build/makemog
+
+Convert and UnConvert
+---------------------
+convert turns a PDB or CSSR file into a MoG file (name.mog); unconvert
+turns a MoG file back into PDB or CSSR. Without -q each opens its window
+(on MoG's public screen if MoG is running, else on a Workbench screen):
+pick the type, Select File (the asl.library requester), CONVERT, OK.
+With -q there is no window:
+
+    convert -q [-p|-s] [-a|-h|-c|-b|-m] [-r] file
+        -p PDB (default), -s CSSR; atoms: -a all (default), -h no H,
+        -c C-alpha, -b N,CA,C, -m N,CA,C,O (output name.mog, or with
+        -h -c -b -m name_NoH.mog, name_CA.mog, ...; -r: always name.mog)
+    unconvert -q [-p|-s] file.mog
+        -p to PDB (default), -s to CSSR
+
+The output goes next to the input. A PDB file taken through convert and
+unconvert comes back with the same atoms, residues and coordinates
+(ctest convert_roundtrip). UnConvert was written when the library's PDB
+and CSSR coordinates were float; they are double now, so its "%f" reads
+go through moglib_sscanf_double (linux/moglib/README). Convert/new (a
+copy of Convert with a different library list) is not built.
+
+makemog is the command-line converter SciTech distributed as example
+source (../Distribution/MakeMoG is the same code): Convert's -q mode as
+a program of its own, with its own 1991 PDB/CSSR readers.
+
+    makemog [-p|-s] [-a|-h|-c|-b|-m] [-r] file     (no arguments: usage)
+
+A file without the .pdb/.cssr extension brings up a requester ("Select
+it anyway?") on a Workbench screen. makemog writes the same file as
+convert for both test files (ctest makemog_same). Built with
+proto/all.h forced in (it includes no prototypes, so OpenLibrary() would
+have returned a truncated pointer) and with SAS/C's PI for readcssr.c.
 
 Status
 ------
