@@ -4,13 +4,30 @@ MoG for Linux
 Builds the original, unmodified MoG sources (../current, ../routines) on
 64-bit Linux against an AmigaOS compatibility shim (shim/) and an SDL2
 backend, together with MoG's file utilities: Convert (../Convert) and
-UnConvert (../UnConvert), which share the shim and moglib, and makemog
-(../Convert/small), which needs only the shim.
+UnConvert (../UnConvert), which share the shim and moglib, makemog
+(../Convert/small), which needs only the shim, and CPK (../rt), the
+space-filling molecule renderer.
 
     cmake -S linux -B build && cmake --build build && (cd build && ctest)
     build/mog
     build/convert          build/unconvert          build/makemog
-    build/cf
+    build/cf               build/cpk
+
+Setup files: mog.def and cpk.def
+--------------------------------
+MoG reads mog.def from the current directory, else S:mog.def; CPK reads
+cpk.def the same way. On the Amiga S:mog.def was installed with MoG; here
+S: is $AMIGA_ROOT/S (~/.config/amiga/S), so install them with
+
+    mkdir -p ~/.config/amiga/S
+    cp current/mog.def rt/current/cpk.def ~/.config/amiga/S/
+
+Without mog.def MoG starts with its built-in display, but its pen table
+(Pen[]), which only mog.def's PEN lines (or depth cueing, or the palette
+tools) fill, stays at 0: Space Fill (Amiga-F) then writes every atom to
+the .cpk file as black (0 0 0), exactly as MoG would on the Amiga.
+current/mog.def also sets DISPLAY 640 200, DEPTHCUE, and "dispose"
+(delete the .cpk file once CPK has run).
 
 Convert and UnConvert
 ---------------------
@@ -93,6 +110,33 @@ GetAFile       (MoG's file requester, linux/moglib) as the original: the
                Heath/Aegis Intuition requester (routines/GetAFile/
                getfile.c, compiled unchanged).
 
+CPK
+---
+CPK (../rt/current, built as cpk) draws molecules as space-filling
+spheres: ray traced or shaded, on a 320x200 HAM (4096 colours) or
+Extra-Halfbrite (64) screen, which the SDL backend decodes. Run it
+with no arguments for its control window, or give it a command file,
+e.g. ../rt/current/test.cpk:
+
+    cpk test.cpk           (draws, then waits for a click on the picture)
+
+It reads cpk.def from the current directory, else S:cpk.def. Like MoG it
+is compiled unchanged; rt/rt_compat.h is forced into each of its files
+for the few things that differ (each explained there):
+
+  - its K&R prototypes name structs before cpk.h defines them;
+  - "(int)fgets(...) > 0" would cut a 64-bit pointer;
+  - its numeric parameters are float, as parse() took in 1991: the
+    shared routines/parse.c now fills doubles, so rt/rt_parse.c adapts;
+  - likewise it sorts float depths with indexf(), now double in
+    routines/indexf.c: rt/rt_indexf.c compiles that file with floats.
+
+Spheres are drawn with the graphics area fills (AreaCircle, AreaEnd),
+which the shim implements, solid and even-odd.
+
+../rt/current/test.com is in an older format (no sphere count, an "end"
+line) and gives "Error in command file", as it would on the Amiga.
+
 PLT: (HP-GL plotting)
 ---------------------
 MoG's Plot > HPGL offers PLT: as the file name: on the Amiga that was
@@ -123,7 +167,8 @@ Each screen is an SDL window with its own renderer and a streaming
 32-bit texture. Every frame the bitplanes the screen shows are turned
 into pixels through the screen's palette as it is at that moment, so
 palette changes and buffer swaps show exactly as on the Amiga
-(up to 8 planes, 256 colours; EHB and HAM are not decoded). Windows are
+(up to 8 planes, 256 colours; 6-plane Extra-Halfbrite and HAM screens
+are decoded as the Amiga's display did). Windows are
 layers drawn into their screen, not separate SDL windows.
 The picture keeps the Amiga's proportions: a hires pixel is half as wide
 as a lores one, a non-interlaced line twice as high as an interlaced one.

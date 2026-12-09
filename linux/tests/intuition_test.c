@@ -459,6 +459,78 @@ int main(void)
    CloseWindow(back);
    CHECK(CloseScreen(scr) == TRUE);
 
+   /* 6-plane HAM and Extra-Halfbrite screens, as the display shows them */
+   {
+      static const UWORD modes[2] = {HAM, EXTRA_HALFBRITE};
+      int m, i;
+      for(m = 0; m < 2; m++)
+      {
+         struct NewScreen ns6 = {0, 0, 320, 200, 6, 0, 1, 0, CUSTOMSCREEN,
+                                 NULL, NULL, NULL, NULL};
+         struct Screen *s6;
+         unsigned char px[64 * 3];
+         char  path[] = "/tmp/intuition_test_XXXXXX";
+         int   fd, ok = 0;
+         FILE *fp;
+
+         ns6.ViewModes = modes[m];
+         CHECK((s6 = OpenScreen(&ns6)) != NULL);
+         if(!s6) continue;
+         SetRGB4(&s6->ViewPort, 0, 0, 0, 0);
+         SetRGB4(&s6->ViewPort, 1, 15, 0, 0);
+         SetRGB4(&s6->ViewPort, 2, 4, 8, 12);
+         SetRast(&s6->RastPort, 0);
+         if(modes[m] == HAM)
+         {  /* x: 1 red | blue 9 | green 5 | 2 | red 3 */
+            static const int pens[5] = {1, 0x10 | 9, 0x30 | 5, 2, 0x20 | 3};
+            for(i = 0; i < 5; i++)
+            {
+               SetAPen(&s6->RastPort, pens[i]);
+               WritePixel(&s6->RastPort, i, 50);
+            }
+         }
+         else
+         {  /* x: 1 red | 33 half red | 34 half of 2 */
+            SetAPen(&s6->RastPort, 1);  WritePixel(&s6->RastPort, 0, 50);
+            SetAPen(&s6->RastPort, 33); WritePixel(&s6->RastPort, 1, 50);
+            SetAPen(&s6->RastPort, 34); WritePixel(&s6->RastPort, 2, 50);
+         }
+         if((fd = mkstemp(path)) >= 0)
+         {
+            close(fd);
+            if(shim_display_dump(path) && (fp = fopen(path, "rb")) != NULL)
+            {
+               int w, h, max;
+               if(fscanf(fp, "P6 %d %d %d", &w, &h, &max) == 3 && fgetc(fp) &&
+                  w == 320 && h == 200 &&
+                  fseek(fp, (long)(50 * 320) * 3, SEEK_CUR) == 0 &&
+                  fread(px, 3, 5, fp) == 5)
+                  ok = 1;
+               fclose(fp);
+            }
+            unlink(path);
+         }
+         CHECK(ok);
+#define RGB(k, r, g, b) (px[3*(k)] == (r) && px[3*(k)+1] == (g) && px[3*(k)+2] == (b))
+         if(ok && modes[m] == HAM)
+         {
+            CHECK(RGB(0, 0xFF, 0, 0));          /* register 1        */
+            CHECK(RGB(1, 0xFF, 0, 0x99));       /* blue := 9         */
+            CHECK(RGB(2, 0xFF, 0x55, 0x99));    /* green := 5        */
+            CHECK(RGB(3, 0x44, 0x88, 0xCC));    /* register 2        */
+            CHECK(RGB(4, 0x33, 0x88, 0xCC));    /* red := 3          */
+         }
+         else if(ok)
+         {
+            CHECK(RGB(0, 0xFF, 0, 0));
+            CHECK(RGB(1, 0x77, 0, 0));          /* 15 -> 7           */
+            CHECK(RGB(2, 0x22, 0x44, 0x66));    /* 4,8,12 -> 2,4,6   */
+         }
+#undef RGB
+         CloseScreen(s6);
+      }
+   }
+
    printf("intuition_test: %d checks, %d failed\n", checks, failures);
    return(failures != 0);
 }

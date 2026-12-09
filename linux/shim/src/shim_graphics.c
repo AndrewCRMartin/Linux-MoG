@@ -10,6 +10,7 @@
  * from it once at start-up, in place of Topaz 8. Baseline is row 6. */
 #include <SDL.h>
 #include <SDL_test_font.h>
+#include <math.h>
 #include "shim_internal.h"
 
 int shim_gfx_dirty = 1;
@@ -659,4 +660,204 @@ void BltBitMapRastPort(struct BitMap *srcBitMap, LONG xSrc, LONG ySrc,
          shim_rp_pixel(destRP, dx, dy, SHIM_OP_PEN, d);   /* honours Mask */
       }
    if(src == &tmp) shim_bm_free(&tmp);
+}
+
+/* ---------------------------------------------------------------- */
+/* Area fills                                                        */
+/* ---------------------------------------------------------------- */
+/* As on the Amiga, AreaMove/AreaDraw/AreaEllipse store vertices in the
+ * AreaInfo's table (an ellipse takes two: centre, then radii) and
+ * AreaEnd fills them all at once, even-odd: where shapes overlap an odd
+ * number of times is filled. Each polygon is closed and, as on the
+ * Amiga, its boundary pixels are filled too. The fill is solid in FgPen
+ * (COMPLEMENT: XOR, without the boundary); patterns and AOlPen outlines
+ * are not drawn. */
+#define AREA_MOVE    0
+#define AREA_DRAW    1
+#define AREA_ELLIPSE 2
+
+void InitArea(struct AreaInfo *ai, APTR buffer, LONG maxVectors)
+{
+   memset(ai, 0, sizeof(*ai));
+   ai->VctrTbl = ai->VctrPtr = (WORD *)buffer;
+   ai->FlagTbl = ai->FlagPtr = (BYTE *)buffer + 4 * maxVectors;
+   ai->MaxCount = (WORD)maxVectors;
+}
+
+struct TmpRas *InitTmpRas(struct TmpRas *tr, PLANEPTR buffer, LONG size)
+{
+   tr->RasPtr = (BYTE *)buffer;
+   tr->Size   = size;
+   return(tr);
+}
+
+static LONG area_add(struct RastPort *rp, LONG x, LONG y, int flag)
+{
+   struct AreaInfo *ai = rp ? rp->AreaInfo : NULL;
+   if(!ai || ai->Count >= ai->MaxCount) return(-1);
+   ai->VctrTbl[2 * ai->Count]     = (WORD)x;
+   ai->VctrTbl[2 * ai->Count + 1] = (WORD)y;
+   ai->FlagTbl[ai->Count]         = (BYTE)flag;
+   ai->Count++;
+   ai->VctrPtr = ai->VctrTbl + 2 * ai->Count;
+   ai->FlagPtr = ai->FlagTbl + ai->Count;
+   return(0);
+}
+
+LONG AreaMove(struct RastPort *rp, LONG x, LONG y)
+{
+   if(area_add(rp, x, y, AREA_MOVE)) return(-1);
+   rp->AreaInfo->FirstX = (WORD)x;
+   rp->AreaInfo->FirstY = (WORD)y;
+   return(0);
+}
+
+LONG AreaDraw(struct RastPort *rp, LONG x, LONG y)
+{
+   struct AreaInfo *ai = rp ? rp->AreaInfo : NULL;
+   if(ai && ai->Count == 0) return(AreaMove(rp, x, y));
+   return(area_add(rp, x, y, AREA_DRAW));
+}
+
+LONG AreaEllipse(struct RastPort *rp, LONG cx, LONG cy, LONG a, LONG b)
+{
+   struct AreaInfo *ai = rp ? rp->AreaInfo : NULL;
+   if(!ai || ai->Count + 2 > ai->MaxCount) return(-1);
+   area_add(rp, cx, cy, AREA_ELLIPSE);
+   area_add(rp, a, b, AREA_ELLIPSE);
+   return(0);
+}
+
+static int cmp_int(const void *a, const void *b)
+{
+   int x = *(const int *)a, y = *(const int *)b;
+   return((x > y) - (x < y));
+}
+
+/* The toggles row y gets from one polygon (vertices v[0..n-1], closed):
+ * the x crossings at the row's centre, sorted and paired into [xa, xb]
+ * runs, each giving toggles at xa and xb + 1. */
+static int poly_toggles(const WORD *v, int n, int y, int *t, int max)
+{
+   int  xs[256], k = 0, i, m = 0;
+   double yc = y + 0.5;
+   for(i = 0; i < n; i++)
+   {
+      double x0 = v[2 * i], y0 = v[2 * i + 1];
+      double x1 = v[2 * ((i + 1) % n)], y1 = v[2 * ((i + 1) % n) + 1];
+      if((y0 <= yc) == (y1 <= yc) || k >= 256) continue;
+      xs[k++] = (int)floor(x0 + (yc - y0) * (x1 - x0) / (y1 - y0) + 0.5);
+   }
+   qsort(xs, (size_t)k, sizeof(int), cmp_int);
+   for(i = 0; i + 1 < k && m + 2 <= max; i += 2)
+   {
+      t[m++] = xs[i];
+      t[m++] = xs[i + 1] + 1;
+   }
+   return(m);
+}
+
+LONG AreaEnd(struct RastPort *rp)
+{
+   struct AreaInfo *ai = rp ? rp->AreaInfo : NULL;
+   int   miny = 0x7FFF, maxy = -0x8000, y, i, n, op;
+   int  *t;
+   size_t tmax;
+
+   if(!ai) return(-1);
+   if(!rp->TmpRas) { ai->Count = 0; return(-1); }  /* as on the Amiga */
+   n = ai->Count;
+   for(i = 0; i < n; i++)
+   {
+      int y0 = ai->VctrTbl[2 * i + 1], y1 = y0;
+      if(ai->FlagTbl[i] == AREA_ELLIPSE)
+      {
+         int b = ai->VctrTbl[2 * i + 3];
+         y0 -= b; y1 += b; i++;
+      }
+      if(y0 < miny) miny = y0;
+      if(y1 > maxy) maxy = y1;
+   }
+   tmax = (size_t)n * 2 + 2;
+   if(n == 0 || !(t = malloc(tmax * sizeof(int)))) { ai->Count = 0; return(0); }
+   op = (rp->DrawMode & COMPLEMENT) ? SHIM_OP_XOR : SHIM_OP_PEN;
+
+   for(y = miny; y <= maxy; y++)
+   {
+      int m = 0, start = -1;
+      for(i = 0; i < n; )
+      {
+         if(ai->FlagTbl[i] == AREA_ELLIPSE && i + 1 < n)
+         {
+            int cx = ai->VctrTbl[2 * i], cy = ai->VctrTbl[2 * i + 1];
+            int a  = ai->VctrTbl[2 * i + 2], b = ai->VctrTbl[2 * i + 3];
+            int dy = y - cy;
+            if(a >= 0 && b > 0 && dy >= -b && dy <= b && m + 2 <= (int)tmax)
+            {
+               double f = 1.0 - ((double)dy * dy) / ((double)b * b);
+               int w = (int)floor(a * sqrt(f < 0 ? 0 : f) + 0.5);
+               t[m++] = cx - w;
+               t[m++] = cx + w + 1;
+            }
+            else if(b == 0 && dy == 0 && m + 2 <= (int)tmax)
+            {
+               t[m++] = cx - a;
+               t[m++] = cx + a + 1;
+            }
+            i += 2;
+         }
+         else
+         {
+            int j = i + 1;
+            while(j < n && ai->FlagTbl[j] == AREA_DRAW) j++;
+            if(j - i >= 2)
+               m += poly_toggles(ai->VctrTbl + 2 * i, j - i, y,
+                                 t + m, (int)tmax - m);
+            i = j;
+         }
+      }
+      qsort(t, (size_t)m, sizeof(int), cmp_int);
+      for(i = 0; i < m; i++)
+      {
+         if(start < 0) start = t[i];
+         else
+         {
+            if(t[i] > start)
+               shim_rp_rect(rp, start, y, t[i] - 1, y, op, (UBYTE)rp->FgPen);
+            start = -1;
+         }
+      }
+   }
+   free(t);
+   /* The Amiga's fill covers its boundary: draw each polygon's edges
+    * too (not when complementing, which would undo them) */
+   if(op == SHIM_OP_PEN)
+      for(i = 0; i < n; )
+      {
+         if(ai->FlagTbl[i] == AREA_ELLIPSE) { i += 2; continue; }
+         {
+            int j = i + 1, k;
+            while(j < n && ai->FlagTbl[j] == AREA_DRAW) j++;
+            for(k = i; k < j; k++)
+            {
+               int k2 = k + 1 < j ? k + 1 : i;
+               shim_rp_line(rp, ai->VctrTbl[2 * k], ai->VctrTbl[2 * k + 1],
+                            ai->VctrTbl[2 * k2], ai->VctrTbl[2 * k2 + 1],
+                            op, (UBYTE)rp->FgPen);
+            }
+            i = j;
+         }
+      }
+   ai->Count   = 0;
+   ai->VctrPtr = ai->VctrTbl;
+   ai->FlagPtr = ai->FlagTbl;
+   return(0);
+}
+
+/* The width in pixels Text() would draw: the shim's font is fixed. */
+WORD TextLength(struct RastPort *rp, CONST_STRPTR string, ULONG count)
+{
+   int w = rp && rp->TxWidth ? rp->TxWidth : SHIM_FONT_W;
+   (void)string;
+   return((WORD)(count * (ULONG)w));
 }

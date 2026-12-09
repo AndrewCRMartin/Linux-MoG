@@ -13,10 +13,20 @@ void SetDrMd(struct RastPort *rp, ULONG drawMode);
 void Move(struct RastPort *rp, LONG x, LONG y);
 void Draw(struct RastPort *rp, LONG x, LONG y);
 LONG Text(struct RastPort *rp, CONST_STRPTR string, ULONG count);
+WORD TextLength(struct RastPort *rp, CONST_STRPTR string, ULONG count);
 LONG WritePixel(struct RastPort *rp, LONG x, LONG y);  /* 0, or -1: outside */
 LONG ReadPixel(struct RastPort *rp, LONG x, LONG y);   /* pen, or -1       */
 void RectFill(struct RastPort *rp, LONG xMin, LONG yMin,
               LONG xMax, LONG yMax);
+
+/* Area fills (see shim_graphics.c): solid, even-odd */
+void  InitArea(struct AreaInfo *areaInfo, APTR vectorBuffer, LONG maxVectors);
+struct TmpRas *InitTmpRas(struct TmpRas *tmpRas, PLANEPTR buffer, LONG size);
+LONG  AreaMove(struct RastPort *rp, LONG x, LONG y);
+LONG  AreaDraw(struct RastPort *rp, LONG x, LONG y);
+LONG  AreaEllipse(struct RastPort *rp, LONG xCenter, LONG yCenter,
+                  LONG a, LONG b);
+LONG  AreaEnd(struct RastPort *rp);
 
 /* Colour */
 void  SetRGB4(struct ViewPort *vp, LONG index, ULONG red, ULONG green,

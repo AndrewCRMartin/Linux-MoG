@@ -53,6 +53,17 @@ ALLOWED_LINES = {
     (_GF, 471): 'y coordinate of a list row, under 120',
     (_GF, 476): 'RectFill coordinates within the 320x120 requester',
     (_GF, 512): 'AutoRequest width: a short message plus 50',
+    # CPK (rt/current), with rt/rt_compat.h forced in
+    ('rt/current/rou2.c', 128): '(int)fgets(): fgets is rt_fgets, which '
+                                'returns NULL or (char *)1',
+    ('rt/current/rou2.c', 308): '(int)fgets(): see rou2.c:128',
+    ('rt/current/rou2.c', 361): '(int)fgets(): see rou2.c:128',
+    ('rt/current/rou2.c', 86):  'Close() of a BPTR kept in a struct '
+                                'FileHandle *: both 64 bits, round-trips',
+    ('rt/current/main.c', 362): 'Close() of a BPTR kept in a struct '
+                                'FileHandle * (see rou2.c:86)',
+    ('rt/current/main.c', 429): 'Close() of a BPTR kept in a struct '
+                                'FileHandle * (see rou2.c:86)',
 }
 
 EXTRA = ['-fsyntax-only', '-Wpointer-to-int-cast', '-Wint-to-pointer-cast',

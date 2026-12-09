@@ -27,8 +27,10 @@ option(MOG_BUILD_APP "Build the MoG executable" ON)
 # CMake's depfile reader mangles a "\:" escape. So:
 #   - GCC depfiles are switched off (CMAKE_DEPFILE_FLAGS_C);
 #   - every build re-hashes all headers (shim, moglib wrappers, the
-#     extracted IFF headers and the original current/ and routines/
-#     ones) into a colon-free stamp file, rewritten only on a change;
+#     extracted IFF headers, rt/rt_compat.h and the other forced ones,
+#     and the original current/, routines/, Convert/, UnConvert/, PLT/
+#     and rt/current/ ones) into a colon-free stamp file, rewritten only
+#     on a change;
 #   - every object depends on that stamp, so editing any header
 #     rebuilds everything (cheap for a project this size).
 set(CMAKE_DEPFILE_FLAGS_C "")
@@ -36,7 +38,7 @@ set(CMAKE_DEPFILE_FLAGS_C "")
 set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
 add_custom_target(shim_headers_stamp
     COMMAND ${CMAKE_COMMAND}
-            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include"
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/../Convert|${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert|${CMAKE_CURRENT_SOURCE_DIR}/../PLT|${CMAKE_CURRENT_SOURCE_DIR}/../rt/current"
             -DSTAMP=${SHIM_STAMP}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
     BYPRODUCTS ${SHIM_STAMP}
@@ -354,6 +356,33 @@ if(MOG_BUILD_APP)
 endif()
 
 # ---------------------------------------------------------------------
+# CPK (../rt/current): SciTech's space-filling (CPK) molecule renderer,
+# on the same shim and moglib as MoG. (rt/current/nodebug and CoPro are
+# variants: header copies and makefiles for other compiler options.)
+# ---------------------------------------------------------------------
+set(CPK_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../rt/current)
+if(MOG_BUILD_APP)
+  add_executable(cpk
+      ${CPK_SRC_DIR}/main.c
+      ${CPK_SRC_DIR}/interface.c
+      ${CPK_SRC_DIR}/rou1.c
+      ${CPK_SRC_DIR}/rou2.c
+      ${CPK_SRC_DIR}/rt.c
+      rt/rt_indexf.c
+      rt/rt_parse.c)
+  target_link_libraries(cpk PRIVATE moglib amigashim)
+  original_sasc_code(cpk)
+  target_compile_options(cpk PRIVATE
+      -include ${CMAKE_CURRENT_SOURCE_DIR}/rt/rt_compat.h)
+  add_test(NAME cpk_render
+           COMMAND ${CMAKE_COMMAND}
+                   -DCPK=$<TARGET_FILE:cpk>
+                   -DSRC=${CPK_SRC_DIR}
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cpk_render
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cpk_render.cmake)
+endif()
+
+# ---------------------------------------------------------------------
 # PLT: (../PLT), the HP-GL plotter handler distributed with MoG, is a
 # 68000 binary with no source; the shim's PLT: device stands in for it
 # (shim_dos.c, AMIGA_PLT). Its font compiler, cf.c, is built unchanged
@@ -371,7 +400,7 @@ add_test(NAME plt_cf
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/plt_cf
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plt_cf.cmake)
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog convert unconvert makemog cf)
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog convert unconvert makemog cf cpk)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

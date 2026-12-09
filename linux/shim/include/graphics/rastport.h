@@ -11,9 +11,26 @@
 #define INVERSVID   4
 
 struct Layer;           /* opaque */
-struct TmpRas;
-struct AreaInfo;
 struct GelsInfo;
+
+/* Area fills: AreaMove/AreaDraw/AreaEllipse collect a polygon in the
+ * AreaInfo's buffer, AreaEnd fills it. On the Amiga the fill is drawn
+ * through the TmpRas; the shim fills directly, but still requires one,
+ * as the Amiga does. */
+struct AreaInfo {
+   WORD  *VctrTbl;      /* the vertices, x and y               */
+   WORD  *VctrPtr;      /* the next free one                   */
+   BYTE  *FlagTbl;      /* per vertex: AREA_MOVE/DRAW/ELLIPSE   */
+   BYTE  *FlagPtr;
+   WORD   Count;        /* vertices in the table               */
+   WORD   MaxCount;     /* the table's size, in vertices       */
+   WORD   FirstX, FirstY;
+};
+
+struct TmpRas {
+   BYTE  *RasPtr;
+   LONG   Size;
+};
 
 struct RastPort {
    struct Layer    *Layer;

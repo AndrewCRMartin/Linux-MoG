@@ -1,5 +1,6 @@
 /* graphics.library on planar bitmaps: drawing, text, blits, colours. */
 #include <proto/all.h>
+#include <graphics/gfxmacros.h>
 #include "shim_internal.h"
 
 static int failures = 0, checks = 0;
@@ -185,6 +186,64 @@ int main(void)
    rp.Mask = 0xFF;
    BltBitMapRastPort(&src, 0, 0, &rp, 79, 39, 16, 2, 0xC0);   /* clipped */
    CHECK(ReadPixel(&rp, 79, 39) == 0xA);
+
+   /* Area fills: AreaCircle/AreaMove/AreaDraw collect, AreaEnd fills */
+   {
+      struct AreaInfo ai;
+      struct TmpRas   tr;
+      UWORD  abuf[50];                    /* 5 bytes per vector: 20 */
+      UBYTE  tbuf[16];
+
+      SetRast(&rp, 0);
+      SetDrMd(&rp, JAM1);
+      InitArea(&ai, abuf, 20);
+      rp.AreaInfo = &ai;
+      SetAPen(&rp, 3);
+      CHECK(AreaCircle(&rp, 20, 20, 5) == 0 && ai.Count == 2);
+      CHECK(AreaEnd(&rp) == -1 && ai.Count == 0);     /* no TmpRas */
+      CHECK(count_pen(&bm, 3, 0, 0, 79, 39) == 0);
+      CHECK(InitTmpRas(&tr, tbuf, sizeof(tbuf)) == &tr);
+      rp.TmpRas = &tr;
+
+      AreaCircle(&rp, 20, 20, 5);
+      CHECK(AreaEnd(&rp) == 0 && ai.Count == 0);
+      CHECK(count_pen(&bm, 3, 0, 0, 79, 39) == 89);   /* rows of 1..11 */
+      CHECK(ReadPixel(&rp, 20, 20) == 3 && ReadPixel(&rp, 25, 20) == 3 &&
+            ReadPixel(&rp, 26, 20) == 0 && ReadPixel(&rp, 20, 15) == 3 &&
+            ReadPixel(&rp, 20, 14) == 0 && ReadPixel(&rp, 24, 24) == 0);
+
+      SetRast(&rp, 0);                    /* two circles, even-odd: a ring */
+      AreaCircle(&rp, 20, 20, 8);
+      AreaCircle(&rp, 20, 20, 3);
+      AreaEnd(&rp);
+      CHECK(ReadPixel(&rp, 20, 20) == 0 && ReadPixel(&rp, 26, 20) == 3);
+
+      SetRast(&rp, 0);                    /* a square, boundary included */
+      CHECK(AreaMove(&rp, 40, 5) == 0);
+      AreaDraw(&rp, 50, 5);
+      AreaDraw(&rp, 50, 15);
+      AreaDraw(&rp, 40, 15);
+      AreaEnd(&rp);
+      CHECK(count_pen(&bm, 3, 0, 0, 79, 39) == 11 * 11);
+
+      SetRast(&rp, 0);                    /* a triangle, clipped */
+      AreaMove(&rp, 70, 30);
+      AreaDraw(&rp, 90, 30);
+      AreaDraw(&rp, 70, 50);
+      AreaEnd(&rp);
+      CHECK(ReadPixel(&rp, 75, 35) == 3 && ReadPixel(&rp, 69, 35) == 0);
+
+      for(i = 0; i < 20; i++) AreaDraw(&rp, i, 0);   /* the table is full */
+      CHECK(AreaDraw(&rp, 1, 1) == -1 && AreaEllipse(&rp, 1, 1, 1, 1) == -1);
+      rp.TmpRas = NULL;
+      AreaEnd(&rp);
+      CHECK(ai.Count == 0);
+      rp.AreaInfo = NULL;
+      CHECK(AreaMove(&rp, 1, 1) == -1 && AreaEnd(&rp) == -1);
+   }
+
+   /* TextLength: the fixed font */
+   CHECK(TextLength(&rp, "abc", 3) == 3 * SHIM_FONT_W);
 
    for(i = 0; i < 4; i++) { FreeRaster(bm.Planes[i], 70, 40);
                             FreeRaster(src.Planes[i], 16, 2); }

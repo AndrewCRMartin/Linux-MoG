@@ -195,6 +195,34 @@ static struct ShimScreen *screen_of_window(Uint32 id)
 /* ================================================================ */
 /* Presenting                                                        */
 /* ================================================================ */
+/* One row of a HAM6 picture. Each pixel's top two bits say what its low
+ * four do: 00 a colour register; 01, 10, 11 replace the blue, red or
+ * green gun (4 bits) of the pixel to its left. A row starts from
+ * colour 0. */
+static void ham_row(struct BitMap *bm, int y, int w, const Uint32 *argb,
+                    Uint32 *row)
+{
+   Uint32 c = argb[0];
+   int    x, p;
+   for(x = 0; x < w; x++)
+   {
+      size_t off = (size_t)y * bm->BytesPerRow + (size_t)(x >> 3);
+      UBYTE  bit = (UBYTE)(0x80 >> (x & 7)), pen = 0;
+      Uint32 v;
+      for(p = 0; p < 6; p++)
+         if(bm->Planes[p] && (bm->Planes[p][off] & bit)) pen |= (UBYTE)(1 << p);
+      v = (Uint32)(pen & 0x0F) * 0x11u;
+      switch(pen >> 4)
+      {
+      case 0: c = argb[pen & 0x0F];               break;
+      case 1: c = (c & 0xFFFFFF00u) | v;          break;   /* blue  */
+      case 2: c = (c & 0xFF00FFFFu) | (v << 16);  break;   /* red   */
+      case 3: c = (c & 0xFFFF00FFu) | (v << 8);   break;   /* green */
+      }
+      row[x] = c;
+   }
+}
+
 static void convert(struct ShimScreen *s, Uint32 *out)
 {
    struct BitMap *bm = s->rasinfo.BitMap ? s->rasinfo.BitMap
@@ -203,10 +231,18 @@ static void convert(struct ShimScreen *s, Uint32 *out)
    int    i, x, y, p;
    int    w = s->screen.Width, h = s->screen.Height;
    int    depth = bm->Depth > 8 ? 8 : bm->Depth;
+   UWORD  modes = s->screen.ViewPort.Modes;
+   /* HAM and Extra-Halfbrite are 6-plane modes (planes 5 and 6 change
+    * the meaning of the other four or five) */
+   int    ham = (modes & HAM) && depth == 6;
+   int    ehb = (modes & EXTRA_HALFBRITE) && !ham && depth == 6;
 
    for(i = 0; i < 256; i++)
       argb[i] = 0xFF000000u | shim_cm_rgb24(&s->colormap,
                                             i % s->colormap.Count);
+   if(ehb)          /* 32-63: 0-31 at half brightness, per 4-bit gun */
+      for(i = 32; i < 64; i++)
+         argb[i] = 0xFF000000u | ((argb[i - 32] >> 1) & 0x777777u);
    if(h > bm->Rows) h = bm->Rows;
    if(w > shim_bm_width(bm)) w = shim_bm_width(bm);
    for(y = 0; y < h; y++)
@@ -225,8 +261,11 @@ static void convert(struct ShimScreen *s, Uint32 *out)
             for(i = 0; i < 8; i++)
                if(b & (0x80 >> i)) pen[i] |= (UBYTE)(1 << p);
          }
+         if(ham) continue;
          for(i = 0; i < 8 && x + i < w; i++) row[x + i] = argb[pen[i]];
       }
+      if(ham)
+         ham_row(bm, y, w, argb, row);
    }
 }
 
