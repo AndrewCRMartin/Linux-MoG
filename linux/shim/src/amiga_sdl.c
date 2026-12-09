@@ -51,6 +51,7 @@ struct Display {
    int           width, height;   /* screen pixels                */
    SDL_Rect      dest;            /* picture rectangle, output px */
    float         out_per_win;     /* output px per window px      */
+   int           smooth;          /* texture scaled linearly       */
    SDL_Cursor   *cursor;
    int           presented;       /* something has been shown     */
 };
@@ -119,10 +120,20 @@ static int env_int(const char *name, int def, int lo, int hi)
    return((int)n);
 }
 
+/* The default window size multiplier for screens opened from now on, for
+ * a program that picks its own (MoG for a large mog.def DISPLAY: see
+ * linux/mog/mog_display.c); AMIGA_SCALE, when set, wins. */
+static int default_scale = 1;
+
+void shim_display_set_scale(int scale)
+{
+   default_scale = scale < 1 ? 1 : scale > 16 ? 16 : scale;
+}
+
 BOOL shim_display_open(struct ShimScreen *s)
 {
    struct Display *d;
-   int scale = env_int("AMIGA_SCALE", 1, 1, 8);
+   int scale = env_int("AMIGA_SCALE", default_scale, 1, 16);
    int w = s->screen.Width, h = s->screen.Height;
 
    if(!shim_backend_init()) return(FALSE);
@@ -130,11 +141,27 @@ BOOL shim_display_open(struct ShimScreen *s)
    d->width = w; d->height = h;
    d->out_per_win = 1.0f;
    d->pixels = calloc((size_t)w * h, sizeof(Uint32));
-   d->win = SDL_CreateWindow(s->screen.DefaultTitle ?
-                             (const char *)s->screen.DefaultTitle : "Amiga",
-                             SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                             w * s->xunit * scale, h * s->yunit * scale,
-                             SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+   {
+      /* A large screen (e.g. a big mog.def DISPLAY) opens shrunk, same
+       * shape, to fit the desktop; the picture is scaled to the window */
+      int ww = w * s->xunit * scale, wh = h * s->yunit * scale;
+      SDL_Rect r;
+      if(SDL_GetDisplayUsableBounds(0, &r) == 0 && r.w > 0 && r.h > 0 &&
+         (ww > r.w || wh > r.h))
+      {
+         double k = (double)r.w / ww < (double)r.h / wh ? (double)r.w / ww
+                                                        : (double)r.h / wh;
+         ww = (int)(ww * k);
+         wh = (int)(wh * k);
+         if(ww < 1) ww = 1;
+         if(wh < 1) wh = 1;
+      }
+      d->win = SDL_CreateWindow(s->screen.DefaultTitle ?
+                                (const char *)s->screen.DefaultTitle : "Amiga",
+                                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                                ww, wh,
+                                SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+   }
    if(d->win)
    {
       d->ren = SDL_CreateRenderer(d->win, -1, SDL_RENDERER_PRESENTVSYNC);
@@ -289,6 +316,17 @@ void shim_display_present(struct ShimScreen *s)
    d->dest.h = (int)(lh * k);
    d->dest.x = (ow - d->dest.w) / 2;
    d->dest.y = (oh - d->dest.h) / 2;
+   {
+      /* Whole multiples of the screen's pixels stay sharp; in between
+       * (a window shrunk to fit the desktop, or resized), nearest-pixel
+       * scaling would make some rows and columns thicker than others and
+       * small text uneven, so it is scaled smoothly instead */
+      int smooth = d->dest.w % d->width != 0 || d->dest.h % d->height != 0;
+      if(smooth != d->smooth &&
+         SDL_SetTextureScaleMode(d->tex, smooth ? SDL_ScaleModeLinear
+                                                : SDL_ScaleModeNearest) == 0)
+         d->smooth = smooth;
+   }
    SDL_SetRenderDrawColor(d->ren, 0, 0, 0, 255);
    SDL_RenderClear(d->ren);
    SDL_RenderCopy(d->ren, d->tex, NULL, &d->dest);

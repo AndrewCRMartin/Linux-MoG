@@ -29,6 +29,35 @@ the .cpk file as black (0 0 0), exactly as MoG would on the Amiga.
 current/mog.def also sets DISPLAY 640 200, DEPTHCUE, and "dispose"
 (delete the .cpk file once CPK has run).
 
+Screen size
+-----------
+"DISPLAY width height" in mog.def sets MoG's screen; the drawing area is
+width - 100 wide, the control panel the rest. Without it MoG sizes the
+screen from the Workbench's (AMIGA_WBSIZE, default 640x256: 640x512
+interlaced). Heights count display lines once: interlaced (the default)
+"DISPLAY 640 200" is a 640x400 screen; NOLACE keeps it 640x200.
+
+MoG limits DISPLAY to what a 1992 Amiga could show (width 565-724,
+height 400-566 interlaced, 200-283 not). Here larger values are taken as
+the size of the window (mog/mog_display.c, linked with --wrap=Interpret;
+MoG's source is unchanged). MoG draws its buttons, menus and requesters
+in screen pixels with an 8-pixel font, so rather than give it a huge
+screen with tiny text, it gets a screen k times smaller shown k times
+larger, k being the largest whole number that keeps the screen at least
+MoG's minimum (565x400; 565x200 with NOLACE):
+
+    DISPLAY 1920 1080    a 960x540 screen, shown at 2x
+    DISPLAY 2560 1440    853x480 at 3x
+    DISPLAY 3840 2160    768x432 at 5x
+
+AMIGA_SCALE=k chooses k instead; AMIGA_SCALE=1 gives the full size, with
+the molecule at full resolution but Amiga-sized text. Values within the
+Amiga's range, and the minimums, behave as on the Amiga.
+
+A window larger than the desktop opens shrunk to fit, same shape; any
+window can be resized, and the picture scales with it: sharp at whole
+multiples, smoothly in between (ctest mog_display).
+
 Convert and UnConvert
 ---------------------
 convert turns a PDB or CSSR file into a MoG file (name.mog); unconvert
@@ -104,7 +133,8 @@ asl.library    real: the file requester (AllocAslRequest, AslRequest,
                multi-select, hook functions.
                Since asl.library opens, MoG takes it as AmigaOS 2.0 and
                allows a mog.def DISPLAY wider than 640 or taller than
-               512 (overscan), as it did on a 2.0 Amiga.
+               512 (overscan), as it did on a 2.0 Amiga (and beyond
+               that, see "Screen size" below).
 GetAFile       (MoG's file requester, linux/moglib) as the original: the
                asl.library requester, or if that cannot be had, the
                Heath/Aegis Intuition requester (routines/GetAFile/
@@ -190,7 +220,9 @@ frees them. Whatever was drawn is presented as soon as the program
 starts to wait. Both the 1.3 names (RAWKEY) and the V36 ones
 (IDCMP_RAWKEY) are defined.
 
-  AMIGA_SCALE=n        initial window size multiplier (default 1)
+  AMIGA_SCALE=n        initial window size multiplier, 1-16 (default 1,
+                       or MoG's choice for a large mog.def DISPLAY; the
+                       window still opens no bigger than the desktop)
   AMIGA_FPS=n          display buffer swaps per second, which paces
                        MoG's continuous rotation (default 50; 0 = as fast
                        as the machine goes)

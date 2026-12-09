@@ -459,6 +459,59 @@ int main(void)
    CloseWindow(back);
    CHECK(CloseScreen(scr) == TRUE);
 
+   /* A screen bigger than the desktop opens in a window that fits it,
+    * same shape; the screen itself keeps its size */
+   {
+      struct NewScreen nb = {0, 0, 2048, 1536, 2, 0, 1, HIRES | LACE,
+                             CUSTOMSCREEN, NULL, (UBYTE *)"BigScreen",
+                             NULL, NULL};
+      struct Screen *sb;
+      SDL_Rect r;
+      CHECK((sb = OpenScreen(&nb)) != NULL);
+      if(sb && SDL_GetDisplayUsableBounds(0, &r) == 0)
+      {
+         Uint32 id;
+         int    ww = 0, wh = 0;
+         for(id = 1; id < 256; id++)
+         {
+            SDL_Window *w = SDL_GetWindowFromID(id);
+            if(w && !strcmp(SDL_GetWindowTitle(w), "BigScreen"))
+               SDL_GetWindowSize(w, &ww, &wh);
+         }
+         CHECK(ww > 0 && ww <= r.w && wh <= r.h);
+         CHECK(ww * 1536 / 2048 - wh <= 1 && wh - ww * 1536 / 2048 <= 1);
+         CHECK(sb->Width == 2048 && sb->Height == 1536);
+      }
+      if(sb) CloseScreen(sb);
+   }
+
+   /* A program-chosen scale (shim_display_set_scale) sizes the window,
+    * unless AMIGA_SCALE is set */
+   if(!getenv("AMIGA_SCALE"))
+   {
+      struct NewScreen ns2 = {0, 0, 400, 300, 2, 0, 1, HIRES | LACE,
+                              CUSTOMSCREEN, NULL, (UBYTE *)"ScaledScreen",
+                              NULL, NULL};
+      struct Screen *s2;
+      shim_display_set_scale(2);
+      CHECK((s2 = OpenScreen(&ns2)) != NULL);
+      shim_display_set_scale(1);
+      if(s2)
+      {
+         Uint32 id;
+         int    ww = 0, wh = 0;
+         for(id = 1; id < 256; id++)
+         {
+            SDL_Window *w = SDL_GetWindowFromID(id);
+            if(w && !strcmp(SDL_GetWindowTitle(w), "ScaledScreen"))
+               SDL_GetWindowSize(w, &ww, &wh);
+         }
+         CHECK(ww == 800 && wh == 600);
+         CHECK(s2->Width == 400 && s2->Height == 300);
+         CloseScreen(s2);
+      }
+   }
+
    /* 6-plane HAM and Extra-Halfbrite screens, as the display shows them */
    {
       static const UWORD modes[2] = {HAM, EXTRA_HALFBRITE};

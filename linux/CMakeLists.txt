@@ -38,7 +38,7 @@ set(CMAKE_DEPFILE_FLAGS_C "")
 set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
 add_custom_target(shim_headers_stamp
     COMMAND ${CMAKE_COMMAND}
-            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/../Convert|${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert|${CMAKE_CURRENT_SOURCE_DIR}/../PLT|${CMAKE_CURRENT_SOURCE_DIR}/../rt/current"
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${CMAKE_CURRENT_SOURCE_DIR}/mog|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/../Convert|${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert|${CMAKE_CURRENT_SOURCE_DIR}/../PLT|${CMAKE_CURRENT_SOURCE_DIR}/../rt/current"
             -DSTAMP=${SHIM_STAMP}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
     BYPRODUCTS ${SHIM_STAMP}
@@ -284,9 +284,17 @@ if(MOG_BUILD_APP)
       ${MOG_SRC_DIR}/rou2b.c
       ${MOG_SRC_DIR}/rou3.c
       ${MOG_SRC_DIR}/FileIO.c
-      ${MOG_SRC_DIR}/UserSource.c)
+      ${MOG_SRC_DIR}/UserSource.c
+      mog/mog_display.c)
   target_link_libraries(mog PRIVATE moglib amigashim)
   original_sasc_code(mog)
+  # mog.def DISPLAY beyond the Amiga's 724x566: see mog/mog_display.c
+  target_link_options(mog PRIVATE "LINKER:--wrap=Interpret")
+  add_test(NAME mog_display
+           COMMAND ${CMAKE_COMMAND}
+                   -DMOG=$<TARGET_FILE:mog>
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/mog_display
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_display.cmake)
 endif()
 
 # ---------------------------------------------------------------------

@@ -168,6 +168,7 @@ void  shim_display_pointer(struct ShimScreen *s, UWORD *data, int height,
 void  shim_display_raise(struct ShimScreen *s);
 /* Write the displayed image of the front screen as a PPM (P6) file. */
 BOOL  shim_display_dump(const char *path);
+void  shim_display_set_scale(int scale);  /* default window multiplier */
 /* Can a display be opened at all (SDL video initialised)? */
 BOOL  shim_display_available(void);
 
