@@ -8,4 +8,7 @@
 #include <exec/tasks.h>
 #include <exec/libraries.h>
 #include <exec/memory.h>
+#include <exec/io.h>
+#include <exec/devices.h>
+#include <exec/errors.h>
 #endif

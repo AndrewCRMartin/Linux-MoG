@@ -17,6 +17,9 @@
  *             variable, or calls the backend's wait hook (so the thread
  *             that owns the SDL window can pump events while it waits).
  * Ports       PutMsg/GetMsg/ReplyMsg/WaitPort with PA_SIGNAL semantics.
+ * Devices     OpenDevice/DoIO/SendIO/CheckIO/WaitIO/AbortIO as on the
+ *             Amiga, for the devices the shim has (timer.device:
+ *             shim_timer.c); others fail to open with IOERR_OPENFAIL.
  *
  * Forbid()/Permit() take a separate recursive mutex. Unlike the Amiga,
  * Wait() inside Forbid() does not break the Forbid. */
@@ -28,6 +31,10 @@
 #include <graphics/gfxbase.h>
 #include <intuition/intuitionbase.h>
 #include "shim_backend.h"
+#include "shim_device.h"
+
+#define SHIM_LIB_VERSION   40
+#define SHIM_LIB_REVISION  1
 
 /* ================================================================ */
 /* Locking                                                           */
@@ -479,9 +486,192 @@ struct Message *WaitPort(struct MsgPort *port)
 
 /* ================================================================ */
 /* Libraries                                                         */
+/* amiga.lib's CreatePort/DeletePort. A named port is not made public
+ * (there is no FindPort). */
+struct MsgPort *CreatePort(CONST_STRPTR name, LONG pri)
+{
+   struct MsgPort *port = CreateMsgPort();
+   if(port)
+   {
+      port->mp_Node.ln_Name = (char *)name;
+      port->mp_Node.ln_Pri  = (BYTE)pri;
+   }
+   return(port);
+}
+
+void DeletePort(struct MsgPort *port)
+{
+   DeleteMsgPort(port);
+}
+
 /* ================================================================ */
-#define SHIM_LIB_VERSION   40
-#define SHIM_LIB_REVISION  1
+/* Devices                                                           */
+/* ================================================================ */
+static const struct ShimDeviceOps *const devices[] = { &shim_timer_device };
+#define NDEVICES (sizeof(devices) / sizeof(devices[0]))
+static struct Device device_base[NDEVICES];
+
+static const struct ShimDeviceOps *ops_of(struct IORequest *io)
+{
+   size_t i;
+   for(i = 0; io && i < NDEVICES; i++)
+      if(io->io_Device == &device_base[i]) return(devices[i]);
+   return(NULL);
+}
+
+BYTE OpenDevice(CONST_STRPTR devName, ULONG unitNumber,
+                struct IORequest *ioRequest, ULONG flags)
+{
+   size_t i;
+   if(!ioRequest) return(IOERR_OPENFAIL);
+   ioRequest->io_Device = NULL;
+   ioRequest->io_Unit   = NULL;
+   for(i = 0; devName && i < NDEVICES; i++)
+      if(!strcmp(devName, devices[i]->name))
+      {
+         BYTE err = devices[i]->open(unitNumber, ioRequest, flags);
+         ioRequest->io_Error = err;
+         if(err) return(err);
+         pthread_mutex_lock(&exec_lock);
+         device_base[i].dd_Library.lib_Node.ln_Type = NT_DEVICE;
+         device_base[i].dd_Library.lib_Node.ln_Name = (char *)devices[i]->name;
+         device_base[i].dd_Library.lib_Version  = SHIM_LIB_VERSION;
+         device_base[i].dd_Library.lib_Revision = SHIM_LIB_REVISION;
+         device_base[i].dd_Library.lib_OpenCnt++;
+         pthread_mutex_unlock(&exec_lock);
+         ioRequest->io_Device = &device_base[i];
+         return(0);
+      }
+   ioRequest->io_Error = IOERR_OPENFAIL;
+   return(IOERR_OPENFAIL);
+}
+
+void CloseDevice(struct IORequest *ioRequest)
+{
+   const struct ShimDeviceOps *ops = ops_of(ioRequest);
+   if(!ops) return;
+   if(ops->close) ops->close(ioRequest);
+   pthread_mutex_lock(&exec_lock);
+   if(ioRequest->io_Device->dd_Library.lib_OpenCnt)
+      ioRequest->io_Device->dd_Library.lib_OpenCnt--;
+   pthread_mutex_unlock(&exec_lock);
+   ioRequest->io_Device = NULL;
+   ioRequest->io_Unit   = NULL;
+}
+
+void shim_io_done(struct IORequest *io)
+{
+   if(!(io->io_Flags & IOF_QUICK)) ReplyMsg(&io->io_Message);
+   else
+   {
+      pthread_mutex_lock(&exec_lock);
+      io->io_Message.mn_Node.ln_Type = NT_REPLYMSG;
+      pthread_mutex_unlock(&exec_lock);
+   }
+}
+
+/* amiga.lib's BeginIO: the device's BEGINIO vector */
+void BeginIO(struct IORequest *ioRequest)
+{
+   const struct ShimDeviceOps *ops = ops_of(ioRequest);
+   pthread_mutex_lock(&exec_lock);
+   ioRequest->io_Message.mn_Node.ln_Type = NT_MESSAGE;      /* running */
+   pthread_mutex_unlock(&exec_lock);
+   if(ops) { ops->begin(ioRequest); return; }
+   ioRequest->io_Error = IOERR_NOCMD;
+   shim_io_done(ioRequest);
+}
+
+void SendIO(struct IORequest *ioRequest)
+{
+   ioRequest->io_Flags = 0;
+   BeginIO(ioRequest);
+}
+
+BYTE DoIO(struct IORequest *ioRequest)
+{
+   ioRequest->io_Flags = IOF_QUICK;
+   BeginIO(ioRequest);
+   return(WaitIO(ioRequest));
+}
+
+struct IORequest *CheckIO(struct IORequest *ioRequest)
+{
+   UBYTE type;
+   if(ioRequest->io_Flags & IOF_QUICK) return(ioRequest);
+   pthread_mutex_lock(&exec_lock);
+   type = ioRequest->io_Message.mn_Node.ln_Type;
+   pthread_mutex_unlock(&exec_lock);
+   return(type == NT_MESSAGE ? NULL : ioRequest);
+}
+
+/* Wait for a request to finish and take its reply off the port */
+BYTE WaitIO(struct IORequest *ioRequest)
+{
+   struct MsgPort *port = ioRequest->io_Message.mn_ReplyPort;
+   if(ioRequest->io_Flags & IOF_QUICK) return(ioRequest->io_Error);
+   pthread_mutex_lock(&exec_lock);
+   while(ioRequest->io_Message.mn_Node.ln_Type == NT_MESSAGE)
+   {
+      pthread_mutex_unlock(&exec_lock);
+      if(port) Wait(1UL << port->mp_SigBit);
+      else     usleep(1000);
+      pthread_mutex_lock(&exec_lock);
+   }
+   if(ioRequest->io_Message.mn_Node.ln_Type == NT_REPLYMSG && port)
+   {
+      Remove(&ioRequest->io_Message.mn_Node);
+      ioRequest->io_Message.mn_Node.ln_Type = NT_FREEMSG;
+   }
+   pthread_mutex_unlock(&exec_lock);
+   return(ioRequest->io_Error);
+}
+
+LONG AbortIO(struct IORequest *ioRequest)
+{
+   const struct ShimDeviceOps *ops = ops_of(ioRequest);
+   if(ops && ops->abort && !CheckIO(ioRequest)) ops->abort(ioRequest);
+   return(0);
+}
+
+APTR CreateIORequest(struct MsgPort *port, ULONG size)
+{
+   struct IORequest *io;
+   if(!port || size < sizeof(struct Message)) return(NULL);
+   if(!(io = AllocMem(size, MEMF_PUBLIC|MEMF_CLEAR))) return(NULL);
+   io->io_Message.mn_Node.ln_Type = NT_REPLYMSG;
+   io->io_Message.mn_ReplyPort    = port;
+   io->io_Message.mn_Length       = (UWORD)size;
+   return(io);
+}
+
+void DeleteIORequest(APTR iorequest)
+{
+   struct IORequest *io = iorequest;
+   if(io) FreeMem(io, io->io_Message.mn_Length);
+}
+
+struct IORequest *CreateExtIO(struct MsgPort *port, LONG ioSize)
+{
+   return(ioSize > 0 ? CreateIORequest(port, (ULONG)ioSize) : NULL);
+}
+
+void DeleteExtIO(struct IORequest *ioExt)
+{
+   DeleteIORequest(ioExt);
+}
+
+struct IOStdReq *CreateStdIO(struct MsgPort *port)
+{
+   return(CreateIORequest(port, sizeof(struct IOStdReq)));
+}
+
+void DeleteStdIO(struct IOStdReq *ioReq)
+{
+   DeleteIORequest(ioReq);
+}
+
+/* ================================================================ */
 
 static void init_graphics(struct Library *lib)
 {

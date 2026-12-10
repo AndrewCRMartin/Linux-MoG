@@ -19,6 +19,8 @@ struct MinNode {
 /* ln_Type values used by the message system */
 #define NT_UNKNOWN    0
 #define NT_TASK       1
+#define NT_INTERRUPT  2
+#define NT_DEVICE     3
 #define NT_MEMORY     10
 #define NT_MSGPORT    4
 #define NT_MESSAGE    5

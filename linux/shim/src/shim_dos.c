@@ -41,6 +41,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#include <SDL.h>
 #include "shim_dos_internal.h"
 
 extern char **environ;
@@ -473,15 +474,12 @@ LONG Rename(CONST_STRPTR oldName, CONST_STRPTR newName)
    return(DOSTRUE);
 }
 
+/* Delay: timeout ticks (1/50 s) with SDL_Delay, which sleeps through
+ * signals; like timer.device's DoIO waits (shim_timer.c) */
 void Delay(LONG timeout)
 {
-   struct timespec ts;
    if(timeout <= 0) return;
-   ts.tv_sec  = timeout / TICKS_PER_SECOND;
-   ts.tv_nsec = (long)(timeout % TICKS_PER_SECOND) *
-                (1000000000L / TICKS_PER_SECOND);
-   while(nanosleep(&ts, &ts) && errno == EINTR)
-      ;
+   SDL_Delay((Uint32)timeout * (1000u / TICKS_PER_SECOND));
 }
 
 /* Run an AmigaDOS command line through /bin/sh. input/output (0 = the

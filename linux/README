@@ -111,10 +111,25 @@ exec.library   real (POSIX threads): libraries, memory, lists, tasks,
                signals, message ports. OpenLibrary() logs every call
                ("LIB: ..." on stderr); libraries the shim does not provide
                (e.g. diskfont.library) give NULL, as on the Amiga;
-               versions above 40 are faked.
+               versions above 40 are faked. Devices: OpenDevice,
+               CloseDevice, DoIO, SendIO, CheckIO, WaitIO, AbortIO,
+               CreateIORequest (and amiga.lib's BeginIO, CreateExtIO,
+               CreateStdIO, CreatePort), for timer.device only; other
+               devices fail to open (IOERR_OPENFAIL).
+timer.device   real: TR_ADDREQUEST on every unit (MICROHZ, VBLANK,
+               ECLOCK, WAITUNTIL, WAITECLOCK), TR_GETSYSTIME,
+               TR_SETSYSTIME, GetSysTime, ReadEClock (709379 Hz),
+               AddTime/SubTime/CmpTime. The system time is
+               clock_gettime(CLOCK_MONOTONIC), counting from boot: good
+               for measuring time, not for dates. DoIO waits with
+               SDL_Delay; SendIO's requests are replied by a timer thread
+               when due. <devices/timer.h> renames the Amiga's struct
+               timeval (tv_secs, tv_micro), so POSIX calls taking one
+               cannot be used in the same file (ctest timer_test).
 dos.library    real (POSIX file descriptors): Open/Close/Read/Write/Seek,
                IoErr, Lock/UnLock/DupLock, Examine/ExNext, CurrentDir,
-               DeleteFile, Rename, Delay, Execute, Input/Output
+               DeleteFile, Rename, Delay (SDL_Delay), Execute,
+               Input/Output
 SAS/C extras   real: getcd(), system() (takes AmigaDOS command lines)
 graphics       real, on planar bitmaps laid out as on the Amiga: pens,
                JAM1/JAM2/COMPLEMENT/INVERSVID, rp->Mask, Move/Draw, Text

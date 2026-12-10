@@ -114,6 +114,7 @@ add_library(amigashim STATIC
     shim/src/shim_dospath.c
     shim/src/shim_sasc.c
     shim/src/shim_system.c
+    shim/src/shim_timer.c
     shim/src/amiga_sdl.c)
 target_include_directories(amigashim PRIVATE shim/src)
 target_link_libraries(amigashim PUBLIC
@@ -163,6 +164,9 @@ target_include_directories(dos_test PRIVATE shim/src)
 target_compile_definitions(dos_test PRIVATE _GNU_SOURCE)
 target_link_libraries(dos_test PRIVATE amigashim)
 add_test(NAME dos_test COMMAND dos_test)
+add_executable(timer_test tests/timer_test.c)
+target_link_libraries(timer_test PRIVATE amigashim)
+add_test(NAME timer_test COMMAND timer_test)
 
 # 64-bit truncation audit of every source in the build (tools/check64.py):
 # pointer/int casts, 64->32-bit narrowing, and pointer- or BPTR-returning
@@ -408,7 +412,7 @@ add_test(NAME plt_cf
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/plt_cf
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plt_cf.cmake)
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test iff_test amigashim moglib mog convert unconvert makemog cf cpk)
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog convert unconvert makemog cf cpk)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

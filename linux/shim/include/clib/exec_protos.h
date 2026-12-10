@@ -44,4 +44,25 @@ void            PutMsg(struct MsgPort *port, struct Message *message);
 struct Message *GetMsg(struct MsgPort *port);
 void            ReplyMsg(struct Message *message);
 struct Message *WaitPort(struct MsgPort *port);
+
+/* Devices (timer.device only: see <devices/timer.h>) */
+BYTE            OpenDevice(CONST_STRPTR devName, ULONG unitNumber,
+                           struct IORequest *ioRequest, ULONG flags);
+void            CloseDevice(struct IORequest *ioRequest);
+BYTE            DoIO(struct IORequest *ioRequest);
+void            SendIO(struct IORequest *ioRequest);
+struct IORequest *CheckIO(struct IORequest *ioRequest);
+BYTE            WaitIO(struct IORequest *ioRequest);
+LONG            AbortIO(struct IORequest *ioRequest);
+APTR            CreateIORequest(struct MsgPort *port, ULONG size);
+void            DeleteIORequest(APTR iorequest);
+
+/* amiga.lib */
+void            BeginIO(struct IORequest *ioRequest);
+struct IORequest *CreateExtIO(struct MsgPort *port, LONG ioSize);
+void            DeleteExtIO(struct IORequest *ioExt);
+struct IOStdReq *CreateStdIO(struct MsgPort *port);
+void            DeleteStdIO(struct IOStdReq *ioReq);
+struct MsgPort *CreatePort(CONST_STRPTR name, LONG pri);
+void            DeletePort(struct MsgPort *port);
 #endif
