@@ -575,8 +575,22 @@ LONG MakeScreen(struct Screen *screen)
 }
 
 /* There is no Workbench to move: the host desktop is there. */
-BOOL WBenchToBack(void)  { return(TRUE); }
-BOOL WBenchToFront(void) { return(TRUE); }
+/* The Workbench screen (and its SDL window) in front of or behind the
+ * others. CPK puts it in front to show its control window again after a
+ * picture. FALSE if it is not open: no window has been opened on it. */
+BOOL WBenchToBack(void)
+{
+   if(!workbench) return(FALSE);
+   ScreenToBack(&workbench->screen);
+   return(TRUE);
+}
+
+BOOL WBenchToFront(void)
+{
+   if(!workbench) return(FALSE);
+   ScreenToFront(&workbench->screen);
+   return(TRUE);
+}
 
 /* ================================================================ */
 /* Windows                                                           */

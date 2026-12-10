@@ -485,6 +485,27 @@ int main(void)
       if(sb) CloseScreen(sb);
    }
 
+   /* WBenchToFront/WBenchToBack move the Workbench screen (CPK's control
+    * window lives there) in front of or behind a custom screen */
+   {
+      struct NewScreen nsw = {0, 0, 320, 200, 2, 0, 1, 0, CUSTOMSCREEN,
+                              NULL, (UBYTE *)"OverWB", NULL, NULL};
+      struct Window *ww = OpenWindowTags(NULL, WA_Left, 0, WA_Top, 0,
+                                         WA_Width, 100, WA_Height, 50,
+                                         TAG_DONE);
+      struct Screen *cs = OpenScreen(&nsw);
+      CHECK(ww != NULL && cs != NULL);
+      if(ww && cs)
+      {
+         struct ShimScreen *wb = shim_window_of(ww)->layer.screen;
+         CHECK(&shim_front_screen()->screen == cs);
+         CHECK(WBenchToFront() && shim_front_screen() == wb);
+         CHECK(WBenchToBack() && &shim_front_screen()->screen == cs);
+      }
+      if(cs) CloseScreen(cs);
+      if(ww) CloseWindow(ww);
+   }
+
    /* A program-chosen scale (shim_display_set_scale) sizes the window,
     * unless AMIGA_SCALE is set */
    if(!getenv("AMIGA_SCALE"))
