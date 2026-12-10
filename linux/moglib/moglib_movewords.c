@@ -8,7 +8,9 @@
  * leftmost pixel in bit 7 of the first byte, which on the 68000 is the
  * high byte of each word. So each word is stored high byte first here,
  * whatever the host byte order (a plain memcpy would swap the two
- * 8-pixel halves of every word on x86). */
+ * 8-pixel halves of every word on x86): SDL_SwapBE16. */
+#include <string.h>
+#include <SDL_endian.h>
 #include <exec/types.h>
 #include "mylib:AmigaSupp.h"
 
@@ -17,9 +19,8 @@ int movewords(UWORD *in, unsigned char *out, ULONG WordsPerPlane)
    ULONG i;
    for(i = 0; i < WordsPerPlane; i++)
    {
-      UWORD w = in[i];
-      out[2 * i]     = (unsigned char)(w >> 8);
-      out[2 * i + 1] = (unsigned char)(w & 0xFF);
+      Uint16 w = SDL_SwapBE16(in[i]);
+      memcpy(out + 2 * i, &w, 2);
    }
    return(0);
 }

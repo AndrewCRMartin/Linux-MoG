@@ -6,37 +6,50 @@
  * headers and the BMHD/CAMG structures straight from memory, so on a
  * little-endian host every multi-byte field comes out reversed: the file
  * starts "MROF" instead of "FORM". The original code is left as it is;
- * this walks the finished file once and swaps those fields back. The
- * CMAP (bytes) and BODY (byte rows of bitplanes) chunks need nothing.
+ * this walks the finished file once and rewrites each of those fields,
+ * read in host order, as SDL_SwapBE16/SDL_SwapBE32 gives it: big-endian
+ * on any host (on a big-endian one the file is already right and is
+ * left alone). The CMAP (bytes) and BODY (byte rows of bitplanes)
+ * chunks need nothing.
  *
  * The fix-up goes through the dos.library shim (Open/Read/Seek/Write),
  * so it sees the same file and path mapping as the writer did. */
+#include <SDL_endian.h>
 #include <proto/all.h>
 #include "mylib:PDLib.h"
 
 int moglib_WriteIFF_hostorder(struct Window *wind, struct Screen *scrn,
                               char *file, int flag);
 
-static ULONG rd32le(const UBYTE *p)
+/* A field as the writer stored it: host order */
+static Uint32 host32(const UBYTE *p)
 {
-   return((ULONG)p[0] | (ULONG)p[1]<<8 | (ULONG)p[2]<<16 | (ULONG)p[3]<<24);
+   Uint32 v;
+   memcpy(&v, p, 4);
+   return(v);
 }
 
-static void swap16(UBYTE *p)
+/* Host-order field to big-endian, in place */
+static void be16(UBYTE *p)
 {
-   UBYTE t = p[0]; p[0] = p[1]; p[1] = t;
+   Uint16 v;
+   memcpy(&v, p, 2);
+   v = SDL_SwapBE16(v);
+   memcpy(p, &v, 2);
 }
 
-static void swap32(UBYTE *p)
+static void be32(UBYTE *p)
 {
-   UBYTE t;
-   t = p[0]; p[0] = p[3]; p[3] = t;
-   t = p[1]; p[1] = p[2]; p[2] = t;
+   Uint32 v = SDL_SwapBE32(host32(p));
+   memcpy(p, &v, 4);
 }
 
-/* Fix a host-order (little-endian) FORM in buf[0..len). Returns 1 if the
- * buffer was changed, 0 if it was already big-endian (nothing to do),
- * -1 if it is not a FORM this writer produces. */
+#define ID_FORM_VALUE (((Uint32)'F'<<24) | ((Uint32)'O'<<16) | \
+                       ((Uint32)'R'<<8) | (Uint32)'M')
+
+/* Fix a host-order FORM in buf[0..len). Returns 1 if the buffer was
+ * changed, 0 if it was already big-endian (nothing to do), -1 if it is
+ * not a FORM this writer produces. */
 int moglib_iff_fix_byteorder(UBYTE *buf, LONG len)
 {
    /* BitMapHeader 16-bit fields: w, h, x, y, transparentColor,
@@ -47,31 +60,31 @@ int moglib_iff_fix_byteorder(UBYTE *buf, LONG len)
 
    if(len < 12)                        return(-1);
    if(!memcmp(buf, "FORM", 4))         return(0);
-   if(memcmp(buf, "MROF", 4))          return(-1);
+   if(host32(buf) != ID_FORM_VALUE)    return(-1);
 
-   end = 8 + (LONG)rd32le(buf+4);
+   end = 8 + (LONG)host32(buf+4);
    if(end > len)                       return(-1);
-   swap32(buf);                        /* FORM          */
-   swap32(buf+4);                      /* FORM size     */
-   swap32(buf+8);                      /* ILBM subtype  */
+   be32(buf);                          /* FORM          */
+   be32(buf+4);                        /* FORM size     */
+   be32(buf+8);                        /* ILBM subtype  */
 
    for(pos=12; pos+8 <= end; pos += 8 + ckSize + (ckSize & 1))
    {
       UBYTE *ck = buf + pos;
 
-      ckSize = (LONG)rd32le(ck+4);
+      ckSize = (LONG)host32(ck+4);
       if(ckSize < 0 || pos + 8 + ckSize > end) return(-1);
-      swap32(ck);                      /* chunk ID      */
-      swap32(ck+4);                    /* chunk size    */
+      be32(ck);                        /* chunk ID      */
+      be32(ck+4);                      /* chunk size    */
 
       if(!memcmp(ck, "BMHD", 4) && ckSize >= 20)
       {
          for(i=0; i<(int)(sizeof(bmhdWords)/sizeof(bmhdWords[0])); i++)
-            swap16(ck + 8 + bmhdWords[i]);
+            be16(ck + 8 + bmhdWords[i]);
       }
       else if(!memcmp(ck, "CAMG", 4) && ckSize >= 4)
       {
-         swap32(ck + 8);
+         be32(ck + 8);
       }
    }
    return(1);

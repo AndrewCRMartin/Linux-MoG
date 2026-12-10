@@ -13,7 +13,7 @@
  *         with 32-bit longs. Here they are little-endian and longs are
  *         64 bits, so write() is cf_write(): each element, by the type
  *         of the buffer (short or long), is written as 2 or 4 big-endian
- *         bytes.
+ *         bytes (SDL_SwapBE16/SDL_SwapBE32).
  * sscanf  "%d %d" is read into two shorts. That gives the right values
  *         on a 68000 only with a 16-bit int (the Amiga cf had one: the
  *         PLT/ascii header is 00 7f 00 0d 00 15, i.e. 127, 13, 21); with
@@ -33,6 +33,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <limits.h>
+#include <SDL_endian.h>
 #include "shim_dos_internal.h"
 
 static int     cf_open(const char *name, int flags);
@@ -74,18 +75,19 @@ static ssize_t cf_write(int fd, const void *buf, size_t n, int outsize,
                         size_t insize)
 {
    const unsigned char *p = buf;
-   unsigned char out[8];
    size_t i;
    for(i = 0; i + insize <= n; i += insize)
    {
       long long v;
-      int  k;
+      Uint16    s16;
+      Uint32    s32;
       if(insize == 2)      { short s; memcpy(&s, p + i, 2); v = s; }
       else if(insize == 4) { int   s; memcpy(&s, p + i, 4); v = s; }
       else                 { long  s; memcpy(&s, p + i, sizeof(s)); v = s; }
-      for(k = 0; k < outsize; k++)
-         out[k] = (unsigned char)(v >> (8 * (outsize - 1 - k)));
-      if(write(fd, out, (size_t)outsize) != outsize) return(-1);
+      s16 = SDL_SwapBE16((Uint16)v);
+      s32 = SDL_SwapBE32((Uint32)v);
+      if(write(fd, outsize == 2 ? (const void *)&s16 : (const void *)&s32,
+               (size_t)outsize) != outsize) return(-1);
    }
    return((ssize_t)n);
 }
