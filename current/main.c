@@ -155,70 +155,66 @@ int LoadDemoStruc(char *filename, int atoms, REAL firstx, REAL firsty,
 /* GTK: what the main window's menus, buttons and display call */
 void HandleEvent(APTR object);           /* interface.c */
 int OpenFile(APTR object);               /* rou1.c */
+int Save(APTR object);
+int SaveAs(APTR object);
 int ImportStructure(int type);
-int ExportStructure(int type);
+int ExportStructure(int type, int ask);
 
-/* GTK: Project > Open is a sub-menu: MoG File (Open as it was), PDB File
-   and CSSR File; Project > Export, after Save As, writes PDB or CSSR
-   files. The conversions are Convert's and UnConvert's (linux/convert).
+/* GTK: Project > Open, Save and Save As are sub-menus of MoG File (as
+   they were), PDB File and CSSR File. The conversions are Convert's and
+   UnConvert's (linux/convert).
 */
-static struct IntuiText LxConvText[6] =
+static struct IntuiText LxConvText[3] =
 {
    {0,1,JAM1,0,0,NULL,"MoG File",NULL},
    {0,1,JAM1,0,0,NULL,"PDB File",NULL},
-   {0,1,JAM1,0,0,NULL,"CSSR File",NULL},
-   {0,1,JAM1,0,0,NULL,"Export",NULL},
-   {0,1,JAM1,0,0,NULL,"PDB File",NULL},
    {0,1,JAM1,0,0,NULL,"CSSR File",NULL}
 };
-#define LX_ITEM(next,flags,text,key,sub) \
-   {next,0,0,0,0,ITEMTEXT+ITEMENABLED+HIGHCOMP+(flags),0, \
-    (APTR)&LxConvText[text],NULL,key,sub,MENUNULL}
-static struct MenuItem LxOpenSub[3] =      /* Open: MoG, PDB, CSSR */
-{
-   LX_ITEM(&LxOpenSub[1],COMMSEQ,0,'O',NULL),
-   LX_ITEM(&LxOpenSub[2],0,1,0,NULL),
-   LX_ITEM(NULL,0,2,0,NULL)
-};
-static struct MenuItem LxExportSub[2] =    /* Export: PDB, CSSR */
-{
-   LX_ITEM(&LxExportSub[1],0,4,0,NULL),
-   LX_ITEM(NULL,0,5,0,NULL)
-};
-static struct MenuItem LxExportItem =
-   LX_ITEM(NULL,0,3,0,&LxExportSub[0]);
+#define LX_ITEM(next,text) \
+   {next,0,0,0,0,ITEMTEXT+ITEMENABLED+HIGHCOMP,0, \
+    (APTR)&LxConvText[text],NULL,0,NULL,MENUNULL}
+#define LX_SUBMENU(name) \
+   static struct MenuItem name[3] = \
+   { LX_ITEM(&name[1],0), LX_ITEM(&name[2],1), LX_ITEM(NULL,2) }
+LX_SUBMENU(LxOpenSub);
+LX_SUBMENU(LxSaveSub);
+LX_SUBMENU(LxSaveAsSub);
+#undef LX_SUBMENU
 #undef LX_ITEM
 
-/* Give Open its sub-menu (its Amiga-key shortcut goes to Open > MoG
-   File) and put Export after Save As in the Project menu */
+/* Give Open, Save and Save As their sub-menus: an item's Amiga-key
+   shortcut goes to its MoG File */
 static void LxAddConvertMenus(void)
 {
-   struct MenuItem *it;
+   struct MenuItem *it, *sub;
    for(it = Menu1.FirstItem; it; it = it->NextItem)
    {
       char *text = ((it->Flags & ITEMTEXT) && it->ItemFill)
                    ? ((struct IntuiText *)it->ItemFill)->IText : "";
-      if(!strcmp(text,"Open"))
+      sub = !strcmp(text,"Open")    ? LxOpenSub   :
+            !strcmp(text,"Save")    ? LxSaveSub   :
+            !strcmp(text,"Save As") ? LxSaveAsSub : NULL;
+      if(sub)
       {
-         it->SubItem  = &LxOpenSub[0];
-         it->Flags   &= ~COMMSEQ;
-         it->Command  = 0;
-      }
-      else if(!strcmp(text,"Save As"))
-      {
-         LxExportItem.NextItem = it->NextItem;
-         it->NextItem          = &LxExportItem;
-         return;
+         sub[0].Flags   |= it->Flags & COMMSEQ;
+         sub[0].Command  = it->Command;
+         it->SubItem     = sub;
+         it->Flags      &= ~COMMSEQ;
+         it->Command     = 0;
       }
    }
 }
 static void LxMenu(void *item)
 {
-   if(item == (void *)&LxOpenSub[0])   { OpenFile((APTR)item); return; }
-   if(item == (void *)&LxOpenSub[1])   { ImportStructure(0); return; }
-   if(item == (void *)&LxOpenSub[2])   { ImportStructure(1); return; }
-   if(item == (void *)&LxExportSub[0]) { ExportStructure(0); return; }
-   if(item == (void *)&LxExportSub[1]) { ExportStructure(1); return; }
+   if(item == (void *)&LxOpenSub[0])   { OpenFile((APTR)item);    return; }
+   if(item == (void *)&LxOpenSub[1])   { ImportStructure(0);      return; }
+   if(item == (void *)&LxOpenSub[2])   { ImportStructure(1);      return; }
+   if(item == (void *)&LxSaveSub[0])   { Save((APTR)item);        return; }
+   if(item == (void *)&LxSaveSub[1])   { ExportStructure(0,FALSE); return; }
+   if(item == (void *)&LxSaveSub[2])   { ExportStructure(1,FALSE); return; }
+   if(item == (void *)&LxSaveAsSub[0]) { SaveAs((APTR)item);      return; }
+   if(item == (void *)&LxSaveAsSub[1]) { ExportStructure(0,TRUE);  return; }
+   if(item == (void *)&LxSaveAsSub[2]) { ExportStructure(1,TRUE);  return; }
    HandleEvent((APTR)item);
 }
 static void LxGadget(void *gadget)

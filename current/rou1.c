@@ -1602,18 +1602,21 @@ int ImportStructure(int type)
 }
 
 /***************************************************************************/
-/*>ExportStructure(int type)
-   -------------------------
-   GTK: Project > Export > PDB File or CSSR File (type MC_PDB, MC_CSSR).
-   The structure is written as by Save (to a temporary file), which
+/*>ExportStructure(int type, int ask)
+   ----------------------------------
+   GTK: Project > Save As > PDB File or CSSR File (type MC_PDB, MC_CSSR;
+   ask TRUE), and Save > PDB File or CSSR File (ask FALSE: as Save, the
+   name last given for that type, asking only if there is none). The
+   structure is written as by Save (to a temporary file), which
    UnConvert's routines make a PDB or CSSR file.
 */
-int ExportStructure(int type)
+int ExportStructure(int type, int ask)
 {
    static char       fname[2][SMALLBUFF],
                      fdir[2][SMALLBUFF],
                      file[2][SMALLBUFF];
-   static int        firstcall[2] = {TRUE, TRUE};
+   static int        firstcall[2] = {TRUE, TRUE},
+                     named[2]     = {FALSE, FALSE};
    struct FileHandle *fh;
    const char        *err;
    char              tmp[SMALLBUFF];
@@ -1628,12 +1631,25 @@ int ExportStructure(int type)
    }
    if(!NAtom)
    {
-      ReqMessage(DWindow,"No structure to export.",0);
+      ReqMessage(DWindow,"No structure to save.",0);
+      RefreshDisplay(0);
+      return(0);
    }
-   else if(GetAFile(AslBase,DWindow,MyScreen,
-                    type == MC_PDB ? "Write PDB File" : "Write CSSR File",
-                    fname[type],fdir[type],file[type]) &&
-           CheckExt(DWindow,file[type],type == MC_PDB ? "pdb" : "cssr"))
+   if(ask || !named[type])
+   {
+      if(!GetAFile(AslBase,DWindow,MyScreen,
+                   type == MC_PDB ? "Write PDB File" : "Write CSSR File",
+                   fname[type],fdir[type],file[type]))
+      {
+         RefreshDisplay(0);
+         return(0);
+      }
+      named[type] = TRUE;
+   }
+   if((type == MC_PDB  && (LxHasExt(file[type],"pdb") ||
+                           LxHasExt(file[type],"ent"))) ||
+      (type == MC_CSSR && LxHasExt(file[type],"cssr")) ||
+      CheckExt(DWindow,file[type],type == MC_PDB ? "pdb" : "cssr"))
    {
       tmp[0] = '\0';
       if(!mc_temp_file(tmp,sizeof(tmp),".mog") ||
@@ -1648,7 +1664,11 @@ int ExportStructure(int type)
          Close((BPTR)fh);
          err = mc_from_mog(tmp,type,file[type]);
          ClearPointerV2(DWindow);
-         if(err) ReqMessage(DWindow,(char *)err,0);
+         if(err)
+         {
+            ReqMessage(DWindow,(char *)err,0);
+            named[type] = FALSE;          /* as Save: ask next time */
+         }
       }
       if(tmp[0]) remove(tmp);
    }

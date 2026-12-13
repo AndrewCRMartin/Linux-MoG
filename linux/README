@@ -45,15 +45,16 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
     picture at once.
-  - Project > Open is a sub-menu: MoG File (Ctrl+O, Open as it was),
-    PDB File and CSSR File; Project > Export (after Save As) writes PDB
-    or CSSR files. Each uses the GTK file chooser, with a filter for its
-    type (.mog; .pdb or .ent; .cssr; in either case) and All files. A
-    PDB or CSSR file is read whole (all its atoms). The conversion is
-    convert's and unconvert's own code (below), through a temporary MoG
-    file, so the files are exactly those convert and unconvert make
-    (ctest companions_gtk checks this). Set Convert and Convert are
-    still there.
+  - Project > Open, Save and Save As are sub-menus: MoG File (as they
+    were, with Ctrl+O and Ctrl+S), PDB File and CSSR File. Each uses the
+    GTK file chooser, with a filter for its type (.mog; .pdb or .ent;
+    .cssr; in either case) and All files. Save > PDB File and CSSR File
+    write to the name last given for that type, asking only the first
+    time, as Save does for MoG files. A PDB or CSSR file is read whole
+    (all its atoms). The conversion is convert's and unconvert's own
+    code (below), through a temporary MoG file, so the files are exactly
+    those convert and unconvert make (ctest companions_gtk checks this).
+    Set Convert and Convert are still there.
   - Run CPK and Convert run the cpk and convert built beside it (the GTK
     ones), through the shim's system() (mog: and nil: are understood):
     unless AMIGA_ASSIGN_MOG is set, each GTK program takes mog: to be

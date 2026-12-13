@@ -27,17 +27,19 @@ Modify the Convert, Unconvert and CPK programs in the same way so that they also
 
 Add a sub-menu for CPK's export so that rather than just saying 'Save IFF' it has a submenu allowing IFF, PNG and JPG images to be generated.
 
+Integrate the code for Convert and Unconvert into MoG. The new version should simply allow PDB and CSSR files to be read and written directly from the MoG 'Project' menu. Convert and Unconvert should still be available as standalone tools, but refactored as necessary to allow the relevant code to be shared with MoG.
+
+move 'Import > PDB File' and 'Import > CSSR File' menu items into the 'Open' option (with   'Open > MoG' as a 3rd option). They should all use the Linux-style file chooser with filters   of .mog, .cssr, and (for PDB) .ent or .pdb. The file type filter should also allow any file. Do not include the PDB file options to select subsets of atoms - always import everything.
+
+move 'File > Export > PDB File' and 'File > Export > CSSR File' menu items into the 'File > Save' and 'File > Save as' menu items (with 'File > Save / Save as' > MoG' as a 3rd option). They should all use the Linux-style file chooser with filters of .mog, .cssr, and (for PDB) .ent or .pdb
+
 
 
 TODO
 
 
-Integrate the code for Convert and Unconvert into MoG. The new version should simply allow PDB and CSSR files to be read and written directly from the MoG 'Project' menu. The GUI for Convert and Unconvert
 
-
-
-
-Remove the rotation and scaling buttons from the screen and replace them with mouse movements as described in the following table:
+Retain the rotation, translation and scaling buttons on the panel at the right but add mouse movements as described in the following table:
 
 -----------------------|----------------|----------------------|-----------------------
  Function              | Mouse movement | Mouse button pressed | Keyboard keys pressed 
@@ -51,7 +53,6 @@ Translate along Z axis | up and down    | Left                 | Ctrl
 Zoom                   | up and down    | Left                 | Shift                 
 -----------------------|----------------|----------------------|-----------------------
 
-
 # To rotate about the Y axis, move the mouse left and right with the left mouse button pressed.
 # To rotate about the X axis, move the mouse up and down with the left mouse button pressed.
 # To rotate about the Z axis, move the mouse left and right while holding down shift and pressing the right mouse button pressed.
@@ -62,5 +63,25 @@ Zoom                   | up and down    | Left                 | Shift
 # 
 # To zoom, move the mouse up and down while holding down shift and pressing the left mouse button pressed.
 
+Double the window size on opening so that the complete right-hand side control panel can be seen
+
+
+Add a 'Display > Atom Selection' option that allows the user to include/exclude hydrogens (as was done in 'Convert') and also provides the following options (all of which appeared in 'Convert'):
+- All atoms (default)
+- N, CA, C, O
+- N, CA, C
+- CA
+
 Create a Linux icon to start MoG based on the icon used for AMPlot
+
+There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
+# See pdb1yqv as an example
+
+Slow down the default animation speed. Add a 'Project > Preferences' menu item that opens a window in which preferences can be set. Initially his should only include the animation speed which should be specified with a slider that goes from 2 frames per second (2fps) to 50fps.
+
+Change to OpenGL
+
+Add a spacefilled display option
+
+
 

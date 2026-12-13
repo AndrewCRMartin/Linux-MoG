@@ -60,7 +60,7 @@ menu Project/Plot/PostScript
 file out.png
 menu Project/Plot/PNG Picture
 file out.mog
-menu Project/Save As
+menu Project/Save As/MoG File
 menus
 answer cancel
 close

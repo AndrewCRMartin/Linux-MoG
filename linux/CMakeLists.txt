@@ -479,7 +479,7 @@ endif()
 if(MOG_BUILD_APP AND GTK3_FOUND)
   # mogconvert: the conversions themselves, Convert's and UnConvert's
   # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
-  # shared by convert, unconvert and MoG (Project > Open and Export),
+  # shared by convert, unconvert and MoG (Project > Open, Save, Save As),
   # with convert/mog_convert.c, the file-to-file interface MoG uses.
   # (UnConvert/rou2.c's moglib_scanf_double.h, set above, applies here.)
   add_library(mogconvert STATIC

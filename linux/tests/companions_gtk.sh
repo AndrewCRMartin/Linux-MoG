@@ -101,8 +101,8 @@ run unconvert "$BIN/unconvert"
 [ "$(grep -c '^ATOM' test.pdb)" = 119 ] || fail "test.pdb not written"
 cd ..
 
-# ---- MoG's Project > Open > PDB/CSSR File and Export (the same
-# conversion code):
+# ---- MoG's Project > Open, Save and Save As > PDB/CSSR File (the
+# same conversion code):
 # PDB in, PDB and CSSR out, the same files as convert then unconvert
 mkdir mog && cp "$PDB" mog/test.pdb && cd mog || exit 1
 mkdir tools && cp test.pdb tools/ && cp test.pdb test.ent
@@ -113,17 +113,18 @@ cat > mog.txt <<'EOF'
 file test.pdb
 menu Project/Open/PDB File
 file out.pdb
-menu Project/Export/PDB File
+menu Project/Save As/PDB File
 file out.cssr
-menu Project/Export/CSSR File
+menu Project/Save/CSSR File
 file out.cssr
 menu Project/Open/CSSR File
 file again.pdb
-menu Project/Export/PDB File
+menu Project/Save As/PDB File
 file test.ent
 menu Project/Open/PDB File
-file ent.pdb
-menu Project/Export/PDB File
+menu Project/Save/PDB File
+file ent.mog
+menu Project/Save As/MoG File
 answer ok
 close
 EOF
@@ -131,7 +132,11 @@ run mog "$BIN/mog"
 grep -qx 'FILE: Read PDB File -> test.pdb' mog.out    || fail "MoG open PDB"
 grep -qx 'FILE: Read CSSR File -> out.cssr' mog.out   || fail "MoG open CSSR"
 grep -q '^MESSAGE: File does not have' mog.out && fail "extension asked"
-cmp -s ent.pdb out.pdb          || fail "MoG's .ent file"
+# Save > PDB File: no file chooser, the name Save As last gave
+[ "$(grep -c '^FILE: Write PDB File' mog.out)" = 2 ] || fail "Save asked"
+cmp -s again.pdb out.pdb        || fail "MoG's .ent file (Save)"
+grep -qx 'FILE: Write MOG File -> ent.mog' mog.out    || fail "Save As MoG"
+[ "$(head -1 ent.mog | tr -d ' ')" = 119 ] || fail "ent.mog"
 cmp -s out.pdb tools/test.pdb   || fail "MoG's PDB is not unconvert's"
 cmp -s out.cssr tools/s.cssr    || fail "MoG's CSSR is not unconvert's"
 # Through CSSR and back: the same atoms and coordinates
