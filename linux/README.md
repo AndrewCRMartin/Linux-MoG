@@ -21,11 +21,18 @@ Resume the session with
   executable is placed there instead. Ensure that the build of the SDL version placed its
   executable in the 'bin' directory and call the executable 'mog.sdl'
 
+Modify the Convert, Unconvert and CPK programs in the same way so that they also are fully
+  Linux-style programs with the build process placing the executables in the 'bin' directory
+  and the SDL executable files in the same directory, but with the .sdl extension.
+
+Add a sub-menu for CPK's export so that rather than just saying 'Save IFF' it has a submenu allowing IFF, PNG and JPG images to be generated.
+
+
 
 TODO
 
 
-Integrate the code for Convert and Unconvert into MoG. The new version should simply allow PDB and CSSR files to be read and written directly from the MoG 'Project' menu.
+Integrate the code for Convert and Unconvert into MoG. The new version should simply allow PDB and CSSR files to be read and written directly from the MoG 'Project' menu. The GUI for Convert and Unconvert
 
 
 
