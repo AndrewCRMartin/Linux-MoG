@@ -1,8 +1,10 @@
 # Linux port of MoG: builds the ORIGINAL sources in ../current with a
 # GTK3 interface from their #ifdef __linux__ blocks (target mog-gtk,
 # written as ../bin/mog), and as they were against an AmigaOS shim and
-# SDL2 (target mog, written as ../bin/mog.sdl). Apart from those two the
-# build writes nothing outside its build directory; build out of tree:
+# SDL2 (target mog, written as ../bin/mog.sdl). Its companions Convert,
+# UnConvert and CPK are built the same two ways, as ../bin/convert,
+# ../bin/unconvert, ../bin/cpk (GTK) and ../bin/*.sdl. Apart from those
+# the build writes nothing outside its build directory; build out of tree:
 #
 #   cmake -S linux -B linux/build && cmake --build linux/build
 #   ctest --test-dir linux/build
@@ -376,6 +378,12 @@ if(MOG_BUILD_APP)
       ${CONVERT_SRC_DIR}/rou2.c)
   target_link_libraries(convert PRIVATE moglib amigashim)
   original_sasc_code(convert)
+  # The Amiga program on the shim, bin/convert.sdl: its #ifdef __linux__
+  # blocks are the GTK version's (convert-gtk)
+  set_target_properties(convert PROPERTIES
+      OUTPUT_NAME convert.sdl
+      RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
+  target_compile_options(convert PRIVATE -U__linux__)
 
   set(MAKEMOG_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Convert/small)
   add_executable(makemog
@@ -407,6 +415,12 @@ if(MOG_BUILD_APP)
       ${UNCONVERT_SRC_DIR}/rou2.c)
   target_link_libraries(unconvert PRIVATE moglib amigashim)
   original_sasc_code(unconvert)
+  # The Amiga program on the shim, bin/unconvert.sdl: its #ifdef __linux__
+  # blocks are the GTK version's (unconvert-gtk)
+  set_target_properties(unconvert PROPERTIES
+      OUTPUT_NAME unconvert.sdl
+      RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
+  target_compile_options(unconvert PRIVATE -U__linux__)
   # Written when the PDB/CSSR coordinates were float, so it reads them
   # with "%f"; in the library here they are double (see
   # moglib/moglib_scanf_double.c).
@@ -442,12 +456,76 @@ if(MOG_BUILD_APP)
   original_sasc_code(cpk)
   target_compile_options(cpk PRIVATE
       -include ${CMAKE_CURRENT_SOURCE_DIR}/rt/rt_compat.h)
+  # The Amiga program on the shim, bin/cpk.sdl (cpk-gtk is bin/cpk)
+  set_target_properties(cpk PROPERTIES
+      OUTPUT_NAME cpk.sdl
+      RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
+  target_compile_options(cpk PRIVATE -U__linux__)
   add_test(NAME cpk_render
            COMMAND ${CMAKE_COMMAND}
                    -DCPK=$<TARGET_FILE:cpk>
                    -DSRC=${CPK_SRC_DIR}
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cpk_render
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cpk_render.cmake)
+endif()
+
+# ---------------------------------------------------------------------
+# convert-gtk, unconvert-gtk, cpk-gtk: the companions with the GTK3
+# interface, from their #ifdef __linux__ blocks, as bin/convert,
+# bin/unconvert and bin/cpk. Convert and UnConvert are a dialog (or,
+# with -q, no window at all); CPK a window of menus and settings, with
+# its picture in a window of its own in full colour.
+# ---------------------------------------------------------------------
+if(MOG_BUILD_APP AND GTK3_FOUND)
+  add_executable(convert-gtk
+      ${CONVERT_SRC_DIR}/main.c
+      ${CONVERT_SRC_DIR}/interface.c
+      ${CONVERT_SRC_DIR}/rou1.c
+      ${CONVERT_SRC_DIR}/rou2.c)
+  add_executable(unconvert-gtk
+      ${UNCONVERT_SRC_DIR}/main.c
+      ${UNCONVERT_SRC_DIR}/interface.c
+      ${UNCONVERT_SRC_DIR}/rou1.c
+      ${UNCONVERT_SRC_DIR}/rou2.c)
+  # (rou2.c's moglib_scanf_double.h, set above, applies here too)
+  add_executable(cpk-gtk
+      ${CPK_SRC_DIR}/main.c
+      ${CPK_SRC_DIR}/interface.c
+      ${CPK_SRC_DIR}/rou1.c
+      ${CPK_SRC_DIR}/rou2.c
+      ${CPK_SRC_DIR}/rt.c
+      rt/rt_indexf.c
+      rt/rt_parse.c)
+  target_compile_options(cpk-gtk PRIVATE
+      -include ${CMAKE_CURRENT_SOURCE_DIR}/rt/rt_compat.h)
+  foreach(_p convert unconvert cpk)
+    set_target_properties(${_p}-gtk PROPERTIES
+        OUTPUT_NAME ${_p}
+        RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
+    target_link_libraries(${_p}-gtk PRIVATE moggtk moglib amigashim)
+    original_sasc_code(${_p}-gtk)
+    add_test(NAME ${_p}_gtk_no_amiga_ui
+             COMMAND ${CMAKE_COMMAND}
+                     -DPROG=$<TARGET_FILE:${_p}-gtk>
+                     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk_no_amiga_ui.cmake)
+  endforeach()
+
+  # Quiet mode (-q) has no window: the same round trip as the SDL pair
+  add_test(NAME convert_gtk_roundtrip
+           COMMAND ${CMAKE_COMMAND}
+                   -DCONVERT=$<TARGET_FILE:convert-gtk>
+                   -DUNCONVERT=$<TARGET_FILE:unconvert-gtk>
+                   -DPDB=${CONVERT_SRC_DIR}/test.pdb
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_gtk_roundtrip
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
+  # End to end on broadway: the Convert and UnConvert dialogs, CPK's
+  # menus, requesters, preview, render and saving
+  add_test(NAME companions_gtk
+           COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/companions_gtk.sh
+                   ${MOG_BIN_DIR}
+                   ${CONVERT_SRC_DIR}/test.pdb
+                   ${CMAKE_CURRENT_BINARY_DIR}/companions_gtk)
+  set_tests_properties(companions_gtk PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # ---------------------------------------------------------------------
@@ -468,7 +546,7 @@ add_test(NAME plt_cf
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/plt_cf
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plt_cf.cmake)
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog moggtk mog-gtk convert unconvert makemog cf cpk)
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog moggtk mog-gtk convert unconvert makemog cf cpk convert-gtk unconvert-gtk cpk-gtk)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

@@ -171,11 +171,17 @@ char  **argv;
 ***********************/
 
 
+#ifdef __linux__
+   lx_set_program("cpk");
+   lx_init();
+#endif
    /* Open libraries */
    OpenLibraries();
    
+#ifndef __linux__
    /* Initialise stuff for area filling */
    InitArea(&AInfo,AreaBuf, 80);
+#endif
 
    ReadDefaults();
 
@@ -185,7 +191,11 @@ char  **argv;
       if(ReadFile(argv[1],0) > -1)
       {
          /* Wait for a mouse click to get out */
+#ifdef __linux__
+         lx_image_wait();     /* GTK: until clicked or closed */
+#else
          if(DWindow && MyScreen)Wait(1<<DWindow->UserPort->mp_SigBit);
+#endif
       }
       QuitProgram(0);
    }
@@ -201,6 +211,30 @@ char  **argv;
    Opens a window for interactive setup of parameters
 */
 extern struct Menu Menu1;
+#ifdef __linux__
+
+/* GTK: the control window's menus call these */
+static void LxMenu(void *item)
+{
+   HandleEvent((APTR)item);
+}
+static void LxQuit(void)
+{
+   QuitProgram((APTR)1);
+}
+
+/* GTK: a window with CPK's menus and a table of its settings */
+OpenControlWindow()
+{
+   GetScreenSizes();
+   lx_open_control("CPK SciTech Software \xc2\xa9 1991", &Menu1);
+   CWindow = lx_window();
+   lx_set_handlers(LxMenu, NULL, NULL, NULL, LxQuit);
+   RefreshMessages();
+   lx_show();
+   return(0);
+}
+#else
 OpenControlWindow()
 {
    struct NewWindow newwindow =
@@ -233,6 +267,7 @@ OpenControlWindow()
 
    return(0);
 }
+#endif
 /**************************************************************************/
 /*
    Main program event loop
@@ -246,6 +281,9 @@ DoEventLoop()
    USHORT   MICode;
    APTR     MIAddress;
 
+#ifdef __linux__
+   lx_main();                 /* GTK runs the control window */
+#else
    for(;;)
    {
       /* Wait for messages from either window */
@@ -279,11 +317,13 @@ DoEventLoop()
          }
       }
    }
+#endif
    return(0);
 }
 
 
 /**************************************************************************/
+#ifndef __linux__
 HandleMenu(USHORT firstcode)
 {
    struct MenuItem *item;
@@ -296,10 +336,15 @@ HandleMenu(USHORT firstcode)
    }
    return(0);
 }
+#endif
 
 /**************************************************************************/
 OpenLibraries()
 {
+#ifdef __linux__
+   /* The GTK version uses no Amiga libraries */
+   return(0);
+#endif
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
                Die("opening Intuition library");
@@ -342,6 +387,7 @@ APTR object;
          return(0);
       }
    }
+#ifndef __linux__
    if(DWindow) 
    {
       ClearMenuStrip(DWindow);
@@ -358,6 +404,7 @@ APTR object;
    if(IntuitionBase) CloseLibrary(IntuitionBase);
    if(GfxBase) CloseLibrary(GfxBase);
    if(AslBase) CloseLibrary(AslBase);
+#endif
    
    if(comfile) Close(comfile);
    
@@ -379,6 +426,14 @@ APTR object;
 GetScreenSizes()
 {
    struct Screen ScreenBuffer;
+#ifdef __linux__
+
+   /* GTK: a 640 x 512 picture (ScrWidth is halved for it, as the
+      Amiga's was), in a window that can be resized */
+   ScrWidth  = 1280;
+   ScrHeight = 512;
+   return(0);
+#endif
    
    GetScreenData(&ScreenBuffer,sizeof(struct Screen), WBENCHSCREEN, NULL);
 

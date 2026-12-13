@@ -151,6 +151,9 @@ DoRayTrace()
       }
    }
 
+#ifdef __linux__
+   lx_image_show();
+#endif
    if(RemoveWindow)                 /* If we have aborted */
    {
       WBenchToFront();
@@ -187,6 +190,13 @@ CheckIDCMP()
    APTR     MIAddress;
    int      retval = 0,
             done = FALSE;
+#ifdef __linux__
+
+   /* GTK: a click or Escape in the picture, or closing it, interrupts */
+   if(lx_image_poll())
+      retval = ReqMessage3(CWindow,"Rendering Interrupted"," ","Abort?",1);
+   return(retval);
+#endif
 
    /* Handle messages from the display window */
    while (message = (struct IntuiMessage *)
@@ -676,6 +686,12 @@ double   brite[3];
 {
    int   k,
          pix[3];
+#ifdef __linux__
+
+   /* GTK: the pixel in full colour, not HAM's or EHB's 4096 */
+   lx_image_rgb(i,j,brite);
+   return(0);
+#endif
 
    for(k=0; k<3; ++k)
    {
@@ -766,6 +782,22 @@ int   width,
       CUSTOMSCREEN      /* Type                */
    };
  
+#ifdef __linux__
+   /* GTK: a picture window; the Amiga palette for the preview */
+   {
+      char title[SMALLBUFF+8];
+      sprintf(title,"CPK%s%s",*structfile ? ": " : "",structfile);
+      rp = lx_image_open(title,width,height);
+   }
+   MyScreen = lx_screen();
+   DWindow  = lx_window();
+   viewport = &(MyScreen->ViewPort);
+   for(i=0; i<32; ++i)
+      SetRGB4(viewport,i,0,0,0);
+   SetRGB4(viewport,1,15,15,15);
+   nallocr = 2;
+   return(0);
+#endif
    newscreen.Width  = (ScrWidth > 400) ? ScrWidth/2 : ScrWidth;
    newscreen.Height = ScrHeight;
    newscreen.TopEdge = yscreenpos;
@@ -1114,6 +1146,22 @@ int   width,
       CUSTOMSCREEN      /* Type                */
    };
  
+#ifdef __linux__
+   /* GTK: a picture window; the Amiga palette for the preview */
+   {
+      char title[SMALLBUFF+8];
+      sprintf(title,"CPK%s%s",*structfile ? ": " : "",structfile);
+      rp = lx_image_open(title,width,height);
+   }
+   MyScreen = lx_screen();
+   DWindow  = lx_window();
+   viewport = &(MyScreen->ViewPort);
+   for(i=0; i<32; ++i)
+      SetRGB4(viewport,i,0,0,0);
+   SetRGB4(viewport,1,15,15,15);
+   nallocr = 2;
+   return(0);
+#endif
    newscreen.Width  = (ScrWidth > 400) ? ScrWidth/2 : ScrWidth;
    newscreen.Height = ScrHeight;
    newscreen.TopEdge = yscreenpos;
@@ -1263,6 +1311,12 @@ double   brite[3];
 {
    int   k,
          pix[3];
+#ifdef __linux__
+
+   /* GTK: the pixel in full colour, not HAM's or EHB's 4096 */
+   lx_image_rgb(i,j,brite);
+   return(0);
+#endif
 
    for(k=0; k<3; ++k)
    {
@@ -1379,11 +1433,13 @@ DoPreview()
    size   *= 1.3725;    /* Fudge to same scale as raytrace (was 1.83) */
    scale  = (double)numpix / size;
 
+#ifndef __linux__
    /* Init the area fill buffer large enough for biggest sphere (5A) */
    if((TBuf = (PLANEPTR)AllocRaster(si,sj)) == NULL)
       Die("allocating memory for area fills");
    rp->TmpRas =
       (struct TmpRas *)InitTmpRas(&TRas,TBuf,RASSIZE(si,sj));
+#endif
    
    /* Sort the sphere list on Z */
    IndexSpheres(indx);
@@ -1394,10 +1450,15 @@ DoPreview()
       DrawSphere(&World.sp[indx[j]],scale,(int)(si/2),(int)(sj/2));
    }
 
+#ifndef __linux__
    /* Free up the temp area fill memory */
    FreeRaster(TBuf,si,sj);
+#endif
    
    free(indx);
+#ifdef __linux__
+   lx_image_show();
+#endif
 
    return(0);
 }

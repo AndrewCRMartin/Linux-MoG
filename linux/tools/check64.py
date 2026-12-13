@@ -60,9 +60,9 @@ ALLOWED_LINES = {
     ('rt/current/rou2.c', 361): '(int)fgets(): see rou2.c:128',
     ('rt/current/rou2.c', 86):  'Close() of a BPTR kept in a struct '
                                 'FileHandle *: both 64 bits, round-trips',
-    ('rt/current/main.c', 362): 'Close() of a BPTR kept in a struct '
+    ('rt/current/main.c', 409): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
-    ('rt/current/main.c', 429): 'Close() of a BPTR kept in a struct '
+    ('rt/current/main.c', 484): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
 }
 

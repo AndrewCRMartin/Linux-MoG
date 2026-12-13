@@ -1,6 +1,9 @@
-/* The GTK3 user interface of the Linux MoG (linux/gtk/mog_gtk.c).
+/* The GTK3 user interface of the Linux MoG, Convert, UnConvert and CPK
+ * (linux/gtk/mog_gtk.c).
  *
- * MoG's sources include this from includes.h under #ifdef __linux__. The
+ * Their sources include this from includes.h under #ifdef __linux__
+ * (CPK defining LX_CPK first: its drawing calls go to the picture
+ * window). The
  * functions below are what their #ifdef __linux__ blocks call; the
  * macros at the end send the Amiga user-interface calls MoG makes all
  * over (requesters, pointers, menu on/off, pens, lines and text) to
@@ -28,7 +31,10 @@ struct Screen;
 /* ---------------------------------------------------------------- */
 /* Start-up, main loop                                               */
 /* ---------------------------------------------------------------- */
+/* Open the display (exits if there is none); before it, the program's
+ * name for messages */
 void             lx_init(void);
+void             lx_set_program(const char *name);
 /* What MoG does on: a menu item (HandleEvent), a control button being
  * pressed (HandleGadget), a click in the display (PickAtom), the display
  * changing size (after ScrWidth/ScrHeight... are set), the window's
@@ -49,6 +55,24 @@ void             lx_panel_button(const char *section, struct Gadget *gadget,
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);
 void             lx_show(void);
+/* Or a window of menus (from Intuition's) and a table of settings */
+void             lx_open_control(const char *title, struct Menu *menu);
+void             lx_info(int row, const char *label, const char *value);
+
+/* ---------------------------------------------------------------- */
+/* A picture window (CPK): 24-bit colour, fitted to the window       */
+/* ---------------------------------------------------------------- */
+struct RastPort *lx_image_open(const char *title, int width, int height);
+void             lx_image_close(void);
+void             lx_image_rgb(int x, int y, const double *brite);  /* 0-1 */
+void             lx_image_rgb4(int n, int r, int g, int b); /* palette   */
+void             lx_image_pen(int pen);
+void             lx_image_plot(int x, int y);
+void             lx_image_circle(int x, int y, int r);
+int              lx_image_poll(void);  /* show; TRUE: user asks to stop */
+void             lx_image_show(void);
+void             lx_image_wait(void);  /* until clicked or closed       */
+int              lx_image_save(const char *file);
 void             lx_main(void);                  /* never returns */
 
 /* Stand-ins for MoG's Screen and Windows, which nothing should use */
@@ -95,9 +119,10 @@ void             lx_iconify(void);
 int              lx_message(int question, const char *s1, const char *s2,
                             const char *s3, const char *s4);
 int              lx_check_ext(const char *file, const char *ext);
-/* A file chooser: TRUE with file (full path), fdir and fname set */
-int              lx_get_file(const char *title, char *fname, char *fdir,
-                             char *file, int size);
+/* A file chooser: TRUE with file (full path), fdir and fname set; each
+ * buffer's size given */
+int              lx_get_file(const char *title, char *fname, int nfname,
+                             char *fdir, int nfdir, char *file, int nfile);
 void             lx_palette_dialog(void);
 void             lx_about(const char *name, const char *version,
                           const char *comments);
@@ -108,6 +133,7 @@ typedef struct LxDialog LxDialog;
 #define LX_CANCEL 0
 #define LX_OK     1
 #define LX_APPLY  2
+#define LX_USER   10       /* lx_dialog_button ids: LX_USER and up */
 LxDialog        *lx_dialog_new(const char *title, const char *text);
 void             lx_dialog_heading(LxDialog *d, const char *text);
 /* A labelled text field (row), followed by `after` (units), if given */
@@ -126,6 +152,13 @@ void             lx_dialog_choice(LxDialog *d, const char *label,
  * numbers; -1 for none) are greyed out */
 void             lx_dialog_toggle(LxDialog *d, const char *label, int *value,
                                   int from, int to);
+/* A text field with a Browse button (the file chooser, titled title) */
+int              lx_dialog_file(LxDialog *d, const char *label, void *buf,
+                                int size, const char *title);
+/* A value shown, not edited */
+void             lx_dialog_value(LxDialog *d, const char *label, void *buf);
+/* Another button, before the others: lx_dialog_run returns id */
+void             lx_dialog_button(LxDialog *d, const char *label, int id);
 /* Run it: buttons are Cancel, apply_label if not NULL and ok_label;
  * with no ok_label, Cancel is called Close */
 int              lx_dialog_run(LxDialog *d, const char *ok_label,
@@ -137,6 +170,17 @@ void             lx_dialog_free(LxDialog *d);
 /* The Amiga calls MoG makes, sent to the above                      */
 /* ---------------------------------------------------------------- */
 #ifndef MOG_GTK_NO_REMAP
+#ifdef LX_CPK
+/* CPK draws in its picture window */
+#define SetAPen(rp, pen)          lx_image_pen((int)(pen))
+#define WritePixel(rp, x, y)      lx_image_plot((int)(x), (int)(y))
+#undef  AreaCircle
+#define AreaCircle(rp, x, y, r)   lx_image_circle((int)(x), (int)(y), (int)(r))
+#define AreaEnd(rp)               ((void)0)
+#define SetRGB4(vp, n, r, g, b)   lx_image_rgb4((int)(n), (int)(r), (int)(g), \
+                                                (int)(b))
+#define WriteIFF(w, s, file, f)   lx_image_save(file)
+#else
 #define SetAPen(rp, pen)          lx_set_pen((rp), (int)(pen))
 #define SetDrMd(rp, mode)         ((void)0)
 #define Move(rp, x, y)            lx_move((rp), (int)(x), (int)(y))
@@ -154,15 +198,18 @@ void             lx_dialog_free(LxDialog *d);
 #define GetRGB4(cm, n)            lx_get_rgb4((int)(n))
 #define LoadRGB4(vp, tab, n)      lx_load_rgb4((tab), (int)(n))
 #define WriteIFF(w, s, file, f)   lx_save_png(file)
+#endif
 #define ReqMessage(w, s, f)       lx_message((f), (s), NULL, NULL, NULL)
 #define ReqMessage2(w, a, b, f)   lx_message((f), (a), (b), NULL, NULL)
 #define ReqMessage3(w, a, b, c, f) lx_message((f), (a), (b), (c), NULL)
 #define ReqMessage4(w, a, b, c, d, f) lx_message((f), (a), (b), (c), (d))
 #define CheckExt(w, file, ext)    lx_check_ext((file), (ext))
 #define GetAFile(asl, w, s, title, fname, fdir, file) \
-   lx_get_file((title), (fname), (fdir), (file), SMALLBUFF)
+   lx_get_file((title), (fname), (int)sizeof(fname), (fdir), \
+               (int)sizeof(fdir), (file), (int)sizeof(file))
 #define WaitPointer(w)            lx_pointer(-1)
 #define ClearPointerV2(w)         lx_pointer(0)
+#define ClearPointer(w)           lx_pointer(0)
 #define OnePointer(w)             lx_pointer(1)
 #define TwoPointer(w)             lx_pointer(2)
 #define ThreePointer(w)           lx_pointer(3)
@@ -172,6 +219,8 @@ void             lx_dialog_free(LxDialog *d);
 #define Check(item)               lx_check((item), 1)
 #define Uncheck(item)             lx_check((item), 0)
 #define Make3D(req, a, b, c, d)   ((void)0)
+#define RefreshGList(g, w, r, n)  ((void)0)
+#define RefreshGadgets(g, w, r)   ((void)0)
 #define DoColorWindow(s, x, y, a, b) lx_palette_dialog()
 #define ScreenToBack(s)           lx_iconify()
 #define WBenchToFront()           ((void)0)

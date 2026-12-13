@@ -1,4 +1,5 @@
-# mog-gtk must draw only through GTK (gtk/mog_gtk.c): no Intuition
+# mog-gtk (and convert-gtk, unconvert-gtk, cpk-gtk) must draw only
+# through GTK (gtk/mog_gtk.c): no Intuition
 # screen, window, menu or requester, no graphics.library drawing and no
 # SDL window may be linked into it. A call to one of these left in MoG's
 # sources would pull in the shim's implementation and show up here.
@@ -18,7 +19,7 @@ set(forbidden
     WBenchToFront WBenchToBack ScreenToBack
     # graphics.library
     SetAPen Move Draw RectFill Text BltBitMap SetRGB4 GetRGB4 LoadRGB4
-    InitBitMap AllocRaster
+    InitBitMap AllocRaster WritePixel InitArea AreaEnd InitTmpRas
     # moglib's Amiga UI
     ReqMessage GetAFile WaitForReq InitDBuff SwapView ClipDraw
     DoColorWindow WriteIFF
@@ -31,6 +32,6 @@ foreach(f ${forbidden})
   endif()
 endforeach()
 if(found)
-  message(FATAL_ERROR "mog-gtk still contains Amiga UI code: ${found}")
+  message(FATAL_ERROR "${PROG} still contains Amiga UI code: ${found}")
 endif()
-message(STATUS "mog-gtk: no Amiga UI code linked")
+message(STATUS "${PROG}: no Amiga UI code linked")

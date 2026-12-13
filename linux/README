@@ -2,22 +2,23 @@ MoG for Linux
 =============
 
 Builds the original MoG sources (../current, ../routines; unchanged but
-for the #ifdef __linux__ blocks of mog-gtk, below) on 64-bit Linux
+for the #ifdef __linux__ blocks of the GTK versions, below) on 64-bit Linux
 against an AmigaOS compatibility shim (shim/) and an SDL2 backend, together with MoG's file utilities: Convert (../Convert) and
 UnConvert (../UnConvert), which share the shim and moglib, makemog
 (../Convert/small), which needs only the shim, and CPK (../rt), the
 space-filling molecule renderer.
 
     cmake -S linux -B build && cmake --build build && (cd build && ctest)
-    bin/mog                (MoG with GTK3)
-    bin/mog.sdl            (the Amiga MoG on the shim and SDL2)
-    build/convert          build/unconvert          build/makemog
-    build/cf               build/cpk
+    bin/mog      bin/convert      bin/unconvert      bin/cpk      (GTK3)
+    bin/mog.sdl  bin/convert.sdl  bin/unconvert.sdl  bin/cpk.sdl  (SDL2)
+    build/makemog          build/cf
 
-There are two MoGs, both built into the top-level bin directory:
-bin/mog (CMake target mog-gtk, below) is MoG with a GTK3 user interface,
-the Linux version; bin/mog.sdl (target mog) is the Amiga program as it
-was, its screen, windows, menus and requesters drawn by the shim.
+MoG, Convert, UnConvert and CPK are each built twice, into the top-level
+bin directory: bin/mog, bin/convert, bin/unconvert and bin/cpk (CMake
+targets mog-gtk, convert-gtk, unconvert-gtk, cpk-gtk, below) have a GTK3
+user interface, the Linux versions; the .sdl programs (targets mog,
+convert, unconvert, cpk) are the Amiga programs as they were, their
+screens, windows, menus and requesters drawn by the shim.
 
 MoG with GTK3: bin/mog
 ----------------------
@@ -44,8 +45,10 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
     picture at once.
-  - Run CPK and Convert run the cpk and convert built beside it, through
-    the shim's system() as in mog (mog: and nil: are understood).
+  - Run CPK and Convert run the cpk and convert built beside it (the GTK
+    ones), through the shim's system() (mog: and nil: are understood):
+    unless AMIGA_ASSIGN_MOG is set, each GTK program takes mog: to be
+    its own directory.
 
 The changes are in MoG's own sources, in #ifdef __linux__ blocks
 (current/includes.h, main.c, rou1.c, rou2a.c, rou3.c, UserSource.c);
@@ -65,7 +68,34 @@ Testing without a desktop: MOG_GTK_SCRIPT=file runs a script of menu
 choices, button presses, clicks and pictures, with the answers to the
 dialogs given in advance (see the end of gtk/mog_gtk.c). ctest mog_gtk
 runs one on GTK's broadway backend (broadwayd, part of gtk3), which keeps
-the window in memory, and checks what MoG did.
+the window in memory, and checks what MoG did; ctest companions_gtk does
+the same for convert, unconvert and cpk.
+
+Convert, UnConvert and CPK with GTK3: bin/convert, bin/unconvert, bin/cpk
+------------------------------------------------------------------------
+The same GTK layer, through the same kind of #ifdef __linux__ blocks
+(Convert/ and UnConvert/ includes.h and main.c; rt/current/ includes.h,
+main.c, rou1.c, rou2.c and rt.c), each file exactly the original with
+__linux__ undefined. The .sdl versions are compiled with -U__linux__.
+
+  - convert and unconvert are a dialog: the file (typed, or Browse for
+    the GTK file chooser), the file type and, for convert, the atom
+    selection. Convert converts and leaves the dialog open; OK converts
+    too if anything has changed since (or nothing has been converted),
+    then quits; Cancel quits. With -q there is no window at all, as
+    before (ctest convert_gtk_roundtrip), and messages go to stderr.
+  - cpk has a window of CPK's menus (the Amiga's, with their ticks and
+    greying) and a table of its settings: structure, mode, size, screen,
+    background, ambient light, lights, surface. Its requesters (Set View,
+    Colouring with Do It!, Background, Ambient Light, Lights with
+    Previous/Next/Delete, About) are GTK dialogs.
+  - Its picture opens in a window of its own and is drawn in full 24-bit
+    colour (the HAM/EHB setting no longer limits the colours), 640 x 512
+    at Full size (320 x 256 at Half, ...), with square pixels; it scales
+    to the window. A click, Space or Escape in the picture (or closing
+    it) interrupts a ray trace ("Abort?"). Project > Save IFF writes the
+    picture as a PNG. With a command file (cpk file.cpk) the picture
+    stays until it is clicked or closed.
 
 Setup files: mog.def and cpk.def
 --------------------------------
@@ -128,7 +158,9 @@ multiples, smoothly in between (ctest mog_display).
 Convert and UnConvert
 ---------------------
 convert turns a PDB or CSSR file into a MoG file (name.mog); unconvert
-turns a MoG file back into PDB or CSSR. Without -q each opens its window
+turns a MoG file back into PDB or CSSR (bin/convert.sdl and
+bin/unconvert.sdl; bin/convert and bin/unconvert are the GTK versions,
+above, with the same options). Without -q each opens its window
 (on MoG's public screen if MoG is running, else on a Workbench screen):
 pick the type, Select File (the asl.library requester), CONVERT, OK.
 With -q there is no window:
@@ -224,7 +256,8 @@ GetAFile       (MoG's file requester, linux/moglib) as the original: the
 
 CPK
 ---
-CPK (../rt/current, built as cpk) draws molecules as space-filling
+CPK (../rt/current, built as bin/cpk.sdl; bin/cpk is the GTK version,
+above) draws molecules as space-filling
 spheres: ray traced or shaded, on a 320x200 HAM (4096 colours) or
 Extra-Halfbrite (64) screen, which the SDL backend decodes. Run it
 with no arguments for its control window, or give it a command file,

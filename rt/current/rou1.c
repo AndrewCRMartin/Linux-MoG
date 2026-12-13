@@ -81,12 +81,14 @@ APTR object;
          if(ReadFile(file,1) > -1)
          {
             /* Wait for a mouse click to get out */
+#ifndef __linux__
             if(DWindow && MyScreen)
             {
                Wait(1<<DWindow->UserPort->mp_SigBit);
                WBenchToFront();
                if(CWindow)ActivateWindow(CWindow);
             }
+#endif
          }
    }
    RefreshMessages();
@@ -297,6 +299,7 @@ APTR object;
 
    if(object && DWindow && MyScreen)
    {
+#ifndef __linux__
       /* Wait for a menu click to remove the image */
       Wait(1<<DWindow->UserPort->mp_SigBit|1<<CWindow->UserPort->mp_SigBit);
       while (message = (struct IntuiMessage *)
@@ -317,6 +320,7 @@ APTR object;
             }
          }
       }
+#endif
 
       OnMenu(CWindow,MenuNumProject);
       OnMenu(CWindow,MenuNumStructure);
@@ -357,6 +361,7 @@ APTR object;
 
    if(object && DWindow && MyScreen)
    {
+#ifndef __linux__
       /* Wait for a menu click to remove the image */
       Wait(1<<DWindow->UserPort->mp_SigBit|1<<CWindow->UserPort->mp_SigBit);
       while (message = (struct IntuiMessage *)
@@ -377,6 +382,7 @@ APTR object;
             }
          }
       }
+#endif
    
       if(DWindow && MyScreen)
       {
@@ -408,7 +414,12 @@ APTR object;
       file[0]     = '\0';
    }
    
+#ifdef __linux__
+   /* GTK: the picture is written as a PNG */
+   if(GetAFile(AslBase,CWindow,NULL,"Write PNG Picture",fname,fdir,file))
+#else
    if(GetAFile(AslBase,CWindow,NULL,"Write IFF File",fname,fdir,file))
+#endif
    {
       WaitPointer(CWindow);
       WaitPointer(DWindow);
@@ -465,9 +476,28 @@ APTR  object;
    sprintf(SetViewSetView3_3SIBuff,"%-9.4g",matrix[2][2]);
 
    /* Do requester */
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("Set View",
+                     "Enter the rotation matrix for the view you require.");
+      void *row1[3] = {SetViewSetView1_1SIBuff,SetViewSetView1_2SIBuff,
+                       SetViewSetView1_3SIBuff};
+      void *row2[3] = {SetViewSetView2_1SIBuff,SetViewSetView2_2SIBuff,
+                       SetViewSetView2_3SIBuff};
+      void *row3[3] = {SetViewSetView3_1SIBuff,SetViewSetView3_2SIBuff,
+                       SetViewSetView3_3SIBuff};
+      static const int sizes[3] = {20,20,20};
+      lx_dialog_entries(d,NULL,3,row1,sizes,NULL);
+      lx_dialog_entries(d,NULL,3,row2,sizes,NULL);
+      lx_dialog_entries(d,NULL,3,row3,sizes,NULL);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetViewCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    Request(&SetViewRequesterStructure2,CWindow);
    if(Style3D) Make3D(&SetViewRequesterStructure2,1,0,0,0);
    MIAddress = WaitForReq(CWindow);
+#endif
    if(MIAddress != (APTR) &SetViewCANCEL)
    {
       float temp;
@@ -520,6 +550,9 @@ APTR object;
    int   col,
          j;
    static int firstcall = TRUE;
+#ifdef __linux__
+   LxDialog *d;
+#endif
 
 #ifdef TRACE
    printf("Entered DoColouring()\n");
@@ -538,6 +571,32 @@ APTR object;
 
    /* Do the requester */
    ResetColourReq();
+#ifdef __linux__
+   {
+      static const char *const atnames[2] = {"Atom Type","Colour"};
+      static const char *const tynames[2] = {"Residue Type","Colour"};
+      static const char *const zonames[3] = {"Res1","Res2","Colour"};
+      static const int         size2[2]   = {8,2},
+                               size3[3]   = {8,8,2};
+      void *atom[2] = {ColourColourAtTypeSIBuff, ColourColourAtColSIBuff},
+           *type[2] = {ColourColourResTypeSIBuff,ColourColourTyColSIBuff},
+           *zone[3] = {ColourColourRes1SIBuff,   ColourColourRes2SIBuff,
+                       ColourColourZoColSIBuff};
+      d = lx_dialog_new("Set Colouring",
+                        "Enter the data, then click \xe2\x80\x98" "Do It!"
+                        "\xe2\x80\x99 to make the changes.");
+      /* As on the Amiga: names up to 7 characters, a colour 1 digit */
+      lx_dialog_entries(d,"Atom:",2,atom,size2,atnames);
+      lx_dialog_entries(d,"Type:",2,type,size2,tynames);
+      lx_dialog_entries(d,"Zone:",3,zone,size3,zonames);
+      lx_dialog_entry(d,"Default Atom Colour:",ColourColourDefColSIBuff,4,
+                      NULL);
+   }
+   /* Each `Do It!' applies the entries; Close ends */
+   while(lx_dialog_run(d,NULL,"_Do It!") == LX_APPLY)
+   {
+      MIAddress = (APTR)&ColourDoIt;
+#else
    Request(&ColourRequesterStructure3,CWindow);
    if(Style3D) Make3D(&ColourRequesterStructure3,1,0,0,0);
    /* Wait till the user has satisfied the Requester */
@@ -558,6 +617,7 @@ APTR object;
          ReplyMsg(message);
       }
       
+#endif
       if (MIAddress == (APTR) &ColourDoIt)
       {
          /* Zone first */
@@ -583,10 +643,19 @@ APTR object;
             SetAtomColour(ColourColourAtTypeSIBuff,col);
          }
          ResetColourReq();
+#ifdef __linux__
+         lx_dialog_reload(d);
+#else
          RefreshGadgets(&ColourGadgetList,CWindow,&ColourRequesterStructure3);
+#endif
 
       }
+#ifdef __linux__
+   }
+   lx_dialog_free(d);
+#else
    } while (MIClass != REQCLEAR);
+#endif
 
    /* Set any remaining atoms to default colour */
    sscanf(ColourColourDefColSIBuff,"%d",&col);
@@ -625,8 +694,12 @@ ResetColourReq()
 RemoveImage(object)
 APTR object;
 {
+#ifdef __linux__
+   lx_image_close();
+#else
    if(DWindow)  CloseWindow(DWindow);
    if(MyScreen) CloseScreen(MyScreen);
+#endif
 
    DWindow  = NULL;
    MyScreen = NULL;
@@ -659,9 +732,13 @@ APTR object;
 #endif
 
    /* Do requester */
+#ifdef __linux__
+   lx_about("CPK","V1.03","Space Filling Molecules\n(for the Amiga, now for Linux)");
+#else
    Request(&AboutRequesterStructure1,CWindow);
    if(Style3D) Make3D(&AboutRequesterStructure1,1,0,0,0);
    MIAddress = WaitForReq(CWindow);
+#endif
 
    return(0);
 }
@@ -697,9 +774,21 @@ APTR object;
    sprintf(BackgroundBackgroundTopGSIBuff,"%-5.2f",World.skyzen[1]);
    sprintf(BackgroundBackgroundTopBSIBuff,"%-5.2f",World.skyzen[2]);
 
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("Set Background Colour",
+                     "Enter values between 0.0 and 1.0 for Red, Green and Blue.");
+      lx_dialog_entry(d,"R",BackgroundBackgroundTopRSIBuff,8,NULL);
+      lx_dialog_entry(d,"G",BackgroundBackgroundTopGSIBuff,8,NULL);
+      lx_dialog_entry(d,"B",BackgroundBackgroundTopBSIBuff,8,NULL);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&BackgroundCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    Request(&BackgroundRequesterStructure5,CWindow);
    if(Style3D) Make3D(&BackgroundRequesterStructure5,1,0,0,0);
    MIAddress = WaitForReq(CWindow);
+#endif
    if(MIAddress != (APTR)&BackgroundCANCEL)
    {
       float temp;
@@ -755,9 +844,21 @@ APTR object;
    sprintf(AmbientAmbientAmbGSIBuff,"%-5.2f",World.illum[1]);
    sprintf(AmbientAmbientAmbBSIBuff,"%-5.2f",World.illum[2]);
 
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("Set Ambient Light",
+                     "Set the Red, Green and Blue levels for the ambient (background) light. Use values between 0.0 and 1.0.");
+      lx_dialog_entry(d,"Red:",AmbientAmbientAmbRSIBuff,8,NULL);
+      lx_dialog_entry(d,"Green:",AmbientAmbientAmbGSIBuff,8,NULL);
+      lx_dialog_entry(d,"Blue:",AmbientAmbientAmbBSIBuff,8,NULL);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&AmbientCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    Request(&AmbientRequesterStructure6,CWindow);
    if(Style3D) Make3D(&AmbientRequesterStructure6,1,0,0,0);
    MIAddress = WaitForReq(CWindow);
+#endif
    if(MIAddress != (APTR)&AmbientCANCEL)
    {
       float temp;
@@ -830,6 +931,10 @@ APTR object;
    LAMP     *p;
    int      j;
    float    temp;
+#ifdef __linux__
+   LxDialog *d;
+   int      r;
+#endif
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -848,6 +953,32 @@ APTR object;
    sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
    
    /* Do the requester */
+#ifdef __linux__
+   {
+      static const char *const xyz[3]  = {"X","Y","Z"};
+      static const char *const rgb[3]  = {"R","G","B"};
+      static const int         size8[3] = {8,8,8};
+      void *pos[3] = {LightLightPosXSIBuff,LightLightPosYSIBuff,
+                      LightLightPosZSIBuff},
+           *col[3] = {LightLightRSIBuff,LightLightGSIBuff,LightLightBSIBuff};
+      d = lx_dialog_new("Define Lights",
+                        "Colours: use values between 0.0 and 1.0 for R, G "
+                        "and B.");
+      lx_dialog_value(d,"Lamp:",LightLightCurrentSIBuff);
+      lx_dialog_entries(d,"Position:",3,pos,size8,xyz);
+      lx_dialog_entries(d,"Light:",3,col,size8,rgb);
+      lx_dialog_entry(d,"Radius:",LightLightRadSIBuff,8,NULL);
+      lx_dialog_button(d,"_Previous",LX_USER);
+      lx_dialog_button(d,"_Next",LX_USER+1);
+      lx_dialog_button(d,"_Delete",LX_USER+2);
+   }
+   /* Previous, Next and Delete move between the lamps; OK or Cancel
+      end (Cancel dropping changes to this lamp) */
+   while((r = lx_dialog_run(d,"_OK",NULL)) >= LX_USER)
+   {
+      MIAddress = r == LX_USER   ? (APTR)&LightPrev :
+                  r == LX_USER+1 ? (APTR)&LightNext : (APTR)&LightKill;
+#else
    Request(&LightRequesterStructure7,CWindow);
    if(Style3D) Make3D(&LightRequesterStructure7,1,0,0,0);
 #ifndef DEBUG
@@ -875,6 +1006,7 @@ APTR object;
             MIAddress = message->IAddress;
          ReplyMsg(message);
       }
+#endif
       if(MIAddress == (APTR) &LightNext)
       {
          /* Put the values from the buffers into the current lamp */
@@ -921,7 +1053,11 @@ APTR object;
          sprintf(LightLightPosZSIBuff, "%-6.1f",p->pos[0]);
          sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
          
+#ifdef __linux__
+         lx_dialog_reload(d);
+#else
          RefreshGadgets(&LightGadgetList,CWindow,&LightRequesterStructure7);
+#endif
       }
       else if(MIAddress == (APTR) &LightPrev)
       {
@@ -949,7 +1085,11 @@ APTR object;
          sprintf(LightLightPosZSIBuff, "%-6.1f",p->pos[0]);
          sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
          
+#ifdef __linux__
+         lx_dialog_reload(d);
+#else
          RefreshGadgets(&LightGadgetList,CWindow,&LightRequesterStructure7);
+#endif
       }
       else if(MIAddress == (APTR) &LightKill)
       {
@@ -993,10 +1133,19 @@ APTR object;
             sprintf(LightLightPosZSIBuff, "%-6.1f",p->pos[0]);
             sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
          
+#ifdef __linux__
+            lx_dialog_reload(d);
+#else
             RefreshGadgets(&LightGadgetList,CWindow,&LightRequesterStructure7);
+#endif
          }
       }
+#ifdef __linux__
+   }
+   lx_dialog_free(d);
+#else
    } while (MIClass != REQCLEAR);
+#endif
 
    /* Put the values from the buffers into the current lamp */
    sscanf(LightLightRadSIBuff,  "%f",&temp); p->radius=(double)temp;

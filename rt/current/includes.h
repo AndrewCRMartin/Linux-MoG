@@ -56,4 +56,17 @@
 #include "mylib:macros.h"
 #include "mylib:pdb.h"
 #include "protos.h"
+#ifdef __linux__
+
+/* The GTK3 version: the headers its files include after this one, then
+   the GTK interface (linux/gtk/mog_gtk.h), which turns the Amiga
+   requester, pointer and menu calls into GTK ones and, with LX_CPK,
+   sends the drawing to its picture window
+*/
+#define LX_CPK
+#include <proto/all.h>
+#include <graphics/gfxmacros.h>
+#include "mylib:myio.h"
+#include "mog_gtk.h"
+#endif
 

@@ -1,0 +1,154 @@
+#!/bin/bash
+# convert, unconvert and cpk (the GTK builds) end to end, driven by
+# MOG_GTK_SCRIPTs (see gtk/mog_gtk.c) on GTK's broadway backend, which
+# keeps the windows in memory: nothing appears on the desktop.
+#   companions_gtk.sh bin-dir test.pdb workdir
+# Exit 77 (skipped) if broadwayd is not installed.
+set -u
+BIN=$1 PDB=$2 WORK=$3
+
+command -v broadwayd >/dev/null || { echo "no broadwayd: skipped"; exit 77; }
+rm -rf "$WORK"
+mkdir -p "$WORK" && cd "$WORK" || exit 1
+unset DISPLAY WAYLAND_DISPLAY
+export XDG_RUNTIME_DIR=$WORK/run
+mkdir -m 700 run
+
+# A free broadway display (each also takes HTTP port 8080 + n)
+bw=
+for n in $(seq 41 79); do
+   broadwayd ":$n" >/dev/null 2>&1 &
+   bw=$!
+   sleep 0.5
+   if kill -0 "$bw" 2>/dev/null; then break; fi
+   bw=
+done
+[ -n "$bw" ] || { echo "cannot start broadwayd"; exit 1; }
+trap 'kill $bw 2>/dev/null' EXIT
+
+fail() { echo "FAIL: $*"; cat err.txt; exit 1; }
+# run NAME PROG ARGS...: with script NAME.txt, output in NAME.out
+run() {
+   local name=$1; shift
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=$name.txt \
+      timeout 120 "$@" > "$name.out" 2> err.txt
+   local rc=$?
+   echo "--- $name"; cat "$name.out"
+   [ $rc -eq 0 ] || fail "$name: exit code $rc"
+}
+# Width, height and number of colours of a PNG (8-bit RGB, as cairo
+# writes it)
+pnginfo() {
+   python3 -I - "$1" <<'EOF'
+import sys, struct, zlib
+d = open(sys.argv[1], 'rb').read()
+assert d[:8] == b'\x89PNG\r\n\x1a\n'
+i, idat = 8, b''
+while i < len(d):
+    n, t = struct.unpack('>I4s', d[i:i+8])
+    if t == b'IHDR': w, h, depth, ctype = struct.unpack('>IIBB', d[i+8:i+18])
+    if t == b'IDAT': idat += d[i+8:i+8+n]
+    i += n + 12
+bpp = {2: 3, 6: 4}[ctype]
+raw, stride, prev, cols = zlib.decompress(idat), w * bpp, None, set()
+for y in range(h):
+    f, line = raw[y*(stride+1)], bytearray(raw[y*(stride+1)+1:(y+1)*(stride+1)])
+    for x in range(stride):
+        a = line[x-bpp] if x >= bpp else 0
+        b = prev[x] if prev else 0
+        c = prev[x-bpp] if prev and x >= bpp else 0
+        if f == 1: line[x] = (line[x] + a) & 255
+        elif f == 2: line[x] = (line[x] + b) & 255
+        elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+        elif f == 4:
+            p = a + b - c; pa, pb, pc = abs(p-a), abs(p-b), abs(p-c)
+            line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+    cols.update(bytes(line[x:x+3]) for x in range(0, stride, bpp))
+    prev = line
+print(w, h, len(cols))
+EOF
+}
+
+# ---- Convert: its dialog, Convert then Cancel
+mkdir conv && cp "$PDB" conv/test.pdb && cd conv || exit 1
+cat > convert.txt <<'EOF'
+shots .
+entry 0 test.pdb
+dialog apply
+dialog cancel
+EOF
+run convert "$BIN/convert"
+grep -qx 'DIALOG: MoG File Creation Utility. V1.02 -> Apply' convert.out ||
+   fail "Convert's Convert"
+[ "$(head -1 test.mog | tr -d ' ')" = 119 ] || fail "test.mog not written"
+mv test.mog all.mog
+# OK converts too, as the file has not been converted since
+cat > convert2.txt <<'EOF'
+entry 0 test.pdb
+dialog ok
+EOF
+run convert2 "$BIN/convert"
+cmp -s test.mog all.mog || fail "Convert's OK"
+cd ..
+
+# ---- UnConvert: OK converts the MoG file back to PDB
+mkdir unconv && cp conv/all.mog unconv/test.mog && cd unconv || exit 1
+cat > unconvert.txt <<'EOF'
+entry 0 test.mog
+dialog ok
+EOF
+run unconvert "$BIN/unconvert"
+[ "$(grep -c '^ATOM' test.pdb)" = 119 ] || fail "test.pdb not written"
+cd ..
+
+# ---- CPK with a command file: it previews, the picture is clicked away
+mkdir cpk && cp "$PDB" cpk/test.pdb && cd cpk || exit 1
+printf 'PDB test.pdb\nSIZE 4\nPREVIEW\n' > test.cpk
+cat > batch.txt <<'EOF'
+image batch.png
+imageclick
+EOF
+run batch "$BIN/cpk" test.cpk
+read -r w h c < <(pnginfo batch.png)
+[ "$w $h" = "160 128" ] && [ "$c" -gt 4 ] || fail "batch preview: $w $h $c"
+
+# ---- CPK from its menus: load, settings, preview, ray trace, save
+cat > cpk.txt <<'EOF'
+shots .
+file test.pdb
+menu Structure/Load/PDB
+menu Display/Size/Quarter
+entry 0 0.2
+entry 1 0.4
+entry 2 0.6
+menu Attributes/Background
+dialog 11
+menu Attributes/Lights
+menu Attributes/Ambient Light
+menu Project/About
+menu Project/Preview
+image preview.png
+menu Display/Mode/RT
+menu Project/Render
+image render.png
+imageshot window.png
+file out.png
+menu Project/Save IFF
+menu Project/Remove Image
+answer ok
+menu Project/Quit
+EOF
+run cpk "$BIN/cpk"
+grep -q '^INFO: Structure: test.pdb' cpk.out          || fail "structure"
+grep -qx 'INFO: Size: Quarter' cpk.out                || fail "size"
+grep -qx 'INFO: Background: R: 0.200 G: 0.400 B: 0.600' cpk.out ||
+   fail "background"
+grep -qx 'DIALOG: Define Lights -> Next' cpk.out      || fail "lights"
+grep -qx 'INFO: Number of lights: 2' cpk.out          || fail "new light"
+grep -qx 'FILE: Write PNG Picture -> out.png' cpk.out || fail "save"
+read -r w h c < <(pnginfo render.png)
+[ "$w $h" = "160 128" ] && [ "$c" -gt 64 ] || fail "render: $w $h $c"
+cmp -s render.png out.png                             || fail "saved picture"
+read -r w h c < <(pnginfo preview.png)
+[ "$c" -gt 4 ] || fail "preview: $w $h $c"
+echo "PASS"

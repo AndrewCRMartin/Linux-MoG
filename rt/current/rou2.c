@@ -726,7 +726,12 @@ struct   world    *w;
    
    o->nx = (ScrWidth > 400) ? ScrWidth/2 : ScrWidth;
    o->ny = ScrHeight;
+#ifdef __linux__
+   /* GTK: square pixels; the height of the view as before */
+   o->px = 1.0/o->ny;
+#else
    o->px = 1.0/o->nx;
+#endif
    o->py = aspect/o->ny;
    
 #ifdef DEBUG
@@ -972,6 +977,34 @@ RefreshMessages()
    
    /* Return if we haven't got a control window */
    if(!CWindow) return(0);
+#ifdef __linux__
+
+   /* GTK: the settings as a table in the control window */
+   lx_info(0,"Structure:",*structfile ? structfile : "(none)");
+   lx_info(1,"Mode:",ColourMode ? "Shade" : "Ray Trace");
+   switch(Size)
+   {
+      case 1:  strcpy(buffer,"Full");    break;
+      case 2:  strcpy(buffer,"Half");    break;
+      case 4:  strcpy(buffer,"Quarter"); break;
+      case 8:  strcpy(buffer,"Eighth");  break;
+      default: sprintf(buffer,"1/%1d",Size); break;
+   }
+   lx_info(2,"Size:",buffer);
+   lx_info(3,"Screen:",ScreenMode ? "EHB" : "HAM");
+   sprintf(buffer,"R: %5.3f G: %5.3f B: %5.3f",World.skyhor[0],
+                                               World.skyhor[1],
+                                               World.skyhor[2]);
+   lx_info(4,"Background:",buffer);
+   sprintf(buffer,"R: %5.3f G: %5.3f B: %5.3f",World.illum[0],
+                                               World.illum[1],
+                                               World.illum[2]);
+   lx_info(5,"Ambient:",buffer);
+   sprintf(buffer,"%d",World.numlmp);
+   lx_info(6,"Number of lights:",buffer);
+   lx_info(7,"Surface:",surface == BRIGHT ? "Shiny" : "Matt");
+   return(0);
+#endif
    
    rp = CWindow->RPort;
    

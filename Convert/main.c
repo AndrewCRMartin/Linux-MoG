@@ -63,6 +63,56 @@ extern struct Gadget CANCEL;
 extern struct IntuiText IText12;
 extern UBYTE FileNameSIBuff[160];
 
+#ifdef __linux__
+
+/**************************************************************************/
+/* GTK: the window is a dialog. Convert converts and stays; OK converts
+   too if anything has changed since (or a file was named on the command
+   line), then quits; Cancel quits.
+*/
+static int LxConvertWindow(void)
+{
+   static const char *const types[2] = {"PDB","CSSR"};
+   static const int         typev[2] = {TYPE_PDB,TYPE_CSSR};
+   static const char *const sels[5] = {"All","No H's","C-alpha","N,CA,C",
+                                       "N,CA,C,O"};
+   static const int         selv[5] = {SELECT_ALL,SELECT_NOH,SELECT_CA,
+                                       SELECT_NCAC,SELECT_NCACO};
+   LxDialog *d;
+   char     last[160];
+   int      lasttype = filetype,
+            lastsel  = selection;
+
+   strcpy(last,(char *)FileNameSIBuff);
+   d = lx_dialog_new("MoG File Creation Utility. V1.02",
+                     "Convert a PDB or CSSR file into a MoG file.");
+   lx_dialog_file(d,"File:",FileNameSIBuff,160,"File to Convert");
+   lx_dialog_choice(d,"File Type:",&filetype,2,types,typev);
+   lx_dialog_choice(d,"Atom Selection:",&selection,5,sels,selv);
+   for(;;)
+   {
+      switch(lx_dialog_run(d,"_OK","C_onvert"))
+      {
+      case LX_APPLY:
+         GadgetCONVERT((APTR)&CONVERT);
+         strcpy(last,(char *)FileNameSIBuff);
+         lasttype = filetype;
+         lastsel  = selection;
+         break;
+      case LX_OK:
+         if(strcmp(last,(char *)FileNameSIBuff) || lasttype != filetype ||
+            lastsel != selection)
+            do_convert = 1;
+         GadgetOK((APTR)&OK);
+         break;
+      default:
+         GadgetCANCEL((APTR)&CANCEL);
+         break;
+      }
+   }
+   return(0);
+}
+#endif
 /**************************************************************************/
 /* Main routine
 */
@@ -154,6 +204,9 @@ main(int argc,
       OpenDisplay();
    
       /* Main program event loop */
+#ifdef __linux__
+      LxConvertWindow();
+#else
       for(;;)
       {
          /* Wait for messages from either window */
@@ -185,6 +238,7 @@ main(int argc,
             }
          }
       }
+#endif
    }
    return(0);
 }
@@ -194,6 +248,10 @@ main(int argc,
 */
 OpenLibraries()
 {
+#ifdef __linux__
+   /* The GTK version uses no Amiga libraries */
+   return(0);
+#endif
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
                Die("Unable to open Intuition library");
@@ -214,6 +272,17 @@ OpenLibraries()
    V2.0 and the screen's available.
 */
 struct Screen *MoGScreen = NULL;
+#ifdef __linux__
+
+/* GTK: just open the display; LxConvertWindow() is the window */
+OpenDisplay()
+{
+   lx_set_program("convert");
+   lx_init();
+   Window = lx_window();
+   return(0);
+}
+#else
 
 OpenDisplay()
 {
@@ -313,6 +382,7 @@ OpenDisplay()
 
    return(0);
 }
+#endif
 
 /**************************************************************************/
 /* Unhighlight all file types
@@ -364,7 +434,9 @@ char *string;
 void QuitProgram(object)
 APTR object;
 {
+#ifndef __linux__
    if(Window)        CloseWindow(Window);
+#endif
    
    /* If we didn't get the MoG screen we can put the WorkBench to the back again */
    if(!MoGScreen)    WBenchToBack();
