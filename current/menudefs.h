@@ -68,6 +68,14 @@ extern struct Gadget       ColourGadgetList;
 #define MenuNumSetConvert  0x00C0            /* 0000000011000000  */
 #define MenuNumConvert     0x00E0            /* 0000000011100000  */
 #define MenuNumRunCPK      0x0025            /* 0000000000100101  */
+#ifdef __linux__
+/* GTK: Project has Import and Export after Save As (main.c), which
+   moves the items after them down two */
+#undef  MenuNumSetConvert
+#undef  MenuNumConvert
+#define MenuNumSetConvert  0x0100            /* 0000000100000000  */
+#define MenuNumConvert     0x0120            /* 0000000100100000  */
+#endif
 #define MenuNumTorsion     0x0003            /* 0000000000000011  */
 #define MenuNumMoveGroup   0x0023            /* 0000000000100011  */
 #define MenuNumMakeBond    0x0043            /* 0000000001000011  */

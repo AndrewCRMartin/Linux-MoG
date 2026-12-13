@@ -101,6 +101,37 @@ run unconvert "$BIN/unconvert"
 [ "$(grep -c '^ATOM' test.pdb)" = 119 ] || fail "test.pdb not written"
 cd ..
 
+# ---- MoG's Project > Import and Export (the same conversion code):
+# PDB in, PDB and CSSR out, the same files as convert then unconvert
+mkdir mog && cp "$PDB" mog/test.pdb && cd mog || exit 1
+mkdir tools && cp test.pdb tools/
+(cd tools && "$BIN/convert" -q -p test.pdb && cp test.mog s.mog &&
+ "$BIN/unconvert" -q -p test.mog && "$BIN/unconvert" -q -s s.mog) ||
+   fail "convert/unconvert -q"
+cat > mog.txt <<'EOF'
+entry 0 test.pdb
+menu Project/Import/PDB File
+file out.pdb
+menu Project/Export/PDB File
+file out.cssr
+menu Project/Export/CSSR File
+entry 0 out.cssr
+menu Project/Import/CSSR File
+file again.pdb
+menu Project/Export/PDB File
+answer ok
+close
+EOF
+run mog "$BIN/mog"
+grep -qx 'DIALOG: Import PDB File -> OK' mog.out      || fail "MoG import"
+cmp -s out.pdb tools/test.pdb   || fail "MoG's PDB is not unconvert's"
+cmp -s out.cssr tools/s.cssr    || fail "MoG's CSSR is not unconvert's"
+# Through CSSR and back: the same atoms and coordinates
+atoms() { grep -E '^(ATOM|HETATM)' "$1" | cut -c13-16,31-54; }
+[ "$(atoms again.pdb)" = "$(atoms test.pdb)" ] || fail "CSSR round trip"
+ls "${TMPDIR:-/tmp}"/mog-*.mog 2>/dev/null && fail "temporary files left"
+cd ..
+
 # ---- CPK with a command file: it previews, the picture is clicked away
 mkdir cpk && cp "$PDB" cpk/test.pdb && cd cpk || exit 1
 printf 'PDB test.pdb\nSIZE 4\nPREVIEW\n' > test.cpk

@@ -477,17 +477,31 @@ endif()
 # its picture in a window of its own in full colour.
 # ---------------------------------------------------------------------
 if(MOG_BUILD_APP AND GTK3_FOUND)
+  # mogconvert: the conversions themselves, Convert's and UnConvert's
+  # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
+  # shared by convert, unconvert and MoG (Project > Import and Export),
+  # with convert/mog_convert.c, the file-to-file interface MoG uses.
+  # (UnConvert/rou2.c's moglib_scanf_double.h, set above, applies here.)
+  add_library(mogconvert STATIC
+      ${CONVERT_SRC_DIR}/rou2.c
+      ${UNCONVERT_SRC_DIR}/rou2.c
+      convert/mog_convert.c)
+  target_include_directories(mogconvert PUBLIC convert)
+  target_link_libraries(mogconvert PUBLIC moggtk moglib amigashim)
+  original_sasc_code(mogconvert)
+
   add_executable(convert-gtk
       ${CONVERT_SRC_DIR}/main.c
       ${CONVERT_SRC_DIR}/interface.c
-      ${CONVERT_SRC_DIR}/rou1.c
-      ${CONVERT_SRC_DIR}/rou2.c)
+      ${CONVERT_SRC_DIR}/rou1.c)
   add_executable(unconvert-gtk
       ${UNCONVERT_SRC_DIR}/main.c
       ${UNCONVERT_SRC_DIR}/interface.c
-      ${UNCONVERT_SRC_DIR}/rou1.c
-      ${UNCONVERT_SRC_DIR}/rou2.c)
-  # (rou2.c's moglib_scanf_double.h, set above, applies here too)
+      ${UNCONVERT_SRC_DIR}/rou1.c)
+  target_link_libraries(convert-gtk   PRIVATE mogconvert)
+  target_link_libraries(unconvert-gtk PRIVATE mogconvert)
+  # MoG reads and writes PDB and CSSR files with them
+  target_link_libraries(mog-gtk PRIVATE mogconvert)
   add_executable(cpk-gtk
       ${CPK_SRC_DIR}/main.c
       ${CPK_SRC_DIR}/interface.c
@@ -546,7 +560,7 @@ add_test(NAME plt_cf
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/plt_cf
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plt_cf.cmake)
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog moggtk mog-gtk convert unconvert makemog cf cpk convert-gtk unconvert-gtk cpk-gtk)
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog moggtk mog-gtk convert unconvert makemog cf cpk convert-gtk unconvert-gtk cpk-gtk mogconvert)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

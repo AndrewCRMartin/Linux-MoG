@@ -1495,6 +1495,160 @@ Save(APTR object)
 }
 #endif
 
+#ifdef __linux__
+#include "mog_convert.h"
+
+/***************************************************************************/
+/*>LxReadMOGFile(char *file)
+   -------------------------
+   GTK: reads a MoG file and displays it, as OpenFile() does once it has
+   the file's name. Returns TRUE if atoms were read.
+*/
+static int LxReadMOGFile(char *file)
+{
+   struct FileHandle *fh;
+
+   if((fh = (struct FileHandle *)Open(file,MODE_OLDFILE)) == NULL)
+   {
+      ReqMessage(DWindow,"Unable to open file",0);
+      RefreshDisplay(0);
+      return(0);
+   }
+   ReadCoord(fh,0);
+   if(NAtom)
+   {
+      DoInitialScaling();
+      Display(1);
+
+      EndDisplay();
+      if(fit_true) free(fit_true);
+      if(fit_disp) free(fit_disp);
+      fit_true = (COOR *)malloc(NAtom * sizeof(COOR));
+      fit_disp = (COOR *)malloc(NAtom * sizeof(COOR));
+   }
+   else
+   {
+      ReqMessage(DWindow,"No atoms read.",0);
+   }
+   Close((BPTR)fh);
+   return(NAtom != 0);
+}
+
+/***************************************************************************/
+/*>ImportStructure(int type)
+   -------------------------
+   GTK: Project > Import > PDB File or CSSR File (type MC_PDB, MC_CSSR).
+   A dialog takes the file and the atoms wanted (as Convert's window);
+   Convert's routines make it a MoG file (in a temporary file), which is
+   read as by Open.
+*/
+int ImportStructure(int type)
+{
+   static char       file[2][SMALLBUFF];
+   static int        sel[2] = {MC_ALL, MC_ALL};
+   static const char *const names[5] = {"All","No H's","C-alpha",
+                                        "N,CA,C","N,CA,C,O"};
+   static const int  values[5] = {MC_ALL,MC_NOH,MC_CA,MC_NCAC,MC_NCACO};
+   LxDialog          *d;
+   const char        *err;
+   char              tmp[SMALLBUFF];
+   int               ok = FALSE;
+
+   if(type != MC_CSSR) type = MC_PDB;
+   d = lx_dialog_new(type == MC_PDB ? "Import PDB File"
+                                    : "Import CSSR File",
+                     type == MC_PDB ? "Read a PDB file, with the atoms "
+                                      "selected."
+                                    : "Read a CSSR file, with the atoms "
+                                      "selected.");
+   lx_dialog_file(d,"File:",file[type],SMALLBUFF,
+                  type == MC_PDB ? "Read PDB File" : "Read CSSR File");
+   /* A CSSR file has no residues: all atoms, or no H's */
+   lx_dialog_choice(d,"Atoms:",&sel[type],type == MC_PDB ? 5 : 2,
+                    names,values);
+   if(lx_dialog_run(d,"_Import",NULL) == LX_OK && file[type][0])
+   {
+      if(CheckExt(DWindow,file[type],type == MC_PDB ? "pdb" : "cssr"))
+      {
+         if(!mc_temp_file(tmp,sizeof(tmp),".mog"))
+         {
+            ReqMessage(DWindow,"Unable to make a temporary file",0);
+         }
+         else
+         {
+            WaitPointer(DWindow);
+            err = mc_to_mog(file[type],type,sel[type],tmp);
+            ClearPointerV2(DWindow);
+            if(err)
+               ReqMessage(DWindow,(char *)err,0);
+            else
+               ok = LxReadMOGFile(tmp);
+            remove(tmp);
+         }
+      }
+   }
+   lx_dialog_free(d);
+   if(!ok) RefreshDisplay(0);
+
+   return(0);
+}
+
+/***************************************************************************/
+/*>ExportStructure(int type)
+   -------------------------
+   GTK: Project > Export > PDB File or CSSR File (type MC_PDB, MC_CSSR).
+   The structure is written as by Save (to a temporary file), which
+   UnConvert's routines make a PDB or CSSR file.
+*/
+int ExportStructure(int type)
+{
+   static char       fname[2][SMALLBUFF],
+                     fdir[2][SMALLBUFF],
+                     file[2][SMALLBUFF];
+   static int        firstcall[2] = {TRUE, TRUE};
+   struct FileHandle *fh;
+   const char        *err;
+   char              tmp[SMALLBUFF];
+
+   if(type != MC_CSSR) type = MC_PDB;
+   if(firstcall[type])
+   {
+      firstcall[type] = FALSE;
+      fname[type][0]  = '\0';
+      getcd(0,fdir[type]);
+      file[type][0]   = '\0';
+   }
+   if(!NAtom)
+   {
+      ReqMessage(DWindow,"No structure to export.",0);
+   }
+   else if(GetAFile(AslBase,DWindow,MyScreen,
+                    type == MC_PDB ? "Write PDB File" : "Write CSSR File",
+                    fname[type],fdir[type],file[type]) &&
+           CheckExt(DWindow,file[type],type == MC_PDB ? "pdb" : "cssr"))
+   {
+      tmp[0] = '\0';
+      if(!mc_temp_file(tmp,sizeof(tmp),".mog") ||
+         (fh = (struct FileHandle *)Open(tmp,MODE_NEWFILE)) == NULL)
+      {
+         ReqMessage(DWindow,"Unable to make a temporary file",0);
+      }
+      else
+      {
+         WaitPointer(DWindow);
+         WriteCoords(fh);
+         Close((BPTR)fh);
+         err = mc_from_mog(tmp,type,file[type]);
+         ClearPointerV2(DWindow);
+         if(err) ReqMessage(DWindow,(char *)err,0);
+      }
+      if(tmp[0]) remove(tmp);
+   }
+   RefreshDisplay(0);
+
+   return(0);
+}
+#endif
 /***************************************************************************/
 /*>MoveAtoms(APTR object)
    ----------------------

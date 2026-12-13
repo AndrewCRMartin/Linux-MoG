@@ -45,13 +45,22 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
     picture at once.
+  - Project > Import and Export read and write PDB and CSSR files
+    directly (after Save As). Import asks for the file and the atoms
+    wanted, as convert's window does (all, no H's, C-alpha, N,CA,C or
+    N,CA,C,O; a CSSR file all or no H's); Export asks for the file. The
+    conversion is convert's and unconvert's own code (below), through a
+    temporary MoG file, so the files are exactly those convert and
+    unconvert make (ctest companions_gtk checks this). Set Convert and
+    Convert are still there.
   - Run CPK and Convert run the cpk and convert built beside it (the GTK
     ones), through the shim's system() (mog: and nil: are understood):
     unless AMIGA_ASSIGN_MOG is set, each GTK program takes mog: to be
     its own directory.
 
 The changes are in MoG's own sources, in #ifdef __linux__ blocks
-(current/includes.h, main.c, rou1.c, rou2a.c, rou3.c, UserSource.c);
+(current/includes.h, main.c, menudefs.h, rou1.c, rou2a.c, rou3.c,
+UserSource.c);
 with __linux__ undefined each file is exactly the original. mog.sdl is
 compiled with -U__linux__, so it leaves them all out. includes.h brings
 in gtk/mog_gtk.h, which sends the Amiga drawing, requester, pointer and
@@ -73,6 +82,13 @@ the same for convert, unconvert and cpk.
 
 Convert, UnConvert and CPK with GTK3: bin/convert, bin/unconvert, bin/cpk
 ------------------------------------------------------------------------
+Their conversion code is shared with MoG: Convert/rou2.c and
+UnConvert/rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB,
+...) are built once, into the library mogconvert, which the GTK convert,
+unconvert and mog all link, with convert/mog_convert.[ch]: the
+file-to-file interface MoG calls (mc_to_mog, mc_from_mog). The .sdl
+programs still compile those files themselves.
+
 The same GTK layer, through the same kind of #ifdef __linux__ blocks
 (Convert/ and UnConvert/ includes.h and main.c; rt/current/ includes.h,
 main.c, rou1.c, rou2.c and rt.c), each file exactly the original with

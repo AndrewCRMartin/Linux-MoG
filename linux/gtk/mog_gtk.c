@@ -938,6 +938,8 @@ static const struct { const char *word, *name, *pattern; } filetypes[] = {
    { "PNG",        "PNG pictures",        "*.png" },
    { "IFF",        "IFF pictures",        "*.iff" },
    { "JPEG",       "JPEG pictures",       "*.jpg" },
+   { "PDB",        "PDB files",           "*.pdb" },
+   { "CSSR",       "CSSR files",          "*.cssr" },
    { "Convert",    "PDB and CSSR files",  "*.pdb" },
 };
 

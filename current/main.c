@@ -154,8 +154,57 @@ int LoadDemoStruc(char *filename, int atoms, REAL firstx, REAL firsty,
 #ifdef __linux__
 /* GTK: what the main window's menus, buttons and display call */
 void HandleEvent(APTR object);           /* interface.c */
+int ImportStructure(int type);           /* rou1.c */
+int ExportStructure(int type);
+
+/* GTK: Project > Import and Export, PDB or CSSR files, after Save As.
+   The conversions are Convert's and UnConvert's (linux/convert). */
+static struct IntuiText LxConvText[6] =
+{
+   {0,1,JAM1,0,0,NULL,"Import",NULL},
+   {0,1,JAM1,0,0,NULL,"Export",NULL},
+   {0,1,JAM1,0,0,NULL,"PDB File",NULL},
+   {0,1,JAM1,0,0,NULL,"CSSR File",NULL},
+   {0,1,JAM1,0,0,NULL,"PDB File",NULL},
+   {0,1,JAM1,0,0,NULL,"CSSR File",NULL}
+};
+#define LX_ITEM(next,text,sub) \
+   {next,0,0,0,0,ITEMTEXT+ITEMENABLED+HIGHCOMP,0,(APTR)&LxConvText[text], \
+    NULL,0,sub,MENUNULL}
+static struct MenuItem LxConvSub[4] =      /* Import PDB, CSSR; Export */
+{
+   LX_ITEM(&LxConvSub[1],2,NULL), LX_ITEM(NULL,3,NULL),
+   LX_ITEM(&LxConvSub[3],4,NULL), LX_ITEM(NULL,5,NULL)
+};
+static struct MenuItem LxConvItem[2] =
+{
+   LX_ITEM(&LxConvItem[1],0,&LxConvSub[0]),
+   LX_ITEM(NULL,1,&LxConvSub[2])
+};
+#undef LX_ITEM
+
+/* Put Import and Export after Save As in the Project menu */
+static void LxAddConvertMenus(void)
+{
+   struct MenuItem *it;
+   for(it = Menu1.FirstItem; it; it = it->NextItem)
+   {
+      if((it->Flags & ITEMTEXT) && it->ItemFill &&
+         !strcmp(((struct IntuiText *)it->ItemFill)->IText,"Save As"))
+      {
+         LxConvItem[1].NextItem = it->NextItem;
+         it->NextItem           = &LxConvItem[0];
+         return;
+      }
+   }
+}
+
 static void LxMenu(void *item)
 {
+   if(item == (void *)&LxConvSub[0]) { ImportStructure(0); return; }
+   if(item == (void *)&LxConvSub[1]) { ImportStructure(1); return; }
+   if(item == (void *)&LxConvSub[2]) { ExportStructure(0); return; }
+   if(item == (void *)&LxConvSub[3]) { ExportStructure(1); return; }
    HandleEvent((APTR)item);
 }
 static void LxGadget(void *gadget)
@@ -421,6 +470,7 @@ OpenDisplay(void)
    CWindow  = lx_window();
    LoadRGB4(&MyScreen->ViewPort,Palette,16);
 
+   LxAddConvertMenus();
    lx_open_display("MoG", ScrWidth, ScrHeight, &Menu1);
    rp1 = lx_rastport(1);
    rp2 = lx_rastport(2);
