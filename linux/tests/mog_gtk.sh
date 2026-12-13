@@ -32,7 +32,7 @@ trap 'kill $bw 2>/dev/null' EXIT
 # window as small as it can)
 cat > script.txt <<'EOF'
 file mol.mog
-menu Project/Open
+menu Project/Open/MoG File
 png start.png
 menu Calculate/Distance
 click 28 52

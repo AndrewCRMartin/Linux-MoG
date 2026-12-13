@@ -931,16 +931,16 @@ int lx_check_ext(const char *file, const char *ext)
 static const struct { const char *word, *name, *pattern; } filetypes[] = {
    { "MOG",        "MoG files",           "*.mog" },
    { "PostScript", "PostScript files",    "*.ps"  },
-   { "HPGL",       "HP-GL files",         "*.hpgl" },
+   { "HPGL",       "HP-GL files",         "*.hpgl *.plt" },
    { "Palette",    "Palette files",       "*.pal" },
    { "Defaults",   "Defaults files",      "*.def" },
    { "Colouring",  "Colouring files",     "*.col" },
    { "PNG",        "PNG pictures",        "*.png" },
    { "IFF",        "IFF pictures",        "*.iff" },
    { "JPEG",       "JPEG pictures",       "*.jpg" },
-   { "PDB",        "PDB files",           "*.pdb" },
+   { "PDB",        "PDB files",           "*.pdb *.ent" },
    { "CSSR",       "CSSR files",          "*.cssr" },
-   { "Convert",    "PDB and CSSR files",  "*.pdb" },
+   { "Convert",    "PDB and CSSR files",  "*.pdb *.ent *.cssr" },
 };
 
 int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
@@ -986,16 +986,22 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
    for(i = 0; i < G_N_ELEMENTS(filetypes); i++)
       if(strstr(title, filetypes[i].word))
       {
+         /* The patterns, space-separated, each in either case */
          GtkFileFilter *f = gtk_file_filter_new();
-         gtk_file_filter_set_name(f, filetypes[i].name);
-         gtk_file_filter_add_pattern(f, filetypes[i].pattern);
-         if(!strcmp(filetypes[i].word, "Convert"))
+         char         **pat = g_strsplit(filetypes[i].pattern, " ", -1),
+                       *name = g_strdup_printf("%s (%s)", filetypes[i].name,
+                                               filetypes[i].pattern);
+         int            k;
+         gtk_file_filter_set_name(f, name);
+         for(k = 0; pat[k]; k++)
          {
-            gtk_file_filter_add_pattern(f, "*.ent");
-            gtk_file_filter_add_pattern(f, "*.cssr");
+            char *up = g_ascii_strup(pat[k], -1);
+            gtk_file_filter_add_pattern(f, pat[k]);
+            gtk_file_filter_add_pattern(f, up);
+            g_free(up);
          }
-         if(!strcmp(filetypes[i].word, "HPGL"))
-            gtk_file_filter_add_pattern(f, "*.plt");
+         g_strfreev(pat);
+         g_free(name);
          gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
          break;
       }
