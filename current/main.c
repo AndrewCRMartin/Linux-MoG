@@ -557,8 +557,9 @@ USHORT Palette[] = {
 /**************************************************************************/
 /*>OpenDisplay(void)
    -----------------
-   GTK: opens the main window, with the menus, the display (ScrWidth x
-   ScrHeight, unless mog.def gives a DISPLAY size: 800 x 600) and a panel
+   GTK: opens the main window, with the menus, the display (mog.def's
+   DISPLAY size, else what makes the whole window 800 x 600; less if
+   the whole window would not fit on the screen) and a panel
    of buttons in place of the control window. Hold a button down to keep
    rotating, moving or zooming.
 */
@@ -616,6 +617,13 @@ OpenDisplay(void)
    lx_panel_logo(&logo_iff_data[0][0][0], logo_iff_width, logo_iff_height,
                  logo_iff_num_planes);
 
+   /* Without DISPLAY in mog.def the whole window (the panel too) is
+      800 x 600; either way, no bigger than the screen has room for */
+   if(DispOverride) lx_fit_display(&ScrWidth,&ScrHeight);
+   else             lx_window_size(800,600,&ScrWidth,&ScrHeight);
+   ScreenWidth   = ScrWidth + 100;
+   HalfScrWidth  = ScrWidth/2.0;
+   HalfScrHeight = ScrHeight/2.0;
    lx_show();
    return(0);
 }

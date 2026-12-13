@@ -64,6 +64,12 @@ void             lx_panel_button(const char *section, struct Gadget *gadget,
 /* The MoG logo (planar UWORD data, as ILBM2C wrote it) under the panel */
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);
+/* The display at most *w x *h, smaller if the window would not fit on
+ * the screen (call before lx_show) */
+void             lx_fit_display(int *w, int *h);
+/* The display the size that makes the whole window (menus, display,
+ * panel, status bar) win_w x win_h, or as big as fits on the screen */
+void             lx_window_size(int win_w, int win_h, int *w, int *h);
 void             lx_show(void);
 /* Or a window of menus (from Intuition's) and a table of settings */
 void             lx_open_control(const char *title, struct Menu *menu);

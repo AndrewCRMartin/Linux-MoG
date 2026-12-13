@@ -813,6 +813,10 @@ void lx_open_display(const char *title, int width, int height,
                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
    gtk_scrolled_window_set_propagate_natural_width(
       GTK_SCROLLED_WINDOW(scroll), TRUE);
+   /* and its height, so the window opens tall enough for every button
+      (if the screen is) */
+   gtk_scrolled_window_set_propagate_natural_height(
+      GTK_SCROLLED_WINDOW(scroll), TRUE);
    gtk_container_add(GTK_CONTAINER(scroll), panel);
    gtk_box_pack_start(GTK_BOX(hbox), gtk_separator_new(
                          GTK_ORIENTATION_VERTICAL), FALSE, FALSE, 0);
@@ -937,6 +941,80 @@ void lx_panel_logo(const unsigned short *data, int width, int height,
 
 /* Show the window at its natural size (the display as asked for), then
  * let the display be resized freely */
+/* What the window needs besides the display: across, the panel; down,
+   the menus and status bar (the panel is beside the display, so its
+   height is not extra). Call when the panel is complete. */
+static void window_extras(int *extra_w, int *extra_h)
+{
+   GtkRequisition nat, row;
+   gtk_widget_show_all(gtk_bin_get_child(GTK_BIN(win)));  /* to be sized */
+   gtk_widget_set_size_request(area, 1, 1);
+   gtk_widget_get_preferred_size(win, NULL, &nat);
+   gtk_widget_get_preferred_size(gtk_widget_get_parent(area), NULL, &row);
+   *extra_w = row.width - 1;          /* not nat.width: the menu bar's */
+   *extra_h = nat.height - row.height;
+}
+
+/* The screen's work area (MOG_GTK_WORKAREA=WxH pretends one, for
+   tests): FALSE if there is no real screen (broadway) */
+static gboolean work_area(GdkRectangle *wa)
+{
+   GdkDisplay *dpy = gdk_display_get_default();
+   GdkMonitor *mon = dpy ? gdk_display_get_primary_monitor(dpy) : NULL;
+   if(!mon && dpy && gdk_display_get_n_monitors(dpy) > 0)
+      mon = gdk_display_get_monitor(dpy, 0);
+   wa->width = wa->height = 0;
+   if(g_getenv("MOG_GTK_WORKAREA"))
+      sscanf(g_getenv("MOG_GTK_WORKAREA"), "%dx%d", &wa->width, &wa->height);
+   else if(mon)
+      gdk_monitor_get_workarea(mon, wa);
+   return(wa->width > 0 && wa->height > 0);
+}
+
+/* Room for the window manager's frame and title bar */
+#define FRAME_W 16
+#define FRAME_H 48
+
+/* The display the size that makes the whole window (menus, display,
+   panel, status bar; not the window manager's frame) win_w x win_h, but
+   no bigger than the screen has room for. Without a real screen
+   (broadway) *w x *h stay as they are. Call when the panel is complete,
+   before lx_show(). */
+void lx_window_size(int win_w, int win_h, int *w, int *h)
+{
+   GdkRectangle wa;
+   int          extra_w, extra_h;
+   if(!area || !work_area(&wa)) return;
+   window_extras(&extra_w, &extra_h);
+   win_w = MIN(win_w, wa.width  - FRAME_W);
+   win_h = MIN(win_h, wa.height - FRAME_H);
+   *w = MAX(200, win_w - extra_w);
+   *h = MAX(150, win_h - extra_h);
+   gtk_widget_set_size_request(area, *w, *h);
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoG window: work area %d x %d, panel and bars "
+              "%d x %d: display %d x %d\n", wa.width, wa.height,
+              extra_w, extra_h, *w, *h);
+}
+
+/* The display at most *w x *h, made smaller if the window (menus, the
+   display, the panel, the status bar) would not fit on the screen's
+   work area. Call when the panel is complete, before lx_show(). */
+void lx_fit_display(int *w, int *h)
+{
+   GdkRectangle wa;
+   int          extra_w, extra_h;
+   if(!area || !work_area(&wa)) return;
+   window_extras(&extra_w, &extra_h);
+   *w = MAX(200, MIN(*w, wa.width  - FRAME_W - extra_w));
+   *h = MAX(150, MIN(*h, wa.height - FRAME_H - extra_h));
+   gtk_widget_set_size_request(area, *w, *h);
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoG window: work area %d x %d, panel and bars "
+              "%d x %d: display %d x %d\n", wa.width, wa.height,
+              extra_w, extra_h, *w, *h);
+}
+
 void lx_show(void)
 {
    GtkRequisition nat;

@@ -62,10 +62,37 @@ Zoom                   | up and down    | Left                 | Shift
 
 The 'Translate along Z axis' is not working - it is behaving as if Ctrl was not pressed
 
+It is working now
+
+Double the window size on opening so that the complete right-hand side control panel can be seen
+
+With the DISPLAY line removed from mog.def, the default MoG window is now much too large. I only wanted it to be twice the size of the previous default window.
+
+The default should be 800 x 600
 
 TODO
 
-Double the window size on opening so that the complete right-hand side control panel can be seen
+
+Modifythe rotation, translation and scaling using mouse drags to work as described in the following table. Note that there are now multiple options for zoom:
+
+-----------------------|----------------|----------------------|-----------------------
+ Function              | Mouse movement | Mouse button pressed | Keyboard keys pressed 
+-----------------------|----------------|----------------------|-----------------------
+Rotate about Y axis    | left to right  | Left                 | None                  
+Rotate about X axis    | up and down    | Left                 | None                  
+Rotate about Z axis    | left to right  | Left                 | Shift                 
+Translate along X axis | left to right  | Right                | None                  
+Translate along Y axis | up and down    | Right                | None                  
+Translate along Z axis | up and down    | Right                | Shift
+Zoom                   | up and down    | Middle               | None
+Zoom                   | None           | Middle Wheel Rotate  | None
+Zoom                   | up and down    | Right                | Ctrl
+-----------------------|----------------|----------------------|-----------------------
+
+
+
+Add the ability to 'Rotate about Z axis' by moving the mouse left to right while pressing the Right mouse button and holding Ctrl (as well as while holding Shift as it is at the moment)
+
 
 The shared code from 'Convert' is complaining 
 
@@ -79,6 +106,8 @@ Create a Linux icon to start MoG based on the icon used for AMPlot
 
 There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
 # See pdb1yqv as an example
+# Use the new code from the bioplib directory
+
 
 Slow down the default animation speed. Add a 'Project > Preferences' menu item that opens a window in which preferences can be set. Initially his should only include the animation speed which should be specified with a slider that goes from 2 frames per second (2fps) to 50fps.
 

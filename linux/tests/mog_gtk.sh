@@ -149,4 +149,25 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torsion.txt \
    timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
 [ "$(diff tor0.png tor1.png)" -gt 100 ] || fail "torsion drag did nothing"
 [ "$(diff tor0.png tor2.png)" -le 20 ]  || fail "torsion drag vs Z- button"
+
+# Opening size: the whole window (menus, display, panel, status bar)
+# 800 x 600, or as much as fits on the screen (MOG_GTK_WORKAREA pretends the screen's work area; no
+# mog.def here, so no DISPLAY size)
+mkdir -p amiga
+for wa in 3840x2100 1920x1055 1024x600; do
+   echo quit 0 > size.txt
+   line=$(AMIGA_ROOT=$PWD/amiga MOG_GTK_DEBUG=1 MOG_GTK_WORKAREA=$wa \
+          GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=size.txt \
+          timeout 30 "$PROG" 2>&1 >/dev/null | grep '^MoG window: work area')
+   echo "$wa: $line"
+   read -r W H ew eh w h < <(echo "$line" |
+      sed 's/.*area \([0-9]*\) x \([0-9]*\), panel and bars \([0-9]*\) x \([0-9]*\): display \([0-9]*\) x \([0-9]*\)/\1 \2 \3 \4 \5 \6/')
+   [ -n "$h" ] || fail "no window size for $wa"
+   # (16 x 48 for the window manager's frame and title bar)
+   [ $((w + ew + 16)) -le "$W" ] && [ $((h + eh + 48)) -le "$H" ] ||
+      fail "window too big for $wa"
+   { [ $((w + ew)) = 800 ] || [ $((w + ew + 16)) = "$W" ]; } &&
+   { [ $((h + eh)) = 600 ] || [ $((h + eh + 48)) = "$H" ]; } ||
+      fail "window smaller than need be for $wa"
+done
 echo "mog-gtk: all checks passed"
