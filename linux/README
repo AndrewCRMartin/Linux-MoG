@@ -1,17 +1,71 @@
 MoG for Linux
 =============
 
-Builds the original, unmodified MoG sources (../current, ../routines) on
-64-bit Linux against an AmigaOS compatibility shim (shim/) and an SDL2
-backend, together with MoG's file utilities: Convert (../Convert) and
+Builds the original MoG sources (../current, ../routines; unchanged but
+for the #ifdef __linux__ blocks of mog-gtk, below) on 64-bit Linux
+against an AmigaOS compatibility shim (shim/) and an SDL2 backend, together with MoG's file utilities: Convert (../Convert) and
 UnConvert (../UnConvert), which share the shim and moglib, makemog
 (../Convert/small), which needs only the shim, and CPK (../rt), the
 space-filling molecule renderer.
 
     cmake -S linux -B build && cmake --build build && (cd build && ctest)
-    build/mog
+    bin/mog                (MoG with GTK3)
+    bin/mog.sdl            (the Amiga MoG on the shim and SDL2)
     build/convert          build/unconvert          build/makemog
     build/cf               build/cpk
+
+There are two MoGs, both built into the top-level bin directory:
+bin/mog (CMake target mog-gtk, below) is MoG with a GTK3 user interface,
+the Linux version; bin/mog.sdl (target mog) is the Amiga program as it
+was, its screen, windows, menus and requesters drawn by the shim.
+
+MoG with GTK3: bin/mog
+----------------------
+bin/mog is MoG as a Linux desktop program: one GTK3 window with a menu
+bar, the molecule display, and a panel of buttons (Rotate, Translate,
+Zoom) where the Amiga had its control window; GTK dialogs for the
+requesters, the GTK file chooser for files, message dialogs for MoG's
+messages, and a status bar ("Click on an atom") when MoG waits for one.
+It is built when GTK3 is found (Fedora: gtk3-devel).
+
+  - Menus are MoG's own (interface.c), read when the window opens: the
+    same items, tick marks (Depth Cue, Show Coordinates, Torsion, Move
+    Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
+    renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
+    To Back minimises the window ("Minimise Window").
+  - Hold a Rotate/Translate/Zoom button down to keep going, as on the
+    Amiga; a click (or Space on a focused button) is one step.
+  - The window can be resized: the drawing area is ScrWidth x ScrHeight,
+    800 x 600 at first, or DISPLAY's size from mog.def (its width less
+    the 100 the Amiga's control panel took; no Amiga limits, LACE/NOLACE
+    make no difference as a window's pixels are square). The molecule
+    stays centred.
+  - Lines and labels are drawn at the screen's full resolution (HiDPI
+    too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
+    colour buttons, changed live; Cancel puts them back) recolour the
+    picture at once.
+  - Run CPK and Convert run the cpk and convert built beside it, through
+    the shim's system() as in mog (mog: and nil: are understood).
+
+The changes are in MoG's own sources, in #ifdef __linux__ blocks
+(current/includes.h, main.c, rou1.c, rou2a.c, rou3.c, UserSource.c);
+with __linux__ undefined each file is exactly the original. mog.sdl is
+compiled with -U__linux__, so it leaves them all out. includes.h brings
+in gtk/mog_gtk.h, which sends the Amiga drawing, requester, pointer and
+menu calls MoG makes everywhere (SetAPen, Draw, ReqMessage, GetAFile,
+OnMenu, ...) to the GTK layer, gtk/mog_gtk.c; the blocks replace what
+cannot be mapped call for call: the event loop (gtk_main), opening the
+display, the requesters (each a GTK dialog filling the same string
+buffers, so MoG's own code reads the answers), waiting for a click on an
+atom, and the button loops (a button's release ends them). mog-gtk links
+the shim for exec, dos and system() only: ctest mog_gtk_no_amiga_ui
+checks no Intuition, graphics or SDL window code is in it.
+
+Testing without a desktop: MOG_GTK_SCRIPT=file runs a script of menu
+choices, button presses, clicks and pictures, with the answers to the
+dialogs given in advance (see the end of gtk/mog_gtk.c). ctest mog_gtk
+runs one on GTK's broadway backend (broadwayd, part of gtk3), which keeps
+the window in memory, and checks what MoG did.
 
 Setup files: mog.def and cpk.def
 --------------------------------
@@ -39,7 +93,7 @@ interlaced). Heights count display lines once: interlaced (the default)
 
 MoG limits DISPLAY to what a 1992 Amiga could show (width 565-724,
 height 400-566 interlaced, 200-283 not). Here larger values are taken as
-the size of the window (mog/mog_display.c, linked with --wrap=Interpret;
+the size of the window (sdl/mog_display.c, linked with --wrap=Interpret;
 MoG's source is unchanged). MoG draws its buttons, menus and requesters
 in screen pixels with an 8-pixel font, so rather than give it a huge
 screen with tiny text, it gets a screen k times smaller shown k times

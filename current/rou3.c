@@ -46,6 +46,16 @@
 
 #include "includes.h"
 #include "mog.h"
+#ifdef __linux__
+
+/* GTK: each transformation repeats until the control button is let go,
+   which lx_control_poll() reports in place of the GADGETUP message
+*/
+#undef  GetMsg
+#undef  ReplyMsg
+#define GetMsg(port)  lx_control_poll()
+#define ReplyMsg(msg) ((void)0)
+#endif
 
 /***************************************************************************/
 /*>DoXRot1(APTR object)

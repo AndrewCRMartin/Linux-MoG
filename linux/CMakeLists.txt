@@ -1,6 +1,8 @@
-# Linux port of MoG: builds the ORIGINAL, unmodified sources in ../current
-# against an AmigaOS shim. Nothing outside linux/ is written to; build
-# out of tree:
+# Linux port of MoG: builds the ORIGINAL sources in ../current with a
+# GTK3 interface from their #ifdef __linux__ blocks (target mog-gtk,
+# written as ../bin/mog), and as they were against an AmigaOS shim and
+# SDL2 (target mog, written as ../bin/mog.sdl). Apart from those two the
+# build writes nothing outside its build directory; build out of tree:
 #
 #   cmake -S linux -B linux/build && cmake --build linux/build
 #   ctest --test-dir linux/build
@@ -38,7 +40,7 @@ set(CMAKE_DEPFILE_FLAGS_C "")
 set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
 add_custom_target(shim_headers_stamp
     COMMAND ${CMAKE_COMMAND}
-            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${CMAKE_CURRENT_SOURCE_DIR}/mog|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/../Convert|${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert|${CMAKE_CURRENT_SOURCE_DIR}/../PLT|${CMAKE_CURRENT_SOURCE_DIR}/../rt/current"
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${CMAKE_CURRENT_SOURCE_DIR}/sdl|${CMAKE_CURRENT_SOURCE_DIR}/gtk|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/../Convert|${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert|${CMAKE_CURRENT_SOURCE_DIR}/../PLT|${CMAKE_CURRENT_SOURCE_DIR}/../rt/current"
             -DSTAMP=${SHIM_STAMP}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
     BYPRODUCTS ${SHIM_STAMP}
@@ -278,27 +280,81 @@ add_test(NAME iff_test COMMAND iff_test)
 # MoG itself (current/ main build; nodebug, demo, CoPro, libversion are
 # variants and are not built).
 # ---------------------------------------------------------------------
+# Both MoGs go in the top-level bin directory
+set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
+set(MOG_SOURCES
+    ${MOG_SRC_DIR}/main.c
+    ${MOG_SRC_DIR}/interface.c
+    ${MOG_SRC_DIR}/gadgets.c
+    ${MOG_SRC_DIR}/rou1.c
+    ${MOG_SRC_DIR}/rou2a.c
+    ${MOG_SRC_DIR}/rou2b.c
+    ${MOG_SRC_DIR}/rou3.c
+    ${MOG_SRC_DIR}/FileIO.c
+    ${MOG_SRC_DIR}/UserSource.c)
 if(MOG_BUILD_APP)
-  add_executable(mog
-      ${MOG_SRC_DIR}/main.c
-      ${MOG_SRC_DIR}/interface.c
-      ${MOG_SRC_DIR}/gadgets.c
-      ${MOG_SRC_DIR}/rou1.c
-      ${MOG_SRC_DIR}/rou2a.c
-      ${MOG_SRC_DIR}/rou2b.c
-      ${MOG_SRC_DIR}/rou3.c
-      ${MOG_SRC_DIR}/FileIO.c
-      ${MOG_SRC_DIR}/UserSource.c
-      mog/mog_display.c)
+  add_executable(mog ${MOG_SOURCES} sdl/mog_display.c)
+  # The Amiga MoG on the shim: bin/mog.sdl
+  set_target_properties(mog PROPERTIES
+      OUTPUT_NAME mog.sdl
+      RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
   target_link_libraries(mog PRIVATE moglib amigashim)
   original_sasc_code(mog)
-  # mog.def DISPLAY beyond the Amiga's 724x566: see mog/mog_display.c
+  # This is the Amiga MoG on the shim: its sources' #ifdef __linux__
+  # blocks are the GTK version's (mog-gtk, below), so leave them out.
+  target_compile_options(mog PRIVATE -U__linux__)
+  # mog.def DISPLAY beyond the Amiga's 724x566: see sdl/mog_display.c
   target_link_options(mog PRIVATE "LINKER:--wrap=Interpret")
   add_test(NAME mog_display
            COMMAND ${CMAKE_COMMAND}
                    -DMOG=$<TARGET_FILE:mog>
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/mog_display
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_display.cmake)
+endif()
+
+# ---------------------------------------------------------------------
+# mog-gtk: MoG with a GTK3 user interface, from the same sources with
+# their #ifdef __linux__ blocks (current/includes.h brings in
+# gtk/mog_gtk.h, which sends the Amiga UI calls to gtk/mog_gtk.c). It
+# still uses the shim's exec and dos (files, assigns, system()) and
+# moglib, but no Intuition screen, window or graphics.
+# ---------------------------------------------------------------------
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(GTK3 QUIET IMPORTED_TARGET gtk+-3.0)
+endif()
+if(MOG_BUILD_APP AND GTK3_FOUND)
+  message(STATUS "Using GTK ${GTK3_VERSION}: building mog-gtk")
+  # The GTK layer is ordinary Linux C: no forced amiga_compat.h
+  add_library(moggtk STATIC gtk/mog_gtk.c)
+  target_include_directories(moggtk PRIVATE ${SHIM_INC_DIR} PUBLIC gtk)
+  target_compile_options(moggtk PRIVATE -Wall -Wextra)
+  target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 m)
+
+  add_executable(mog-gtk ${MOG_SOURCES})
+  # The Linux MoG: bin/mog
+  set_target_properties(mog-gtk PROPERTIES
+      OUTPUT_NAME mog
+      RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
+  target_link_libraries(mog-gtk PRIVATE moggtk moglib amigashim)
+  original_sasc_code(mog-gtk)
+  # Only the GTK layer may draw: check no Intuition or graphics.library
+  # call is left in the program
+  add_test(NAME mog_gtk_no_amiga_ui
+           COMMAND ${CMAKE_COMMAND}
+                   -DPROG=$<TARGET_FILE:mog-gtk>
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk_no_amiga_ui.cmake)
+  # End to end on GTK's broadway backend (in memory, no desktop window):
+  # menus, dialogs, buttons, picking atoms, plots, saving, quitting
+  add_test(NAME mog_gtk
+           COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk.sh
+                   $<TARGET_FILE:mog-gtk>
+                   ${CMAKE_CURRENT_SOURCE_DIR}/../Distribution/FragLib/naphthalene.mog
+                   ${CMAKE_CURRENT_BINARY_DIR}/mog_gtk)
+  set_tests_properties(mog_gtk PROPERTIES SKIP_RETURN_CODE 77)
+elseif(MOG_BUILD_APP)
+  message(STATUS "GTK3 not found (Fedora: sudo dnf install gtk3-devel): "
+                 "not building mog-gtk")
 endif()
 
 # ---------------------------------------------------------------------
@@ -412,7 +468,7 @@ add_test(NAME plt_cf
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/plt_cf
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/plt_cf.cmake)
 
-foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog convert unconvert makemog cf cpk)
+foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer_test iff_test amigashim moglib mog moggtk mog-gtk convert unconvert makemog cf cpk)
   if(TARGET ${_t})
     shim_depends_on_headers(${_t})
   endif()

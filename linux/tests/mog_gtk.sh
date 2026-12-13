@@ -1,0 +1,96 @@
+#!/bin/bash
+# mog-gtk end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on
+# GTK's broadway backend: broadwayd keeps the windows in memory (only a
+# web browser could show them), so nothing appears on the desktop.
+#   mog_gtk.sh path/to/mog-gtk sample.mog workdir
+# Exit 77 (skipped) if broadwayd is not installed.
+set -u
+PROG=$1 SAMPLE=$2 WORK=$3
+
+command -v broadwayd >/dev/null || { echo "no broadwayd: skipped"; exit 77; }
+rm -rf "$WORK"
+mkdir -p "$WORK" && cd "$WORK" || exit 1
+cp "$SAMPLE" mol.mog
+unset DISPLAY WAYLAND_DISPLAY
+export XDG_RUNTIME_DIR=$WORK/run
+mkdir -m 700 run
+
+# A free broadway display (each also takes HTTP port 8080 + n)
+bw=
+for n in $(seq 41 79); do
+   broadwayd ":$n" >/dev/null 2>&1 &
+   bw=$!
+   sleep 0.5
+   if kill -0 "$bw" 2>/dev/null; then break; fi
+   bw=
+done
+[ -n "$bw" ] || { echo "cannot start broadwayd"; exit 1; }
+trap 'kill $bw 2>/dev/null' EXIT
+
+# Hydrogens of naphthalene as first drawn: (28,52) and (28,82), in a
+# 280 x 158 display (broadway has no screen size, so GTK makes the
+# window as small as it can)
+cat > script.txt <<'EOF'
+file mol.mog
+menu Project/Open
+png start.png
+menu Calculate/Distance
+click 28 52
+click 28 82
+menu Display/Labels/All Atoms
+png labels.png
+menu Display/Labels/Off
+menu Display/Depth Cue
+menu Display/Depth Cue
+entry 0 30
+menu Display/Step Size
+button 1 3
+png rotated.png
+menu Modify/Set View
+png view.png
+entry 0 C1
+entry 1 4
+dialog apply
+menu Colour/Set Colours
+png colour.png
+menu Display/Labels/Show Coordinates
+click 28 52
+file out.ps
+menu Project/Plot/PostScript
+file out.png
+menu Project/Plot/PNG Picture
+file out.mog
+menu Project/Save As
+menus
+answer cancel
+close
+answer ok
+close
+EOF
+
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=script.txt \
+   timeout 60 "$PROG" > out.txt 2> err.txt
+rc=$?
+cat out.txt
+
+fail() { echo "FAIL: $*"; cat err.txt; exit 1; }
+[ $rc -eq 0 ]                                   || fail "exit code $rc"
+grep -qx 'FILE: Read MOG File -> mol.mog' out.txt || fail "file not opened"
+grep -qx 'MESSAGE: Distance =   2.451 -> OK' out.txt || fail "Distance"
+grep -qx 'DIALOG: Set Step Sizes -> OK' out.txt  || fail "Step Size dialog"
+grep -qx 'DIALOG: Set Colouring -> Apply' out.txt || fail "Set Colours"
+grep -q  '^MESSAGE: Atom: .* H9 ' out.txt        || fail "Show Coordinates pick"
+grep -qx 'MENU: Display/Labels/Show Coordinates \[x\]' out.txt \
+                                                 || fail "check mark"
+grep -qx 'MESSAGE: Quit-Are you sure? -> Cancel' out.txt || fail "quit cancel"
+grep -qx 'MESSAGE: Quit-Are you sure? -> OK' out.txt     || fail "quit"
+for f in start labels rotated view colour out; do
+   [ -s $f.png ] || fail "no $f.png"
+done
+! cmp -s start.png labels.png  || fail "labels not drawn"
+! cmp -s start.png rotated.png || fail "X+ button did not rotate"
+cmp -s start.png view.png      || fail "Set View (identity) != start view"
+! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
+cmp -s mol.mog out.mog         || fail "Save As changed the molecule"
+head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"
+echo "mog-gtk: all checks passed"

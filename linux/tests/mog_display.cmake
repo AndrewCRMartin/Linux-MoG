@@ -1,4 +1,4 @@
-# MoG's screen follows mog.def's DISPLAY (mog/mog_display.c): within the
+# MoG's screen follows mog.def's DISPLAY (sdl/mog_display.c): within the
 # Amiga's range as MoG always did (minimums, interlaced line counts);
 # beyond it, the screen is DISPLAY / k, shown k times larger, k the
 # largest keeping it at least 565 x 400 (or AMIGA_SCALE, set as "@k").

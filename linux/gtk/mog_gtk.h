@@ -1,0 +1,180 @@
+/* The GTK3 user interface of the Linux MoG (linux/gtk/mog_gtk.c).
+ *
+ * MoG's sources include this from includes.h under #ifdef __linux__. The
+ * functions below are what their #ifdef __linux__ blocks call; the
+ * macros at the end send the Amiga user-interface calls MoG makes all
+ * over (requesters, pointers, menu on/off, pens, lines and text) to
+ * them, so most call sites need no change.
+ *
+ * The window: a GTK menu bar built from MoG's own Intuition menus
+ * (interface.c), the molecule in a drawing area, the rotation /
+ * translation / zoom buttons beside it, and a status bar. Requesters are
+ * GTK dialogs, file requesters GtkFileChooser, messages GtkMessageDialog.
+ *
+ * Drawing keeps the Amiga model: two buffers of 16-colour pens (the
+ * double buffer), shown through a palette, so changing a colour
+ * (depth cueing, Set Palette) recolours what is on screen at once. Lines
+ * and text are drawn at the window's device resolution. */
+#ifndef MOG_GTK_H
+#define MOG_GTK_H
+
+struct RastPort;
+struct Menu;
+struct MenuItem;
+struct Gadget;
+struct Window;
+struct Screen;
+
+/* ---------------------------------------------------------------- */
+/* Start-up, main loop                                               */
+/* ---------------------------------------------------------------- */
+void             lx_init(void);
+/* What MoG does on: a menu item (HandleEvent), a control button being
+ * pressed (HandleGadget), a click in the display (PickAtom), the display
+ * changing size (after ScrWidth/ScrHeight... are set), the window's
+ * close button (QuitProgram) */
+void             lx_set_handlers(void (*menu)(void *item),
+                                 void (*gadget)(void *gadget),
+                                 void (*pick)(int x, int y),
+                                 void (*resized)(int width, int height),
+                                 void (*quit)(void));
+/* The main window: the display width x height (logical pixels) */
+void             lx_open_display(const char *title, int width, int height,
+                                 struct Menu *menu);
+/* A button in the control panel, in a section ("Rotate", ...) */
+void             lx_panel_button(const char *section, struct Gadget *gadget,
+                                 const char *icon, const char *label,
+                                 const char *tooltip);
+/* The MoG logo (planar UWORD data, as ILBM2C wrote it) under the panel */
+void             lx_panel_logo(const unsigned short *data, int width,
+                               int height, int depth);
+void             lx_show(void);
+void             lx_main(void);                  /* never returns */
+
+/* Stand-ins for MoG's Screen and Windows, which nothing should use */
+struct Screen   *lx_screen(void);
+struct Window   *lx_window(void);
+
+/* ---------------------------------------------------------------- */
+/* Drawing: two rastports (1 = shown at start, 2 = the other buffer) */
+/* ---------------------------------------------------------------- */
+struct RastPort *lx_rastport(int n);
+void             lx_set_pen(struct RastPort *rp, int pen);
+void             lx_move(struct RastPort *rp, int x, int y);
+void             lx_draw(struct RastPort *rp, int x, int y);
+void             lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1,
+                              int y1, int left, int top, int right,
+                              int bottom);
+void             lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1,
+                              int y1);
+void             lx_text(struct RastPort *rp, const char *s, int n);
+void             lx_view(int n);           /* SetView1/2: show it next   */
+void             lx_swap(void);            /* SwapView: show it now      */
+void             lx_set_rgb4(int n, int r, int g, int b);
+unsigned short   lx_get_rgb4(int n);
+void             lx_load_rgb4(const unsigned short *colours, int n);
+int              lx_save_png(const char *file);
+
+/* ---------------------------------------------------------------- */
+/* Interaction                                                       */
+/* ---------------------------------------------------------------- */
+/* Has the control button that started this operation been let go? */
+void            *lx_control_poll(void);
+/* Wait for a click in the display; FALSE if the window is closing */
+int              lx_wait_click(int *x, int *y);
+/* Pointer: -1 busy, 0 normal, 1-4 pick that many more atoms */
+void             lx_pointer(int n);
+void             lx_menu_enable(unsigned num, int on);   /* OnMenu/OffMenu */
+void             lx_check(struct MenuItem *item, int on);  /* Check/Uncheck */
+void             lx_iconify(void);
+
+/* ---------------------------------------------------------------- */
+/* Requesters                                                        */
+/* ---------------------------------------------------------------- */
+/* A message: up to 4 lines; question: OK/Cancel (returns 1 for OK) */
+int              lx_message(int question, const char *s1, const char *s2,
+                            const char *s3, const char *s4);
+int              lx_check_ext(const char *file, const char *ext);
+/* A file chooser: TRUE with file (full path), fdir and fname set */
+int              lx_get_file(const char *title, char *fname, char *fdir,
+                             char *file, int size);
+void             lx_palette_dialog(void);
+void             lx_about(const char *name, const char *version,
+                          const char *comments);
+
+/* Dialogs built field by field: the fields are copied back into the
+ * buffers / ints given to them when the dialog ends with OK or Apply. */
+typedef struct LxDialog LxDialog;
+#define LX_CANCEL 0
+#define LX_OK     1
+#define LX_APPLY  2
+LxDialog        *lx_dialog_new(const char *title, const char *text);
+void             lx_dialog_heading(LxDialog *d, const char *text);
+/* A labelled text field (row), followed by `after` (units), if given */
+int              lx_dialog_entry(LxDialog *d, const char *label, void *buf,
+                                 int size, const char *after);
+/* Several text fields in one row: buffer i holds sizes[i] bytes */
+void             lx_dialog_entries(LxDialog *d, const char *label, int n,
+                                   void *const *bufs, const int *sizes,
+                                   const char *const *names);
+/* One of n choices (radio buttons) */
+void             lx_dialog_choice(LxDialog *d, const char *label,
+                                  int *value, int n,
+                                  const char *const *names,
+                                  const int *values);
+/* A check box; while it is on, fields from..to (lx_dialog_entry's
+ * numbers; -1 for none) are greyed out */
+void             lx_dialog_toggle(LxDialog *d, const char *label, int *value,
+                                  int from, int to);
+/* Run it: buttons are Cancel, apply_label if not NULL and ok_label;
+ * with no ok_label, Cancel is called Close */
+int              lx_dialog_run(LxDialog *d, const char *ok_label,
+                               const char *apply_label);
+void             lx_dialog_reload(LxDialog *d);   /* buffers -> fields   */
+void             lx_dialog_free(LxDialog *d);
+
+/* ---------------------------------------------------------------- */
+/* The Amiga calls MoG makes, sent to the above                      */
+/* ---------------------------------------------------------------- */
+#ifndef MOG_GTK_NO_REMAP
+#define SetAPen(rp, pen)          lx_set_pen((rp), (int)(pen))
+#define SetDrMd(rp, mode)         ((void)0)
+#define Move(rp, x, y)            lx_move((rp), (int)(x), (int)(y))
+#define Draw(rp, x, y)            lx_draw((rp), (int)(x), (int)(y))
+#define RectFill(rp, a, b, c, d)  lx_rect_fill((rp), (int)(a), (int)(b), \
+                                               (int)(c), (int)(d))
+#define Text(rp, s, n)            lx_text((rp), (const char *)(s), (int)(n))
+#define ClipDraw(rp, a, b, c, d, l, u, r, w) \
+   lx_clip_draw((rp), (a), (b), (c), (d), (l), (u), (r), (w))
+#define SetView1()                lx_view(1)
+#define SetView2()                lx_view(2)
+#define SwapView(screen)          lx_swap()
+#define SetRGB4(vp, n, r, g, b)   lx_set_rgb4((int)(n), (int)(r), (int)(g), \
+                                              (int)(b))
+#define GetRGB4(cm, n)            lx_get_rgb4((int)(n))
+#define LoadRGB4(vp, tab, n)      lx_load_rgb4((tab), (int)(n))
+#define WriteIFF(w, s, file, f)   lx_save_png(file)
+#define ReqMessage(w, s, f)       lx_message((f), (s), NULL, NULL, NULL)
+#define ReqMessage2(w, a, b, f)   lx_message((f), (a), (b), NULL, NULL)
+#define ReqMessage3(w, a, b, c, f) lx_message((f), (a), (b), (c), NULL)
+#define ReqMessage4(w, a, b, c, d, f) lx_message((f), (a), (b), (c), (d))
+#define CheckExt(w, file, ext)    lx_check_ext((file), (ext))
+#define GetAFile(asl, w, s, title, fname, fdir, file) \
+   lx_get_file((title), (fname), (fdir), (file), SMALLBUFF)
+#define WaitPointer(w)            lx_pointer(-1)
+#define ClearPointerV2(w)         lx_pointer(0)
+#define OnePointer(w)             lx_pointer(1)
+#define TwoPointer(w)             lx_pointer(2)
+#define ThreePointer(w)           lx_pointer(3)
+#define FourPointer(w)            lx_pointer(4)
+#define OnMenu(w, num)            lx_menu_enable((unsigned)(num), 1)
+#define OffMenu(w, num)           lx_menu_enable((unsigned)(num), 0)
+#define Check(item)               lx_check((item), 1)
+#define Uncheck(item)             lx_check((item), 0)
+#define Make3D(req, a, b, c, d)   ((void)0)
+#define DoColorWindow(s, x, y, a, b) lx_palette_dialog()
+#define ScreenToBack(s)           lx_iconify()
+#define WBenchToFront()           ((void)0)
+#define WBenchToBack()            ((void)0)
+#endif
+#endif

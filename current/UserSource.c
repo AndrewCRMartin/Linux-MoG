@@ -194,6 +194,10 @@ UserInit(void)
 */
 OpenLibraries(void)
 {
+#ifdef __linux__
+   /* The GTK version uses no Amiga libraries */
+   return(0);
+#endif
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
                Die("Unable to open Intuition library");
@@ -365,12 +369,17 @@ Interpret(struct FileHandle *fh,
             {
                DispOverride = TRUE;
                ScreenWidth = (int)floatparam[0];
+#ifdef __linux__
+               /* A window: any size, as long as there's room to draw */
+               if(ScreenWidth < 300) ScreenWidth = 300;
+#else
                /* Set min size */
                if(ScreenWidth < 565) ScreenWidth = 565;
                /* Set max size */
                if(ScreenWidth > 724) ScreenWidth = 724;
                /* Don't overscan if < V2.0 */
                if(!AslBase && ScreenWidth > 640) ScreenWidth = 640;
+#endif
                ScrWidth    = ScreenWidth - 100;
                HalfScrWidth= ScrWidth/2.0;
 
@@ -509,6 +518,12 @@ Interpret(struct FileHandle *fh,
    */
    if(setup && DispOverride)           
    {
+#ifdef __linux__
+      /* A window has square pixels, whatever LACE says, and no limit
+         but a sensible minimum
+      */
+      if(ScrHeight < 200) ScrHeight = 200;
+#else
       USHORT pal,
              genlock;
                       
@@ -538,6 +553,7 @@ Interpret(struct FileHandle *fh,
          
          Aspect /= 2.0;
       }
+#endif
       HalfScrHeight = ScrHeight/2.0;
    }
 

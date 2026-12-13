@@ -254,6 +254,16 @@ SetConvert(APTR object)
 
    /* Do requester */
    strcpy(SetConvertSetConvertStrSIBuff,ConvertCommand);
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("Set Conversion Command",
+                     "Enter the command to convert to MoG format:");
+      lx_dialog_entry(d,NULL,SetConvertSetConvertStrSIBuff,80,NULL);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL
+                                              : (APTR)&SetConvertCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    Request(&SetConvertRequesterStructure2,DWindow);
    if(Style3D) Make3D(&SetConvertRequesterStructure2,1,1,15,0);
 #ifndef DEBUG
@@ -261,6 +271,7 @@ SetConvert(APTR object)
 #endif
    ActivateGadget(&SetConvertStr,DWindow,&SetConvertRequesterStructure2);
    MIAddress = WaitForReq(DWindow);
+#endif
    if(MIAddress != (APTR) &SetConvertCANCEL)
    {
       strcpy(ConvertCommand,SetConvertSetConvertStrSIBuff);
@@ -342,9 +353,14 @@ About(APTR object)
 #endif
 
    /* Do requester */
+#ifdef __linux__
+   lx_about("MoG","V1.08",
+            "Molecular Graphics\n(for the Amiga, now for Linux)");
+#else
    Request(&AboutRequesterStructure3,DWindow);
    if(Style3D) Make3D(&AboutRequesterStructure3,1,1,15,0);
    MIAddress = WaitForReq(DWindow);
+#endif
 
    RefreshDisplay(0);
 
@@ -380,9 +396,22 @@ SetStepSize(APTR object)
    sprintf(SetStepSetStepTranslateSIBuff,"%-6.2lg",transstep);
    sprintf(SetStepSetStepMagnifySIBuff,"%-6.2lg",magstep);
    /* Do requester */
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("Set Step Sizes",
+                                  "Enter step sizes for transformations");
+      lx_dialog_entry(d,"Rotate:",SetStepSetStepRotateSIBuff,20,"degrees");
+      lx_dialog_entry(d,"Translate:",SetStepSetStepTranslateSIBuff,20,
+                      "units");
+      lx_dialog_entry(d,"Magnify:",SetStepSetStepMagnifySIBuff,20,"\xc3\x97");
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetStepCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    Request(&SetStepRequesterStructure4,DWindow);
    if(Style3D) Make3D(&SetStepRequesterStructure4,1,1,15,0);
    MIAddress = WaitForReq(DWindow);
+#endif
    if(MIAddress != (APTR) &SetStepCANCEL)
    {
       sscanf(SetStepSetStepRotateSIBuff,"%lf",&rotstep);
@@ -441,9 +470,28 @@ SetView(APTR object)
    sprintf(SetViewSetView3_3SIBuff,"%-9.4lg",matrix[2][2]);
 
    /* Do requester */
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("Set View",
+                     "Enter the rotation matrix for the view you require.");
+      void *row1[3] = {SetViewSetView1_1SIBuff,SetViewSetView1_2SIBuff,
+                       SetViewSetView1_3SIBuff};
+      void *row2[3] = {SetViewSetView2_1SIBuff,SetViewSetView2_2SIBuff,
+                       SetViewSetView2_3SIBuff};
+      void *row3[3] = {SetViewSetView3_1SIBuff,SetViewSetView3_2SIBuff,
+                       SetViewSetView3_3SIBuff};
+      static const int sizes[3] = {20,20,20};
+      lx_dialog_entries(d,NULL,3,row1,sizes,NULL);
+      lx_dialog_entries(d,NULL,3,row2,sizes,NULL);
+      lx_dialog_entries(d,NULL,3,row3,sizes,NULL);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetViewCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    Request(&SetViewRequesterStructure5,DWindow);
    if(Style3D) Make3D(&SetViewRequesterStructure5,1,1,15,0);
    MIAddress = WaitForReq(DWindow);
+#endif
    if(MIAddress != (APTR) &SetViewCANCEL)
    {
       sscanf(SetViewSetView1_1SIBuff,"%lg",&matrix[0][0]);
@@ -751,7 +799,12 @@ IFFPlot(APTR object)
       file[0]     = '\0';
    }
    
+#ifdef __linux__
+   /* GTK: the picture is written as a PNG */
+   if(GetAFile(AslBase,DWindow,MyScreen,"Write PNG Picture",fname,fdir,file))
+#else
    if(GetAFile(AslBase,DWindow,MyScreen,"Write IFF File",fname,fdir,file))
+#endif
    {
       WaitPointer(DWindow);
       RefreshDisplay(0);
@@ -842,6 +895,23 @@ SetPaper(APTR object)
    sprintf(PaperPaperXOffsetSIBuff,"%6.3lf\0",PSxoffset);
    sprintf(PaperPaperYOffsetSIBuff,"%6.3lf\0",PSyoffset);
    
+#ifdef __linux__
+   {
+      LxDialog *d = lx_dialog_new("PostScript Paper",NULL);
+      int      xoff, yoff;
+      lx_dialog_heading(d,"Size");
+      lx_dialog_entry(d,"X:",PaperPaperXSizeSIBuff,20,"inches");
+      lx_dialog_entry(d,"Y:",PaperPaperYSizeSIBuff,20,"inches");
+      lx_dialog_heading(d,"Offset");
+      xoff = lx_dialog_entry(d,"X:",PaperPaperXOffsetSIBuff,20,"inches");
+      yoff = lx_dialog_entry(d,"Y:",PaperPaperYOffsetSIBuff,20,"inches");
+      lx_dialog_heading(d,"Options");
+      lx_dialog_toggle(d,"Encapsulated PostScript (EPSF)",&EPSF,xoff,yoff);
+      lx_dialog_toggle(d,"Outline",&boxit,-1,-1);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&PaperCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    if(EPSF)
       Select(&PaperEPSF);
    else
@@ -905,6 +975,7 @@ SetPaper(APTR object)
          TOGGLE(boxit);
       }
    } while (MIClass != REQCLEAR);
+#endif
 
 
    /* If the user has cancelled return without doing anything */
@@ -1054,7 +1125,11 @@ ReadDef(APTR object)
    {
       firstcall   = FALSE;
       fdir[0]     = '\0';
+#ifdef __linux__
+      fname[0]    = '\0';
+#else
       strcpy(fname,"CON:10/10/600/100/MoG-Control");
+#endif
       file[0]     = '\0';
       fh          = NULL;
    }
@@ -1172,6 +1247,9 @@ SetColours(APTR object)
    ULONG MIClass;
    APTR  MIAddress;
    int   col;
+#ifdef __linux__
+   LxDialog *d;
+#endif
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -1180,6 +1258,34 @@ SetColours(APTR object)
 
    /* Do the requester */
    ResetColourReq();
+#ifdef __linux__
+   {
+      static const char *const atnames[2]   = {"Atom Type","Colour"};
+      static const char *const tynames[2]   = {"Residue Type","Colour"};
+      static const char *const zonames[3]   = {"Res1","Res2","Colour"};
+      static const char *const linames[3]   = {"Atm1","Atm2","Colour"};
+      static const int   size2[2] = {8,2},
+                         size3[3] = {8,8,2};
+      void *atom[2] = {ColourColourAtTypeSIBuff, ColourColourAtColSIBuff},
+           *type[2] = {ColourColourResTypeSIBuff,ColourColourTyColSIBuff},
+           *zone[3] = {ColourColourRes1SIBuff,   ColourColourRes2SIBuff,
+                       ColourColourZoColSIBuff},
+           *link[3] = {ColourColourAtm1SIBuff,   ColourColourAtm2SIBuff,
+                       ColourColourLiColSIBuff};
+      d = lx_dialog_new("Set Colouring",
+                        "Enter the data, then click \xe2\x80\x98" "Do It!"
+                        "\xe2\x80\x99 to make the changes.");
+      /* As on the Amiga: names up to 7 characters, a colour 1 digit */
+      lx_dialog_entries(d,"Atom:",2,atom,size2,atnames);
+      lx_dialog_entries(d,"Type:",2,type,size2,tynames);
+      lx_dialog_entries(d,"Zone:",3,zone,size3,zonames);
+      lx_dialog_entries(d,"Link:",3,link,size3,linames);
+   }
+   /* Each `Do It!' applies the entries; Close ends */
+   while(lx_dialog_run(d,NULL,"_Do It!") == LX_APPLY)
+   {
+      MIAddress = (APTR)&ColourDoIt;
+#else
    Request(&ColourRequesterStructure7,DWindow);
    if(Style3D) Make3D(&ColourRequesterStructure7,1,1,15,0);
    /* Wait till the user has satisfied the Requester */
@@ -1199,6 +1305,7 @@ SetColours(APTR object)
             MIAddress = message->IAddress;
          ReplyMsg((struct Message *)message);
       }
+#endif
       
       if (MIAddress == (APTR) &ColourDoIt)
       {
@@ -1249,10 +1356,19 @@ SetColours(APTR object)
          }
          RefreshDisplay(0);
          ResetColourReq();
+#ifdef __linux__
+         lx_dialog_reload(d);
+#else
          RefreshGadgets(&ColourGadgetList,DWindow,&ColourRequesterStructure7);
+#endif
 
       }
+#ifdef __linux__
+   }
+   lx_dialog_free(d);
+#else
    } while (MIClass != REQCLEAR);
+#endif
    RefreshDisplay(0);
 
    return(0);
@@ -1735,6 +1851,33 @@ CPKSetup(APTR object)
       default: Highlight(&CPKFull);
    }
 
+#ifdef __linux__
+   {
+      static const char *const modes[3]    = {"Preview","Shade","Ray Trace"};
+      static const char *const displays[2] = {"HAM","EHB"};
+      static const char *const surfaces[2] = {"Shiny","Matt"};
+      static const char *const sizes[4]    = {"Full","1/2","1/4","1/8"};
+      static const char *const rgb[3]      = {"R","G","B"};
+      static const int         size8[3]    = {8,8,8};
+      static const int         modev[3]    = {1,2,3},
+                               twov[2]     = {1,2},
+                               sizev[4]    = {1,2,4,8};
+      void *back[3] = {CPKCPKBackRSIBuff,CPKCPKBackGSIBuff,CPKCPKBackBSIBuff},
+           *amb[3]  = {CPKCPKAmbRSIBuff, CPKCPKAmbGSIBuff, CPKCPKAmbBSIBuff};
+      LxDialog *d = lx_dialog_new("CPK Setup",NULL);
+      if(CPKSize!=1 && CPKSize!=2 && CPKSize!=4 && CPKSize!=8) CPKSize = 1;
+      lx_dialog_choice(d,"Mode:",&CPKMode,3,modes,modev);
+      lx_dialog_choice(d,"Display:",&CPKDisplay,2,displays,twov);
+      lx_dialog_choice(d,"Surface:",&CPKSurface,2,surfaces,twov);
+      lx_dialog_choice(d,"Size:",&CPKSize,4,sizes,sizev);
+      lx_dialog_heading(d,"Lighting (use values between 0.0 and 1.0)");
+      lx_dialog_entries(d,"Background:",3,back,size8,rgb);
+      lx_dialog_entries(d,"Ambient Light:",3,amb,size8,rgb);
+      lx_dialog_entry(d,"Screen Y-Offset:",CPKCPKYOffSIBuff,8,NULL);
+      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&CPKCANCEL;
+      lx_dialog_free(d);
+   }
+#else
    /* Do the requester */
    Request(&CPKRequesterStructure8,DWindow);
    if(Style3D) Make3D(&CPKRequesterStructure8,1,1,15,0);
@@ -1845,6 +1988,7 @@ CPKSetup(APTR object)
          CPKSize = 8;
       }
    } while (MIClass != REQCLEAR);
+#endif
 
 
    /* If the user has cancelled return without doing anything */
@@ -2342,9 +2486,21 @@ ChangeLabel(APTR object)
       sprintf(ChangeChangeChainSIBuff, "%s",mol[atnum].chain);
    
       /* Do requester */
+#ifdef __linux__
+      {
+         LxDialog *d = lx_dialog_new("Change Atom Label",NULL);
+         lx_dialog_entry(d,"Atom Name:",ChangeChangeAtNamSIBuff,5,NULL);
+         lx_dialog_entry(d,"Residue Name:",ChangeChangeResNamSIBuff,5,NULL);
+         lx_dialog_entry(d,"Residue Number:",ChangeChangeResNumSIBuff,8,NULL);
+         lx_dialog_entry(d,"Chain Name:",ChangeChangeChainSIBuff,2,NULL);
+         MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&ChangeCANCEL;
+         lx_dialog_free(d);
+      }
+#else
       Request(&ChangeRequesterStructure9,DWindow);
       if(Style3D) Make3D(&ChangeRequesterStructure9,1,1,15,0);
       MIAddress = WaitForReq(DWindow);
+#endif
       if(MIAddress != (APTR) &ChangeCANCEL)
       {
          strncpy(mol[atnum].atnam,ChangeChangeAtNamSIBuff,4);

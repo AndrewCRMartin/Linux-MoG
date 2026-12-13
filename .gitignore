@@ -3,3 +3,6 @@
 /build-*/
 # Editor backups
 *~
+# The two MoGs, built into bin/ (linux/CMakeLists.txt)
+/bin/mog
+/bin/mog.sdl

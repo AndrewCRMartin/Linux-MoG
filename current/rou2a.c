@@ -963,6 +963,30 @@ WaitAndFindAtom(REAL *x,
    OffMenu(DWindow,MenuNumColour);
    OffMenu(DWindow,MenuNumSpaceFill);
 
+#ifdef __linux__
+   /* GTK: wait for clicks in the display until one is on an atom */
+   do
+   {
+      j = NAtom;
+      lx_wait_click(&mousex, &mousey);
+      for(j=0;j<NAtom;j++)
+      {
+         if((mol[j].dispx > mousex-6) &&
+            (mol[j].dispx < mousex+6) &&
+            (mol[j].dispy > mousey-6) &&
+            (mol[j].dispy < mousey+6))
+         {  /* We've found an atom, so set the coords */
+            mol[j].label = 1;
+            DisplayLabels();
+   
+            *x = mol[j].truex;
+            *y = mol[j].truey;
+            *z = mol[j].truez;
+            break;                  /* Break out of loop */
+         }
+      }
+   } while(j == NAtom);
+#else
    do
    {
       j = NAtom; /* This is so that the routine will repeat if the
@@ -1008,6 +1032,7 @@ WaitAndFindAtom(REAL *x,
       }
 
    } while(j == NAtom);
+#endif
 
    OnMenu(DWindow,MenuNumProject);
    OnMenu(DWindow,MenuNumDisplay);

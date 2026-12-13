@@ -151,6 +151,41 @@ int LoadDemoStruc(char *filename, int atoms, REAL firstx, REAL firsty,
    19.05.92 ANSIed and documented
    13.07.93 Changed to use library version of HandleMenu()
 */
+#ifdef __linux__
+/* GTK: what the main window's menus, buttons and display call */
+void HandleEvent(APTR object);           /* interface.c */
+static void LxMenu(void *item)
+{
+   HandleEvent((APTR)item);
+}
+static void LxGadget(void *gadget)
+{
+   HandleGadget((APTR)gadget);
+}
+static void LxPick(int x, int y)
+{
+   PickAtom(x,y);
+}
+static void LxQuit(void)
+{
+   QuitProgram((APTR)1);
+}
+/* The display has been resized: draw the molecule again, centred */
+static void LxResized(int width, int height)
+{
+   ScrWidth      = width;
+   ScreenWidth   = ScrWidth + 100;
+   HalfScrWidth  = ScrWidth/2.0;
+   ScrHeight     = height;
+   HalfScrHeight = ScrHeight/2.0;
+   MakeDispArray();
+   SetView1();
+   rp = rp1;
+   RefreshDisplay(1);
+   SwapView(MyScreen);
+}
+
+#endif
 main(void)
 {
    int mousex,
@@ -172,6 +207,11 @@ main(void)
    transstep = 1.0;
    strcpy(labelfont,"Times-Roman");
    labelsize = 8;
+#ifdef __linux__
+
+   lx_init();
+   lx_set_handlers(LxMenu, LxGadget, LxPick, LxResized, LxQuit);
+#endif
 
    /* Setup the command parser */
    SetupParser();
@@ -238,6 +278,10 @@ main(void)
    UserInit();
 
 
+#ifdef __linux__
+   /* GTK runs the window: menus, buttons and clicks call LxMenu() etc. */
+   lx_main();
+#else
    /* Main program event loop */
    for(;;)
    {
@@ -321,6 +365,7 @@ main(void)
          ActivateWindow(DWindow);         
       }
    }
+#endif
 }
 
 
@@ -350,6 +395,72 @@ USHORT Palette[] = {
 #include <intuition/intuitionbase.h>
 #include <graphics/display.h>
 
+#ifdef __linux__
+/**************************************************************************/
+/*>OpenDisplay(void)
+   -----------------
+   GTK: opens the main window, with the menus, the display (ScrWidth x
+   ScrHeight, unless mog.def gives a DISPLAY size: 800 x 600) and a panel
+   of buttons in place of the control window. Hold a button down to keep
+   rotating, moving or zooming.
+*/
+#define LX_MINUS "\xe2\x88\x92"
+OpenDisplay(void)
+{
+   if(!DispOverride)
+   {
+      ScrWidth      = 800;
+      ScreenWidth   = ScrWidth + 100;
+      HalfScrWidth  = ScrWidth/2.0;
+      ScrHeight     = 600;
+      HalfScrHeight = ScrHeight/2.0;
+   }
+
+   MyScreen = lx_screen();
+   DWindow  = lx_window();
+   CWindow  = lx_window();
+   LoadRGB4(&MyScreen->ViewPort,Palette,16);
+
+   lx_open_display("MoG", ScrWidth, ScrHeight, &Menu1);
+   rp1 = lx_rastport(1);
+   rp2 = lx_rastport(2);
+   DWindow->RPort = rp1;
+
+   lx_panel_button("Rotate", &XRot2Gadget, NULL, "X " LX_MINUS,
+                   "Rotate about X (hold to keep turning)");
+   lx_panel_button("Rotate", &XRot1Gadget, NULL, "X +",
+                   "Rotate about X (hold to keep turning)");
+   lx_panel_button("Rotate", &YRot2Gadget, NULL, "Y " LX_MINUS,
+                   "Rotate about Y (hold to keep turning)");
+   lx_panel_button("Rotate", &YRot1Gadget, NULL, "Y +",
+                   "Rotate about Y (hold to keep turning)");
+   lx_panel_button("Rotate", &ZRot2Gadget, NULL, "Z " LX_MINUS,
+                   "Rotate about Z (hold to keep turning)");
+   lx_panel_button("Rotate", &ZRot1Gadget, NULL, "Z +",
+                   "Rotate about Z (hold to keep turning)");
+   lx_panel_button("Translate", &XTrans1Gadget, "go-previous", "X",
+                   "Move left (hold to keep moving)");
+   lx_panel_button("Translate", &XTrans2Gadget, "go-next", "X",
+                   "Move right (hold to keep moving)");
+   lx_panel_button("Translate", &YTrans2Gadget, "go-down", "Y",
+                   "Move down (hold to keep moving)");
+   lx_panel_button("Translate", &YTrans1Gadget, "go-up", "Y",
+                   "Move up (hold to keep moving)");
+   lx_panel_button("Translate", &ZTrans2Gadget, NULL, "Z " LX_MINUS,
+                   "Move back, or spin the torsion (hold to keep moving)");
+   lx_panel_button("Translate", &ZTrans1Gadget, NULL, "Z +",
+                   "Move forward, or spin the torsion (hold to keep moving)");
+   lx_panel_button("Zoom", &ReduceGadget, "zoom-out", NULL,
+                   "Reduce (hold to keep zooming)");
+   lx_panel_button("Zoom", &MagnifyGadget, "zoom-in", NULL,
+                   "Magnify (hold to keep zooming)");
+   lx_panel_logo(&logo_iff_data[0][0][0], logo_iff_width, logo_iff_height,
+                 logo_iff_num_planes);
+
+   lx_show();
+   return(0);
+}
+#else
 /**************************************************************************/
 /*>OpenDisplay(void)
    -----------------
@@ -553,6 +664,7 @@ OpenDisplay(void)
 
    return(0);
 }
+#endif /* __linux__ */
 
 /**************************************************************************/
 /*>Die(char *string)
@@ -591,6 +703,7 @@ QuitProgram(APTR object)
 
    UserCleanup();
 
+#ifndef __linux__
    if(rp2) FreeDBuff(MyScreen,4,rp2);
    if(DWindow) 
    {
@@ -604,6 +717,7 @@ QuitProgram(APTR object)
    if(IntuitionBase) CloseLibrary((struct Library *)IntuitionBase);
    if(GfxBase)       CloseLibrary((struct Library *)GfxBase);
    if(AslBase)       CloseLibrary((struct Library *)AslBase);
+#endif
 
    if(mol)           free(mol);
    if(fit_true)      free(fit_true);
@@ -614,6 +728,7 @@ QuitProgram(APTR object)
 }
 
 
+#ifndef __linux__
 /**************************************************************************/
 /*>DisplayGadgets(void)
    --------------------
@@ -846,6 +961,7 @@ GetScreenSizes(void)
    
    return(0);
 }
+#endif /* !__linux__ (DisplayGadgets, DisplayLogo, GetScreenSizes) */
 
 /**************************************************************************/
 /*>ReadDefaults(void)

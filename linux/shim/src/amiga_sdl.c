@@ -130,7 +130,7 @@ static int env_int(const char *name, int def, int lo, int hi)
 
 /* The default window size multiplier for screens opened from now on, for
  * a program that picks its own (MoG for a large mog.def DISPLAY: see
- * linux/mog/mog_display.c); AMIGA_SCALE, when set, wins. */
+ * linux/sdl/mog_display.c); AMIGA_SCALE, when set, wins. */
 static int default_scale = 1;
 
 void shim_display_set_scale(int scale)
