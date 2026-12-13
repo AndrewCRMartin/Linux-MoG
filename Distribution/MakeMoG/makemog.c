@@ -435,7 +435,7 @@ ProcessResidue(FILE  *fp,
                 distsq <= CUTHSQ)
             {
                connect[i][nconnect++] = j-i;
-               if(nconnect >= MAXCON)
+               if(nconnect > MAXCON)
                {
                   puts("Too many connections!");
                }

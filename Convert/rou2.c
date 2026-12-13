@@ -391,7 +391,7 @@ ProcessResidue(FILE  *fp,
                 distsq <= CUTHSQ)
             {
                connect[i][nconnect++] = j-i;
-               if(nconnect >= MAXCON)
+               if(nconnect > MAXCON)
                {
                   ReqMessage(Window,"Too many connections!",0);
                }

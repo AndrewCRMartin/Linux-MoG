@@ -52,11 +52,14 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     group in Move Group mode, and Ctrl+left spins the torsion in
     Torsion mode (up as Z+). The molecule can be turned while MoG waits
     for an atom to be clicked.
-  - The window can be resized: the drawing area is ScrWidth x ScrHeight,
-    800 x 600 at first, or DISPLAY's size from mog.def (its width less
+  - The window can be resized: it opens 800 x 600 (menus, display,
+    panel and status bar), or with the drawing area (ScrWidth x
+    ScrHeight) DISPLAY's size from mog.def (its width less
     the 100 the Amiga's control panel took; no Amiga limits, LACE/NOLACE
-    make no difference as a window's pixels are square). The molecule
-    stays centred.
+    make no difference as a window's pixels are square), but no more
+    than leaves room on the screen for the whole window, panel and all.
+    The molecule stays centred. (MOG_GTK_DEBUG=1 prints the sizes;
+    MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests.)
   - Lines and labels are drawn at the screen's full resolution (HiDPI
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
@@ -106,6 +109,11 @@ UnConvert/rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB,
 unconvert and mog all link, with convert/mog_convert.[ch]: the
 file-to-file interface MoG calls (mc_to_mog, mc_from_mog). The .sdl
 programs still compile those files themselves.
+
+Convert/rou2.c warns "Too many connections!" only when an atom has more
+than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON,
+changed in the original code too, so also for the Amiga and .sdl builds);
+it used to warn at exactly 4, which fit.
 
 The same GTK layer, through the same kind of #ifdef __linux__ blocks
 (Convert/ and UnConvert/ includes.h and main.c; rt/current/ includes.h,
