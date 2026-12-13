@@ -35,9 +35,6 @@ move 'File > Export > PDB File' and 'File > Export > CSSR File' menu items into 
 
 
 
-TODO
-
-
 
 Retain the rotation, translation and scaling buttons on the panel at the right but add mouse movements as described in the following table:
 
@@ -63,8 +60,14 @@ Zoom                   | up and down    | Left                 | Shift
 # 
 # To zoom, move the mouse up and down while holding down shift and pressing the left mouse button pressed.
 
+The 'Translate along Z axis' is not working - it is behaving as if Ctrl was not pressed
+
+
+TODO
+
 Double the window size on opening so that the complete right-hand side control panel can be seen
 
+The shared code from 'Convert' is complaining 
 
 Add a 'Display > Atom Selection' option that allows the user to include/exclude hydrogens (as was done in 'Convert') and also provides the following options (all of which appeared in 'Convert'):
 - All atoms (default)
@@ -79,7 +82,10 @@ There are errors in the 'File > Save/Save As > PDB' when there are multiple occu
 
 Slow down the default animation speed. Add a 'Project > Preferences' menu item that opens a window in which preferences can be set. Initially his should only include the animation speed which should be specified with a slider that goes from 2 frames per second (2fps) to 50fps.
 
+Add a 'slabbing' option
+
 Change to OpenGL
+
 
 Add a spacefilled display option
 

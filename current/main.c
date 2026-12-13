@@ -225,6 +225,104 @@ static void LxPick(int x, int y)
 {
    PickAtom(x,y);
 }
+/* GTK: dragging in the display turns, moves or zooms the molecule (the
+   group in Move Group mode; Ctrl+left spins the torsion in Torsion
+   mode) as the buttons do, by as much as the mouse has moved:
+   LX_DEG_PIXEL degrees, the display's own scale, or LX_ZOOM_PIXEL a
+   pixel. The buttons' step sizes are kept. +z is towards the viewer. */
+#define LX_DEG_PIXEL  0.5
+#define LX_ZOOM_PIXEL 0.01
+static void LxRotate(int axis, double deg)
+{
+   REAL ss = sinxrot, cs = cosxrot,
+        s  = sin(deg * PI / 180.0),
+        c  = cos(deg * PI / 180.0);
+   switch(axis)
+   {
+   case 'x':
+      ss = sinxrot; cs = cosxrot; sinxrot = s; cosxrot = c;
+      if(DoGroups) xrotate1b(); else xrotate1();
+      sinxrot = ss; cosxrot = cs;
+      break;
+   case 'y':
+      ss = sinyrot; cs = cosyrot; sinyrot = s; cosyrot = c;
+      if(DoGroups) yrotate1b(); else yrotate1();
+      sinyrot = ss; cosyrot = cs;
+      break;
+   default:
+      ss = sinzrot; cs = coszrot; sinzrot = s; coszrot = c;
+      if(DoGroups) zrotate1b(); else zrotate1();
+      sinzrot = ss; coszrot = cs;
+      break;
+   }
+}
+static void LxTranslate(double x, double y, double z)
+{
+   REAL ts = transstep;
+   transstep = x;
+   if(DoGroups) translateb(1,0,0); else translate(1,0,0);
+   transstep = y;
+   if(DoGroups) translateb(0,1,0); else translate(0,1,0);
+   transstep = z;
+   if(DoGroups) translateb(0,0,1); else translate(0,0,1);
+   transstep = ts;
+}
+static void LxDrag(int mode, double dx, double dy, int end)
+{
+   static int fit = FALSE,             /* group moved: MakeTrueFit()   */
+              moved = FALSE;
+   REAL       h, step;
+
+   if(end)
+   {
+      if(fit) MakeTrueFit();
+      if(moved) EndDisplay();
+      fit = moved = FALSE;
+      return;
+   }
+   if(!NAtom) return;
+   h = mol[0].h;                       /* molecule units a pixel       */
+   switch(mode)
+   {
+   case LX_DRAG_ROTXY:
+      if(dx != 0.0) LxRotate('y', -dx * LX_DEG_PIXEL);
+      if(dy != 0.0) LxRotate('x',  dy * LX_DEG_PIXEL);
+      fit = fit || DoGroups;
+      break;
+   case LX_DRAG_ROTZ:
+      LxRotate('z', -dx * LX_DEG_PIXEL);
+      fit = fit || DoGroups;
+      break;
+   case LX_DRAG_TRANSXY:
+      LxTranslate(dx * h, -dy * h / Aspect, 0.0);
+      fit = fit || DoGroups;
+      break;
+   case LX_DRAG_TRANSZ:
+      if(DoTorsion)
+      {
+         step    = rotstep;
+         rotstep = -dy * LX_DEG_PIXEL;
+         SpinTor(1);
+         SpinTorTrue(1);
+         rotstep = step;
+      }
+      else
+      {
+         LxTranslate(0.0, 0.0, -dy * h);
+         fit = fit || DoGroups;
+      }
+      break;
+   case LX_DRAG_ZOOM:
+      step    = magstep;
+      magstep = exp(-dy * LX_ZOOM_PIXEL);
+      magnify();
+      magstep = step;
+      break;
+   }
+   Display(0);
+   moved = TRUE;
+}
+
 static void LxQuit(void)
 {
    QuitProgram((APTR)1);
@@ -270,6 +368,7 @@ main(void)
 
    lx_init();
    lx_set_handlers(LxMenu, LxGadget, LxPick, LxResized, LxQuit);
+   lx_set_drag(LxDrag);
 #endif
 
    /* Setup the command parser */

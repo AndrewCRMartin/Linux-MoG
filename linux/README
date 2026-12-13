@@ -36,6 +36,22 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     To Back minimises the window ("Minimise Window").
   - Hold a Rotate/Translate/Zoom button down to keep going, as on the
     Amiga; a click (or Space on a focused button) is one step.
+  - The mouse turns and moves the molecule too, dragging in the display
+    (a click without moving still picks an atom):
+
+      Rotate about Y          left to right  left button
+      Rotate about X          up and down    left button
+      Rotate about Z          left to right  right button + Shift
+      Translate along X       left to right  right button
+      Translate along Y       up and down    right button
+      Translate along Z       up and down    left button + Ctrl
+      Zoom                    up and down    left button + Shift
+
+    Half a degree a pixel; translations follow the pointer; zoom 1% a
+    pixel (up zooms in). As with the buttons, a drag moves only the
+    group in Move Group mode, and Ctrl+left spins the torsion in
+    Torsion mode (up as Z+). The molecule can be turned while MoG waits
+    for an atom to be clicked.
   - The window can be resized: the drawing area is ScrWidth x ScrHeight,
     800 x 600 at first, or DISPLAY's size from mog.def (its width less
     the 100 the Amiga's control panel took; no Amiga limits, LACE/NOLACE

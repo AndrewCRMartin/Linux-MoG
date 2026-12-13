@@ -20,6 +20,7 @@
 static void (*on_menu)(void *item);
 static void (*on_gadget)(void *gadget);
 static void (*on_pick)(int x, int y);
+static void (*on_drag)(int mode, double dx, double dy, int end);
 static void (*on_resized)(int width, int height);
 static void (*on_quit)(void);
 
@@ -596,12 +597,175 @@ static void do_click(int x, int y)
    busy--;
 }
 
+/* Mouse in the display: a click (pressed and let go without moving) on
+   the left button picks an atom; dragging turns or moves the molecule:
+
+     left            rotate about Y (left-right) and X (up-down)
+     left + Ctrl     translate along Z (up-down)
+     left + Shift    zoom (up-down)
+     right           translate along X (left-right) and Y (up-down)
+     right + Shift   rotate about Z (left-right)
+
+   The movement is passed on (lx_set_drag) as it comes, gathered while
+   the last is being drawn. */
+#define DRAG_START 4               /* pixels before a press is a drag */
+static struct {
+   int    button, dragging, mode, running;
+   guint  idle;
+   double x0, y0, x, y;            /* pressed at; last position       */
+   double dx, dy;                  /* movement not yet passed on      */
+   GdkCursor *cursor;              /* the display's, put back after   */
+} drag;
+
+/* The keys held: the event's state, and GDK's own record of them (some
+   X servers, remote desktops and input methods leave Ctrl or Shift out
+   of pointer events) */
+static GdkModifierType keys_held(GdkModifierType state, int scripted_drag)
+{
+   if(!scripted_drag)
+   {
+      GdkKeymap *k = gdk_keymap_get_for_display(gdk_display_get_default());
+      if(k) state |= (GdkModifierType)gdk_keymap_get_modifier_state(k);
+   }
+   return(state);
+}
+
+static int drag_mode(int button, GdkModifierType state)
+{
+   if(button == 1)
+      return(state & GDK_SHIFT_MASK   ? LX_DRAG_ZOOM :
+             state & GDK_CONTROL_MASK ? LX_DRAG_TRANSZ : LX_DRAG_ROTXY);
+   return(state & GDK_SHIFT_MASK ? LX_DRAG_ROTZ : LX_DRAG_TRANSXY);
+}
+
+static void drag_flush(int end)
+{
+   if(drag.running) return;          /* the loop below will see it   */
+   drag.running = 1;
+   while(drag.dx != 0.0 || drag.dy != 0.0)
+   {
+      double dx = drag.dx, dy = drag.dy;
+      drag.dx = drag.dy = 0.0;
+      if(on_drag) on_drag(drag.mode, dx, dy, 0);
+   }
+   if(end && on_drag) on_drag(drag.mode, 0.0, 0.0, 1);
+   drag.running = 0;
+}
+
+static gboolean drag_idle(gpointer data)
+{
+   (void)data;
+   drag.idle = 0;
+   drag_flush(0);
+   return(G_SOURCE_REMOVE);
+}
+
+/* Can the molecule be dragged now? Not in the middle of something
+   else, but while MoG waits for an atom to be clicked */
+static int drag_allowed(void)
+{
+   return(on_drag && (!busy || waiting) && !drag.running);
+}
+
+static void drag_motion(double x, double y, GdkModifierType state)
+{
+   static const char *const names[] = {"rotate X/Y", "rotate Z",
+                                       "translate X/Y", "translate Z",
+                                       "zoom"};
+   int mode;
+   if(!drag.button) return;
+   mode = drag_mode(drag.button, state);
+   if(!drag.dragging)
+   {
+      if(fabs(x - drag.x0) < DRAG_START && fabs(y - drag.y0) < DRAG_START)
+         return;
+      if(!drag_allowed()) return;
+      drag.dragging = 1;
+      drag.mode     = mode;
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoG drag: button %d, state 0x%x: %s\n",
+                 drag.button, (unsigned)state, names[mode]);
+      drag.x        = drag.x0;
+      drag.y        = drag.y0;
+      if(area && gtk_widget_get_window(area))
+      {
+         GdkWindow *gw = gtk_widget_get_window(area);
+         GdkCursor *c  = gdk_cursor_new_from_name(gdk_display_get_default(),
+                                                  "grabbing");
+         drag.cursor = gdk_window_get_cursor(gw);
+         if(drag.cursor) g_object_ref(drag.cursor);
+         gdk_window_set_cursor(gw, c);
+         if(c) g_object_unref(c);
+      }
+   }
+   else if(mode != drag.mode)
+   {
+      /* Ctrl or Shift pressed or let go during the drag: what has moved
+         so far goes as before, the rest as the keys now say */
+      if(drag.idle) { g_source_remove(drag.idle); drag.idle = 0; }
+      drag_flush(0);
+      if(drag.running) return;
+      drag.mode = mode;
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoG drag: state 0x%x: now %s\n",
+                 (unsigned)state, names[mode]);
+   }
+   drag.dx += x - drag.x;
+   drag.dy += y - drag.y;
+   drag.x   = x;
+   drag.y   = y;
+   if(!drag.idle && !drag.running)
+      drag.idle = g_idle_add(drag_idle, NULL);
+}
+
+static void drag_release(void)
+{
+   if(drag.dragging)
+   {
+      if(drag.idle) { g_source_remove(drag.idle); drag.idle = 0; }
+      drag_flush(1);
+      if(area && gtk_widget_get_window(area))
+         gdk_window_set_cursor(gtk_widget_get_window(area), drag.cursor);
+      if(drag.cursor) g_object_unref(drag.cursor);
+      drag.cursor = NULL;
+   }
+   else if(drag.button == 1)
+      do_click((int)drag.x0, (int)drag.y0);
+   drag.button = drag.dragging = 0;
+}
+
 static gboolean on_area_press(GtkWidget *w, GdkEventButton *e, gpointer data)
 {
    (void)w; (void)data;
-   if(e->button != 1 || e->type != GDK_BUTTON_PRESS) return(FALSE);
-   do_click((int)e->x, (int)e->y);
+   if((e->button != 1 && e->button != 3) || e->type != GDK_BUTTON_PRESS ||
+      drag.button)
+      return(FALSE);
+   drag.button   = (int)e->button;
+   drag.dragging = 0;
+   drag.x0       = e->x;
+   drag.y0       = e->y;
    return(TRUE);
+}
+
+static gboolean on_area_motion(GtkWidget *w, GdkEventMotion *e, gpointer data)
+{
+   (void)w; (void)data;
+   drag_motion(e->x, e->y, keys_held(e->state, 0));
+   return(TRUE);
+}
+
+static gboolean on_area_release(GtkWidget *w, GdkEventButton *e,
+                                gpointer data)
+{
+   (void)w; (void)data;
+   if((int)e->button != drag.button) return(FALSE);
+   drag_release();
+   return(TRUE);
+}
+
+void lx_set_drag(void (*drag_fn)(int mode, double dx, double dy, int end))
+{
+   on_drag = drag_fn;
 }
 
 void lx_open_display(const char *title, int width, int height,
@@ -626,11 +790,17 @@ void lx_open_display(const char *title, int width, int height,
 
    area = gtk_drawing_area_new();
    gtk_widget_set_size_request(area, width, height);
-   gtk_widget_add_events(area, GDK_BUTTON_PRESS_MASK);
+   gtk_widget_add_events(area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
+                               GDK_BUTTON1_MOTION_MASK |
+                               GDK_BUTTON3_MOTION_MASK);
    g_signal_connect(area, "draw", G_CALLBACK(on_draw), NULL);
    g_signal_connect(area, "size-allocate", G_CALLBACK(on_size), NULL);
    g_signal_connect(area, "button-press-event", G_CALLBACK(on_area_press),
                     NULL);
+   g_signal_connect(area, "motion-notify-event", G_CALLBACK(on_area_motion),
+                    NULL);
+   g_signal_connect(area, "button-release-event",
+                    G_CALLBACK(on_area_release), NULL);
    gtk_box_pack_start(GTK_BOX(hbox), area, TRUE, TRUE, 0);
 
    panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
@@ -1874,6 +2044,8 @@ int lx_image_save(const char *file)
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
  *   shot FILE              write a picture of the whole window
+ *   drag B DX DY           drag in the display from its centre: B is
+ *                          left or right, +shift or +ctrl added for keys
  *   image FILE             write CPK's picture to a PNG file
  *   imageshot FILE         write a picture of CPK's picture window
  *   imageclick             click in CPK's picture window
@@ -1995,7 +2167,35 @@ static void script_command(char *line)
       hold_count = 0;
    }
    else if(!strcmp(cmd, "click"))
-      do_click(a, b);
+   {
+      /* pressed and let go without moving, as by the mouse */
+      drag.button = 1; drag.dragging = 0;
+      drag.x0 = a; drag.y0 = b;
+      drag_release();
+   }
+   else if(!strcmp(cmd, "drag"))
+   {
+      /* drag left|right[+shift|+ctrl] DX DY: from the display's centre,
+         in ten steps */
+      char            but[32] = "";
+      double          dx = 0, dy = 0, x0, y0;
+      int             k;
+      GdkModifierType st = 0;
+      sscanf(arg, "%31s %lf %lf", but, &dx, &dy);
+      if(strstr(but, "+shift")) st |= GDK_SHIFT_MASK;
+      if(strstr(but, "+ctrl"))  st |= GDK_CONTROL_MASK;
+      x0 = area ? gtk_widget_get_allocated_width(area) / 2.0 : 0;
+      y0 = area ? gtk_widget_get_allocated_height(area) / 2.0 : 0;
+      drag.button   = strncmp(but, "right", 5) ? 1 : 3;
+      drag.dragging = 0;
+      drag.x0 = x0; drag.y0 = y0;
+      for(k = 1; k <= 10; k++)
+      {
+         drag_motion(x0 + dx * k / 10.0, y0 + dy * k / 10.0, st);
+         drag_flush(0);
+      }
+      drag_release();
+   }
    else if(!strcmp(cmd, "resize"))
       gtk_window_resize(GTK_WINDOW(win), a, b);
    else if(!strcmp(cmd, "shot"))

@@ -61,6 +61,31 @@ file out.png
 menu Project/Plot/PNG Picture
 file out.mog
 menu Project/Save As/MoG File
+png before.png
+drag left 60 0
+png roty.png
+drag left -60 0
+png roty0.png
+drag left 0 60
+png rotx.png
+drag left 0 -60
+png rotx0.png
+drag right+shift 60 0
+png rotz.png
+drag right+shift -60 0
+png rotz0.png
+drag right 40 -20
+png trans.png
+drag right -40 20
+png trans0.png
+drag left+shift 0 -50
+png zoom.png
+drag left+shift 0 50
+png zoom0.png
+drag left+ctrl 0 40
+png transz.png
+drag left+ctrl 0 -40
+png transz0.png
 menus
 answer cancel
 close
@@ -93,4 +118,35 @@ cmp -s start.png view.png      || fail "Set View (identity) != start view"
 ! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
 cmp -s mol.mog out.mog         || fail "Save As changed the molecule"
 head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"
+# Mouse drags: each moves the molecule, and the opposite drag brings it
+# back (to within a pixel or two: positions are rounded to pixels)
+diff() { python3 -I "$(dirname "$0")/pngdiff.py" "$1" "$2"; }
+for f in roty rotx rotz trans zoom transz; do
+   [ "$(diff before.png $f.png)" -gt 100 ] || fail "drag $f did nothing"
+   [ "$(diff before.png ${f}0.png)" -le 20 ] || fail "drag $f not undone"
+done
+
+# Torsion mode: Ctrl+left drag spins the torsion, as the Z buttons do.
+# Butane: C1, C2, C3, C4 as first drawn. Dragging up spins as Z+ does:
+# 150 pixels is +75 degrees, which five steps of Z- (15 degrees) undo
+cp "$(dirname "$SAMPLE")/butane.mog" butane.mog
+cat > torsion.txt <<'EOF'
+file butane.mog
+menu Project/Open/MoG File
+menu Modify/Torsion
+click 119 31
+click 118 63
+click 161 94
+click 156 128
+png tor0.png
+drag left+ctrl 0 -150
+png tor1.png
+button 10 5
+png tor2.png
+quit 0
+EOF
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torsion.txt \
+   timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
+[ "$(diff tor0.png tor1.png)" -gt 100 ] || fail "torsion drag did nothing"
+[ "$(diff tor0.png tor2.png)" -le 20 ]  || fail "torsion drag vs Z- button"
 echo "mog-gtk: all checks passed"
