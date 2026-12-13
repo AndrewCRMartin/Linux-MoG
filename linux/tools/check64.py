@@ -34,7 +34,8 @@ ALLOWED = {
 }
 
 # Single warnings in original files, by (file, line), with the reason.
-# The originals never change, so the line numbers stay valid.
+# Lines are numbered as in the original, without the GTK versions'
+# #ifdef __linux__ blocks (see original_line), so they stay valid.
 _GF = 'routines/GetAFile/getfile.c'
 ALLOWED_LINES = {
     (_GF, 251): 'centring offset of the prompt: a short text, under 320',
@@ -60,11 +61,52 @@ ALLOWED_LINES = {
     ('rt/current/rou2.c', 361): '(int)fgets(): see rou2.c:128',
     ('rt/current/rou2.c', 86):  'Close() of a BPTR kept in a struct '
                                 'FileHandle *: both 64 bits, round-trips',
-    ('rt/current/main.c', 409): 'Close() of a BPTR kept in a struct '
+    ('rt/current/main.c', 362): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
-    ('rt/current/main.c', 484): 'Close() of a BPTR kept in a struct '
+    ('rt/current/main.c', 429): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
 }
+
+_LINEMAPS = {}
+
+
+def original_line(path, n):
+    """Line n of path as numbered in the original file: the file with its
+    #ifdef/#ifndef __linux__ blocks taken out as if __linux__ were
+    undefined. None for a line that is not in the original."""
+    if path not in _LINEMAPS:
+        try:
+            with open(path, encoding='latin-1') as f:
+                lines = f.read().split('\n')
+        except OSError:
+            lines = []
+        out, stack, keep = {}, [], True
+        for i, l in enumerate(lines, 1):
+            m = re.match(r'\s*#\s*(ifdef|ifndef|if|else|endif|elif)\b\s*(\S*)', l)
+            if m:
+                d, arg = m.groups()
+                if d in ('ifdef', 'ifndef', 'if'):
+                    if arg == '__linux__' and d != 'if':
+                        branch = d == 'ifndef'
+                        stack.append((True, branch, keep))
+                        keep = keep and branch
+                        continue
+                    stack.append((False, None, keep))
+                elif d == 'else' and stack and stack[-1][0]:
+                    _, b, pk = stack[-1]
+                    stack[-1] = (True, not b, pk)
+                    keep = pk and not b
+                    continue
+                elif d == 'endif' and stack:
+                    lin, _, pk = stack.pop()
+                    if lin:
+                        keep = pk
+                        continue
+            if keep:
+                out[i] = len(out) + 1
+        _LINEMAPS[path] = out
+    return _LINEMAPS[path].get(n)
+
 
 EXTRA = ['-fsyntax-only', '-Wpointer-to-int-cast', '-Wint-to-pointer-cast',
          '-Wint-conversion', '-Wimplicit-function-declaration',
@@ -225,9 +267,11 @@ def main():
             continue
         text = w[0]
         m = re.match(r'([^:]+):(\d+):', text)
-        why = m and ALLOWED_LINES.get((rel(m.group(1)), int(m.group(2))))
+        orig = m and original_line(os.path.join(ROOT, rel(m.group(1))),
+                                   int(m.group(2)))
+        why = orig and ALLOWED_LINES.get((rel(m.group(1)), orig))
         if why:
-            allowed_lines.add('%s:%s (%s)' % (rel(m.group(1)), m.group(2), why))
+            allowed_lines.add('%s:%s (%s)' % (rel(m.group(1)), orig, why))
             continue
         if w[1][1:]:
             text += ' (via macro at %s)' % ', '.join(

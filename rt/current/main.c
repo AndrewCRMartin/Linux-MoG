@@ -213,9 +213,39 @@ char  **argv;
 extern struct Menu Menu1;
 #ifdef __linux__
 
+/* GTK: Project > Save IFF becomes Export, with a sub-menu of formats
+   (ExportImage() in rou1.c) */
+extern struct MenuItem MenuItem15;
+extern struct IntuiText IText52;
+int ExportImage();
+static struct IntuiText LxExportText[3] =
+{
+   {0,1,JAM1,0,0,NULL,"IFF Picture",NULL},
+   {0,1,JAM1,0,0,NULL,"PNG Picture",NULL},
+   {0,1,JAM1,0,0,NULL,"JPEG Picture",NULL}
+};
+static struct MenuItem LxExportItem[3] =
+{
+   {&LxExportItem[1],0,0,0,0,ITEMTEXT+ITEMENABLED+HIGHCOMP,0,
+    (APTR)&LxExportText[0],NULL,0,NULL,MENUNULL},
+   {&LxExportItem[2],0,0,0,0,ITEMTEXT+ITEMENABLED+HIGHCOMP,0,
+    (APTR)&LxExportText[1],NULL,0,NULL,MENUNULL},
+   {NULL,            0,0,0,0,ITEMTEXT+ITEMENABLED+HIGHCOMP,0,
+    (APTR)&LxExportText[2],NULL,0,NULL,MENUNULL}
+};
+
 /* GTK: the control window's menus call these */
 static void LxMenu(void *item)
 {
+   int k;
+   for(k=0; k<3; k++)
+   {
+      if(item == (void *)&LxExportItem[k])
+      {
+         ExportImage(k);
+         return;
+      }
+   }
    HandleEvent((APTR)item);
 }
 static void LxQuit(void)
@@ -227,6 +257,8 @@ static void LxQuit(void)
 OpenControlWindow()
 {
    GetScreenSizes();
+   IText52.IText       = "Export";
+   MenuItem15.SubItem  = &LxExportItem[0];
    lx_open_control("CPK SciTech Software \xc2\xa9 1991", &Menu1);
    CWindow = lx_window();
    lx_set_handlers(LxMenu, NULL, NULL, NULL, LxQuit);

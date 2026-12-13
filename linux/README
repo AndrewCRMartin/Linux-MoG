@@ -93,9 +93,12 @@ __linux__ undefined. The .sdl versions are compiled with -U__linux__.
     colour (the HAM/EHB setting no longer limits the colours), 640 x 512
     at Full size (320 x 256 at Half, ...), with square pixels; it scales
     to the window. A click, Space or Escape in the picture (or closing
-    it) interrupts a ray trace ("Abort?"). Project > Save IFF writes the
-    picture as a PNG. With a command file (cpk file.cpk) the picture
-    stays until it is clicked or closed.
+    it) interrupts a ray trace ("Abort?"). With a command file (cpk
+    file.cpk) the picture stays until it is clicked or closed.
+  - Project > Save IFF becomes Project > Export, a sub-menu: IFF Picture
+    (a 24-bit ILBM: 24 bit planes, uncompressed, so no colours are
+    lost), PNG Picture and JPEG Picture (quality 95). The SAVE command
+    of a command file writes a PNG.
 
 Setup files: mog.def and cpk.def
 --------------------------------

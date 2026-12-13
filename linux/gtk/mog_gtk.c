@@ -936,6 +936,8 @@ static const struct { const char *word, *name, *pattern; } filetypes[] = {
    { "Defaults",   "Defaults files",      "*.def" },
    { "Colouring",  "Colouring files",     "*.col" },
    { "PNG",        "PNG pictures",        "*.png" },
+   { "IFF",        "IFF pictures",        "*.iff" },
+   { "JPEG",       "JPEG pictures",       "*.jpg" },
    { "Convert",    "PDB and CSSR files",  "*.pdb" },
 };
 
@@ -1746,6 +1748,90 @@ void lx_image_show(void)
 {
    if(img_area) gtk_widget_queue_draw(img_area);
    pump();
+}
+
+/* The picture as an IFF ILBM: 24 bit planes (8 red, 8 green, 8 blue,
+   lowest bit first), no CMAP, the BODY uncompressed: the "deep ILBM"
+   that Amiga paint and image programs read */
+static void be32(FILE *fp, guint32 v)
+{
+   putc((int)(v >> 24), fp); putc((int)(v >> 16 & 255), fp);
+   putc((int)(v >> 8 & 255), fp); putc((int)(v & 255), fp);
+}
+static void be16(FILE *fp, guint v)
+{
+   putc((int)(v >> 8 & 255), fp); putc((int)(v & 255), fp);
+}
+
+static int save_ilbm(const char *file)
+{
+   FILE          *fp;
+   int            rowbytes = ((img_w + 15) / 16) * 2, x, y, c, b;
+   guint32        body = (guint32)rowbytes * 24 * (guint32)img_h;
+   unsigned char *row = g_malloc((gsize)rowbytes),
+                 *data = cairo_image_surface_get_data(image);
+   int            stride = cairo_image_surface_get_stride(image);
+   if((fp = fopen(file, "wb")) == NULL) { g_free(row); return(0); }
+   fwrite("FORM", 1, 4, fp);
+   be32(fp, 4 + 8 + 20 + 8 + body + (body & 1));
+   fwrite("ILBM", 1, 4, fp);
+   fwrite("BMHD", 1, 4, fp); be32(fp, 20);
+   be16(fp, (guint)img_w); be16(fp, (guint)img_h);   /* size        */
+   be16(fp, 0); be16(fp, 0);                         /* position    */
+   putc(24, fp);                                     /* planes      */
+   putc(0, fp);                                      /* no mask     */
+   putc(0, fp);                                      /* uncompressed */
+   putc(0, fp);                                      /* pad         */
+   be16(fp, 0);                                      /* transparent */
+   putc(1, fp); putc(1, fp);                         /* aspect 1:1  */
+   be16(fp, (guint)img_w); be16(fp, (guint)img_h);   /* page        */
+   fwrite("BODY", 1, 4, fp); be32(fp, body);
+   for(y = 0; y < img_h; y++)
+   {
+      const guint32 *px = (const guint32 *)(data + (size_t)y * stride);
+      for(c = 16; c >= 0; c -= 8)                     /* red, green, blue */
+         for(b = 0; b < 8; b++)
+         {
+            memset(row, 0, (size_t)rowbytes);
+            for(x = 0; x < img_w; x++)
+               if(px[x] >> (c + b) & 1)
+                  row[x >> 3] |= (unsigned char)(0x80 >> (x & 7));
+            fwrite(row, 1, (size_t)rowbytes, fp);
+         }
+   }
+   if(body & 1) putc(0, fp);
+   g_free(row);
+   return(fclose(fp) == 0);
+}
+
+/* The picture as "iff", "png" or "jpeg" */
+int lx_image_export(const char *file, const char *format)
+{
+   int ok = 0;
+   if(!image) return(0);
+   cairo_surface_flush(image);
+   if(!strcmp(format, "iff"))
+      ok = save_ilbm(file);
+   else if(!strcmp(format, "png"))
+      ok = cairo_surface_write_to_png(image, file) == CAIRO_STATUS_SUCCESS;
+   else
+   {
+      GdkPixbuf *pb = gdk_pixbuf_get_from_surface(image, 0, 0, img_w, img_h);
+      if(pb)
+      {
+         ok = gdk_pixbuf_save(pb, file, format, NULL,
+                              !strcmp(format, "jpeg") ? "quality" : NULL,
+                              "95", NULL);
+         g_object_unref(pb);
+      }
+   }
+   if(scripted)
+   {
+      printf("EXPORT: %s %s -> %s\n", format, file, ok ? "OK" : "failed");
+      fflush(stdout);
+   }
+   if(!ok) lx_message(0, "Unable to write the picture", file, NULL, NULL);
+   return(ok);
 }
 
 int lx_image_save(const char *file)

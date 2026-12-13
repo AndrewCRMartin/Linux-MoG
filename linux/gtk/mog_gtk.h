@@ -73,6 +73,8 @@ int              lx_image_poll(void);  /* show; TRUE: user asks to stop */
 void             lx_image_show(void);
 void             lx_image_wait(void);  /* until clicked or closed       */
 int              lx_image_save(const char *file);
+/* format: "iff" (24-bit ILBM), "png" or "jpeg" */
+int              lx_image_export(const char *file, const char *format);
 void             lx_main(void);                  /* never returns */
 
 /* Stand-ins for MoG's Screen and Windows, which nothing should use */

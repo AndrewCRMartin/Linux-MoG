@@ -430,6 +430,43 @@ APTR object;
 
    return(0);
 }
+#ifdef __linux__
+
+/**************************************************************************/
+/* GTK: Project > Export > IFF, PNG or JPEG Picture (format 0, 1, 2)
+*/
+ExportImage(format)
+int format;
+{
+   static char *titles[3] = {"Export IFF Picture","Export PNG Picture",
+                             "Export JPEG Picture"},
+               *formats[3] = {"iff","png","jpeg"},
+               *exts[3]    = {".iff",".png",".jpg"};
+   static char fname[SMALLBUFF],
+               fdir[SMALLBUFF],
+               file[SMALLBUFF];
+   static UBYTE firstcall = TRUE;
+
+   if(format < 0 || format > 2) return(0);
+   if(firstcall)
+   {
+      firstcall   = FALSE;
+      fname[0]    = '\0';
+      getcd(0,fdir);
+      file[0]     = '\0';
+   }
+   if(GetAFile(AslBase,CWindow,NULL,titles[format],fname,fdir,file))
+   {
+      if(CheckExt(CWindow,file,exts[format]))
+      {
+         WaitPointer(CWindow);
+         lx_image_export(file,formats[format]);
+         ClearPointer(CWindow);
+      }
+   }
+   return(0);
+}
+#endif
 
 /**************************************************************************/
 /*

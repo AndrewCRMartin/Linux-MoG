@@ -132,8 +132,13 @@ menu Display/Mode/RT
 menu Project/Render
 image render.png
 imageshot window.png
+menus
 file out.png
-menu Project/Save IFF
+menu Project/Export/PNG Picture
+file out.jpg
+menu Project/Export/JPEG Picture
+file out.iff
+menu Project/Export/IFF Picture
 menu Project/Remove Image
 answer ok
 menu Project/Quit
@@ -145,7 +150,22 @@ grep -qx 'INFO: Background: R: 0.200 G: 0.400 B: 0.600' cpk.out ||
    fail "background"
 grep -qx 'DIALOG: Define Lights -> Next' cpk.out      || fail "lights"
 grep -qx 'INFO: Number of lights: 2' cpk.out          || fail "new light"
-grep -qx 'FILE: Write PNG Picture -> out.png' cpk.out || fail "save"
+grep -qx 'MENU: Project/Export/PNG Picture' cpk.out   || fail "Export menu"
+for f in png:png jpeg:jpg iff:iff; do
+   grep -qx "EXPORT: ${f%:*} out.${f#*:} -> OK" cpk.out || fail "export $f"
+done
+[ "$(head -c 3 out.jpg | od -An -tx1 | tr -d ' ')" = ffd8ff ] || fail "JPEG"
+# IFF: FORM....ILBMBMHD, 160 x 128, 24 planes; BODY 20 bytes a plane row
+python3 -I - out.iff <<'EOF' || fail "IFF"
+import sys, struct
+d = open(sys.argv[1], 'rb').read()
+assert d[:4] == b'FORM' and d[8:16] == b'ILBMBMHD', d[:16]
+assert struct.unpack('>I', d[4:8])[0] == len(d) - 8
+w, h = struct.unpack('>HH', d[20:24]); planes = d[28]
+assert (w, h, planes) == (160, 128, 24), (w, h, planes)
+i = d.index(b'BODY')
+assert struct.unpack('>I', d[i+4:i+8])[0] == 20 * 24 * 128
+EOF
 read -r w h c < <(pnginfo render.png)
 [ "$w $h" = "160 128" ] && [ "$c" -gt 64 ] || fail "render: $w $h $c"
 cmp -s render.png out.png                             || fail "saved picture"
