@@ -1,0 +1,579 @@
+/*************************************************************************
+
+   atomsel.c: MoG's atom selections, Display > Atom Selection (the GTK
+   build only; linux/README).
+
+   A MoG or PDB file, when it is read, is kept as it always was (mol and
+   NAtom, all its atoms, up to 8 bonds each), and three more versions
+   are made from it with Convert's own atom selections (the ones in its
+   window and -c, -b, -m), each its own atom array:
+
+      CA atoms           C-alpha atoms, each bonded to the next residue's
+                         in the same chain
+      N, CA, C atoms     the backbone, bonded by distance, C to next N
+      N, CA, C, O atoms  the same with the carbonyl O
+
+   Choosing one of the four ticks only points mol and NAtom at that
+   version (the view goes with it: see Enter() and Leave()). They are
+   for display: a file is always written from the full version
+   (WriteCoords() asks lx_sel_full()), and the Modify items that change
+   the molecule are greyed while a reduced version is shown. A reduced
+   version is remade from the full one if that has changed (a torsion
+   turned, a bond made, ...) since it was made, when it is next chosen.
+
+   The versions are made by writing the molecule out (a MoG file, as
+   Save does), making that a PDB file (UnConvert's code) and the PDB
+   file a MoG file with the selection (Convert's), then reading that as
+   Open does. Each reduced atom is matched to its full atom by name and
+   position.
+
+*************************************************************************/
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include <stdlib.h>
+
+#include "includes.h"
+#include "mog.h"
+#include "menudefs.h"
+#include "mylib:AmigaSupp.h"
+#include "mog_convert.h"
+#include "atomsel.h"
+
+int ReadCoord(struct FileHandle *fp, int addcoords);
+int WriteCoords(struct FileHandle *fh);
+int MakeDispArray(void);
+int RefreshDisplay(int flag);
+static void Report(void);
+
+#define NSEL 4
+static const int   SelCode[NSEL] = {MC_ALL, MC_CA, MC_NCAC, MC_NCACO};
+static const char *SelText[NSEL] = {"All atoms", "CA atoms",
+                                    "N, CA, C atoms", "N, CA, C, O atoms"};
+
+static ENTRY *Var[NSEL];          /* the reduced versions (1 to 3)     */
+static int    NVar[NSEL],
+             *Map[NSEL];          /* each atom's index in the full one */
+static int    Active   = 0,       /* the version shown: 0 the full one */
+              Want     = 0,       /* the one chosen, kept over loads   */
+              Allowed  = FALSE,   /* this molecule has reduced ones    */
+              Source   = TRUE,    /* the next read may have them       */
+              Building = 0;
+static ENTRY *Full     = NULL;    /* the full version, while reduced   */
+static int    NFull    = 0;
+static unsigned long FullSum = 0; /* the full version when they were made */
+static REAL  *Entry    = NULL,    /* reduced x,y,z on entry, and h     */
+              EntryH   = 1.0;
+
+/* The menu: Display > Atom Selection, its four ticks */
+static struct IntuiText SelIText[NSEL+1];
+static struct MenuItem  SelSub[NSEL], SelItem;
+static unsigned         SelNum   = 0,   /* Atom Selection's menu number */
+                        ModNum[8];      /* the Modify items greyed      */
+static int              NMod     = 0,
+                        HaveMenu = FALSE;
+
+/*************************************************************************/
+/* A checksum of the full molecule's atoms, positions and bonds */
+static unsigned long Sum(ENTRY *m, int n)
+{
+   unsigned long h = 2166136261UL;
+   int           j, k;
+#define MIX(v) (h = (h ^ (unsigned long)(v)) * 16777619UL)
+   MIX(n);
+   for(j=0; j<n; j++)
+   {
+      MIX(lround(m[j].truex * 1000.0));
+      MIX(lround(m[j].truey * 1000.0));
+      MIX(lround(m[j].truez * 1000.0));
+      for(k=0; k<MAXLINK; k++) MIX(m[j].link[k] + 1000);
+      for(k=0; m[j].atnam[k]; k++) MIX(m[j].atnam[k]);
+      MIX(0);
+   }
+#undef MIX
+   return(h);
+}
+
+static void FreeVariants(void)
+{
+   int s;
+   for(s=1; s<NSEL; s++)
+   {
+      free(Var[s]);
+      free(Map[s]);
+      Var[s]  = NULL;
+      Map[s]  = NULL;
+      NVar[s] = 0;
+   }
+}
+
+/* Menu state: the ticks, which selections can be chosen, and the Modify
+   items, greyed while a reduced version is shown */
+static void MenuState(void)
+{
+   int s, i;
+   if(!HaveMenu) return;
+   for(s=0; s<NSEL; s++)
+   {
+      lx_check(&SelSub[s], s == Active);
+      lx_menu_enable(SelNum | ((unsigned)s << 11),
+                     s == 0 || (Allowed && NVar[s] > 0));
+   }
+   for(i=0; i<NMod; i++) lx_menu_enable(ModNum[i], Active == 0);
+}
+
+/*************************************************************************/
+/* Reads a MoG file as Open does, into its own array, leaving the
+   molecule shown as it was */
+static void ReadVariant(char *file, ENTRY **out, int *n)
+{
+   struct FileHandle *fh;
+   ENTRY *smol   = mol;
+   int    snatom = NAtom,
+          sgroup = DoGroups;
+   REAL   lim[6];
+
+   *out = NULL;
+   *n   = 0;
+   if((fh = (struct FileHandle *)Open(file,MODE_OLDFILE)) == NULL) return;
+   lim[0] = xmin; lim[1] = xmax; lim[2] = ymin;
+   lim[3] = ymax; lim[4] = zmin; lim[5] = zmax;
+   mol      = NULL;
+   NAtom    = 0;
+   DoGroups = FALSE;
+   Building++;
+   ReadCoord(fh,0);
+   Building--;
+   Close((BPTR)fh);
+   if(NAtom > 0 && mol)
+   {
+      *out = mol;
+      *n   = NAtom;
+   }
+   else
+   {
+      free(mol);
+   }
+   mol      = smol;
+   NAtom    = snatom;
+   DoGroups = sgroup;
+   xmin = lim[0]; xmax = lim[1]; ymin = lim[2];
+   ymax = lim[3]; zmin = lim[4]; zmax = lim[5];
+}
+
+/* Each atom of v, its full atom (in mol): FALSE if one has none */
+static int MakeMap(ENTRY *v, int n, int **out)
+{
+   int *m = (int *)malloc((n > 0 ? n : 1) * sizeof(int));
+   int  i, j = 0, k, tries;
+
+   *out = m;
+   if(!m) return(FALSE);
+   for(i=0; i<n; i++)
+   {
+      for(tries=0, k=j; tries<NAtom; tries++, k=(k+1)%NAtom)
+      {
+         if(fabs(mol[k].truex - v[i].truex) < 0.0015 &&
+            fabs(mol[k].truey - v[i].truey) < 0.0015 &&
+            fabs(mol[k].truez - v[i].truez) < 0.0015 &&
+            !strcmp(mol[k].atnam,v[i].atnam))
+            break;
+      }
+      if(tries == NAtom) return(FALSE);
+      m[i] = k;
+      j    = (k+1) % NAtom;
+   }
+   return(TRUE);
+}
+
+/* Makes the reduced versions of the full molecule (mol) */
+static void Build(void)
+{
+   struct FileHandle *fh;
+   char   all[SMALLBUFF], pdb[SMALLBUFF], sel[SMALLBUFF];
+   int    s;
+
+   FreeVariants();
+   FullSum = Sum(mol,NAtom);
+   if(!Allowed || NAtom == 0 || !mol) return;
+
+   all[0] = pdb[0] = sel[0] = '\0';
+   if(mc_temp_file(all,sizeof(all),".mog") &&
+      mc_temp_file(pdb,sizeof(pdb),".pdb") &&
+      mc_temp_file(sel,sizeof(sel),".mog") &&
+      (fh = (struct FileHandle *)Open(all,MODE_NEWFILE)) != NULL)
+   {
+      WriteCoords(fh);
+      Close((BPTR)fh);
+      if(mc_from_mog(all,MC_PDB,pdb) == NULL)
+      {
+         for(s=1; s<NSEL; s++)
+         {
+            if(mc_to_mog(pdb,MC_PDB,SelCode[s],sel) != NULL) continue;
+            ReadVariant(sel,&Var[s],&NVar[s]);
+            if(NVar[s] && !MakeMap(Var[s],NVar[s],&Map[s]))
+            {
+               free(Var[s]);
+               free(Map[s]);
+               Var[s]  = NULL;
+               Map[s]  = NULL;
+               NVar[s] = 0;
+            }
+         }
+      }
+   }
+   if(all[0]) remove(all);
+   if(pdb[0]) remove(pdb);
+   if(sel[0]) remove(sel);
+}
+
+/*************************************************************************/
+/* The colour of the bond between atoms a and b of m (-1: no bond), and
+   setting it */
+static int *BondColour(ENTRY *m, int a, int b)
+{
+   int k;
+   for(k=0; k<MAXLINK && m[a].link[k]; k++)
+      if(m[a].link[k] == b-a) return(&m[a].colour[k]);
+   for(k=0; k<MAXLINK && m[b].link[k]; k++)
+      if(m[b].link[k] == a-b) return(&m[b].colour[k]);
+   return(NULL);
+}
+
+/* An orthonormal frame from points a, b, c of p (x,y,z each) */
+static void Frame(REAL *p, int a, int b, int c, int flat, REAL f[3][3])
+{
+   REAL u[3], w[3], l;
+   int  i;
+
+   for(i=0; i<3; i++) u[i] = p[3*b+i] - p[3*a+i];
+   l = sqrt(u[0]*u[0] + u[1]*u[1] + u[2]*u[2]);
+   for(i=0; i<3; i++) f[0][i] = u[i] / l;
+   if(flat)          /* in a line: any perpendicular (the same for both) */
+   {
+      i = (fabs(f[0][0]) < fabs(f[0][1]))
+          ? (fabs(f[0][0]) < fabs(f[0][2]) ? 0 : 2)
+          : (fabs(f[0][1]) < fabs(f[0][2]) ? 1 : 2);
+      w[0] = w[1] = w[2] = 0.0;
+      w[i] = 1.0;
+   }
+   else
+   {
+      for(i=0; i<3; i++) w[i] = p[3*c+i] - p[3*a+i];
+   }
+   l = w[0]*f[0][0] + w[1]*f[0][1] + w[2]*f[0][2];
+   for(i=0; i<3; i++) w[i] -= l * f[0][i];
+   l = sqrt(w[0]*w[0] + w[1]*w[1] + w[2]*w[2]);
+   for(i=0; i<3; i++) f[1][i] = w[i] / l;
+   f[2][0] = f[0][1]*f[1][2] - f[0][2]*f[1][1];
+   f[2][1] = f[0][2]*f[1][0] - f[0][0]*f[1][2];
+   f[2][2] = f[0][0]*f[1][1] - f[0][1]*f[1][0];
+}
+
+/* The rotation r and shift t that took the reduced atoms from where they
+   were on entry (Entry) to where they are now (mol): the view has
+   changed only by turning, moving and zooming the whole molecule */
+static void ViewChange(REAL r[3][3], REAL t[3])
+{
+   REAL *now = (REAL *)malloc(3 * (NAtom > 0 ? NAtom : 1) * sizeof(REAL));
+   REAL  fe[3][3], fn[3][3], d, best, v[3], u[3];
+   int   i, j, k, b = 0, c = 0, flat;
+
+   for(i=0; i<3; i++)
+      for(j=0; j<3; j++) r[i][j] = (i == j);
+   if(!now)
+   {
+      t[0] = t[1] = t[2] = 0.0;
+      return;
+   }
+   for(i=0; i<NAtom; i++)
+   {
+      now[3*i]   = mol[i].x;
+      now[3*i+1] = mol[i].y;
+      now[3*i+2] = mol[i].z;
+   }
+   /* b: the atom farthest from atom 0; c: the farthest from that line */
+   for(i=1, best=0.0; i<NAtom; i++)
+   {
+      for(k=0, d=0.0; k<3; k++)
+         d += (Entry[3*i+k]-Entry[k]) * (Entry[3*i+k]-Entry[k]);
+      if(d > best) { best = d; b = i; }
+   }
+   if(best > 1.0e-8)
+   {
+      for(k=0; k<3; k++) u[k] = Entry[3*b+k] - Entry[k];
+      for(i=1, d=0.0, flat=TRUE; i<NAtom; i++)
+      {
+         REAL x;
+         for(k=0; k<3; k++) v[k] = Entry[3*i+k] - Entry[k];
+         x = (u[1]*v[2]-u[2]*v[1]) * (u[1]*v[2]-u[2]*v[1]) +
+             (u[2]*v[0]-u[0]*v[2]) * (u[2]*v[0]-u[0]*v[2]) +
+             (u[0]*v[1]-u[1]*v[0]) * (u[0]*v[1]-u[1]*v[0]);
+         if(x > d) { d = x; c = i; }
+      }
+      flat = (d < 1.0e-6 * best * best);
+      Frame(Entry,0,b,c,flat,fe);
+      Frame(now,0,b,c,flat,fn);
+      for(i=0; i<3; i++)
+         for(j=0; j<3; j++)
+            r[i][j] = fn[0][i]*fe[0][j] + fn[1][i]*fe[1][j] +
+                      fn[2][i]*fe[2][j];
+   }
+   for(i=0; i<3; i++)
+      t[i] = now[i] - (r[i][0]*Entry[0] + r[i][1]*Entry[1] +
+                       r[i][2]*Entry[2]);
+   free(now);
+}
+
+/* Show reduced version s: its atoms take their full atoms' view,
+   labels and colours */
+static int Enter(int s)
+{
+   ENTRY *v;
+   int    i, k, n, *m, *c;
+
+   if(Sum(mol,NAtom) != FullSum) Build();       /* the molecule changed */
+   if(!Allowed || NVar[s] == 0) return(FALSE);
+   v = Var[s];
+   n = NVar[s];
+   m = Map[s];
+   if((Entry = (REAL *)realloc(Entry, 3 * n * sizeof(REAL))) == NULL)
+      return(FALSE);
+   for(i=0; i<n; i++)
+   {
+      ENTRY *f = &mol[m[i]];
+      v[i].x     = Entry[3*i]   = f->x;
+      v[i].y     = Entry[3*i+1] = f->y;
+      v[i].z     = Entry[3*i+2] = f->z;
+      v[i].h     = f->h;
+      v[i].dispx = f->dispx;
+      v[i].dispy = f->dispy;
+      v[i].label = f->label;
+      v[i].atcol = f->atcol;
+      for(k=0; k<MAXLINK && v[i].link[k]; k++)
+         if((c = BondColour(mol,m[i],m[i+v[i].link[k]])) != NULL)
+            v[i].colour[k] = *c;
+   }
+   EntryH = v[0].h;
+   for(i=0, k=0; i<n; i++)
+      if(m[i] == centreatom) { k = i; break; }
+   centreatom = k;
+   Full   = mol;
+   NFull  = NAtom;
+   mol    = v;
+   NAtom  = n;
+   Active = s;
+   return(TRUE);
+}
+
+/* Back to the full version, in the view the reduced one had, with the
+   labels and colours set on it */
+static void Leave(void)
+{
+   ENTRY *v = mol;
+   int    n = NAtom, *m = Map[Active], i, j, k, *c;
+   REAL   r[3][3], t[3], zoom, x, y, z;
+
+   ViewChange(r,t);
+   zoom = (EntryH != 0.0) ? v[0].h / EntryH : 1.0;
+   for(j=0; j<NFull; j++)
+   {
+      x = Full[j].x; y = Full[j].y; z = Full[j].z;
+      Full[j].x  = r[0][0]*x + r[0][1]*y + r[0][2]*z + t[0];
+      Full[j].y  = r[1][0]*x + r[1][1]*y + r[1][2]*z + t[1];
+      Full[j].z  = r[2][0]*x + r[2][1]*y + r[2][2]*z + t[2];
+      Full[j].h *= zoom;
+   }
+   for(i=0; i<n; i++)
+   {
+      Full[m[i]].label = v[i].label;
+      Full[m[i]].atcol = v[i].atcol;
+      for(k=0; k<MAXLINK && v[i].link[k]; k++)
+         if((c = BondColour(Full,m[i],m[i+v[i].link[k]])) != NULL)
+            *c = v[i].colour[k];
+   }
+   centreatom = (centreatom >= 0 && centreatom < n) ? m[centreatom] : 0;
+   mol    = Full;
+   NAtom  = NFull;
+   Full   = NULL;
+   NFull  = 0;
+   Active = 0;
+   /* Calculate > View's arrays: room for all the atoms again */
+   if(fit_true) fit_true = (COOR *)realloc(fit_true, NAtom * sizeof(COOR));
+   if(fit_disp) fit_disp = (COOR *)realloc(fit_disp, NAtom * sizeof(COOR));
+}
+
+/*************************************************************************/
+void lx_sel_load_start(int addcoords)
+{
+   if(Building) return;
+   if(Active)
+   {
+      if(addcoords)
+      {
+         Leave();
+      }
+      else             /* the file replaces it: just the full one back */
+      {
+         mol    = Full;
+         NAtom  = NFull;
+         Full   = NULL;
+         Active = 0;
+      }
+   }
+   FreeVariants();
+   MenuState();
+}
+
+void lx_sel_load_end(void)
+{
+   int j;
+
+   if(Building) return;
+   Allowed = Source;
+   Source  = TRUE;
+   if(NAtom > 0 && mol)
+   {
+      /* a view to start from (the caller scales it: DoInitialScaling()) */
+      for(j=0; j<NAtom; j++)
+      {
+         mol[j].x = mol[j].truex;
+         mol[j].y = mol[j].truey;
+         mol[j].z = mol[j].truez;
+         mol[j].h = 1.0;
+      }
+      Build();
+      if(Want) Enter(Want);
+      Report();
+   }
+   MenuState();
+}
+
+void lx_sel_source(int variants)
+{
+   Source = variants;
+}
+
+void lx_sel_full(ENTRY **m, int *n)
+{
+   if(Active)
+   {
+      *m = Full;
+      *n = NFull;
+   }
+}
+
+/*************************************************************************/
+static char *ItemText(struct MenuItem *it)
+{
+   static char buf[64];
+   struct IntuiText *t = (it->Flags & ITEMTEXT) ?
+                         (struct IntuiText *)it->ItemFill : NULL;
+   char  *s = (t && t->IText) ? (char *)t->IText : "";
+   int    i;
+   while(*s == ' ') s++;
+   for(i=0; s[i] && i < (int)sizeof(buf)-1; i++) buf[i] = s[i];
+   while(i > 0 && buf[i-1] == ' ') i--;
+   buf[i] = '\0';
+   return(buf);
+}
+
+static struct Menu *FindMenu(struct Menu *menus, const char *name, int *num)
+{
+   struct Menu *m;
+   int          n;
+   for(m=menus, n=0; m; m=m->NextMenu, n++)
+   {
+      char *s = (char *)m->MenuName;
+      while(*s == ' ') s++;
+      if(!strncmp(s,name,strlen(name)))
+      {
+         *num = n;
+         return(m);
+      }
+   }
+   return(NULL);
+}
+
+void lx_sel_menus(struct Menu *menus)
+{
+   static const char *const modify[] = {"Torsion", "Move Group",
+                                        "Make Bond", "Break Bond",
+                                        "Kill Unlinked", "Change Label"};
+   struct Menu     *m;
+   struct MenuItem *it, **last;
+   int              mn, in, s, i;
+
+   if(HaveMenu || (m = FindMenu(menus,"Display",&mn)) == NULL) return;
+   for(s=0; s<=NSEL; s++)
+   {
+      SelIText[s].FrontPen = 0;
+      SelIText[s].BackPen  = 1;
+      SelIText[s].DrawMode = JAM1;
+      SelIText[s].IText    = (STRPTR)(s < NSEL ? SelText[s]
+                                                : "Atom Selection");
+   }
+   for(s=0; s<NSEL; s++)
+   {
+      SelSub[s].NextItem = (s < NSEL-1) ? &SelSub[s+1] : NULL;
+      SelSub[s].Flags    = ITEMTEXT | ITEMENABLED | HIGHCOMP | CHECKIT |
+                           (s == 0 ? CHECKED : 0);
+      SelSub[s].ItemFill = (APTR)&SelIText[s];
+      SelSub[s].NextSelect = MENUNULL;
+   }
+   SelItem.Flags      = ITEMTEXT | ITEMENABLED | HIGHCOMP;
+   SelItem.ItemFill   = (APTR)&SelIText[NSEL];
+   SelItem.SubItem    = &SelSub[0];
+   SelItem.NextSelect = MENUNULL;
+   /* at the end of Display, so no other item's number changes */
+   for(last=&m->FirstItem, in=0; *last; last=&(*last)->NextItem) in++;
+   *last  = &SelItem;
+   SelNum = (unsigned)mn | ((unsigned)in << 5);
+
+   if((m = FindMenu(menus,"Modify",&mn)) != NULL)
+      for(it=m->FirstItem, in=0; it; it=it->NextItem, in++)
+         for(i=0; i<(int)(sizeof(modify)/sizeof(modify[0])); i++)
+            if(!strcmp(ItemText(it),modify[i]) && NMod < 8)
+               ModNum[NMod++] = (unsigned)mn | ((unsigned)in << 5) |
+                                (NOSUB << 11);
+   HaveMenu = TRUE;
+}
+
+/* For test scripts (MOG_GTK_SCRIPT): the version shown, its atoms and
+   bonds */
+static void Report(void)
+{
+   int j, k, nb = 0;
+   if(!getenv("MOG_GTK_SCRIPT")) return;
+   for(j=0; j<NAtom; j++)
+      for(k=0; k<MAXLINK && mol[j].link[k]; k++) nb++;
+   printf("SELECTION: %s, %d atoms, %d bonds\n",SelText[Active],NAtom,nb);
+   fflush(stdout);
+}
+
+int lx_sel_menu(void *item)
+{
+   int s;
+   for(s=0; s<NSEL; s++)
+      if(item == (void *)&SelSub[s]) break;
+   if(s == NSEL) return(FALSE);
+
+   if(s != Active)
+   {
+      if(DoGroups || DoTorsion)
+      {
+         ReqMessage(DWindow,"Finish Move Group or Torsion first.",0);
+      }
+      else
+      {
+         if(Active) Leave();
+         if(s) Enter(s);
+         Want = Active;
+         MakeDispArray();
+         RefreshDisplay(1);
+         Report();
+      }
+   }
+   MenuState();
+   return(TRUE);
+}

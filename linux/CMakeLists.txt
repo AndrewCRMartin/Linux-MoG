@@ -333,7 +333,10 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
   target_compile_options(moggtk PRIVATE -Wall -Wextra)
   target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 m)
 
-  add_executable(mog-gtk ${MOG_SOURCES})
+  # mog/atomsel.c: Display > Atom Selection, hooked from #ifdef __linux__
+  # blocks in FileIO.c, rou1.c and main.c
+  add_executable(mog-gtk ${MOG_SOURCES} mog/atomsel.c)
+  target_include_directories(mog-gtk PRIVATE mog ${MOG_SRC_DIR})
   # The Linux MoG: bin/mog
   set_target_properties(mog-gtk PROPERTIES
       OUTPUT_NAME mog

@@ -1511,6 +1511,7 @@ Save(APTR object)
 
 #ifdef __linux__
 #include "mog_convert.h"
+#include "atomsel.h"
 
 /***************************************************************************/
 /*>LxReadMOGFile(char *file)
@@ -1624,7 +1625,12 @@ static int LxImportFile(char *file, int type)
       if(err)
          ReqMessage(DWindow,(char *)err,0);
       else
+      {
+         /* fewer-atom versions (Atom Selection) for PDB files only */
+         lx_sel_source(type == MC_PDB);
          ok = LxReadMOGFile(tmp);
+         lx_sel_source(TRUE);
+      }
       remove(tmp);
    }
    return(ok);

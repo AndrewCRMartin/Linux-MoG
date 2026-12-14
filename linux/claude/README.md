@@ -123,29 +123,49 @@ commit and push
 Change the way 'Calculate > Distance', 'Calculate > Angle', and 'Calculate > Torsion' work such that they have mutually exclusive tick marks on the menu and remain active until clicked again.
 
 
-TODO
-
 Introduce a new .mog format. The first line will start with
    VERSION mog2
-The new format will have 8 columns for connections between atoms rather than the current 4 columns. The .mog file parser will read the current file format as before and, for the new format will recognise the VERSION line and read the 8 connection columns instead of 4. The code that prints 'Too many connections' will need to handle 8 connections. When writing .mog files, the default will now be the new mog2 format, but the Convert utility will also allow the old format files to be written.
+The new format will have 8 columns for connections between atoms rather than the current 4 columns. The .mog file parser will read the existing (version 1) file format as before and, for the new format will recognise the VERSION line and read the 8 connection columns instead of 4. The code that prints 'Too many connections' will need to handle 8 connections. When writing .mog files, the default will now be the new mog2 format, but the Convert utility will also allow the old format files to be written.
+
+Commit and push
+
+BUGFIX Fix the Save As crash with no molecule loaded.
+
+Commit and push
 
 
-This change should be done at file load time (but only for PDB and .mog files). The change would retain the current data-structure used for the internal representation, but also add the variants such that switching between them 
+Change the way data are loaded at file load time (but only for PDB and .mog files). Retain the current data-structure used for the internal representation (which now allows 8 connections), but also add variant structures that:
+- Include and connect only CA atoms
+- Include and connect only N, CA, C atoms
+- Include and connect only N, CA, C, O atoms
+These are the options that are included in the Convert program. The change will maintain all versions of the data.
+Once that is done, add mutually exclusive menu options with check boxes:
+'Display > Atom Selection > All atoms'
+'Display > Atom Selection > CA atoms'
+'Display > Atom Selection > N, CA, C atoms'
+'Display > Atom Selection > N, CA, C, O atoms'
+which that allows the user to switch between these representations simply by switching between the data structure used. When writing files, the full-data representation will always be written as these reduced versions are only used for display purposes.
 
-Add a 'Display > Atom Selection' option that allows the user to include/exclude hydrogens (as was done in 'Convert') and also provides the following options (all of which appeared in 'Convert'):
-- All atoms (default)
-- N, CA, C, O
-- N, CA, C
-- CA
+TODO
 
+Add another 'Display > Atom Selection > Hydrogens' menu option. This should be on by default, but when selected to switch it off, hydrogens will not be displayed. Since hydrogens only ever form one bond (or 'connection'), this can be done in the display code rather than by changing the data structures (i.e. if one of the atoms being connected is a hydrogen, just don't draw the connection). Code for identifying hydrogens is present in the Convert utility.
 
-Add to the 'Display' menu, the following sub-menu options:
-'Display > Style > Wireframe' and 'Display > Style > Ball-and-stick'. These should be mutually exclusive with Wireframe being the default. Ball-and-stick will generate a small sphere at the location of each atom.
+Place any unused code and directories under a top-level ATTIC directory
 
+Replace routines/ReadPDB.c and routines/NewReadPDB.c with bioplib/ReadPDB.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadPDB() (which is called blReadPDB() ) returns the allocated PDB pointer for the linked list rather than taking the first allocated item as input.
+
+Do the same with routines/ReadCSSR.c - ReadCSSR() is replaced by blReadCSSR() which returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
 
 There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
 # See pdb1yqv as an example
 # Use the new code from the bioplib directory
+
+
+
+
+
+Add to the 'Display' menu, the following sub-menu options:
+'Display > Style > Wireframe' and 'Display > Style > Ball-and-stick'. These should be mutually exclusive with Wireframe being the default. Ball-and-stick will generate a small sphere at the location of each atom.
 
 Add a 'slabbing' option
 
@@ -154,8 +174,6 @@ Change to OpenGL
 
 Add a spacefilled display option
 
-
-Place any unused code and directories under a top-level ATTIC directory
 
 Provide a 'Project > Console' option that allows a console window to be opened. Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
 

@@ -360,6 +360,80 @@ for o in a h c b m; do
 done
 cd ..
 
+# ---- Display > Atom Selection: the molecule as Convert's -c, -b and
+# -m would make it (atoms and bonds), as a tick; files still written
+# whole; the view carried from one to another
+mkdir atomsel && cp "$PDB" atomsel/test.pdb && cd atomsel || exit 1
+for o in c:CA b:N,\ CA,\ C m:N,\ CA,\ C,\ O; do
+   cp test.pdb t.pdb && "$BIN/convert" -q -${o%%:*} -r -p t.pdb ||
+      fail "convert -${o%%:*}"
+   echo "SELECTION: ${o#*:} atoms, $(bonds t.mog | grep -c '^ATOM') atoms, $(bonds t.mog | grep -c '^BOND') bonds"
+done > want.txt
+"$BIN/convert" -q -p test.pdb && mv test.mog conv.mog || fail "convert -p"
+cp conv.mog mog.mog
+"$BIN/convert" -q -s test.pdb 2>/dev/null; "$BIN/unconvert" -q -s conv.mog ||
+   fail "unconvert -s"
+cat > sel.txt <<'EOF'
+file test.pdb
+menu Project/Open/PDB File
+png all.png
+menu Display/Atom Selection/CA atoms
+png ca.png
+menus
+file sel.mog
+menu Project/Save As/MoG File
+answer ok
+menu Display/Atom Selection/N, CA, C atoms
+menu Display/Atom Selection/N, CA, C, O atoms
+menu Display/Atom Selection/CA atoms
+button 1 10
+button 4 6
+menu Display/Atom Selection/N, CA, C atoms
+button 7 3
+menu Display/Atom Selection/All atoms
+png back.png
+menus
+menu Display/Atom Selection/CA atoms
+file mog.mog
+menu Project/Open/MoG File
+file conv.cssr
+menu Project/Open/CSSR File
+menus
+close
+EOF
+run sel "$BIN/mog"
+grep '^SELECTION: [CN]' sel.out | head -3 > got.txt
+command diff want.txt got.txt || fail "Atom Selection: not Convert's"
+grep -A2 'SELECTION: All atoms, 119 atoms' sel.out | head -1 | grep -q . ||
+   fail "Atom Selection: All atoms"
+# its four ticks, one at a time; Modify greyed while fewer are shown
+menus=$(grep '^MENU: \(Display/Atom Selection\|Modify\)/' sel.out)
+[ "$(echo "$menus" | sed -n 2p)" = "MENU: Display/Atom Selection/CA atoms [x]" ] &&
+   [ "$(echo "$menus" | grep -c '\[x\]')" = 3 ] || fail "Atom Selection ticks"
+[ "$(echo "$menus" | sed -n 1,11p | grep -c '(off)')" = 6 ] &&
+   [ "$(echo "$menus" | sed -n 12,22p | grep -c '(off)')" = 0 ] ||
+   fail "Modify greyed only with fewer atoms"
+# a MoG file has them too, and keeps the choice; a CSSR file none
+grep -q '^SELECTION: CA atoms, 17 atoms' <(sed -n '/Read MOG File -> mog.mog/,$p' sel.out) ||
+   fail "Atom Selection: MoG file"
+echo "$menus" | sed -n 23,33p | grep -q 'CA atoms \[ \] (off)' &&
+   echo "$menus" | sed -n 23,33p | grep -q 'All atoms \[x\]$' || fail "CSSR file"
+cmp -s sel.mog conv.mog || fail "Save As with CA atoms shown: not all"
+! cmp -s all.png ca.png || fail "CA atoms drawn as all"
+# the same turns and moves made with all atoms shown: the same picture
+cat > direct.txt <<'EOF'
+file test.pdb
+menu Project/Open/PDB File
+button 1 10
+button 4 6
+button 7 3
+png direct.png
+close
+EOF
+run direct "$BIN/mog"
+cmp -s back.png direct.png || fail "the view, carried back to all atoms"
+cd ..
+
 # ---- CPK with a command file: it previews, the picture is clicked away
 mkdir cpk && cp "$PDB" cpk/test.pdb && cd cpk || exit 1
 printf 'PDB test.pdb\nSIZE 4\nPREVIEW\n' > test.cpk

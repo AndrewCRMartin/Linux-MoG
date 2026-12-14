@@ -153,6 +153,7 @@ int LoadDemoStruc(char *filename, int atoms, REAL firstx, REAL firsty,
 */
 #ifdef __linux__
 /* GTK: what the main window's menus, buttons and display call */
+#include "atomsel.h"                     /* linux/mog */
 void HandleEvent(APTR object);           /* interface.c */
 int OpenFile(APTR object);               /* rou1.c */
 int Save(APTR object);
@@ -188,6 +189,8 @@ extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
 static void LxAddConvertMenus(void)
 {
    struct MenuItem *it, *sub;
+   /* Display > Atom Selection (linux/mog/atomsel.c) */
+   lx_sel_menus(&Menu1);
    /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet) */
    for(it = &MenuItem15; it && it != &MenuItem18; it = it->NextItem)
       it->Flags |= CHECKIT | MENUTOGGLE;
@@ -305,7 +308,7 @@ static void LxMenu(void *item)
          return;
       }
    }
-   LxMenuItem(item);
+   if(!lx_sel_menu(item)) LxMenuItem(item);
    /* anything else (a new molecule, say) starts the measurement again */
    if(LxMeasure)
    {

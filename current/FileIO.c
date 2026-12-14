@@ -48,6 +48,9 @@
 #include "mylib:AmigaSupp.h"
 #include "mylib:MyIO.h"
 #include "mylib:chresize.h"
+#ifdef __linux__
+#include "atomsel.h"            /* Display > Atom Selection (linux/mog) */
+#endif
 
 /***************************************************************************/
 /*>ReadCoord(struct FileHandle *fp, int addcoords)
@@ -75,6 +78,10 @@ ReadCoord(struct FileHandle *fp,
    if (fp)
    {
       WaitPointer(DWindow);
+#ifdef __linux__
+      /* Linux: back to all the atoms, if fewer are shown */
+      lx_sel_load_start(addcoords);
+#endif
       
       /* If mol has already been allocated (i.e. this is a second call)
          free up the used memory if addcoords not set
@@ -262,6 +269,10 @@ ReadCoord(struct FileHandle *fp,
       
       if(DoGroups) MakeGroups();
 
+#ifdef __linux__
+      /* Linux: make the versions with fewer atoms (Atom Selection) */
+      lx_sel_load_end();
+#endif
       ClearPointerV2(DWindow);
    }
    else
@@ -283,6 +294,12 @@ WriteCoords(struct FileHandle *fh)
 {
    int j;
    char buffer[SMALLBUFF];
+#ifdef __linux__
+   /* Linux: always all the atoms, whichever Atom Selection is shown */
+   ENTRY *lxmol   = mol;
+   int    lxnatom = NAtom;
+   lx_sel_full(&mol,&NAtom);
+#endif
 
    /* Find min's and max's */
    xmin = xmax = mol[0].truex;
@@ -323,5 +340,9 @@ WriteCoords(struct FileHandle *fh)
       myputs(fh,buffer);
    }
 
+#ifdef __linux__
+   mol   = lxmol;
+   NAtom = lxnatom;
+#endif
    return(0);
 }

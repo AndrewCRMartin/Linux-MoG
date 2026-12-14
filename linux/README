@@ -74,6 +74,25 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
     picture at once.
+  - Display > Atom Selection: four ticks, one at a time, All atoms (the
+    default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
+    molecule as Convert's own selections make it (its -c, -b and -m),
+    atoms and bonds (C-alphas bonded along each chain; the backbone by
+    distance). When a MoG or PDB file is read (Open, Add Fragment, mog
+    FILE), the three are made from it, each its own atom array (written
+    out, made a PDB file by UnConvert's code and that a MoG file by
+    Convert's, then read), and kept with the full one; choosing a tick
+    only switches arrays, with the view (turns, moves, zoom), labels and
+    colours carried across. A CSSR file has only All atoms. The choice
+    is kept for the next file. They are for display: Save and Save As
+    always write all the atoms, and the Modify items that change the
+    molecule (Torsion, Move Group, Make Bond, Break Bond, Kill Unlinked,
+    Change Label) are greyed while fewer are shown. If the molecule has
+    been changed since (with all atoms shown), the reduced versions are
+    made again when next chosen. Plots and Run CPK draw what is shown.
+    In linux/mog/atomsel.c, hooked from #ifdef __linux__ blocks in
+    FileIO.c (ReadCoord, WriteCoords), rou1.c and main.c (ctest
+    companions_gtk).
   - Calculate > Distance, Angle and Torsion are ticks, one at a time
     (choosing one unticks the others), and stay on until chosen again.
     While one is ticked, clicks in the display pick its atoms (2, 3 or
