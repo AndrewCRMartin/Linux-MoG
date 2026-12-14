@@ -38,10 +38,13 @@
 #include <string.h>
 #include "mylib:pdb.h"
 #include "mylib:cssr.h"
-#ifdef __linux__
-#include "mog_convert.h"
-#define LX_FAR(p) ((p)->x > MC_FAR || (p)->y > MC_FAR || (p)->z > MC_FAR)
-#endif
+
+/* Atoms with an x, y or z coordinate over FARCOORD have no position (a
+   PDB file gives them as 9999.000): the readers below leave them out
+*/
+#define FARCOORD  9998.0   /* Coordinates over this: no position */
+#define NOPOSITION(p) ((p)->x > FARCOORD || (p)->y > FARCOORD || \
+                       (p)->z > FARCOORD)
 
 /**************************************************************************/
 /* Convert a MOG file to a PDB file.
@@ -214,9 +217,7 @@ ReadMOGAsCSSR(FILE *fp,
    ch    = getc(fp);
    p     = cssr;
    atnum = 1;
-#ifdef __linux__
    last  = NULL;
-#endif
    while(!feof(fp) && ch != EOF)
    {
       ungetc(ch,fp);
@@ -236,16 +237,15 @@ ReadMOGAsCSSR(FILE *fp,
              resnam,
              &resnum,
              chain);
-#ifdef __linux__
-      /* Linux: leave out an atom with no position (x, y or z over
-         MC_FAR); its number is kept, as the links count from it */
-      if(LX_FAR(p))
+      /* Leave out an atom with no position; its number is kept, as the
+         links count from it
+      */
+      if(NOPOSITION(p))
       {
          atnum++;
          ch = getc(fp);
          continue;
       }
-#endif
 
       /* Fix this... */
       padterm(p->atnam,4);
@@ -272,19 +272,17 @@ ReadMOGAsCSSR(FILE *fp,
       ch = getc(fp);
    }
    
-#ifdef __linux__
    if(!last)                   /* no atom with a position: the first stays */
    {
       p->next = NULL;
       return(0);
    }
-#endif
    free(p);
    last->next = NULL;
 
-#ifdef __linux__
    /* Number the atoms kept 1, 2, ... and their links to match, dropping
-      links to atoms left out */
+      links to atoms left out
+   */
    {
       int *newnum = (int *)calloc((size_t)atnum + 1, sizeof(int)), n = 0;
       if(newnum)
@@ -303,7 +301,7 @@ ReadMOGAsCSSR(FILE *fp,
          free(newnum);
       }
    }
-#endif
+
    /* Now insert the redundancy into the linkage information.
    
       Step through the linked list looking at the atom numbers for each link.
@@ -423,9 +421,7 @@ ReadMOGAsPDB(FILE *fp,
    ch    = getc(fp);
    p     = pdb;
    atnum = 1;
-#ifdef __linux__
    last  = NULL;
-#endif
    while(!feof(fp) && ch != EOF)
    {
       ungetc(ch,fp);
@@ -445,15 +441,12 @@ ReadMOGAsPDB(FILE *fp,
              p->resnam,
              &p->resnum,
              p->chain);
-#ifdef __linux__
-      /* Linux: leave out an atom with no position (x, y or z over
-         MC_FAR) */
-      if(LX_FAR(p))
+      /* Leave out an atom with no position */
+      if(NOPOSITION(p))
       {
          ch = getc(fp);
          continue;
       }
-#endif
 
       /* Fix these... */
       padterm(p->atnam,4);
@@ -474,13 +467,11 @@ ReadMOGAsPDB(FILE *fp,
       ch = getc(fp);
    }
    
-#ifdef __linux__
    if(!last)                   /* no atom with a position: the first stays */
    {
       p->next = NULL;
       return(0);
    }
-#endif
    free(p);
    last->next = NULL;
 

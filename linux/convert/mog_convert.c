@@ -53,7 +53,7 @@ const char *mc_to_mog(const char *infile, int type, int select,
       ReadPDB(in, pdb, &natom);
       /* the atoms with a position (the others stay linked to pdb) */
       nread = natom;
-      if(natom > 0) start = mc_drop_far_pdb(pdb, &natom, 1);
+      if(natom > 0) start = DropFarPDB(pdb, &natom, 1);
       if(natom <= 0 || !start)
          err = "No atoms read.";
       else if((out = fopen(mogfile, "w")) == NULL)
@@ -80,7 +80,7 @@ const char *mc_to_mog(const char *infile, int type, int select,
       /* only the atoms with a position */
       if(natom > 0)
       {
-         CSSR *start = mc_drop_far_cssr(cssr, &natom, 0);
+         CSSR *start = DropFarCSSR(cssr, &natom, 0);
          if(!start)
          {
             start = (CSSR *)malloc(sizeof(CSSR));

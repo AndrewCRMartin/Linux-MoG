@@ -24,7 +24,8 @@
 #define MC_NCACO    4
 
 /* Atoms with an x, y or z over this (9999.000 marks an atom with no
-   position) are left out of every conversion, both ways */
+   position) are left out of every conversion, both ways (Convert's and
+   UnConvert's FARCOORD) */
 #define MC_FAR      9998.0
 
 /* Leave them out of a PDB or CSSR list: they are unlinked and freed,
@@ -32,10 +33,10 @@
    passed over (still linked to the list's first entry, for its owner to
    free). Gives the first atom kept (NULL if none) and how many are
    kept (natom may be NULL). In Convert/rou2.c. */
-struct pdb_entry  *mc_drop_far_pdb(struct pdb_entry *pdb, int *natom,
-                                   int keep_leading);
-struct cssr_entry *mc_drop_far_cssr(struct cssr_entry *cssr, int *natom,
-                                    int keep_leading);
+struct pdb_entry  *DropFarPDB(struct pdb_entry *pdb, int *natom,
+                              int keep_leading);
+struct cssr_entry *DropFarCSSR(struct cssr_entry *cssr, int *natom,
+                               int keep_leading);
 
 /* A PDB or CSSR file as a MoG file, with the atoms selected */
 const char *mc_to_mog(const char *infile, int type, int selection,
