@@ -47,19 +47,23 @@ const char *mc_to_mog(const char *infile, int type, int select,
       return("Unable to open input file");
    if(type == MC_PDB)
    {
-      PDB *pdb = (PDB *)malloc(sizeof(PDB));
+      PDB *pdb = (PDB *)malloc(sizeof(PDB)), *start = NULL;
+      int  nread;
       pdb->next = NULL;
       ReadPDB(in, pdb, &natom);
-      if(natom <= 0)
+      /* the atoms with a position (the others stay linked to pdb) */
+      nread = natom;
+      if(natom > 0) start = mc_drop_far_pdb(pdb, &natom, 1);
+      if(natom <= 0 || !start)
          err = "No atoms read.";
       else if((out = fopen(mogfile, "w")) == NULL)
          err = "Unable to open output file";
       else
       {
-         WritePDBAsMOG(out, pdb, natom, select);
+         WritePDBAsMOG(out, start, natom, select);
          if(fclose(out)) err = "Unable to write output file";
       }
-      if(natom > 0)
+      if(nread > 0)
       {
          FREELIST(pdb, PDB);
       }
@@ -73,6 +77,18 @@ const char *mc_to_mog(const char *infile, int type, int select,
       CSSR *cssr = (CSSR *)malloc(sizeof(CSSR));
       cssr->next = NULL;
       ReadCSSR(in, cssr, &natom, name, title);
+      /* only the atoms with a position */
+      if(natom > 0)
+      {
+         CSSR *start = mc_drop_far_cssr(cssr, &natom, 0);
+         if(!start)
+         {
+            start = (CSSR *)malloc(sizeof(CSSR));
+            start->next = NULL;
+            natom = 0;
+         }
+         cssr = start;
+      }
       /* WriteCSSRAsMOG() unlinks and frees the H atoms for MC_NOH, but
          uses the list's first entry after freeing it if that is an H:
          leading H's are dropped here first */
@@ -122,11 +138,21 @@ const char *mc_from_mog(const char *mogfile, int type, const char *outfile)
 
    if((in = fopen(mogfile, "r")) == NULL)
       return("Unable to open input file");
-   /* UnConvert's readers need at least one atom */
-   if(!fgets(buffer, sizeof(buffer), in) || atoi(buffer) <= 0)
+   /* UnConvert's readers need at least one atom, with a position */
    {
-      fclose(in);
-      return("No atoms to write.");
+      int   n = 0;
+      float x, y, z;
+      if(fgets(buffer, sizeof(buffer), in) && atoi(buffer) > 0 &&
+         fgets(buffer, sizeof(buffer), in))
+         while(fgets(buffer, sizeof(buffer), in))
+            if(sscanf(buffer, "%f%f%f", &x, &y, &z) == 3 &&
+               x <= MC_FAR && y <= MC_FAR && z <= MC_FAR)
+               n++;
+      if(n == 0)
+      {
+         fclose(in);
+         return("No atoms to write.");
+      }
    }
    rewind(in);
    if((out = fopen(outfile, "w")) == NULL)

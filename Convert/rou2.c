@@ -166,6 +166,64 @@ CreateMOGName(char *filename,
 #define CUTSQ     3.305    /* Cutoff^2 for bonds            */
 #define CUTHSQ    1.5      /* Cutoff^2 for bonds to H       */
 
+#ifdef __linux__
+/* Linux: atoms with an x, y or z over MC_FAR (9999.000 marks an atom with
+   no position) are left out of every conversion. mc_drop_far_pdb() and
+   mc_drop_far_cssr() unlink and free them from a list and give its new
+   start (NULL if none is left) and number of atoms. With keep_leading,
+   those before the first kept atom are passed over but not freed, for a
+   list whose first entry its caller frees: they stay linked to it. */
+#include "mog_convert.h"
+#define LX_FAR(p) ((p)->x > MC_FAR || (p)->y > MC_FAR || (p)->z > MC_FAR)
+PDB *mc_drop_far_pdb(PDB *pdb, int *natom, int keep_leading)
+{
+   PDB *p, *q, *last = NULL, *start = NULL;
+   int  n = 0;
+   for(p = pdb; p; p = q)
+   {
+      q = p->next;
+      if(!LX_FAR(p))
+      {
+         if(!start) start = p;
+         last = p;
+         n++;
+      }
+      else if(!start && keep_leading)
+         continue;
+      else
+      {
+         if(last) last->next = q;
+         free(p);
+      }
+   }
+   if(natom) *natom = n;
+   return(start);
+}
+CSSR *mc_drop_far_cssr(CSSR *cssr, int *natom, int keep_leading)
+{
+   CSSR *p, *q, *last = NULL, *start = NULL;
+   int   n = 0;
+   for(p = cssr; p; p = q)
+   {
+      q = p->next;
+      if(!LX_FAR(p))
+      {
+         if(!start) start = p;
+         last = p;
+         n++;
+      }
+      else if(!start && keep_leading)
+         continue;
+      else
+      {
+         if(last) last->next = q;
+         free(p);
+      }
+   }
+   if(natom) *natom = n;
+   return(start);
+}
+#endif
 WritePDBAsMOG(FILE *fp,
               PDB  *pdb,
               int  natom,
@@ -188,6 +246,15 @@ WritePDBAsMOG(FILE *fp,
          chain[8],
          atnam[MAXATOM][8];
          
+#ifdef __linux__
+   /* Leave out atoms with no position (the caller frees any before the
+      first kept one) */
+   if((pdb = mc_drop_far_pdb(pdb,&natom,TRUE)) == NULL)
+   {
+      ReqMessage(Window,"No atoms to write.",0);
+      return(0);
+   }
+#endif
    /* Search for min & max coords */
    p = pdb;
    xmin = xmax = p->x;
@@ -539,6 +606,23 @@ WriteCSSRAsMOG(FILE *fp,
          ok,
          nlink;
          
+#ifdef __linux__
+   /* Leave out atoms with no position, and for SELECT_NOH any H's before
+      the first atom kept: both are passed over, not freed, as the caller
+      frees the list from its first entry (freeing a first H here, as
+      below, left that pointing at freed memory) */
+   if((cssr = mc_drop_far_cssr(cssr,&natom,TRUE)) != NULL &&
+      select == SELECT_NOH)
+   {
+      while(cssr && cssr->atnam[0] == 'H')
+         cssr = cssr->next;
+   }
+   if(cssr == NULL)
+   {
+      ReqMessage(Window,"No atoms to write.",0);
+      return(0);
+   }
+#endif
    /* Remove H's from the linked list if appropriate */
    if(select == SELECT_NOH)
    {

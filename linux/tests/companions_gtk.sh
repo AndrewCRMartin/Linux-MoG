@@ -147,6 +147,83 @@ atoms() { grep -E '^(ATOM|HETATM)' "$1" | cut -c13-16,31-54; }
 ls "${TMPDIR:-/tmp}"/mog-*.mog 2>/dev/null && fail "temporary files left"
 cd ..
 
+# ---- Atoms with no position (an x, y or z over 9998.0, as 9999.000)
+# are left out of every conversion, both ways, as if not there
+mkdir far && cd far || exit 1
+python3 -I - "$PDB" <<'EOF'
+import sys
+lines = open(sys.argv[1]).read().splitlines(True)
+idx = [i for i, l in enumerate(lines) if l.startswith(('ATOM', 'HETATM'))]
+# x of the first atom, y of the middle one, z of the last
+far = {idx[0]: 0, idx[len(idx) // 2]: 1, idx[-1]: 2}
+with open('far.pdb', 'w') as f, open('cut.pdb', 'w') as c:
+    for i, l in enumerate(lines):
+        if i in far:
+            k = 30 + 8 * far[i]
+            f.write(l[:k] + '9999.000' + l[k + 8:])
+        else:
+            f.write(l)
+            c.write(l)
+EOF
+bonds() { python3 -I "$(dirname "$0")/bonds.py" "$1"; }
+mogs() { cp "$1" "$2" && "$BIN/unconvert" -q "$3" "$2"; }
+# PDB -> MoG: as if the atoms were not in the file
+"$BIN/convert" -q -p far.pdb && "$BIN/convert" -q -p cut.pdb ||
+   fail "convert -q far.pdb"
+cmp -s far.mog cut.mog || fail "PDB -> MoG with far atoms"
+# A MoG file with its 4th atom's x 9999.000 (as MoG writes it)
+python3 -I - <<'EOF'
+l = open('cut.mog').read().splitlines(True)
+l[5] = '9999.000' + l[5][8:]
+open('farm.mog', 'w').writelines(l)
+EOF
+# (its name and position: drop; gone leaves it and its bonds out)
+drop=$(bonds cut.mog | sed -n 4p | cut -c6-)
+gone() { grep -vF "$drop"; }
+[ -n "$drop" ] || fail "no 4th atom"
+# MoG -> PDB and CSSR: the same atoms (and bonds) but that one
+mogs farm.mog farmp.mog -p && mogs cut.mog cutp.mog -p &&
+   mogs farm.mog farms.mog -s && mogs cut.mog cuts.mog -s ||
+   fail "unconvert -q"
+grep -q 9999 farmp.pdb farms.cssr && fail "far atom written"
+[ "$(grep -c '^ATOM' farmp.pdb)" = $(( $(grep -c '^ATOM' cutp.pdb) - 1 )) ] ||
+   fail "MoG -> PDB with a far atom"
+[ "$(bonds farms.cssr)" = "$(bonds cuts.cssr | gone)" ] ||
+   fail "MoG -> CSSR with a far atom"
+# CSSR -> MoG: the 4th atom's x 9999.00000
+python3 -I - <<'EOF'
+l = open('cuts.cssr').read().splitlines(True)
+f = l[7].split(None, 2)
+l[7] = l[7].replace(f[2][:8], '9999.000', 1)
+open('farc.cssr', 'w').writelines(l)
+EOF
+cp cuts.cssr cutc.cssr
+"$BIN/convert" -q -s farc.cssr && "$BIN/convert" -q -s cutc.cssr ||
+   fail "convert -q -s"
+[ "$(bonds farc.mog)" = "$(bonds cutc.mog | gone)" ] ||
+   fail "CSSR -> MoG with a far atom"
+# MoG's Open and Save As do the same
+cat > farmog.txt <<'EOF'
+file far.pdb
+menu Project/Open/PDB File
+file fromfar.pdb
+menu Project/Save As/PDB File
+file cut.pdb
+menu Project/Open/PDB File
+file fromcut.pdb
+menu Project/Save As/PDB File
+file farm.mog
+menu Project/Open/MoG File
+file mog.cssr
+menu Project/Save As/CSSR File
+answer ok
+close
+EOF
+run farmog "$BIN/mog"
+cmp -s fromfar.pdb fromcut.pdb || fail "MoG: Open PDB with far atoms"
+cmp -s mog.cssr farms.cssr || fail "MoG: Save As CSSR with a far atom"
+cd ..
+
 # ---- CPK with a command file: it previews, the picture is clicked away
 mkdir cpk && cp "$PDB" cpk/test.pdb && cd cpk || exit 1
 printf 'PDB test.pdb\nSIZE 4\nPREVIEW\n' > test.cpk
