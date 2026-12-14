@@ -624,6 +624,8 @@ OpenDisplay(void)
    ScreenWidth   = ScrWidth + 100;
    HalfScrWidth  = ScrWidth/2.0;
    HalfScrHeight = ScrHeight/2.0;
+   /* Project > Preferences, before Quit */
+   lx_menu_add(0,"Quit","Preferences",lx_preferences);
    lx_show();
    return(0);
 }

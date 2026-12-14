@@ -35,7 +35,13 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
     To Back minimises the window ("Minimise Window").
   - Hold a Rotate/Translate/Zoom button down to keep going, as on the
-    Amiga; a click (or Space on a focused button) is one step.
+    Amiga; a click (or Space on a focused button) is one step. Held, the
+    buttons go at the animation speed (10 frames a second at first).
+  - Project > Preferences (GTK only, before Quit; it is not in the Amiga
+    menus, so their item numbers are unchanged) sets the animation
+    speed with a slider, 2 to 50 fps. OK keeps it, in
+    $XDG_CONFIG_HOME/mog/preferences (~/.config/mog/preferences; the
+    tests use MOG_GTK_PREFS=file instead).
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 

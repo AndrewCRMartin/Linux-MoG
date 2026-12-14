@@ -540,6 +540,38 @@ static GtkWidget *build_menus(struct Menu *menus)
 }
 
 /* An Amiga menu number: menu (5 bits), item (6), sub-item (5) */
+/* A GTK-only item, label, in menu number menu before the item whose
+   text is before (or at the end): fn when chosen. Not in the Amiga
+   menus, so it leaves their item numbers as they were. */
+static void on_extra_item(GtkMenuItem *mi, gpointer data)
+{
+   (void)mi;
+   if(busy) return;
+   busy++;
+   ((void (*)(void))data)();
+   busy--;
+}
+
+void lx_menu_add(int menu, const char *before, const char *label,
+                 void (*fn)(void))
+{
+   GtkWidget *shell, *mi;
+   GList     *kids, *l;
+   int        pos = -1, i;
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   shell = gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu]));
+   kids  = gtk_container_get_children(GTK_CONTAINER(shell));
+   for(l = kids, i = 0; l; l = l->next, i++)
+      if(before && !strcmp(gtk_menu_item_get_label(l->data) ?
+                           gtk_menu_item_get_label(l->data) : "", before))
+         pos = i;
+   g_list_free(kids);
+   mi = gtk_menu_item_new_with_label(label);
+   g_signal_connect(mi, "activate", G_CALLBACK(on_extra_item), (gpointer)fn);
+   gtk_menu_shell_insert(GTK_MENU_SHELL(shell), mi, pos);
+   gtk_widget_show(mi);
+}
+
 void lx_menu_enable(unsigned num, int on)
 {
    unsigned m = num & 0x1F, i = (num >> 5) & 0x3F, s = (num >> 11) & 0x1F;
@@ -1084,9 +1116,106 @@ static GdkDevice *pointer_device(void)
    return(s ? gdk_seat_get_pointer(s) : NULL);
 }
 
+/* ================================================================ */
+/* Preferences (Project > Preferences), kept in                      */
+/* $XDG_CONFIG_HOME/mog/preferences (~/.config/mog/preferences), or  */
+/* the file MOG_GTK_PREFS names                                      */
+/* ================================================================ */
+#define FPS_MIN     2
+#define FPS_MAX     50
+#define FPS_DEFAULT 10
+static int prefs_loaded = 0;
+static int anim_fps     = FPS_DEFAULT;  /* frames a second, buttons held */
+
+static char *prefs_file(void)
+{
+   if(g_getenv("MOG_GTK_PREFS"))                  /* for tests */
+      return(g_strdup(g_getenv("MOG_GTK_PREFS")));
+   return(g_build_filename(g_get_user_config_dir(), "mog", "preferences",
+                           NULL));
+}
+
+static void prefs_load(void)
+{
+   GKeyFile *k = g_key_file_new();
+   char     *f = prefs_file();
+   GError   *err = NULL;
+   int       v;
+   prefs_loaded = 1;
+   if(g_key_file_load_from_file(k, f, G_KEY_FILE_NONE, NULL))
+   {
+      v = g_key_file_get_integer(k, "Animation", "fps", &err);
+      if(!err) anim_fps = CLAMP(v, FPS_MIN, FPS_MAX);
+      g_clear_error(&err);
+   }
+   g_key_file_free(k);
+   g_free(f);
+}
+
+static void prefs_save(void)
+{
+   GKeyFile *k = g_key_file_new();
+   char     *f = prefs_file(), *dir = g_path_get_dirname(f);
+   GError   *err = NULL;
+   g_key_file_load_from_file(k, f, G_KEY_FILE_KEEP_COMMENTS, NULL);
+   g_key_file_set_integer(k, "Animation", "fps", anim_fps);
+   if(g_mkdir_with_parents(dir, 0700) != 0 ||
+      !g_key_file_save_to_file(k, f, &err))
+   {
+      char *m = g_strdup_printf("Cannot save the preferences in %s%s%s",
+                                f, err ? ": " : "",
+                                err ? err->message : "");
+      lx_message(0, m, NULL, NULL, NULL);
+      g_free(m);
+   }
+   g_clear_error(&err);
+   g_free(dir);
+   g_free(f);
+   g_key_file_free(k);
+}
+
+void lx_preferences(void)
+{
+   LxDialog *d;
+   int       fps;
+   if(!prefs_loaded) prefs_load();
+   fps = anim_fps;
+   d = lx_dialog_new("MoG Preferences", NULL);
+   lx_dialog_heading(d, "Animation");
+   lx_dialog_scale(d, "Speed", &fps, FPS_MIN, FPS_MAX, "fps");
+   if(lx_dialog_run(d, "_OK", NULL) == LX_OK)
+   {
+      anim_fps = CLAMP(fps, FPS_MIN, FPS_MAX);
+      prefs_save();
+   }
+   lx_dialog_free(d);
+}
+
+/* Holding a panel button: each frame waits until 1/anim_fps second
+   after the last (the first goes at once), the window kept alive */
+static void frame_wait(void)
+{
+   static gint64 next = 0;
+   gint64        period, now = g_get_monotonic_time();
+   if(!prefs_loaded) prefs_load();
+   period = G_USEC_PER_SEC / anim_fps;
+   if(next > now && next - now <= period)
+   {
+      while((now = g_get_monotonic_time()) < next)
+      {
+         while(gtk_events_pending()) gtk_main_iteration();
+         g_usleep((gulong)MIN(next - now, 2000));
+      }
+      next += period;
+   }
+   else
+      next = now + period;
+}
+
 void *lx_control_poll(void)
 {
    GdkDevice *dev;
+   frame_wait();
    pump();
    if(hold_count > 0)                         /* a scripted press */
    {
@@ -1413,7 +1542,7 @@ void lx_about(const char *name, const char *version, const char *comments)
 /* ================================================================ */
 /* Dialogs built field by field                                      */
 /* ================================================================ */
-enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE };
+enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE, F_SCALE };
 typedef struct {
    int         kind;
    GtkWidget  *w;              /* entry, check button              */
@@ -1555,6 +1684,41 @@ void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
    gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
 }
 
+/* A slider from min to max (whole numbers), with unit after its value;
+   the script sets it as an entry: returns its entry number */
+int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
+                    int max, const char *unit)
+{
+   GtkWidget *sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
+                                            min, max, 1);
+   Field     *f = &d->f[d->nf++];
+   char      *t;
+   if(label) row_label(d, label);
+   gtk_scale_set_digits(GTK_SCALE(sc), 0);
+   gtk_scale_set_value_pos(GTK_SCALE(sc), GTK_POS_RIGHT);
+   gtk_widget_set_size_request(sc, 260, -1);
+   gtk_widget_set_hexpand(sc, TRUE);
+   t = g_strdup_printf("%d", min);
+   gtk_scale_add_mark(GTK_SCALE(sc), min, GTK_POS_BOTTOM, t);
+   g_free(t);
+   t = g_strdup_printf("%d", max);
+   gtk_scale_add_mark(GTK_SCALE(sc), max, GTK_POS_BOTTOM, t);
+   g_free(t);
+   gtk_range_set_value(GTK_RANGE(sc), *value);
+   f->kind = F_SCALE; f->w = sc; f->value = value;
+   gtk_grid_attach(GTK_GRID(d->grid), sc, 1, d->row, 1, 1);
+   if(unit)
+   {
+      GtkWidget *l = gtk_label_new(unit);
+      gtk_widget_set_halign(l, GTK_ALIGN_START);
+      gtk_widget_set_valign(l, GTK_ALIGN_START);
+      gtk_grid_attach(GTK_GRID(d->grid), l, 2, d->row, 1, 1);
+   }
+   d->row++;
+   if(d->nentry < 64) d->entry[d->nentry++] = sc;
+   return(d->nentry - 1);
+}
+
 static void toggle_greys(GtkToggleButton *b, gpointer data)
 {
    LxDialog *d = data;
@@ -1612,6 +1776,9 @@ void lx_dialog_reload(LxDialog *d)
             g_free(t);
          }
          break;
+      case F_SCALE:
+         gtk_range_set_value(GTK_RANGE(f->w), *f->value);
+         break;
       }
    }
 }
@@ -1651,7 +1818,9 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          char *t;
          long  n = strtol(e, &t, 10);
          if(*t == ' ') t++;
-         if(n >= 0 && n < d->nentry)
+         if(n >= 0 && n < d->nentry && GTK_IS_RANGE(d->entry[n]))
+            gtk_range_set_value(GTK_RANGE(d->entry[n]), atof(t));
+         else if(n >= 0 && n < d->nentry)
             gtk_entry_set_text(GTK_ENTRY(d->entry[n]), t);
          g_free(e);
       }
@@ -1715,6 +1884,9 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          break;
       case F_TOGGLE:
          *f->value = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->w));
+         break;
+      case F_SCALE:
+         *f->value = (int)(gtk_range_get_value(GTK_RANGE(f->w)) + 0.5);
          break;
       }
    }

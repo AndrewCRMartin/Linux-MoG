@@ -13,6 +13,8 @@ mkdir -p "$WORK" && cd "$WORK" || exit 1
 cp "$SAMPLE" mol.mog
 unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
+# MoG's preferences here, not the user's
+export MOG_GTK_PREFS=$WORK/config/mog/preferences
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)
@@ -160,6 +162,38 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torsion.txt \
    timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
 [ "$(diff tor0.png tor1.png)" -gt 100 ] || fail "torsion drag did nothing"
 [ "$(diff tor0.png tor2.png)" -le 20 ]  || fail "torsion drag vs Z- button"
+
+# Project > Preferences, before Quit; the animation speed: 20 frames
+# of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50
+prun() {
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
+      MOG_GTK_SCRIPT=$1 timeout 60 "$PROG" 2>&1
+}
+hold() {
+   printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
+   local s=$(date +%s%N)
+   prun hold.txt > /dev/null || fail "held button run"
+   echo $(( ($(date +%s%N) - s) / 1000000 ))
+}
+mkdir -p amiga
+printf 'menus\nquit 0\n' > menus.txt
+prun menus.txt | grep -A2 '^MENU: Project/User$' | tr '\n' ' ' |
+   grep -q 'Project/Preferences MENU: Project/Quit' ||
+   fail "no Project/Preferences before Quit"
+ms=$(hold); echo "20 frames at 10 fps: $ms ms"
+[ "$ms" -ge 1800 ] || fail "10 fps too fast"
+printf 'entry 0 50\ndialog cancel\nmenu Project/Preferences\nquit 0\n' > p.txt
+prun p.txt | grep -qx 'DIALOG: MoG Preferences -> Cancel' || fail "Cancel"
+[ ! -e config/mog/preferences ] || fail "Cancel saved the preferences"
+printf 'entry 0 50\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+prun p.txt | grep -qx 'DIALOG: MoG Preferences -> OK' || fail "OK"
+grep -qx 'fps=50' config/mog/preferences || fail "fps not saved"
+ms=$(hold); echo "20 frames at 50 fps: $ms ms"
+[ "$ms" -ge 360 ] && [ "$ms" -lt 1500 ] || fail "50 fps"
+printf 'entry 0 99\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+prun p.txt > /dev/null
+grep -qx 'fps=50' config/mog/preferences || fail "fps over 50 accepted"
+rm -r config
 
 # Opening size: the whole window (menus, display, panel, status bar)
 # 800 x 600, or as much as fits on the screen (MOG_GTK_WORKAREA pretends the screen's work area; no

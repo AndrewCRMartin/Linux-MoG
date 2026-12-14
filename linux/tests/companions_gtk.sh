@@ -12,6 +12,8 @@ rm -rf "$WORK"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
 unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
+# MoG's preferences here, not the user's
+export MOG_GTK_PREFS=$WORK/config/mog/preferences
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)

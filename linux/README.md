@@ -92,12 +92,25 @@ Zoom                   | None           | Middle Wheel Rotate  | None
 Zoom                   | up and down    | Right                | Ctrl
 -----------------------|----------------|----------------------|-----------------------
 
+/export 2026-12-14-001742-please-commit.txt
+
+Slow down the default animation speed when using the buttons in the right-hand panel. Add a
+  'Project > Preferences' menu item that opens a window in which preferences can be set.
+  Initially this should only include the animation speed which should be specified with a
+  slider that goes from 2 frames per second (2fps) to 50fps. The default should be 10fps. We
+  will move other options into that preferences window later.
+
+
+
 
 TODO
 
-Create a Linux icon to start MoG based on the icon used for AMPlot
 
-Slow down the default animation speed when using the buttons in the right-hand panel. Add a 'Project > Preferences' menu item that opens a window in which preferences can be set. Initially his should only include the animation speed which should be specified with a slider that goes from 2 frames per second (2fps) to 50fps.
+
+
+
+Create a Linux icon to start MoG based on the .info file icon used for AMPlot, but make it more colourful and attractive. Size it appropriately for Linux with Desktop and taskbar sizes.
+
 
 
 

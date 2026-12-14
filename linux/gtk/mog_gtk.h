@@ -182,6 +182,18 @@ void             lx_dialog_button(LxDialog *d, const char *label, int id);
 int              lx_dialog_run(LxDialog *d, const char *ok_label,
                                const char *apply_label);
 void             lx_dialog_reload(LxDialog *d);   /* buffers -> fields   */
+/* A slider, min to max: the script sets it as entry (the number it
+ * returns) */
+int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
+                                 int min, int max, const char *unit);
+/* Project > Preferences: the animation speed (frames a second while a
+ * panel button is held, 2 to 50, 10 at first), kept in
+ * $XDG_CONFIG_HOME/mog/preferences */
+void             lx_preferences(void);
+/* A GTK-only item in menu number menu, before the item labelled before
+ * (NULL: at the end); the Amiga menus' item numbers stay as they were */
+void             lx_menu_add(int menu, const char *before, const char *label,
+                             void (*fn)(void));
 void             lx_dialog_free(LxDialog *d);
 
 /* ---------------------------------------------------------------- */
