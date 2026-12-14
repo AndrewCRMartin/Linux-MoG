@@ -150,9 +150,16 @@ Add a 'Display > Atom Selection > Hydrogens' menu option. This should be on by d
 
 Add a 'Display > Waters' menu option. Like the Hydrogens option, this should be on by default, but when selected to switch it off, waters will not be displayed. As with hydrogens, the shold be handled in the display code. Waters can be identified using various residue names, so all of these should be excluded: HOH, OH2, OHH, DOD, OD2, ODD, WAT
 
+Commit and push
+
+BUGFIX Increase the maximum distance between atoms to create a connection to 1.9A
+
+BUGFIX Modify the code that creates the connections between CA atoms so that the maximum distance is 5A.
+
+
+
 TODO
 
-Modify the code that creates the connections between CA atoms so that  the maximum distance is 5A.
 
 Place any unused code and directories under a top-level ATTIC directory
 

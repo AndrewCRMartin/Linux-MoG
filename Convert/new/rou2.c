@@ -163,8 +163,9 @@ CreateMOGName(char *filename,
 */
 #define MAXCON    4        /* Maximum allowed connections   */
 #define MAXATOM   48       /* Max atoms in a residue        */
-#define CUTSQ     3.305    /* Cutoff^2 for bonds            */
+#define CUTSQ     3.61     /* Cutoff^2 for bonds (1.9A)     */
 #define CUTHSQ    1.5      /* Cutoff^2 for bonds to H       */
+#define CACUTSQ   25.0     /* Cutoff^2 for CA-CA bonds (5A) */
 
 /**************************************************************************/
 /* Atoms with an x, y or z coordinate over FARCOORD have no position (a
@@ -317,6 +318,20 @@ WritePDBAsMOG(FILE *fp,
                   if(!strncmp(q->chain,chain,1)) link = 1;
                   break;
                }
+            }
+
+            /* Only if that CA, the next written (which the link points
+               to), is within 5A: a longer gap is a chain break
+            */
+            if(link)
+            {
+               for(q=p->next; q; NEXT(q))
+                  if(!strncmp(q->atnam,"CA  ",3)) break;
+               if(q == NULL ||
+                  (p->x - q->x) * (p->x - q->x) +
+                  (p->y - q->y) * (p->y - q->y) +
+                  (p->z - q->z) * (p->z - q->z) > CACUTSQ)
+                  link = 0;
             }
             
             if(!strncmp(chain," ",1)) strcpy(chain,"0");

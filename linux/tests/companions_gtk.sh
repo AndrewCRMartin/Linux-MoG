@@ -360,6 +360,23 @@ for o in a h c b m; do
 done
 cd ..
 
+# ---- convert bonds atoms up to 1.9A apart (a bug fix in the original
+# code: it was 1.818A): 1.85A bonded, 1.95A not
+mkdir cutoff && cd cutoff || exit 1
+printf 'HETATM%5d  %-3s MOL A   1    %8.3f%8.3f%8.3f  1.00  0.00\n' \
+   1 C1 0 0 0  2 C2 1.85 0 0  3 C3 3.80 0 0 > d.pdb
+"$BIN/convert" -q -p d.pdb || fail "convert -q d.pdb"
+[ "$(bonds d.mog | grep '^BOND' | tr -s ' ')" = \
+  "BOND C1 0.00 0.00 0.00 | C2 1.85 0.00 0.00" ] || fail "1.9A bond cutoff"
+# C-alphas (-c) are bonded along a chain only up to 5A apart (a bug fix
+# in the original code: there was no limit): 3.8A bonded, 6A not
+printf 'ATOM  %5d  CA  ALA A%4d    %8.3f%8.3f%8.3f  1.00  0.00\n' \
+   1 1 0 0 0  2 2 3.8 0 0  3 3 9.8 0 0 > ca.pdb
+"$BIN/convert" -q -c -r -p ca.pdb || fail "convert -q -c ca.pdb"
+[ "$(bonds ca.mog | grep '^BOND' | tr -s ' ')" = \
+  "BOND CA 0.00 0.00 0.00 | CA 3.80 0.00 0.00" ] || fail "5A CA-CA cutoff"
+cd ..
+
 # ---- Display > Atom Selection: the molecule as Convert's -c, -b and
 # -m would make it (atoms and bonds), as a tick; files still written
 # whole; the view carried from one to another

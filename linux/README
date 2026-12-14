@@ -218,6 +218,19 @@ atom): a bug fix in the original code, so for the Amiga and .sdl builds
 too, in Convert/rou2.c and its copies Convert/new/rou2.c and the two
 makemog.c (ctest companions_gtk checks every selection).
 
+Convert bonds two atoms up to 1.9A apart (CUTSQ 3.61; it was 3.305,
+1.818A), within a residue and for the peptide C-N and nucleic acid
+O3*-P links between residues (bonds to H are still 1.225A, CUTHSQ):
+changed in the original code, so for the Amiga and .sdl builds too, in
+Convert/rou2.c and its copies Convert/new/rou2.c and the two makemog.c
+(ctest companions_gtk: 1.85A bonded, 1.95A not).
+
+With C-alphas only (-c), Convert bonds each CA to the next residue's in
+the same chain only if they are at most 5A apart (CACUTSQ 25.0; there
+was no limit, so a chain break was drawn as a long bond): also in the
+original code and its copies (ctest companions_gtk: 3.8A bonded, 6A
+not). MoG's Display > Atom Selection > CA atoms uses this code.
+
 Convert/rou2.c warns "Too many connections!" only when an atom has more
 than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON,
 changed in the original code too, so also for the Amiga and .sdl builds);
