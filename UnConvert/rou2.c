@@ -92,7 +92,11 @@ MOG2PDB(char *filename)
       }
       else
       {
+#ifdef __linux__
+         blWritePDB(fpout,pdb);
+#else
          WritePDB(fpout,pdb);
+#endif
 
          /* Apparent bug means this is commented out....
 //         fclose(fpout);
@@ -509,6 +513,7 @@ ReadMOGAsPDB(FILE *fp,
       terminate(buffer);
       
 #ifdef __linux__
+      CLEAR_PDB(p);                   /* bioplib's fields, all blank  */
       if(lxn == 8)
          sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d%s",
                 &p->x, &p->y, &p->z,
@@ -542,7 +547,17 @@ ReadMOGAsPDB(FILE *fp,
       
       /* Set the other bits */
       p->atnum = atnum++;
+#ifdef __linux__
+      /* bioplib writes the record type and the atom name as it is in a
+         PDB file: a name of up to 3 characters starts in column 14 */
+      strcpy(p->record_type,"ATOM  ");
+      if(p->atnam[3] == ' ' || p->atnam[3] == '\0')
+         sprintf(p->atnam_raw," %.3s",p->atnam);
+      else
+         strcpy(p->atnam_raw,p->atnam);
+#else
       strcpy(p->junk,"ATOM  ");
+#endif
       p->occ   = 1.0;
       p->bval  = 20.0;
       strcpy(p->insert," ");

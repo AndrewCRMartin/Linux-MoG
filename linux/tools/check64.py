@@ -65,6 +65,10 @@ ALLOWED_LINES = {
                                 'FileHandle * (see rou2.c:86)',
     ('rt/current/main.c', 429): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
+    # BiopLib (bioplib), the GTK programs' PDB and CSSR reader/writer
+    ('bioplib/stringcat.c', 102): 'blStrncat(): the size of the output '
+                                  'buffer, from a sizeof() or a constant, '
+                                  'is far below 2^31',
 }
 
 _LINEMAPS = {}

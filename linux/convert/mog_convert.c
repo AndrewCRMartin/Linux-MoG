@@ -1,8 +1,9 @@
 /* The PDB/CSSR <-> MoG conversions shared by MoG, convert and unconvert:
  * see mog_convert.h. The work is done by Convert's and UnConvert's own
  * routines (WritePDBAsMOG, WriteCSSRAsMOG, ReadMOGAsPDB, ReadMOGAsCSSR)
- * with the library's ReadPDB, ReadCSSR, WritePDB and WriteCSSR; this file
- * only opens and closes the files around them.
+ * with BiopLib's blReadPDB, blReadCSSR and blWritePDB (../../bioplib) and
+ * the library's WriteCSSR (routines/WriteCSSR.c); this file only opens
+ * and closes the files around them.
  *
  * Original-style code: built like the files it calls (amiga_compat.h
  * forced in, -fcommon).
@@ -22,6 +23,9 @@ int WriteCSSRAsMOG(FILE *fp, CSSR *cssr, int natom, int select);
 /* UnConvert/rou2.c */
 int ReadMOGAsPDB(FILE *fp, PDB *pdb);
 int ReadMOGAsCSSR(FILE *fp, CSSR *cssr);
+/* routines/WriteCSSR.c (BiopLib declares only blWriteCSSR, which it
+   does not have) */
+int WriteCSSR(FILE *fp, CSSR *cssr, char *name, char *title);
 
 /* The globals Convert's and UnConvert's routines use, which their
    main.c defines (with -fcommon, a program that has those main.c files
@@ -47,12 +51,10 @@ const char *mc_to_mog(const char *infile, int type, int select,
       return("Unable to open input file");
    if(type == MC_PDB)
    {
-      PDB *pdb = (PDB *)malloc(sizeof(PDB)), *start = NULL;
-      int  nread;
-      pdb->next = NULL;
-      ReadPDB(in, pdb, &natom);
+      PDB *pdb, *start = NULL;
+      pdb = blReadPDB(in, &natom);       /* NULL if there are no atoms */
+      if(!pdb) natom = 0;
       /* the atoms with a position (the others stay linked to pdb) */
-      nread = natom;
       if(natom > 0) start = DropFarPDB(pdb, &natom, 1);
       if(natom <= 0 || !start)
          err = "No atoms read.";
@@ -63,20 +65,20 @@ const char *mc_to_mog(const char *infile, int type, int select,
          WritePDBAsMOG(out, start, natom, select);
          if(fclose(out)) err = "Unable to write output file";
       }
-      if(nread > 0)
+      if(pdb)
       {
          FREELIST(pdb, PDB);
-      }
-      else
-      {
-         free(pdb);
       }
    }
    else
    {
-      CSSR *cssr = (CSSR *)malloc(sizeof(CSSR));
-      cssr->next = NULL;
-      ReadCSSR(in, cssr, &natom, name, title);
+      CSSR *cssr = blReadCSSR(in, &natom, name, title);
+      if(!cssr)                         /* no atoms: an empty entry, as */
+      {                                 /* the original ReadCSSR left   */
+         cssr = (CSSR *)malloc(sizeof(CSSR));
+         cssr->next = NULL;
+         natom = 0;
+      }
       /* only the atoms with a position */
       if(natom > 0)
       {
@@ -179,7 +181,7 @@ const char *mc_from_mog(const char *mogfile, int type, const char *outfile)
       PDB *pdb = (PDB *)malloc(sizeof(PDB));
       pdb->next = NULL;
       ReadMOGAsPDB(in, pdb);
-      WritePDB(out, pdb);
+      blWritePDB(out, pdb);
       FREELIST(pdb, PDB);
    }
    else

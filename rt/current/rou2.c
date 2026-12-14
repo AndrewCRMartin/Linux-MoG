@@ -395,8 +395,12 @@ char *file;
    else
    {
       /* Read PDB file */
+#ifdef __linux__
+      pdb = blReadPDB(fp,&natom);       /* bioplib allocates the list   */
+#else
       init_pdb(pdb);
       ReadPDB(fp,pdb,&natom);
+#endif
       
       /* Transfer the linked list into the sphere list */
       World.numsp = natom;

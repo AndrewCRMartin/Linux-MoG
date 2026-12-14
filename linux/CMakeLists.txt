@@ -243,13 +243,9 @@ add_library(moglib STATIC
     ${ROUTINES_DIR}/parse.c
     ${ROUTINES_DIR}/pointer.c
     ${ROUTINES_DIR}/PSRoutines.c
-    ${ROUTINES_DIR}/ReadCSSR.c
-    ${ROUTINES_DIR}/ReadPDB.c
     ${ROUTINES_DIR}/STSAutoRequest.c
     ${ROUTINES_DIR}/text.c
     ${ROUTINES_DIR}/WaitForReq.c
-    ${ROUTINES_DIR}/WriteCSSR.c
-    ${ROUTINES_DIR}/WritePDB.c
     moglib/moglib_amlib.c
     moglib/moglib_dbuff.c
     moglib/moglib_getafile.c
@@ -272,6 +268,62 @@ set_source_files_properties(${ROUTINES_DIR}/iff.c PROPERTIES
     COMPILE_DEFINITIONS WriteIFF=moglib_WriteIFF_hostorder)
 target_link_libraries(moglib PUBLIC amigashim)
 original_sasc_code(moglib)
+
+# ---------------------------------------------------------------------
+# PDB and CSSR files: read and written with BiopLib (../bioplib, only
+# the files these need) by the GTK programs, whose code uses it in its
+# #ifdef __linux__ blocks: blReadPDB(), blReadCSSR() and blReadCSSRasPDB()
+# return the list they allocate. BiopLib has no blWriteCSSR, so
+# routines/WriteCSSR.c is built against BiopLib's CSSR (mogbiop). The
+# .sdl programs, the original code, keep the original library's
+# ReadPDB(fp, pdb, natom) and the rest (mogpdborig). shim/mylib's
+# "mylib:pdb.h" and "mylib:cssr.h" give each its own headers, by
+# __linux__.
+# ---------------------------------------------------------------------
+set(BIOPLIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bioplib)
+add_library(bioplib STATIC
+    ${BIOPLIB_DIR}/BuildConect.c
+    ${BIOPLIB_DIR}/FindNextResidue.c
+    ${BIOPLIB_DIR}/FindResidue.c
+    ${BIOPLIB_DIR}/FreeStringList.c
+    ${BIOPLIB_DIR}/GetPDBChainLabels.c
+    ${BIOPLIB_DIR}/GetWord.c
+    ${BIOPLIB_DIR}/IndexPDB.c
+    ${BIOPLIB_DIR}/PDB2Seq.c
+    ${BIOPLIB_DIR}/PDBHeaderInfo.c
+    ${BIOPLIB_DIR}/ReadCSSR.c
+    ${BIOPLIB_DIR}/ReadPDB.c
+    ${BIOPLIB_DIR}/StoreString.c
+    ${BIOPLIB_DIR}/WritePDB.c
+    ${BIOPLIB_DIR}/array2.c
+    ${BIOPLIB_DIR}/chindex.c
+    ${BIOPLIB_DIR}/fsscanf.c
+    ${BIOPLIB_DIR}/hash.c
+    ${BIOPLIB_DIR}/invert33.c
+    ${BIOPLIB_DIR}/padterm.c
+    ${BIOPLIB_DIR}/prime.c
+    ${BIOPLIB_DIR}/strcatalloc.c
+    ${BIOPLIB_DIR}/stringcat.c
+    ${BIOPLIB_DIR}/stringutil.c
+    ${BIOPLIB_DIR}/throne.c
+)
+# BiopLib's old names (deprecated.h) are the original library's names
+# with other arguments: left out
+target_compile_definitions(bioplib PUBLIC NODEPRECATION)
+target_link_libraries(bioplib PUBLIC m)
+
+add_library(mogbiop STATIC ${ROUTINES_DIR}/WriteCSSR.c)
+target_link_libraries(mogbiop PUBLIC bioplib moglib amigashim)
+original_sasc_code(mogbiop)
+
+add_library(mogpdborig STATIC
+    ${ROUTINES_DIR}/ReadCSSR.c
+    ${ROUTINES_DIR}/ReadPDB.c
+    ${ROUTINES_DIR}/WriteCSSR.c
+    ${ROUTINES_DIR}/WritePDB.c)
+target_compile_options(mogpdborig PRIVATE -U__linux__)
+target_link_libraries(mogpdborig PUBLIC moglib amigashim)
+original_sasc_code(mogpdborig)
 
 # WriteIFF end to end: the original EA writer plus the byte-order fix.
 add_executable(iff_test tests/iff_test.c)
@@ -379,7 +431,7 @@ if(MOG_BUILD_APP)
       ${CONVERT_SRC_DIR}/interface.c
       ${CONVERT_SRC_DIR}/rou1.c
       ${CONVERT_SRC_DIR}/rou2.c)
-  target_link_libraries(convert PRIVATE moglib amigashim)
+  target_link_libraries(convert PRIVATE mogpdborig moglib amigashim)
   original_sasc_code(convert)
   # The Amiga program on the shim, bin/convert.sdl: its #ifdef __linux__
   # blocks are the GTK version's (convert-gtk)
@@ -416,7 +468,7 @@ if(MOG_BUILD_APP)
       ${UNCONVERT_SRC_DIR}/interface.c
       ${UNCONVERT_SRC_DIR}/rou1.c
       ${UNCONVERT_SRC_DIR}/rou2.c)
-  target_link_libraries(unconvert PRIVATE moglib amigashim)
+  target_link_libraries(unconvert PRIVATE mogpdborig moglib amigashim)
   original_sasc_code(unconvert)
   # The Amiga program on the shim, bin/unconvert.sdl: its #ifdef __linux__
   # blocks are the GTK version's (unconvert-gtk)
@@ -456,7 +508,7 @@ if(MOG_BUILD_APP)
       ${CPK_SRC_DIR}/rt.c
       rt/rt_indexf.c
       rt/rt_parse.c)
-  target_link_libraries(cpk PRIVATE moglib amigashim)
+  target_link_libraries(cpk PRIVATE mogpdborig moglib amigashim)
   original_sasc_code(cpk)
   target_compile_options(cpk PRIVATE
       -include ${CMAKE_CURRENT_SOURCE_DIR}/rt/rt_compat.h)
@@ -491,7 +543,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
       ${UNCONVERT_SRC_DIR}/rou2.c
       convert/mog_convert.c)
   target_include_directories(mogconvert PUBLIC convert)
-  target_link_libraries(mogconvert PUBLIC moggtk moglib amigashim)
+  target_link_libraries(mogconvert PUBLIC moggtk mogbiop moglib amigashim)
   original_sasc_code(mogconvert)
 
   add_executable(convert-gtk
@@ -520,7 +572,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
     set_target_properties(${_p}-gtk PROPERTIES
         OUTPUT_NAME ${_p}
         RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
-    target_link_libraries(${_p}-gtk PRIVATE moggtk moglib amigashim)
+    target_link_libraries(${_p}-gtk PRIVATE moggtk mogbiop moglib amigashim)
     original_sasc_code(${_p}-gtk)
     add_test(NAME ${_p}_gtk_no_amiga_ui
              COMMAND ${CMAKE_COMMAND}

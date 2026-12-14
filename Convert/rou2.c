@@ -69,7 +69,12 @@ PDB2MOG(char *filename)
    else
    {
       if(Window) WaitPointer(Window);
+#ifdef __linux__
+      free(pdb);                        /* bioplib allocates the list   */
+      pdb = blReadPDB(fpin,&natom);
+#else
       ReadPDB(fpin,pdb,&natom);
+#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -658,7 +663,12 @@ CSSR2MOG(char *filename)
    else
    {
       if(Window) WaitPointer(Window);
+#ifdef __linux__
+      free(cssr);                       /* bioplib allocates the list   */
+      cssr = blReadCSSR(fpin,&natom,name,title);
+#else
       ReadCSSR(fpin,cssr,&natom,name,title);
+#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);

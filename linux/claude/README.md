@@ -160,12 +160,19 @@ Commit and push
 
 Place any unused code and directories under a top-level ATTIC directory
 
+For information I will move some other things around between the main code and the ATTIC later and commit them myself
+
+Commit and push
+
+Replace routines/ReadPDB.c and routines/NewReadPDB.c with bioplib/ReadPDB.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadPDB() (which is called blReadPDB() ) returns the allocated PDB pointer for the linked list rather than taking the first allocated item as input.
+
+2026-12-14-115358-please-commit.txt
+
+Resume with claude --resume 57f9f136-050a-4b7a-bfc6-74a3f7d9f571
 
 
 TODO
 
-
-Replace routines/ReadPDB.c and routines/NewReadPDB.c with bioplib/ReadPDB.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadPDB() (which is called blReadPDB() ) returns the allocated PDB pointer for the linked list rather than taking the first allocated item as input.
 
 Do the same with routines/ReadCSSR.c - ReadCSSR() is replaced by blReadCSSR() which returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
 
