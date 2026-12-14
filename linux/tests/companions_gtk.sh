@@ -407,7 +407,8 @@ command diff want.txt got.txt || fail "Atom Selection: not Convert's"
 grep -A2 'SELECTION: All atoms, 119 atoms' sel.out | head -1 | grep -q . ||
    fail "Atom Selection: All atoms"
 # its four ticks, one at a time; Modify greyed while fewer are shown
-menus=$(grep '^MENU: \(Display/Atom Selection\|Modify\)/' sel.out)
+menus=$(grep '^MENU: \(Display/Atom Selection\|Modify\)/' sel.out |
+   grep -v '/Hydrogens')                  # (a tick of its own: mog_gtk)
 [ "$(echo "$menus" | sed -n 2p)" = "MENU: Display/Atom Selection/CA atoms [x]" ] &&
    [ "$(echo "$menus" | grep -c '\[x\]')" = 3 ] || fail "Atom Selection ticks"
 [ "$(echo "$menus" | sed -n 1,11p | grep -c '(off)')" = 6 ] &&
@@ -432,6 +433,60 @@ close
 EOF
 run direct "$BIN/mog"
 cmp -s back.png direct.png || fail "the view, carried back to all atoms"
+cd ..
+
+# ---- Display > Waters: on at first; off, waters (residues HOH, OH2,
+# OHH, DOD, OD2, ODD, WAT) are not drawn or plotted. One of each, inside
+# the protein's extent (so the scaling is the same) and away from its
+# atoms: with Waters off, the picture is the protein's alone
+mkdir waters && cp "$PDB" waters/prot.pdb && cd waters || exit 1
+python3 -I - <<'EOF'
+import itertools
+atoms = [l for l in open('prot.pdb') if l.startswith(('ATOM', 'HETATM'))]
+xyz = [tuple(float(l[k:k+8]) for k in (30, 38, 46)) for l in atoms]
+lo = [min(c[i] for c in xyz) for i in range(3)]
+hi = [max(c[i] for c in xyz) for i in range(3)]
+free = []
+for f in itertools.product(*[[0.1 * k for k in range(1, 10)]] * 3):
+    p = [lo[i] + f[i] * (hi[i] - lo[i]) for i in range(3)]
+    if all(sum((p[i] - c[i]) ** 2 for i in range(3)) > 9 for c in xyz) and \
+       all(sum((p[i] - q[i]) ** 2 for i in range(3)) > 9 for q in free):
+        free.append(p)
+names = ['HOH', 'OH2', 'OHH', 'DOD', 'OD2', 'ODD', 'WAT']
+assert len(free) >= len(names), len(free)
+with open('wat.pdb', 'w') as f:
+    f.writelines(atoms)
+    for i, n in enumerate(names):
+        f.write('HETATM%5d  O   %3s W %3d    %8.3f%8.3f%8.3f  1.00  0.00\n'
+                % (900 + i, n, 500 + i, *free[i]))
+EOF
+cat > wat.txt <<'EOF'
+file wat.pdb
+menu Project/Open/PDB File
+menus
+png on.png
+file on.ps
+menu Project/Plot/PostScript
+menu Display/Waters
+menus
+png off.png
+file off.ps
+menu Project/Plot/PostScript
+menu Display/Waters
+png back.png
+close
+EOF
+run wat "$BIN/mog"
+printf 'file prot.pdb\nmenu Project/Open/PDB File\npng prot.png\nclose\n' > prot.txt
+run prot "$BIN/mog"
+[ "$(grep '^MENU: Display/Waters' wat.out | tr '\n' ' ')" = \
+  "MENU: Display/Waters [x] MENU: Display/Waters [ ] " ] ||
+   fail "Waters: on at first, then off"
+! cmp -s on.png off.png  || fail "Waters off: still drawn"
+cmp -s off.png prot.png  || fail "Waters off: not the protein alone"
+cmp -s on.png back.png   || fail "Waters back on: not as before"
+[ "$(wc -l < off.ps)" -lt "$(wc -l < on.ps)" ] ||
+   fail "Waters off: still in the PostScript plot"
 cd ..
 
 # ---- CPK with a command file: it previews, the picture is clicked away

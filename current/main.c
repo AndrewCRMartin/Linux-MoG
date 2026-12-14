@@ -256,7 +256,7 @@ static void LxMeasPick(int mousex, int mousey)
    int  j, k;
 
    for(j=0; j<NAtom; j++)          /* the atom clicked, as PickAtom()  */
-      if((mol[j].dispx > mousex-6) && (mol[j].dispx < mousex+6) &&
+      if(!LX_HIDE(j) &&(mol[j].dispx > mousex-6) && (mol[j].dispx < mousex+6) &&
          (mol[j].dispy > mousey-6) && (mol[j].dispy < mousey+6))
          break;
    if(j == NAtom) return;

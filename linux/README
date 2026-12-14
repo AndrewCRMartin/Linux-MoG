@@ -93,6 +93,19 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     In linux/mog/atomsel.c, hooked from #ifdef __linux__ blocks in
     FileIO.c (ReadCoord, WriteCoords), rou1.c and main.c (ctest
     companions_gtk).
+  - Display > Atom Selection > Hydrogens, a tick of its own below the
+    four, on at first: off, hydrogens (an atom name starting H, as
+    Convert's -h tells them) are not drawn, labelled or picked, nor
+    their bonds drawn, on the screen or in the PostScript and HPGL
+    plots. Only the drawing changes (an H has just one bond), not the
+    molecule: files are written as ever. LX_HIDE() (mog.h) in DrawIt(),
+    DisplayLabels(), PickAtom(), WaitAndFindAtom() and the plots, all
+    in #ifdef __linux__ blocks (ctest mog_gtk).
+  - Display > Waters, a tick at the end of Display, on at first: off,
+    waters (any atom of a residue HOH, OH2, OHH, DOD, OD2, ODD or WAT)
+    are not drawn, labelled, picked or plotted, nor their bonds drawn,
+    in the same way (LX_HIDE() covers both; ctest companions_gtk: with
+    one water of each name added, the picture is the protein's alone).
   - Calculate > Distance, Angle and Torsion are ticks, one at a time
     (choosing one unticks the others), and stay on until chosen again.
     While one is ticked, clicks in the display pick its atoms (2, 3 or

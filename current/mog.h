@@ -81,6 +81,19 @@ typedef struct
          resnam[5],        /* Residue name                  */
          chain[2];         /* Chain name                    */
 } ENTRY;
+#ifdef __linux__
+/* Linux: Display > Atom Selection > Hydrogens and Display > Waters
+   (linux/mog/atomsel.c). When off, hydrogens (an atom name starting H,
+   as Convert's -h tells them), or waters (residue HOH, OH2, OHH, DOD,
+   OD2, ODD or WAT), are not drawn, labelled or picked, nor their bonds
+   drawn
+*/
+extern int LxShowH,
+           LxShowWater;
+int LxIsWater(char *resnam);
+#define LX_HIDE(j) ((!LxShowH && mol[(j)].atnam[0] == 'H') || \
+                    (!LxShowWater && LxIsWater(mol[(j)].resnam)))
+#endif
 
 /*------------------------------------------------------------------------*/
 /* Externals from interface.c */

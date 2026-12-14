@@ -681,6 +681,9 @@ doPSPlot(char *FName)
    {
       linknum = 0;
 
+#ifdef __linux__
+      if(mol[j].unlinked && LX_HIDE(j)) continue;
+#endif
       /* If unlinked draw a cross */
       if(mol[j].unlinked)
       {
@@ -733,6 +736,13 @@ doPSPlot(char *FName)
          {
             /* Get the link offset */
             offset = mol[j].link[linknum];
+#ifdef __linux__
+            if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
+            {
+               linknum++;
+               continue;
+            }
+#endif
             if(DepthCueFlag)
             {
                /* If we're depth cueing, see if either atom is behind 0.0     */
@@ -849,7 +859,11 @@ doPSPlot(char *FName)
 
    for(j=0;j<NAtom;j++)
    {
+#ifdef __linux__
+      if(mol[j].label && !LX_HIDE(j))
+#else
       if(mol[j].label)
+#endif
       {
          p=string;
          p=stpcpy(p,mol[j].resnam);
@@ -951,6 +965,9 @@ doHPGLPlot(void)
       linknum = 0;
 
 
+#ifdef __linux__
+      if(mol[j].unlinked && LX_HIDE(j)) continue;
+#endif
       /* If unlinked draw a cross */
       if(mol[j].unlinked)
       {
@@ -990,6 +1007,13 @@ doHPGLPlot(void)
          {
             /* Get the link offset */
             offset = mol[j].link[linknum];
+#ifdef __linux__
+            if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
+            {
+               linknum++;
+               continue;
+            }
+#endif
             if(DepthCueFlag)
             {
                /* If we're depth cueing, see if either atom is behind 0.0 */
@@ -1096,7 +1120,11 @@ doHPGLPlot(void)
 
    for(j=0;j<NAtom;j++)
    {
+#ifdef __linux__
+      if(mol[j].label && !LX_HIDE(j))
+#else
       if(mol[j].label)
+#endif
       {
          p=string;
          p=stpcpy(p,mol[j].resnam);

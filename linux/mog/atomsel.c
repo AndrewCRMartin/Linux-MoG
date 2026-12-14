@@ -66,8 +66,31 @@ static REAL  *Entry    = NULL,    /* reduced x,y,z on entry, and h     */
               EntryH   = 1.0;
 
 /* The menu: Display > Atom Selection, its four ticks */
-static struct IntuiText SelIText[NSEL+1];
-static struct MenuItem  SelSub[NSEL], SelItem;
+static struct IntuiText SelIText[NSEL+1], HIText;
+static struct MenuItem  SelSub[NSEL], SelItem, HItem;
+
+/* Display > Atom Selection > Hydrogens: when off, hydrogens (an atom
+   name starting H, as Convert's -h tells them) are not drawn, labelled
+   or picked, nor their bonds (an H has only one) drawn. Only the
+   drawing changes (LX_HIDE() in mog.h: DrawIt(), DisplayLabels(),
+   PickAtom(), WaitAndFindAtom(), the PostScript and HPGL plots) */
+int LxShowH = TRUE;
+
+/* Display > Waters: the same for waters, any atom of a residue named
+   below */
+static struct IntuiText WIText;
+static struct MenuItem  WItem;
+int LxShowWater = TRUE;
+
+int LxIsWater(char *resnam)
+{
+   static const char *const water[] = {"HOH", "OH2", "OHH", "DOD", "OD2",
+                                       "ODD", "WAT"};
+   int i;
+   for(i=0; i<(int)(sizeof(water)/sizeof(water[0])); i++)
+      if(!strcmp(resnam,water[i])) return(TRUE);
+   return(FALSE);
+}
 static unsigned         SelNum   = 0,   /* Atom Selection's menu number */
                         ModNum[8];      /* the Modify items greyed      */
 static int              NMod     = 0,
@@ -515,12 +538,29 @@ void lx_sel_menus(struct Menu *menus)
    }
    for(s=0; s<NSEL; s++)
    {
-      SelSub[s].NextItem = (s < NSEL-1) ? &SelSub[s+1] : NULL;
+      SelSub[s].NextItem = (s < NSEL-1) ? &SelSub[s+1] : &HItem;
       SelSub[s].Flags    = ITEMTEXT | ITEMENABLED | HIGHCOMP | CHECKIT |
                            (s == 0 ? CHECKED : 0);
       SelSub[s].ItemFill = (APTR)&SelIText[s];
       SelSub[s].NextSelect = MENUNULL;
    }
+   HIText.FrontPen    = 0;
+   HIText.BackPen     = 1;
+   HIText.DrawMode    = JAM1;
+   HIText.IText       = (STRPTR)"Hydrogens";
+   HItem.Flags        = ITEMTEXT | ITEMENABLED | HIGHCOMP | CHECKIT |
+                        MENUTOGGLE | (LxShowH ? CHECKED : 0);
+   HItem.ItemFill     = (APTR)&HIText;
+   HItem.NextSelect   = MENUNULL;
+   WIText.FrontPen    = 0;
+   WIText.BackPen     = 1;
+   WIText.DrawMode    = JAM1;
+   WIText.IText       = (STRPTR)"Waters";
+   WItem.Flags        = ITEMTEXT | ITEMENABLED | HIGHCOMP | CHECKIT |
+                        MENUTOGGLE | (LxShowWater ? CHECKED : 0);
+   WItem.ItemFill     = (APTR)&WIText;
+   WItem.NextSelect   = MENUNULL;
+   SelItem.NextItem   = &WItem;
    SelItem.Flags      = ITEMTEXT | ITEMENABLED | HIGHCOMP;
    SelItem.ItemFill   = (APTR)&SelIText[NSEL];
    SelItem.SubItem    = &SelSub[0];
@@ -554,6 +594,13 @@ static void Report(void)
 int lx_sel_menu(void *item)
 {
    int s;
+   if(item == (void *)&HItem || item == (void *)&WItem)
+   {
+      LxShowH     = (HItem.Flags & CHECKED) != 0;
+      LxShowWater = (WItem.Flags & CHECKED) != 0;
+      RefreshDisplay(1);
+      return(TRUE);
+   }
    for(s=0; s<NSEL; s++)
       if(item == (void *)&SelSub[s]) break;
    if(s == NSEL) return(FALSE);

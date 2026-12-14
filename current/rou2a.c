@@ -638,6 +638,9 @@ DrawIt(struct RastPort *ras_p)
       {
          linknum = 0;
          
+#ifdef __linux__
+         if(mol[j].unlinked && LX_HIDE(j)) continue;
+#endif
          /* If unlinked draw a cross */
          if(mol[j].unlinked)
          {
@@ -679,6 +682,13 @@ DrawIt(struct RastPort *ras_p)
             {
                /* Get the link offset */
                offset = mol[j].link[linknum];
+#ifdef __linux__
+               if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
+               {
+                  linknum++;
+                  continue;
+               }
+#endif
                if(DepthCueFlag)
                {
                   /* If we're depth cueing, see if either atom is behind 0.0 */
@@ -721,6 +731,9 @@ DrawIt(struct RastPort *ras_p)
       {
          linknum = 0;
          
+#ifdef __linux__
+         if(mol[j].unlinked && LX_HIDE(j)) continue;
+#endif
          /* If unlinked draw a cross */
          if(mol[j].unlinked)
          {
@@ -762,6 +775,13 @@ DrawIt(struct RastPort *ras_p)
             {
                /* Get the link offset */
                offset = mol[j].link[linknum];
+#ifdef __linux__
+               if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
+               {
+                  linknum++;
+                  continue;
+               }
+#endif
                if(DepthCueFlag)
                {
                   /* If we're depth cueing, see if either atom is behind 0.0 */
@@ -880,7 +900,11 @@ DisplayLabels(void)
    
    for(j=0;j<NAtom;j++)
    {
+#ifdef __linux__
+      if(mol[j].label && !LX_HIDE(j))
+#else
       if(mol[j].label)
+#endif
       {
          p=string;
          p=stpcpy(p,mol[j].resnam);
@@ -910,6 +934,9 @@ PickAtom(int mousex,
    
    for(j=0;j<NAtom;j++)
    {
+#ifdef __linux__
+      if(LX_HIDE(j)) continue;            /* hidden (H, water) */
+#endif
       if((mol[j].dispx > mousex-6) &&
          (mol[j].dispx < mousex+6) &&
          (mol[j].dispy > mousey-6) &&
@@ -971,6 +998,9 @@ WaitAndFindAtom(REAL *x,
       lx_wait_click(&mousex, &mousey);
       for(j=0;j<NAtom;j++)
       {
+#ifdef __linux__
+         if(LX_HIDE(j)) continue;            /* hidden (H, water) */
+#endif
          if((mol[j].dispx > mousex-6) &&
             (mol[j].dispx < mousex+6) &&
             (mol[j].dispy > mousey-6) &&

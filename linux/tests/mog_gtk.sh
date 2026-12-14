@@ -283,6 +283,45 @@ prun empty.txt > empty.out || fail "Save with no molecule: crashed"
    { cat empty.out; fail "Save with no molecule: 4 messages"; }
 ls empty.* | grep -qv 'empty\.\(txt\|out\)$' && fail "Save with no molecule: a file"
 
+# Display > Atom Selection > Hydrogens: on at first; off, the H's and
+# their bonds are not drawn, labelled, picked or plotted
+cat > hyd.txt <<'EOF'
+file mol.mog
+menu Project/Open/MoG File
+menus
+png h_on.png
+menu Display/Labels/All Atoms
+png lab_on.png
+menu Display/Atom Selection/Hydrogens
+png lab_off.png
+menu Display/Labels/Off
+png h_off.png
+menu Display/Labels/Show Coordinates
+click 28 52
+file off.ps
+menu Project/Plot/PostScript
+menus
+menu Display/Atom Selection/Hydrogens
+png h_back.png
+click 28 52
+file on.ps
+menu Project/Plot/PostScript
+quit 0
+EOF
+prun hyd.txt > hyd.out || fail "Hydrogens run"
+[ "$(grep -c '^MENU: Display/Atom Selection/Hydrogens' hyd.out)" = 2 ] &&
+   grep '^MENU: Display/Atom Selection/Hydrogens' hyd.out | head -1 |
+      grep -q '\[x\]$' &&
+   grep '^MENU: Display/Atom Selection/Hydrogens' hyd.out | tail -1 |
+      grep -q '\[ \]$' || fail "Hydrogens: on at first, then off"
+! cmp -s h_on.png h_off.png     || fail "Hydrogens off: still drawn"
+cmp -s h_on.png h_back.png      || fail "Hydrogens back on: not as before"
+! cmp -s lab_on.png lab_off.png || fail "Hydrogens off: still labelled"
+[ "$(grep -c '^MESSAGE: Atom: .* H9 ' hyd.out)" = 1 ] ||
+   fail "Hydrogens off: H9 picked (or not, on)"
+[ "$(wc -l < off.ps)" -lt "$(wc -l < on.ps)" ] ||
+   fail "Hydrogens off: still in the PostScript plot"
+
 # MoG's own icon (linux/icons) on its windows: from the icon theme if
 # it is installed, else all 8 sizes beside the build
 icon=$(MOG_GTK_DEBUG=1 prun menus.txt | grep '^MoG icon:')

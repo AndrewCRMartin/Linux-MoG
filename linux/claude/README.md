@@ -146,9 +146,13 @@ Once that is done, add mutually exclusive menu options with check boxes:
 'Display > Atom Selection > N, CA, C, O atoms'
 which that allows the user to switch between these representations simply by switching between the data structure used. When writing files, the full-data representation will always be written as these reduced versions are only used for display purposes.
 
+Add a 'Display > Atom Selection > Hydrogens' menu option. This should be on by default, but when selected to switch it off, hydrogens will not be displayed. Since hydrogens only ever form one bond (or 'connection'), this can be done in the display code rather than by changing the data structures (i.e. if one of the atoms being connected is a hydrogen, just don't draw the connection). Code for identifying hydrogens is present in the Convert utility.
+
+Add a 'Display > Waters' menu option. Like the Hydrogens option, this should be on by default, but when selected to switch it off, waters will not be displayed. As with hydrogens, the shold be handled in the display code. Waters can be identified using various residue names, so all of these should be excluded: HOH, OH2, OHH, DOD, OD2, ODD, WAT
+
 TODO
 
-Add another 'Display > Atom Selection > Hydrogens' menu option. This should be on by default, but when selected to switch it off, hydrogens will not be displayed. Since hydrogens only ever form one bond (or 'connection'), this can be done in the display code rather than by changing the data structures (i.e. if one of the atoms being connected is a hydrogen, just don't draw the connection). Code for identifying hydrogens is present in the Convert utility.
+Modify the code that creates the connections between CA atoms so that  the maximum distance is 5A.
 
 Place any unused code and directories under a top-level ATTIC directory
 
