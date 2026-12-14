@@ -43,10 +43,10 @@ void             lx_set_program(const char *name);
  * movement in pixels since its last call, and end TRUE (no movement)
  * when the button is let go */
 #define LX_DRAG_ROTXY    0   /* left: dx about Y, dy about X            */
-#define LX_DRAG_ROTZ     1   /* right + Shift: dx about Z               */
+#define LX_DRAG_ROTZ     1   /* left + Shift: dx about Z                */
 #define LX_DRAG_TRANSXY  2   /* right: dx along X, dy along Y           */
-#define LX_DRAG_TRANSZ   3   /* left + Ctrl: dy along Z                 */
-#define LX_DRAG_ZOOM     4   /* left + Shift: dy                        */
+#define LX_DRAG_TRANSZ   3   /* right + Shift: dy along Z               */
+#define LX_DRAG_ZOOM     4   /* middle, right + Ctrl, the wheel: dy     */
 void             lx_set_drag(void (*fn)(int mode, double dx, double dy,
                                         int end));
 void             lx_set_handlers(void (*menu)(void *item),

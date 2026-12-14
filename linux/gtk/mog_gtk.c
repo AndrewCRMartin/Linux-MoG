@@ -601,14 +601,18 @@ static void do_click(int x, int y)
    the left button picks an atom; dragging turns or moves the molecule:
 
      left            rotate about Y (left-right) and X (up-down)
-     left + Ctrl     translate along Z (up-down)
-     left + Shift    zoom (up-down)
+     left + Shift    rotate about Z (left-right)
      right           translate along X (left-right) and Y (up-down)
-     right + Shift   rotate about Z (left-right)
+     right + Shift   translate along Z (up-down)
+     right + Ctrl    zoom (up-down)
+     middle          zoom (up-down)
+
+   and the wheel zooms, as WHEEL_PIXELS of a drag a notch.
 
    The movement is passed on (lx_set_drag) as it comes, gathered while
    the last is being drawn. */
-#define DRAG_START 4               /* pixels before a press is a drag */
+#define DRAG_START   4             /* pixels before a press is a drag */
+#define WHEEL_PIXELS 10.0          /* a wheel notch zooms as this drag */
 static struct {
    int    button, dragging, mode, running;
    guint  idle;
@@ -633,9 +637,11 @@ static GdkModifierType keys_held(GdkModifierType state, int scripted_drag)
 static int drag_mode(int button, GdkModifierType state)
 {
    if(button == 1)
-      return(state & GDK_SHIFT_MASK   ? LX_DRAG_ZOOM :
-             state & GDK_CONTROL_MASK ? LX_DRAG_TRANSZ : LX_DRAG_ROTXY);
-   return(state & GDK_SHIFT_MASK ? LX_DRAG_ROTZ : LX_DRAG_TRANSXY);
+      return(state & GDK_SHIFT_MASK ? LX_DRAG_ROTZ : LX_DRAG_ROTXY);
+   if(button == 2)
+      return(LX_DRAG_ZOOM);
+   return(state & GDK_SHIFT_MASK   ? LX_DRAG_TRANSZ :
+          state & GDK_CONTROL_MASK ? LX_DRAG_ZOOM : LX_DRAG_TRANSXY);
 }
 
 static void drag_flush(int end)
@@ -737,7 +743,7 @@ static void drag_release(void)
 static gboolean on_area_press(GtkWidget *w, GdkEventButton *e, gpointer data)
 {
    (void)w; (void)data;
-   if((e->button != 1 && e->button != 3) || e->type != GDK_BUTTON_PRESS ||
+   if(e->button < 1 || e->button > 3 || e->type != GDK_BUTTON_PRESS ||
       drag.button)
       return(FALSE);
    drag.button   = (int)e->button;
@@ -760,6 +766,33 @@ static gboolean on_area_release(GtkWidget *w, GdkEventButton *e,
    (void)w; (void)data;
    if((int)e->button != drag.button) return(FALSE);
    drag_release();
+   return(TRUE);
+}
+
+/* The wheel zooms: notches > 0 down (out), < 0 up (in) */
+static void wheel_zoom(double notches)
+{
+   if(notches == 0.0 || drag.button || !drag_allowed()) return;
+   drag.running = 1;
+   on_drag(LX_DRAG_ZOOM, 0.0, notches * WHEEL_PIXELS, 0);
+   on_drag(LX_DRAG_ZOOM, 0.0, 0.0, 1);
+   drag.running = 0;
+}
+
+static gboolean on_area_scroll(GtkWidget *w, GdkEventScroll *e, gpointer data)
+{
+   double dx, dy;
+   (void)w; (void)data;
+   switch(e->direction)
+   {
+   case GDK_SCROLL_UP:   wheel_zoom(-1.0); break;
+   case GDK_SCROLL_DOWN: wheel_zoom(1.0);  break;
+   case GDK_SCROLL_SMOOTH:
+      if(gdk_event_get_scroll_deltas((GdkEvent *)e, &dx, &dy))
+         wheel_zoom(dy);
+      break;
+   default: break;
+   }
    return(TRUE);
 }
 
@@ -792,7 +825,10 @@ void lx_open_display(const char *title, int width, int height,
    gtk_widget_set_size_request(area, width, height);
    gtk_widget_add_events(area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
                                GDK_BUTTON1_MOTION_MASK |
-                               GDK_BUTTON3_MOTION_MASK);
+                               GDK_BUTTON2_MOTION_MASK |
+                               GDK_BUTTON3_MOTION_MASK |
+                               GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+   g_signal_connect(area, "scroll-event", G_CALLBACK(on_area_scroll), NULL);
    g_signal_connect(area, "draw", G_CALLBACK(on_draw), NULL);
    g_signal_connect(area, "size-allocate", G_CALLBACK(on_size), NULL);
    g_signal_connect(area, "button-press-event", G_CALLBACK(on_area_press),
@@ -2253,8 +2289,8 @@ static void script_command(char *line)
    }
    else if(!strcmp(cmd, "drag"))
    {
-      /* drag left|right[+shift|+ctrl] DX DY: from the display's centre,
-         in ten steps */
+      /* drag left|middle|right[+shift|+ctrl] DX DY: from the display's
+         centre, in ten steps */
       char            but[32] = "";
       double          dx = 0, dy = 0, x0, y0;
       int             k;
@@ -2264,7 +2300,8 @@ static void script_command(char *line)
       if(strstr(but, "+ctrl"))  st |= GDK_CONTROL_MASK;
       x0 = area ? gtk_widget_get_allocated_width(area) / 2.0 : 0;
       y0 = area ? gtk_widget_get_allocated_height(area) / 2.0 : 0;
-      drag.button   = strncmp(but, "right", 5) ? 1 : 3;
+      drag.button   = !strncmp(but, "right", 5)  ? 3 :
+                      !strncmp(but, "middle", 6) ? 2 : 1;
       drag.dragging = 0;
       drag.x0 = x0; drag.y0 = y0;
       for(k = 1; k <= 10; k++)
@@ -2274,6 +2311,8 @@ static void script_command(char *line)
       }
       drag_release();
    }
+   else if(!strcmp(cmd, "wheel"))
+      wheel_zoom(a);                  /* wheel N: N notches, < 0 up    */
    else if(!strcmp(cmd, "resize"))
       gtk_window_resize(GTK_WINDOW(win), a, b);
    else if(!strcmp(cmd, "shot"))

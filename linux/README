@@ -41,17 +41,19 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
 
       Rotate about Y          left to right  left button
       Rotate about X          up and down    left button
-      Rotate about Z          left to right  right button + Shift
+      Rotate about Z          left to right  left button + Shift
       Translate along X       left to right  right button
       Translate along Y       up and down    right button
-      Translate along Z       up and down    left button + Ctrl
-      Zoom                    up and down    left button + Shift
+      Translate along Z       up and down    right button + Shift
+      Zoom                    up and down    middle button
+      Zoom                    wheel          -
+      Zoom                    up and down    right button + Ctrl
 
     Half a degree a pixel; translations follow the pointer; zoom 1% a
-    pixel (up zooms in). As with the buttons, a drag moves only the
-    group in Move Group mode, and Ctrl+left spins the torsion in
-    Torsion mode (up as Z+). The molecule can be turned while MoG waits
-    for an atom to be clicked.
+    pixel (up zooms in), a wheel notch as 10 pixels (up zooms in). As
+    with the buttons, a drag moves only the group in Move Group mode,
+    and Shift+right spins the torsion in Torsion mode (up as Z+). The
+    molecule can be turned while MoG waits for an atom to be clicked.
   - The window can be resized: it opens 800 x 600 (menus, display,
     panel and status bar), or with the drawing area (ScrWidth x
     ScrHeight) DISPLAY's size from mog.def (its width less

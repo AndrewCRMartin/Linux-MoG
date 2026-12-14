@@ -226,7 +226,7 @@ static void LxPick(int x, int y)
    PickAtom(x,y);
 }
 /* GTK: dragging in the display turns, moves or zooms the molecule (the
-   group in Move Group mode; Ctrl+left spins the torsion in Torsion
+   group in Move Group mode; Shift+right spins the torsion in Torsion
    mode) as the buttons do, by as much as the mouse has moved:
    LX_DEG_PIXEL degrees, the display's own scale, or LX_ZOOM_PIXEL a
    pixel. The buttons' step sizes are kept. +z is towards the viewer. */

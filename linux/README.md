@@ -70,10 +70,13 @@ With the DISPLAY line removed from mog.def, the default MoG window is now much t
 
 The default should be 800 x 600
 
-TODO
+The shared code from 'Convert' is complaining about 'Too many connections!' 
+change the check to "nconnect > MAXCON" instead of "nconnect >= MAXCON"
+
+Change this in the original Amiga code as well
 
 
-Modifythe rotation, translation and scaling using mouse drags to work as described in the following table. Note that there are now multiple options for zoom:
+Modify the rotation, translation and scaling using mouse drags to work as described in the following table. Note that there are now multiple options for zoom:
 
 -----------------------|----------------|----------------------|-----------------------
  Function              | Mouse movement | Mouse button pressed | Keyboard keys pressed 
@@ -90,11 +93,18 @@ Zoom                   | up and down    | Right                | Ctrl
 -----------------------|----------------|----------------------|-----------------------
 
 
+TODO
 
-Add the ability to 'Rotate about Z axis' by moving the mouse left to right while pressing the Right mouse button and holding Ctrl (as well as while holding Shift as it is at the moment)
+Create a Linux icon to start MoG based on the icon used for AMPlot
+
+Slow down the default animation speed when using the buttons in the right-hand panel. Add a 'Project > Preferences' menu item that opens a window in which preferences can be set. Initially his should only include the animation speed which should be specified with a slider that goes from 2 frames per second (2fps) to 50fps.
 
 
-The shared code from 'Convert' is complaining 
+
+
+There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
+# See pdb1yqv as an example
+# Use the new code from the bioplib directory
 
 Add a 'Display > Atom Selection' option that allows the user to include/exclude hydrogens (as was done in 'Convert') and also provides the following options (all of which appeared in 'Convert'):
 - All atoms (default)
@@ -102,14 +112,6 @@ Add a 'Display > Atom Selection' option that allows the user to include/exclude 
 - N, CA, C
 - CA
 
-Create a Linux icon to start MoG based on the icon used for AMPlot
-
-There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
-# See pdb1yqv as an example
-# Use the new code from the bioplib directory
-
-
-Slow down the default animation speed. Add a 'Project > Preferences' menu item that opens a window in which preferences can be set. Initially his should only include the animation speed which should be specified with a slider that goes from 2 frames per second (2fps) to 50fps.
 
 Add a 'slabbing' option
 

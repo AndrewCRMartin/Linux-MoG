@@ -70,21 +70,29 @@ drag left 0 60
 png rotx.png
 drag left 0 -60
 png rotx0.png
-drag right+shift 60 0
+drag left+shift 60 0
 png rotz.png
-drag right+shift -60 0
+drag left+shift -60 0
 png rotz0.png
 drag right 40 -20
 png trans.png
 drag right -40 20
 png trans0.png
-drag left+shift 0 -50
+drag middle 0 -50
 png zoom.png
-drag left+shift 0 50
+drag middle 0 50
 png zoom0.png
-drag left+ctrl 0 40
+drag right+ctrl 0 -50
+png zoomr.png
+drag right+ctrl 0 50
+png zoomr0.png
+wheel -5
+png zoomw.png
+wheel 5
+png zoomw0.png
+drag right+shift 0 40
 png transz.png
-drag left+ctrl 0 -40
+drag right+shift 0 -40
 png transz0.png
 menus
 answer cancel
@@ -121,12 +129,15 @@ head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"
 # Mouse drags: each moves the molecule, and the opposite drag brings it
 # back (to within a pixel or two: positions are rounded to pixels)
 diff() { python3 -I "$(dirname "$0")/pngdiff.py" "$1" "$2"; }
-for f in roty rotx rotz trans zoom transz; do
+for f in roty rotx rotz trans zoom zoomr zoomw transz; do
    [ "$(diff before.png $f.png)" -gt 100 ] || fail "drag $f did nothing"
    [ "$(diff before.png ${f}0.png)" -le 20 ] || fail "drag $f not undone"
 done
+# The three zooms are the same zoom: 50 pixels up, 5 wheel notches up
+[ "$(diff zoom.png zoomr.png)" -le 20 ] || fail "right+Ctrl zoom differs"
+[ "$(diff zoom.png zoomw.png)" -le 20 ] || fail "wheel zoom differs"
 
-# Torsion mode: Ctrl+left drag spins the torsion, as the Z buttons do.
+# Torsion mode: Shift+right drag spins the torsion, as the Z buttons do.
 # Butane: C1, C2, C3, C4 as first drawn. Dragging up spins as Z+ does:
 # 150 pixels is +75 degrees, which five steps of Z- (15 degrees) undo
 cp "$(dirname "$SAMPLE")/butane.mog" butane.mog
@@ -139,7 +150,7 @@ click 118 63
 click 161 94
 click 156 128
 png tor0.png
-drag left+ctrl 0 -150
+drag right+shift 0 -150
 png tor1.png
 button 10 5
 png tor2.png
