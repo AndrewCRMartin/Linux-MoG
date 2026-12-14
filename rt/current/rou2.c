@@ -495,6 +495,10 @@ char *file;
                      i;
    char              buffer[SMALLBUFF];
    IOBUFF            iobuff;                    /* V1.1 */
+#ifdef __linux__
+   int               lxmog2 = FALSE;            /* 8 connection columns */
+   char              lxver[SMALLBUFF];
+#endif
    
    /* Initilaise i/o buffer */
    iobuff.firstcall = TRUE;                     /* V1.1 */
@@ -513,6 +517,25 @@ char *file;
       */
       mygetsbuff(fh,buffer,SMALLBUFF-1,&iobuff);      /* V1.1 */
       terminate(buffer);
+#ifdef __linux__
+      /* Linux: version 2 of the format starts "VERSION mog2", and has 8
+         connection columns, not 4
+      */
+      if(!strncmp(buffer,"VERSION",7))
+      {
+         lxver[0] = '\0';
+         sscanf(buffer+7,"%s",lxver);
+         if(strcmp(lxver,"mog2"))
+         {
+            ReqMessage(CWindow,"Unknown MoG file version",0);
+            Close((BPTR)fh);
+            return(0);
+         }
+         lxmog2 = TRUE;
+         mygetsbuff(fh,buffer,SMALLBUFF-1,&iobuff);
+         terminate(buffer);
+      }
+#endif
       sscanf(buffer,"%d",&natom);
       World.numsp = natom;
       if(World.sp)
@@ -546,6 +569,17 @@ char *file;
          terminate(buffer);
          if(strlen(buffer) < 10) break;
          
+#ifdef __linux__
+         if(lxmog2)
+            sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d",
+               &temp1, &temp2, &temp3,
+               &dummyi, &dummyi, &dummyi, &dummyi,   /* Links not needed */
+               &dummyi, &dummyi, &dummyi, &dummyi,
+                World.sp[i].atnam,
+                World.sp[i].resnam,
+               &World.sp[i].resnum);
+         else
+#endif
          sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d",
             &temp1,
             &temp2,

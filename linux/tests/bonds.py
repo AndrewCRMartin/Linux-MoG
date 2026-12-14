@@ -17,14 +17,18 @@ def key(name, x, y, z):
 
 def mog(lines):
     # 2 header lines, then x y z (8 columns each), 4 links (5 columns
-    # each, offsets to later atoms), atom name, ...
-    atoms, links = [], []
+    # each, offsets to other atoms), atom name, ...; version 2 (a first
+    # line "VERSION mog2") has 8 links
+    atoms, links, n = [], [], 4
+    if lines and lines[0].startswith("VERSION"):
+        assert lines[0].split()[1] == "mog2", lines[0]
+        lines, n = lines[1:], 8
     for line in lines[2:]:
         if not line.strip():
             continue
         x, y, z = line[0:8], line[8:16], line[16:24]
-        offs = [int(line[24 + 5 * i:29 + 5 * i]) for i in range(4)]
-        atoms.append(key(line[45:].split()[0], x, y, z))
+        offs = [int(line[24 + 5 * i:29 + 5 * i]) for i in range(n)]
+        atoms.append(key(line[24 + 5 * n:].split()[0], x, y, z))
         links.append([len(atoms) - 1 + o for o in offs if o])
     return atoms, links
 

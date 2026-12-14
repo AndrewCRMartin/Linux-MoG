@@ -64,6 +64,7 @@ extern struct IntuiText IText12;
 extern UBYTE FileNameSIBuff[160];
 
 #ifdef __linux__
+extern int LxMogVersion;       /* rou2.c: 2, or 1 for the old format    */
 
 /**************************************************************************/
 /* GTK: the window is a dialog. Convert converts and stays; OK converts
@@ -78,10 +79,14 @@ static int LxConvertWindow(void)
                                        "N,CA,C,O"};
    static const int         selv[5] = {SELECT_ALL,SELECT_NOH,SELECT_CA,
                                        SELECT_NCAC,SELECT_NCACO};
+   static const char *const vers[2] = {"MoG 2 (8 connections)",
+                                       "MoG 1 (old, 4 connections)"};
+   static const int         verv[2] = {2,1};
    LxDialog *d;
    char     last[160];
    int      lasttype = filetype,
-            lastsel  = selection;
+            lastsel  = selection,
+            lastver  = LxMogVersion;
 
    strcpy(last,(char *)FileNameSIBuff);
    d = lx_dialog_new("MoG File Creation Utility. V1.02",
@@ -89,6 +94,7 @@ static int LxConvertWindow(void)
    lx_dialog_file(d,"File:",FileNameSIBuff,160,"File to Convert");
    lx_dialog_choice(d,"File Type:",&filetype,2,types,typev);
    lx_dialog_choice(d,"Atom Selection:",&selection,5,sels,selv);
+   lx_dialog_choice(d,"Write As:",&LxMogVersion,2,vers,verv);
    for(;;)
    {
       switch(lx_dialog_run(d,"_OK","C_onvert"))
@@ -98,10 +104,11 @@ static int LxConvertWindow(void)
          strcpy(last,(char *)FileNameSIBuff);
          lasttype = filetype;
          lastsel  = selection;
+         lastver  = LxMogVersion;
          break;
       case LX_OK:
          if(strcmp(last,(char *)FileNameSIBuff) || lasttype != filetype ||
-            lastsel != selection)
+            lastsel != selection || lastver != LxMogVersion)
             do_convert = 1;
          GadgetOK((APTR)&OK);
          break;
@@ -175,6 +182,11 @@ main(int argc,
          case 'r': case 'R':  /* Supress renaming of .mog files   */
             supress_rename = TRUE;
             break;
+#ifdef __linux__
+         case 'o': case 'O':  /* Write the old MoG format (4 links) */
+            LxMogVersion = 1;
+            break;
+#endif
          default:
             break;            /* Ignore anything else             */
          }

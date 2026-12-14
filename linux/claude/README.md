@@ -120,18 +120,17 @@ Add the ability to load a file through the command line. The extension will spec
 
 commit and push
 
+Change the way 'Calculate > Distance', 'Calculate > Angle', and 'Calculate > Torsion' work such that they have mutually exclusive tick marks on the menu and remain active until clicked again.
+
 
 TODO
-
-Change the way 'Calculate > Distance', 'Calculate > Angle', and 'Calculate > Torsion' work such that they have mutually exclusive tick marks on the menu and remain active until clicked again.
 
 Introduce a new .mog format. The first line will start with
    VERSION mog2
 The new format will have 8 columns for connections between atoms rather than the current 4 columns. The .mog file parser will read the current file format as before and, for the new format will recognise the VERSION line and read the 8 connection columns instead of 4. The code that prints 'Too many connections' will need to handle 8 connections. When writing .mog files, the default will now be the new mog2 format, but the Convert utility will also allow the old format files to be written.
 
-There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
-# See pdb1yqv as an example
-# Use the new code from the bioplib directory
+
+This change should be done at file load time (but only for PDB and .mog files). The change would retain the current data-structure used for the internal representation, but also add the variants such that switching between them 
 
 Add a 'Display > Atom Selection' option that allows the user to include/exclude hydrogens (as was done in 'Convert') and also provides the following options (all of which appeared in 'Convert'):
 - All atoms (default)
@@ -139,6 +138,14 @@ Add a 'Display > Atom Selection' option that allows the user to include/exclude 
 - N, CA, C
 - CA
 
+
+Add to the 'Display' menu, the following sub-menu options:
+'Display > Style > Wireframe' and 'Display > Style > Ball-and-stick'. These should be mutually exclusive with Wireframe being the default. Ball-and-stick will generate a small sphere at the location of each atom.
+
+
+There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
+# See pdb1yqv as an example
+# Use the new code from the bioplib directory
 
 Add a 'slabbing' option
 

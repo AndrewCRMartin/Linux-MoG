@@ -530,6 +530,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
                    -DCONVERT=$<TARGET_FILE:convert-gtk>
                    -DUNCONVERT=$<TARGET_FILE:unconvert-gtk>
                    -DPDB=${CONVERT_SRC_DIR}/test.pdb
+                   -DMOGVER=2
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_gtk_roundtrip
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
   # End to end on broadway: the Convert and UnConvert dialogs, CPK's

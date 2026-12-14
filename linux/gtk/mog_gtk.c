@@ -62,6 +62,7 @@ static char  *pend_file = NULL;       /* the next file chooser's answer */
 static GQueue pend_answers = G_QUEUE_INIT;  /* next messages' answers  */
 static GQueue pend_dialogs = G_QUEUE_INIT;  /* next dialogs' answers   */
 static GQueue pend_entries = G_QUEUE_INIT;  /* "n text" for next dialog */
+static GQueue pend_choices = G_QUEUE_INIT;  /* "n k" for next dialog     */
 static char  *shot_dir = NULL;        /* "shots": save dialogs here   */
 static void script_start(const char *file);
 static void script_go(void);
@@ -1956,6 +1957,18 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
             gtk_entry_set_text(GTK_ENTRY(d->entry[n]), t);
          g_free(e);
       }
+      while((e = g_queue_pop_head(&pend_choices)) != NULL)
+      {
+         int n = -1, c = 0;
+         k = -1;
+         sscanf(e, "%d %d", &n, &k);
+         for(i = 0; i < d->nf; i++)
+            if(d->f[i].kind == F_CHOICE && c++ == n && k >= 0 &&
+               k < d->f[i].n)
+               gtk_toggle_button_set_active(
+                  GTK_TOGGLE_BUTTON(d->f[i].radio[k]), TRUE);
+         g_free(e);
+      }
       r = g_queue_is_empty(&pend_dialogs)
           ? (ok_label ? GTK_RESPONSE_OK : GTK_RESPONSE_CANCEL)
           : GPOINTER_TO_INT(g_queue_pop_head(&pend_dialogs));
@@ -2455,6 +2468,8 @@ int lx_image_save(const char *file)
  *   dialog ok|cancel|apply answer the next dialog (default: OK); or N,
  *                          the id of one of its own buttons
  *   entry N TEXT           set the next dialog's text field N
+ *   choice N K             in the next dialog, pick choice K (0 = first)
+ *                          of its choices N (0 = the first set)
  *   button N FRAMES        hold control button N (0 = first) for FRAMES
  *   press N                a mouse press and release on button N, as GTK
  *                          sends them (one step)
@@ -2576,6 +2591,8 @@ static void script_command(char *line)
       image_clicked();
    else if(!strcmp(cmd, "entry"))
       g_queue_push_tail(&pend_entries, g_strdup(arg));
+   else if(!strcmp(cmd, "choice"))
+      g_queue_push_tail(&pend_choices, g_strdup(arg));
    else if(!strcmp(cmd, "button"))
    {
       if(a < 0 || a >= npanel || busy || !on_gadget) return;

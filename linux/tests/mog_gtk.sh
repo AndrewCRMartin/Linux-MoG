@@ -127,7 +127,10 @@ done
 ! cmp -s start.png rotated.png || fail "X+ button did not rotate"
 cmp -s start.png view.png      || fail "Set View (identity) != start view"
 ! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
-cmp -s mol.mog out.mog         || fail "Save As changed the molecule"
+# (MoG writes version 2 of the format; mol.mog is version 1)
+[ "$(head -1 out.mog)" = "VERSION mog2" ] || fail "Save As: not mog2"
+python3 -I "$(dirname "$0")/mog1.py" out.mog | cmp -s mol.mog - ||
+   fail "Save As changed the molecule"
 head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"
 # Mouse drags: each moves the molecule, and the opposite drag brings it
 # back (to within a pixel or two: positions are rounded to pixels)

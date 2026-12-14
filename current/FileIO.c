@@ -67,6 +67,10 @@ ReadCoord(struct FileHandle *fp,
             oldsize;
    char     buffer[SMALLBUFF];
    IOBUFF   iobuff;
+#ifdef __linux__
+   int      lxnlink = 4;     /* connection columns: 4, or 8 in mog2   */
+   char     lxver[SMALLBUFF];
+#endif
 
    if (fp)
    {
@@ -90,6 +94,27 @@ ReadCoord(struct FileHandle *fp,
       oldsize = NAtom;
       mygetsbuff(fp,buffer,SMALLBUFF,&iobuff);
       TERMINATE(buffer);
+#ifdef __linux__
+      /* Linux: version 2 of the format starts with a line "VERSION mog2",
+         and has 8 connection columns where version 1 (no VERSION line)
+         has 4
+      */
+      if(!strncmp(buffer,"VERSION",7))
+      {
+         lxver[0] = '\0';
+         sscanf(buffer+7,"%s",lxver);
+         if(strcmp(lxver,"mog2"))
+         {
+            ReqMessage(DWindow,"Unknown MoG file version",0);
+            if(!mol) NAtom = 0;
+            ClearPointerV2(DWindow);
+            return(0);
+         }
+         lxnlink = 8;
+         mygetsbuff(fp,buffer,SMALLBUFF,&iobuff);
+         TERMINATE(buffer);
+      }
+#endif
       sscanf(buffer,"%d",&NAtom);
 
       if(!mol)
@@ -169,6 +194,27 @@ ReadCoord(struct FileHandle *fp,
          }
          if(strlen(buffer) < 10) break;
          TERMINATE(buffer);
+#ifdef __linux__
+         for(count2=0; count2<MAXLINK; count2++) mol[j].link[count2] = 0;
+         if(lxnlink == 8)
+            sscanf(buffer,"%lf%lf%lf%d%d%d%d%d%d%d%d%s%s%d%s",
+               &(mol[j].truex),
+               &(mol[j].truey),
+               &(mol[j].truez),
+               &(mol[j].link[0]),
+               &(mol[j].link[1]),
+               &(mol[j].link[2]),
+               &(mol[j].link[3]),
+               &(mol[j].link[4]),
+               &(mol[j].link[5]),
+               &(mol[j].link[6]),
+               &(mol[j].link[7]),
+                mol[j].atnam,
+                mol[j].resnam,
+               &(mol[j].resnum),
+                mol[j].chain);
+         else
+#endif
          sscanf(buffer,"%lf%lf%lf%d%d%d%d%s%s%d%s",
             &(mol[j].truex),
             &(mol[j].truey),
@@ -182,11 +228,17 @@ ReadCoord(struct FileHandle *fp,
             &(mol[j].resnum),
              mol[j].chain);
              
+#ifndef __linux__
              mol[j].link[4] = 0;   /* Not used in current file format */
+#endif
              
          /* Set default colour for all links */
          count2=0;
+#ifdef __linux__
+         while(count2<MAXLINK && mol[j].link[count2])
+#else
          while(mol[j].link[count2] && count2<4)
+#endif
          {
             mol[j].colour[count2]=1;
             count2++;
@@ -246,11 +298,24 @@ WriteCoords(struct FileHandle *fh)
       zmin = MIN(zmin,mol[j].truez);
       zmax = MAX(zmax,mol[j].truez);
    }
+#ifdef __linux__
+   /* Linux: version 2 of the format (see ReadCoord()) */
+   myputs(fh,"VERSION mog2\n");
+#endif
    sprintf(buffer,"%5d\n",NAtom); myputs(fh,buffer);
    sprintf(buffer,"%8.3lf%8.3lf%8.3lf%8.3lf%8.3lf%8.3lf\n",
            xmin,xmax,ymin,ymax,zmin,zmax); myputs(fh,buffer);
    for(j=0;j<NAtom;j++)
    {
+#ifdef __linux__
+      sprintf(buffer,"%8.3lf%8.3lf%8.3lf%5d%5d%5d%5d%5d%5d%5d%5d %-4s %-4s%5d %1s\n",
+              mol[j].truex,mol[j].truey,mol[j].truez,
+              mol[j].link[0],mol[j].link[1],mol[j].link[2],mol[j].link[3],
+              mol[j].link[4],mol[j].link[5],mol[j].link[6],mol[j].link[7],
+              mol[j].atnam,mol[j].resnam,mol[j].resnum,mol[j].chain);
+      myputs(fh,buffer);
+      continue;
+#endif
       sprintf(buffer,"%8.3lf%8.3lf%8.3lf%5d%5d%5d%5d %-4s %-4s%5d %1s\n",
               mol[j].truex,mol[j].truey,mol[j].truez,
               mol[j].link[0],mol[j].link[1],mol[j].link[2],mol[j].link[3],

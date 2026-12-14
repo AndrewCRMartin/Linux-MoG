@@ -142,7 +142,21 @@ const char *mc_from_mog(const char *mogfile, int type, const char *outfile)
    {
       int   n = 0;
       float x, y, z;
-      if(fgets(buffer, sizeof(buffer), in) && atoi(buffer) > 0 &&
+      char  ver[sizeof(buffer)];
+      int   ok = fgets(buffer, sizeof(buffer), in) != NULL;
+      /* version 2: "VERSION mog2" comes first */
+      if(ok && !strncmp(buffer, "VERSION", 7))
+      {
+         ver[0] = '\0';
+         sscanf(buffer + 7, "%s", ver);
+         if(strcmp(ver, "mog2"))
+         {
+            fclose(in);
+            return("Unknown MoG file version");
+         }
+         ok = fgets(buffer, sizeof(buffer), in) != NULL;
+      }
+      if(ok && atoi(buffer) > 0 &&
          fgets(buffer, sizeof(buffer), in))
          while(fgets(buffer, sizeof(buffer), in))
             if(sscanf(buffer, "%f%f%f", &x, &y, &z) == 3 &&

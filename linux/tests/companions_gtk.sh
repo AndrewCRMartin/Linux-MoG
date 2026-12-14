@@ -82,7 +82,8 @@ EOF
 run convert "$BIN/convert"
 grep -qx 'DIALOG: MoG File Creation Utility. V1.02 -> Apply' convert.out ||
    fail "Convert's Convert"
-[ "$(head -1 test.mog | tr -d ' ')" = 119 ] || fail "test.mog not written"
+[ "$(head -1 test.mog)" = "VERSION mog2" ] &&
+   [ "$(sed -n 2p test.mog | tr -d ' ')" = 119 ] || fail "test.mog not written"
 mv test.mog all.mog
 # OK converts too, as the file has not been converted since
 cat > convert2.txt <<'EOF'
@@ -138,7 +139,8 @@ grep -q '^MESSAGE: File does not have' mog.out && fail "extension asked"
 [ "$(grep -c '^FILE: Write PDB File' mog.out)" = 2 ] || fail "Save asked"
 cmp -s again.pdb out.pdb        || fail "MoG's .ent file (Save)"
 grep -qx 'FILE: Write MOG File -> ent.mog' mog.out    || fail "Save As MoG"
-[ "$(head -1 ent.mog | tr -d ' ')" = 119 ] || fail "ent.mog"
+[ "$(head -1 ent.mog)" = "VERSION mog2" ] &&
+   [ "$(sed -n 2p ent.mog | tr -d ' ')" = 119 ] || fail "ent.mog"
 cmp -s out.pdb tools/test.pdb   || fail "MoG's PDB is not unconvert's"
 cmp -s out.cssr tools/s.cssr    || fail "MoG's CSSR is not unconvert's"
 # Through CSSR and back: the same atoms and coordinates
@@ -174,7 +176,8 @@ cmp -s far.mog cut.mog || fail "PDB -> MoG with far atoms"
 # A MoG file with its 4th atom's x 9999.000 (as MoG writes it)
 python3 -I - <<'EOF'
 l = open('cut.mog').read().splitlines(True)
-l[5] = '9999.000' + l[5][8:]
+i = 6 if l[0].startswith('VERSION') else 5
+l[i] = '9999.000' + l[i][8:]
 open('farm.mog', 'w').writelines(l)
 EOF
 # (its name and position: drop; gone leaves it and its bonds out)
@@ -250,6 +253,100 @@ run quit "$BIN/mog" x.xyz
 grep -q '^MESSAGE: Unknown file type' quit.out || fail "mog x.xyz"
 run quit "$BIN/mog" missing.mog
 grep -q '^MESSAGE: Unable to open file' quit.out || fail "mog missing.mog"
+cd ..
+
+# ---- MoG files, version 2: a first line "VERSION mog2" and 8
+# connection columns (version 1, the old format: no VERSION line, 4).
+# Written by default (convert -o, or Write As in Convert's window, writes
+# version 1); MoG, UnConvert and CPK read both
+mkdir mog2 && cd mog2 || exit 1
+python3 -I - <<'EOF'
+import math
+# SF6, sulphur with 6 bonds; and an atom with 9 neighbours, 1 too many
+mols = {'sf6': [('S', 0, 0, 0)] + [('F%d' % (i + 1),) + v for i, v in
+        enumerate([(1.56, 0, 0), (-1.56, 0, 0), (0, 1.56, 0), (0, -1.56, 0),
+                   (0, 0, 1.56), (0, 0, -1.56)])],
+        'c9': [('C', 0, 0, 0)] + [('X%d' % (i + 1), 1.5 * math.cos(i * 0.7),
+                                   1.5 * math.sin(i * 0.7), 0) for i in range(9)]}
+for name, atoms in mols.items():
+    with open(name + '.pdb', 'w') as f:
+        for i, (n, x, y, z) in enumerate(atoms):
+            f.write('HETATM%5d  %-3s MOL A   1    %8.3f%8.3f%8.3f  1.00  0.00\n'
+                    % (i + 1, n, x, y, z))
+EOF
+cp sf6.pdb sf6o.pdb && cp sf6.pdb sf6d.pdb && cp sf6.pdb sf6e.pdb ||
+   fail "mog2 files"
+"$BIN/convert" -q -p sf6.pdb 2> conv.err &&
+   "$BIN/convert" -q -o -p sf6o.pdb 2> convo.err &&
+   "$BIN/convert" -q -p c9.pdb 2> c9.err || fail "convert -q"
+[ "$(head -1 sf6.mog)" = "VERSION mog2" ] || fail "sf6.mog: not version 2"
+[ "$(sed -n 4p sf6.mog | cut -c25-64)" = \
+  "    1    2    3    4    5    6    0    0" ] || fail "SF6: S's 6 bonds"
+[ -s conv.err ] && fail "SF6, version 2: $(cat conv.err)"
+[ "$(sed -n 3p sf6o.mog | cut -c25-)" = "    1    2    3    4 S    MOL     1 A" ] ||
+   fail "SF6, convert -o: not version 1 with S's first 4 bonds"
+[ "$(grep -c 'Too many connections!' convo.err)" = 2 ] ||
+   fail "SF6, convert -o: 2 too many connections"
+[ "$(sed -n 4p c9.mog | cut -c25-64)" = \
+  "    1    2    3    4    5    6    7    8" ] || fail "9 bonds: the first 8"
+[ "$(grep -c 'Too many connections!' c9.err)" = 1 ] ||
+   fail "9 bonds: 1 too many connections"
+# Convert's window: Write As (its third choice) MoG 2, or MoG 1
+printf 'entry 0 sf6d.pdb\nchoice 2 1\ndialog apply\ndialog cancel\n' > convd.txt
+run convd "$BIN/convert"
+cmp -s sf6d.mog sf6o.mog || fail "Convert's Write As MoG 1"
+printf 'entry 0 sf6e.pdb\ndialog apply\ndialog cancel\n' > conve.txt
+run conve "$BIN/convert"
+cmp -s sf6e.mog sf6.mog || fail "Convert's window: not version 2"
+# UnConvert: both versions; all 6 bonds in CSSR, and back
+mogs sf6.mog p2.mog -p && mogs sf6o.mog p1.mog -p && mogs sf6.mog s.mog -s ||
+   fail "unconvert -q"
+cmp -s p2.pdb p1.pdb || fail "PDB from version 2 != from version 1"
+[ "$(bonds s.cssr)" = "$(bonds sf6.mog)" ] || fail "MoG 2 -> CSSR bonds"
+[ "$(bonds s.cssr | grep -c '^BOND')" = 6 ] || fail "SF6: not 6 bonds"
+rm s.mog && "$BIN/convert" -q -s s.cssr || fail "convert -q -s"
+[ "$(bonds s.mog)" = "$(bonds sf6.mog)" ] || fail "CSSR -> MoG 2 bonds"
+# MoG: reads both, writes version 2 (as it read it), and PDB and CSSR
+# through UnConvert
+cat > mog.txt <<'EOF'
+file sf6.mog
+menu Project/Open/MoG File
+file out2.mog
+menu Project/Save As/MoG File
+answer ok
+file out.cssr
+menu Project/Save As/CSSR File
+answer ok
+file sf6o.mog
+menu Project/Open/MoG File
+file out1.mog
+menu Project/Save As/MoG File
+answer ok
+close
+EOF
+run mog "$BIN/mog"
+cmp -s out2.mog sf6.mog || fail "MoG: version 2 saved differently"
+[ "$(head -1 out1.mog)" = "VERSION mog2" ] || fail "MoG: saved version 1"
+python3 -I "$(dirname "$0")/mog1.py" out1.mog | cmp -s sf6o.mog - ||
+   fail "MoG: version 1 saved differently"
+[ "$(bonds out.cssr)" = "$(bonds sf6.mog)" ] || fail "MoG 2 -> CSSR in MoG"
+# A version not known
+printf 'VERSION mog9\n    1\n   0.000   0.000   0.000   0.000   0.000   0.000\n   0.000   0.000   0.000    0    0    0    0    0    0    0    0 C    MOL     1 A\n' > bad.mog
+printf 'answer ok\nclose\n' > quit.txt
+run quit "$BIN/mog" bad.mog
+grep -qx 'MESSAGE: Unknown MoG file version -> OK' quit.out || fail "mog bad.mog"
+"$BIN/unconvert" -q -p bad.mog 2> bad.err
+grep -q 'Unknown MoG file version' bad.err && [ ! -e bad.pdb ] ||
+   fail "unconvert bad.mog"
+# CPK: the same picture from either version
+for v in sf6 sf6o; do
+   printf 'MOG %s.mog\nSIZE 4\nPREVIEW\n' $v > $v.cpk
+   printf 'image %s.png\nimageclick\n' $v > cpk$v.txt
+   run cpk$v "$BIN/cpk" $v.cpk
+done
+read -r w h c < <(pnginfo sf6.png)
+[ "$c" -gt 2 ] || fail "CPK: SF6 not drawn ($c colours)"
+cmp -s sf6.png sf6o.png || fail "CPK: version 2 drawn differently"
 cd ..
 
 # ---- CPK with a command file: it previews, the picture is clicked away

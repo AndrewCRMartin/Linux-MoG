@@ -37,7 +37,12 @@
 #define SMALLBUFF 101
 #define LARGEBUFF 255
 #define MAXGROUPS 40
+#ifdef __linux__
+/* Linux: 8 bonds an atom, as a version 2 MoG file holds (FileIO.c) */
+#define MAXLINK   8
+#else
 #define MAXLINK   5
+#endif
 
 #define GRAPHICS_REV 29
 #define INTUITION_REV 29

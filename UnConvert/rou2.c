@@ -68,7 +68,17 @@ MOG2PDB(char *filename)
    else
    {
       if(Window) WaitPointer(Window);
+#ifdef __linux__
+      if(ReadMOGAsPDB(fpin,pdb) < 0)        /* a version not known      */
+      {
+         fclose(fpin);
+         if(Window) ClearPointerV2(Window);
+         free(pdb);
+         return(0);
+      }
+#else
       ReadMOGAsPDB(fpin,pdb);
+#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -153,7 +163,17 @@ MOG2CSSR(char *filename)
    {
       if(Window) WaitPointer(Window);
 
+#ifdef __linux__
+      if(ReadMOGAsCSSR(fpin,cssr,&natom) < 0)   /* a version not known  */
+      {
+         fclose(fpin);
+         if(Window) ClearPointerV2(Window);
+         free(cssr);
+         return(0);
+      }
+#else
       ReadMOGAsCSSR(fpin,cssr,&natom);
+#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -188,6 +208,27 @@ MOG2CSSR(char *filename)
             CSSR  *cssr    Pointer to start of CSSR linked list
 */
 #define MAXBUFF 160
+#ifdef __linux__
+
+/* Linux: reads record 1 of a MoG file, and returns the number of its
+   connection columns: 4 for version 1 (record 1 is the number of atoms),
+   8 for version 2 (record 1 is "VERSION mog2", the number of atoms
+   follows), or 0 for a version not known
+*/
+static int LxMogColumns(FILE *fp)
+{
+   char buffer[MAXBUFF],
+        ver[MAXBUFF];
+
+   if(!fgets(buffer,MAXBUFF,fp)) return(4);
+   if(strncmp(buffer,"VERSION",7)) return(4);
+   ver[0] = '\0';
+   sscanf(buffer+7,"%s",ver);
+   if(strcmp(ver,"mog2")) return(0);
+   fgets(buffer,MAXBUFF,fp);
+   return(8);
+}
+#endif
 
 ReadMOGAsCSSR(FILE *fp,
               CSSR *cssr)
@@ -198,7 +239,12 @@ ReadMOGAsCSSR(FILE *fp,
    int   ch,
          atnum,
          resnum,
+#ifdef __linux__
+         link[8],
+         lxn,
+#else
          link[4],
+#endif
          j,
          k,
          gotit;
@@ -207,7 +253,15 @@ ReadMOGAsCSSR(FILE *fp,
          chain[8];
 
    /*** Record 1, number of atoms (ignored) ***/
+#ifdef __linux__
+   if(!(lxn = LxMogColumns(fp)))
+   {
+      ReqMessage(Window,"Unknown MoG file version",0);
+      return(-1);
+   }
+#else
    fgets(buffer,MAXBUFF,fp);
+#endif
 
    /*** Record 2, min & max dimensions (ignored) ***/
    fgets(buffer,MAXBUFF,fp);
@@ -225,6 +279,16 @@ ReadMOGAsCSSR(FILE *fp,
       fgets(buffer,MAXBUFF,fp);
       terminate(buffer);
       
+#ifdef __linux__
+      for(j=0; j<8; j++) link[j] = 0;
+      if(lxn == 8)
+         sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d%s",
+                &p->x, &p->y, &p->z,
+                &link[0], &link[1], &link[2], &link[3],
+                &link[4], &link[5], &link[6], &link[7],
+                p->atnam, resnam, &resnum, chain);
+      else
+#endif
       sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d%s",
              &p->x,
              &p->y,
@@ -254,7 +318,11 @@ ReadMOGAsCSSR(FILE *fp,
       for(j=0; j<8; j++) p->link[j] = 0;
       
       /* Set the links */
+#ifdef __linux__
+      for(j=0; j<lxn; j++)
+#else
       for(j=0; j<4; j++)
+#endif
       {
          if(!link[j]) break;     /* Break out if we've run out of links */
          p->link[j] = atnum + link[j];
@@ -409,9 +477,20 @@ ReadMOGAsPDB(FILE *fp,
          atnum,
          link;
    char  buffer[MAXBUFF];
+#ifdef __linux__
+   int   lxn;
+#endif
 
    /*** Record 1, number of atoms (ignored) ***/
+#ifdef __linux__
+   if(!(lxn = LxMogColumns(fp)))
+   {
+      ReqMessage(Window,"Unknown MoG file version",0);
+      return(-1);
+   }
+#else
    fgets(buffer,MAXBUFF,fp);
+#endif
 
    /*** Record 2, min & max dimensions (ignored) ***/
    fgets(buffer,MAXBUFF,fp);
@@ -429,6 +508,14 @@ ReadMOGAsPDB(FILE *fp,
       fgets(buffer,MAXBUFF,fp);
       terminate(buffer);
       
+#ifdef __linux__
+      if(lxn == 8)
+         sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d%s",
+                &p->x, &p->y, &p->z,
+                &link, &link, &link, &link, &link, &link, &link, &link,
+                p->atnam, p->resnam, &p->resnum, p->chain);
+      else
+#endif
       sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d%s",
              &p->x,
              &p->y,

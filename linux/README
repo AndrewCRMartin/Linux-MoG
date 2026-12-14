@@ -179,6 +179,38 @@ than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON,
 changed in the original code too, so also for the Amiga and .sdl builds);
 it used to warn at exactly 4, which fit.
 
+MoG files, version 2: in the Linux (GTK) builds a MoG file may start
+with a line "VERSION mog2", and then each atom has 8 connection columns
+(5 characters each, after x, y and z) where version 1, the old format
+with no VERSION line, has 4:
+
+    VERSION mog2
+        7
+      -1.560   1.560  -1.560   1.560  -1.560   1.560
+       0.000   0.000   0.000    1    2    3    4    5    6    0    0 S    SF6     1 A
+       1.560   0.000   0.000    0    0    0    0    0    0    0    0 F1   SF6     1 A
+    ...
+
+  - MoG, UnConvert (and so MoG's Save As PDB or CSSR) and CPK read both
+    versions; any other VERSION gives "Unknown MoG file version".
+  - MoG writes version 2 always, and Convert by default: convert -o, or
+    Write As "MoG 1" in its window, writes version 1, which the Amiga
+    and .sdl builds (and makemog, which writes it too) read.
+  - Convert warns "Too many connections!" beyond 8 bonds to later atoms
+    in a residue for version 2 (beyond 4 for version 1, as before). It
+    keeps one more, unwritten, as it did; any further ones are dropped
+    rather than written past the end of its array.
+  - A CSSR atom's 8 links all reach a version 2 file (version 1: the
+    first 4, as before).
+  - MoG keeps 8 bonds an atom (MAXLINK 8, was 5, of which a file held
+    4: a 5th made with Make Bond was lost on saving).
+
+All in #ifdef __linux__ blocks (current/mog.h and FileIO.c, Convert/
+main.c and rou2.c, UnConvert/rou2.c, rt/current/rou2.c), with
+linux/convert/mog_convert.c's check of a file before UnConvert reads
+it. (ctest companions_gtk: SF6, an atom with 9 neighbours, and a file
+with an unknown VERSION, through all four programs.)
+
 The same GTK layer, through the same kind of #ifdef __linux__ blocks
 (Convert/ and UnConvert/ includes.h and main.c; rt/current/ includes.h,
 main.c, rou1.c, rou2.c and rt.c), each file exactly the original with
@@ -186,7 +218,8 @@ __linux__ undefined. The .sdl versions are compiled with -U__linux__.
 
   - convert and unconvert are a dialog: the file (typed, or Browse for
     the GTK file chooser), the file type and, for convert, the atom
-    selection. Convert converts and leaves the dialog open; OK converts
+    selection and (Write As) the MoG format, version 2 or the old 1.
+    Convert converts and leaves the dialog open; OK converts
     too if anything has changed since (or nothing has been converted),
     then quits; Cancel quits. With -q there is no window at all, as
     before (ctest convert_gtk_roundtrip), and messages go to stderr.
@@ -274,10 +307,11 @@ above, with the same options). Without -q each opens its window
 pick the type, Select File (the asl.library requester), CONVERT, OK.
 With -q there is no window:
 
-    convert -q [-p|-s] [-a|-h|-c|-b|-m] [-r] file
+    convert -q [-p|-s] [-a|-h|-c|-b|-m] [-r] [-o] file
         -p PDB (default), -s CSSR; atoms: -a all (default), -h no H,
         -c C-alpha, -b N,CA,C, -m N,CA,C,O (output name.mog, or with
         -h -c -b -m name_NoH.mog, name_CA.mog, ...; -r: always name.mog)
+        -o: the old MoG format, version 1 (the GTK build; see above)
     unconvert -q [-p|-s] file.mog
         -p to PDB (default), -s to CSSR
 
