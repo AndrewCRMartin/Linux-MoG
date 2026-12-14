@@ -148,7 +148,11 @@ extern UWORD logo_iff_data[4][102][5];
 
 extern UBYTE * vers;
 
+#ifdef __linux__
+int main(int argc, char **argv);
+#else
 int main(void);
+#endif
 
 extern USHORT Palette[16];
 

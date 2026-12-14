@@ -343,7 +343,44 @@ static void LxResized(int width, int height)
 }
 
 #endif
+#ifdef __linux__
+/* GTK: mog [FILE]: FILE (.mog, .pdb, .ent or .cssr) is read at the start */
+int LxLoadFile(char *file);
+static char *LxStartFile = NULL;
+static void LxArgs(int argc, char **argv)
+{
+   char *me = strrchr(argv[0],'/') ? strrchr(argv[0],'/') + 1 : argv[0];
+   int  i;
+   for(i = 1; i < argc; i++)
+   {
+      if(!strcmp(argv[i],"-h") || !strcmp(argv[i],"--help"))
+      {
+         printf("Usage: %s [FILE]\n"
+                "MoG, molecular graphics. FILE, if given, is read at the "
+                "start:\n"
+                "a MoG (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, "
+                "as its\nextension says.\n", me);
+         exit(0);
+      }
+      if(argv[i][0] == '-' && argv[i][1])
+      {
+         fprintf(stderr,"%s: unknown option %s (%s --help for help)\n",
+                 me,argv[i],me);
+         exit(1);
+      }
+      if(LxStartFile)
+      {
+         fprintf(stderr,"%s: one file only (%s --help for help)\n",
+                 me,me);
+         exit(1);
+      }
+      LxStartFile = argv[i];
+   }
+}
+main(int argc, char **argv)
+#else
 main(void)
+#endif
 {
    int mousex,
        mousey;
@@ -366,6 +403,7 @@ main(void)
    labelsize = 8;
 #ifdef __linux__
 
+   LxArgs(argc,argv);
    lx_init();
    lx_set_handlers(LxMenu, LxGadget, LxPick, LxResized, LxQuit);
    lx_set_drag(LxDrag);
@@ -437,6 +475,9 @@ main(void)
 
 
 #ifdef __linux__
+   /* The file given on the command line */
+   if(LxStartFile) LxLoadFile(LxStartFile);
+
    /* GTK runs the window: menus, buttons and clicks call LxMenu() etc. */
    lx_main();
 #else

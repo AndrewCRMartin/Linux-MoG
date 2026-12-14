@@ -1554,14 +1554,13 @@ static int LxHasExt(char *file, char *ext)
    Convert's routines make the file, all its atoms, a MoG file (in a
    temporary file), which is read as by Open > MoG File.
 */
+static int LxImportFile(char *file, int type);
 int ImportStructure(int type)
 {
    static char       fname[2][SMALLBUFF],
                      fdir[2][SMALLBUFF],
                      file[2][SMALLBUFF];
    static int        firstcall[2] = {TRUE, TRUE};
-   const char        *err;
-   char              tmp[SMALLBUFF];
    int               ok = FALSE;
 
    if(type != MC_CSSR) type = MC_PDB;
@@ -1580,25 +1579,66 @@ int ImportStructure(int type)
        (type == MC_CSSR && LxHasExt(file[type],"cssr")) ||
        CheckExt(DWindow,file[type],type == MC_PDB ? "pdb" : "cssr")))
    {
-      if(!mc_temp_file(tmp,sizeof(tmp),".mog"))
-      {
-         ReqMessage(DWindow,"Unable to make a temporary file",0);
-      }
-      else
-      {
-         WaitPointer(DWindow);
-         err = mc_to_mog(file[type],type,MC_ALL,tmp);
-         ClearPointerV2(DWindow);
-         if(err)
-            ReqMessage(DWindow,(char *)err,0);
-         else
-            ok = LxReadMOGFile(tmp);
-         remove(tmp);
-      }
+      ok = LxImportFile(file[type],type);
    }
    if(!ok) RefreshDisplay(0);
 
    return(0);
+}
+
+/***************************************************************************/
+/*>LxImportFile(char *file, int type)
+   ----------------------------------
+   GTK: reads a PDB or CSSR file (type MC_PDB, MC_CSSR), all its atoms,
+   through a temporary MoG file. Returns TRUE if atoms were read.
+*/
+static int LxImportFile(char *file, int type)
+{
+   const char *err;
+   char       tmp[SMALLBUFF];
+   int        ok = FALSE;
+
+   if(!mc_temp_file(tmp,sizeof(tmp),".mog"))
+   {
+      ReqMessage(DWindow,"Unable to make a temporary file",0);
+   }
+   else
+   {
+      WaitPointer(DWindow);
+      err = mc_to_mog(file,type,MC_ALL,tmp);
+      ClearPointerV2(DWindow);
+      if(err)
+         ReqMessage(DWindow,(char *)err,0);
+      else
+         ok = LxReadMOGFile(tmp);
+      remove(tmp);
+   }
+   return(ok);
+}
+
+/***************************************************************************/
+/*>LxLoadFile(char *file)
+   ----------------------
+   GTK: the file given on the command line (mog FILE): a MoG, PDB or CSSR
+   file, as its extension says (.mog; .pdb or .ent; .cssr; any case).
+   Returns TRUE if atoms were read.
+*/
+int LxLoadFile(char *file)
+{
+   int ok = FALSE;
+
+   if(LxHasExt(file,"mog"))
+      ok = LxReadMOGFile(file);
+   else if(LxHasExt(file,"pdb") || LxHasExt(file,"ent"))
+      ok = LxImportFile(file,MC_PDB);
+   else if(LxHasExt(file,"cssr"))
+      ok = LxImportFile(file,MC_CSSR);
+   else
+      ReqMessage(DWindow,
+                 "Unknown file type: MoG reads .mog, .pdb, .ent and "
+                 ".cssr files",0);
+   if(!ok) RefreshDisplay(0);
+   return(ok);
 }
 
 /***************************************************************************/

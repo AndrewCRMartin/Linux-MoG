@@ -74,6 +74,13 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
     picture at once.
+  - mog FILE reads FILE at the start, as Project > Open would: a MoG
+    (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, as its extension
+    says (in any case). An unknown extension or a file that cannot be
+    read gives a message, and MoG starts empty. mog --help says so;
+    main() takes argc and argv only in the __linux__ build (the Amiga
+    MoG's main(void) is as it was). The launcher passes a file too
+    (Open With > MoG), and offers MoG for PDB files.
   - Project > Open, Save and Save As are sub-menus: MoG File (as they
     were, with Ctrl+O and Ctrl+S), PDB File and CSSR File. Each uses the
     GTK file chooser, with a filter for its type (.mog; .pdb or .ent;
@@ -147,10 +154,16 @@ programs still compile those files themselves.
 Atoms with an x, y or z over 9998.0 (9999.000 is how a PDB file marks
 an atom with no position) are left out of every conversion, both ways,
 as if they were not in the file: in WritePDBAsMOG and WriteCSSRAsMOG
-(Convert/rou2.c), ReadMOGAsPDB and ReadMOGAsCSSR (UnConvert/rou2.c),
-in #ifdef __linux__ blocks, so convert, unconvert and MoG's Open and
-Save all do it. A CSSR file written from MoG is renumbered to match,
-without the links to the atoms left out. (MC_FAR in mog_convert.h.)
+(Convert/rou2.c, with DropFarPDB and DropFarCSSR), ReadMOGAsPDB and
+ReadMOGAsCSSR (UnConvert/rou2.c); FARCOORD in each file. A bug fix, it
+is in the original code itself (no #ifdef), so the Amiga and .sdl
+builds have it too, as do the unbuilt copies (Convert/new/rou2.c and
+the two makemog.c); convert, unconvert and MoG's Open and Save all do
+it. A CSSR file written from MoG is renumbered to match, without the
+links to the atoms left out. With "no hydrogens", leading H's of a CSSR
+list are now passed over, not freed (freeing them left the caller's
+list pointing at freed memory). (mog_convert.h's MC_FAR is the same
+limit, for MoG's own check that a file has atoms left.)
 
 Convert/rou2.c warns "Too many connections!" only when an atom has more
 than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON,

@@ -224,6 +224,34 @@ cmp -s fromfar.pdb fromcut.pdb || fail "MoG: Open PDB with far atoms"
 cmp -s mog.cssr farms.cssr || fail "MoG: Save As CSSR with a far atom"
 cd ..
 
+# ---- mog FILE: read at the start, as its extension says; the same
+# molecule as Project > Open gives
+mkdir cmdline && cd cmdline || exit 1
+cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
+   cp ../far/cuts.cssr c.cssr && cp ../far/cut.mog m.mog &&
+   cp ../far/cut.pdb x.xyz || fail "cmdline files"
+"$BIN/mog" --help | grep -q '^Usage: mog \[FILE\]' || fail "mog --help"
+"$BIN/mog" -x 2>/dev/null && fail "mog -x accepted"
+"$BIN/mog" a.mog b.mog 2>/dev/null && fail "mog with two files"
+printf 'file %s\nmenu Project/Save As/MoG File\nanswer ok\nclose\n' \
+   arg.mog > save.txt
+for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
+   file=${f%%:*} type=${f#*:}
+   rm -f arg.mog
+   run save "$BIN/mog" "$file"
+   mv arg.mog "$file.arg.mog" 2>/dev/null || fail "mog $file read nothing"
+   printf 'file %s\nmenu Project/Open/%s File\nfile arg.mog\nmenu Project/Save As/MoG File\nanswer ok\nclose\n' \
+      "$file" "$type" > open.txt
+   run open "$BIN/mog"
+   cmp -s arg.mog "$file.arg.mog" || fail "mog $file differs from Open"
+done
+printf 'answer ok\nclose\n' > quit.txt
+run quit "$BIN/mog" x.xyz
+grep -q '^MESSAGE: Unknown file type' quit.out || fail "mog x.xyz"
+run quit "$BIN/mog" missing.mog
+grep -q '^MESSAGE: Unable to open file' quit.out || fail "mog missing.mog"
+cd ..
+
 # ---- CPK with a command file: it previews, the picture is clicked away
 mkdir cpk && cp "$PDB" cpk/test.pdb && cd cpk || exit 1
 printf 'PDB test.pdb\nSIZE 4\nPREVIEW\n' > test.cpk
