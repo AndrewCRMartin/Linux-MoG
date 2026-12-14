@@ -900,9 +900,54 @@ void lx_open_display(const char *title, int width, int height,
 /* ---------------------------------------------------------------- */
 /* Control panel                                                     */
 /* ---------------------------------------------------------------- */
+/* A button's tooltip goes when it is pressed or clicked, and comes back
+   only once the pointer has left the button (else it would show again
+   while the pointer stays there) */
+static void tooltip_off(GtkWidget *w)
+{
+   char *t = gtk_widget_get_tooltip_text(w);
+   if(t == NULL) return;                                  /* none */
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoG tooltip off: %s\n", t);
+   g_free(t);
+   g_object_set_data(G_OBJECT(w), "mog-tooltip-off", GINT_TO_POINTER(1));
+   gtk_widget_set_has_tooltip(w, FALSE);
+   /* GTK takes a tooltip already showing (or about to show) down only
+      when it next looks at what the pointer is over: have it look now */
+   gtk_widget_trigger_tooltip_query(w);
+}
+
+static void tooltip_on(GtkWidget *w)
+{
+   if(!g_object_get_data(G_OBJECT(w), "mog-tooltip-off")) return;
+   if(g_getenv("MOG_GTK_DEBUG")) fprintf(stderr, "MoG tooltip back on\n");
+   g_object_set_data(G_OBJECT(w), "mog-tooltip-off", NULL);
+   gtk_widget_set_has_tooltip(w, TRUE);
+}
+
+static gboolean on_button_leave(GtkWidget *w, GdkEventCrossing *e,
+                                gpointer data)
+{
+   GtkAllocation a;
+   (void)data;
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoG leave: mode %d, detail %d, at %.0f,%.0f%s\n",
+              (int)e->mode, (int)e->detail, e->x, e->y,
+              held ? ", held" : "");
+   /* Only when the pointer has really gone: not onto the button's own
+      label (an inferior), nor a grab's leave as the press begins, nor
+      while the button is held */
+   gtk_widget_get_allocation(w, &a);
+   if(e->mode == GDK_CROSSING_NORMAL && e->detail != GDK_NOTIFY_INFERIOR &&
+      !held && (e->x < 0 || e->y < 0 || e->x >= a.width || e->y >= a.height))
+      tooltip_on(w);
+   return(FALSE);
+}
+
 static gboolean on_button_press(GtkWidget *w, GdkEventButton *e,
                                 gpointer gadget)
 {
+   tooltip_off(w);
    if(e->button != 1 || e->type != GDK_BUTTON_PRESS) return(TRUE);
    if(busy || !on_gadget) return(TRUE);
    held = 1;
@@ -918,14 +963,20 @@ static gboolean on_button_press(GtkWidget *w, GdkEventButton *e,
 static gboolean on_button_release(GtkWidget *w, GdkEventButton *e,
                                   gpointer gadget)
 {
-   (void)w; (void)gadget;
+   GtkAllocation a;
+   (void)gadget;
    if(e->button == 1) held = 0;
+   /* let go off the button: no leave comes after, so the tooltip is
+      back now */
+   gtk_widget_get_allocation(w, &a);
+   if(e->x < 0 || e->y < 0 || e->x >= a.width || e->y >= a.height)
+      tooltip_on(w);
    return(TRUE);
 }
 
 static void on_button_clicked(GtkButton *b, gpointer gadget)
 {
-   (void)b;                         /* from the keyboard: one step */
+   tooltip_off(GTK_WIDGET(b));      /* from the keyboard: one step */
    if(busy || !on_gadget) return;
    held = 0;
    busy++;
@@ -934,6 +985,7 @@ static void on_button_clicked(GtkButton *b, gpointer gadget)
 }
 
 static struct Gadget *panel_gadgets[32];
+static GtkWidget     *panel_buttons[32];
 static int            npanel = 0;
 
 void lx_panel_button(const char *section, struct Gadget *gadget,
@@ -941,6 +993,7 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
                      const char *tooltip)
 {
    GtkWidget *b, *box;
+   int        n = npanel;
    if(npanel < (int)G_N_ELEMENTS(panel_gadgets))
       panel_gadgets[npanel++] = gadget;
    if(!panel_section || strcmp(section, panel_section))
@@ -974,6 +1027,9 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
    g_signal_connect(b, "button-release-event",
                     G_CALLBACK(on_button_release), gadget);
    g_signal_connect(b, "clicked", G_CALLBACK(on_button_clicked), gadget);
+   g_signal_connect(b, "leave-notify-event", G_CALLBACK(on_button_leave),
+                    NULL);
+   if(n < (int)G_N_ELEMENTS(panel_buttons)) panel_buttons[n] = b;
    gtk_grid_attach(GTK_GRID(panel_grid), b, panel_col, panel_row, 1, 1);
    if(++panel_col == 2) { panel_col = 0; panel_row++; }
 }
@@ -2326,6 +2382,11 @@ int lx_image_save(const char *file)
  *                          the id of one of its own buttons
  *   entry N TEXT           set the next dialog's text field N
  *   button N FRAMES        hold control button N (0 = first) for FRAMES
+ *   press N                a mouse press and release on button N, as GTK
+ *                          sends them (one step)
+ *   leave N                the pointer leaves button N
+ *   tooltips               print TOOLTIPS: and, for each button, 1 if
+ *                          its tooltip is on, else 0
  *   click X Y              click in the display
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
@@ -2451,6 +2512,51 @@ static void script_command(char *line)
       busy--;
       held = 0;
       hold_count = 0;
+   }
+   else if(!strcmp(cmd, "press") || !strcmp(cmd, "leave"))
+   {
+      GdkEvent  *e;
+      GtkWidget *w;
+      if(a < 0 || a >= npanel || !(w = panel_buttons[a]) ||
+         !gtk_widget_get_window(w))
+         return;
+      if(!strcmp(cmd, "press"))
+      {
+         int k;
+         for(k = 0; k < 2; k++)                 /* press, then release */
+         {
+            e = gdk_event_new(k ? GDK_BUTTON_RELEASE : GDK_BUTTON_PRESS);
+            e->button.window = g_object_ref(gtk_widget_get_window(w));
+            e->button.button = 1;
+            e->button.x = e->button.y = 2;
+            e->button.time = GDK_CURRENT_TIME;
+            gdk_event_set_device(e, pointer_device());
+            gtk_widget_event(w, e);
+            gdk_event_free(e);
+         }
+      }
+      else
+      {
+         e = gdk_event_new(GDK_LEAVE_NOTIFY);
+         e->crossing.window = g_object_ref(gtk_widget_get_window(w));
+         e->crossing.mode   = GDK_CROSSING_NORMAL;
+         e->crossing.detail = GDK_NOTIFY_ANCESTOR;
+         e->crossing.x      = e->crossing.y = -5;     /* off the button */
+         e->crossing.time   = GDK_CURRENT_TIME;
+         gdk_event_set_device(e, pointer_device());
+         gtk_widget_event(w, e);
+         gdk_event_free(e);
+      }
+   }
+   else if(!strcmp(cmd, "tooltips"))
+   {
+      int k;
+      printf("TOOLTIPS:");
+      for(k = 0; k < npanel; k++)
+         printf(" %d", panel_buttons[k] &&
+                       gtk_widget_get_has_tooltip(panel_buttons[k]));
+      printf("\n");
+      fflush(stdout);
    }
    else if(!strcmp(cmd, "click"))
    {

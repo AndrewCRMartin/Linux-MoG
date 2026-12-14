@@ -102,19 +102,18 @@ Slow down the default animation speed when using the buttons in the right-hand p
 
 In the shared conversion routines, any atoms with x,y or z coordinates > 9998.0 should be ignored.
 
+Ensure that the tooltips over the buttons in the right hand panel disappear once you click on the buttons
 
+That change didn't work for me - the tooltip stays while I am pressing the buttons.
 
 TODO
 
 
 
-Ensure that the tooltips over the buttons in the right hand panel disappear once you click on the buttons
-
-
 Create a Linux icon to start MoG based on the .info file icon used for AMPlot, but make it more colourful and attractive. Size it appropriately for Linux with Desktop and taskbar sizes.
 
 
-
+The changes to drop atoms with coordinates >9998.0 should be applied to all versions (including the original Amiga code) since it is a bugfix. In future, if I want a change applied to the original code, I will say BUGFIX at the start of my instruction.
 
 
 There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.

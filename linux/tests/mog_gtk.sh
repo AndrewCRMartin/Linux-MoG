@@ -195,6 +195,13 @@ prun p.txt > /dev/null
 grep -qx 'fps=50' config/mog/preferences || fail "fps over 50 accepted"
 rm -r config
 
+# A panel button's tooltip goes when it is pressed, and comes back once
+# the pointer leaves the button
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\ntooltips\npress 1\ntooltips\nwait\ntooltips\nleave 1\ntooltips\nquit 0\n' > tips.txt
+prun tips.txt | grep '^TOOLTIPS:' | cut -d' ' -f2-4 > tips.out
+printf '1 1 1\n1 0 1\n1 0 1\n1 1 1\n' | cmp -s - tips.out ||
+   { cat tips.out; fail "tooltips"; }
+
 # Opening size: the whole window (menus, display, panel, status bar)
 # 800 x 600, or as much as fits on the screen (MOG_GTK_WORKAREA pretends the screen's work area; no
 # mog.def here, so no DISPLAY size)
