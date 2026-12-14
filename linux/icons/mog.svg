@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MoG's icon: the Amiga MoG.info cat, in colour, with a molecule.
+     For 48 pixels and up; mog-small.svg is drawn for 16 to 32. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"
+     viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="0.35" cy="0.25" r="0.9">
+      <stop offset="0" stop-color="#ffe08a"/>
+      <stop offset="0.55" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#f0782a"/>
+    </radialGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8db8f5"/>
+      <stop offset="1" stop-color="#3f6cc4"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#76a3ea"/>
+      <stop offset="1" stop-color="#2f58aa"/>
+    </linearGradient>
+    <radialGradient id="eye" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#d8ff8a"/>
+      <stop offset="1" stop-color="#5fb32e"/>
+    </radialGradient>
+    <radialGradient id="atomC" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#9a9a9a"/>
+      <stop offset="1" stop-color="#262626"/>
+    </radialGradient>
+    <radialGradient id="atomO" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ff9a8a"/>
+      <stop offset="1" stop-color="#c0161b"/>
+    </radialGradient>
+    <radialGradient id="atomN" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#9fd0ff"/>
+      <stop offset="1" stop-color="#1747c9"/>
+    </radialGradient>
+    <radialGradient id="atomH" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b9c2cc"/>
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4"/>
+      <feOffset dy="4"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect x="10" y="8" width="236" height="236" rx="52" fill="url(#bg)"
+        filter="url(#shadow)"/>
+  <rect x="10" y="8" width="236" height="236" rx="52" fill="none"
+        stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+
+  <g filter="url(#shadow)">
+    <!-- tail, curling round as on the Amiga -->
+    <path d="M168 214 C206 222 230 200 222 176 C216 158 194 160 196 176
+             C198 188 212 186 212 178"
+          fill="none" stroke="#1f3a7a" stroke-width="17"
+          stroke-linecap="round"/>
+    <path d="M168 214 C206 222 230 200 222 176 C216 158 194 160 196 176
+             C198 188 212 186 212 178"
+          fill="none" stroke="url(#body)" stroke-width="11"
+          stroke-linecap="round"/>
+
+    <!-- body -->
+    <path d="M58 236 C50 186 72 146 116 144 C160 146 182 186 174 236 Z"
+          fill="url(#body)" stroke="#1f3a7a" stroke-width="4"/>
+    <ellipse cx="94" cy="235" rx="15" ry="7" fill="#f4f7ff"
+             stroke="#1f3a7a" stroke-width="3"/>
+    <ellipse cx="138" cy="235" rx="15" ry="7" fill="#f4f7ff"
+             stroke="#1f3a7a" stroke-width="3"/>
+    <text x="116" y="214" text-anchor="middle"
+          font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif"
+          font-weight="bold" font-size="40" fill="#ffe06a"
+          stroke="#1f3a7a" stroke-width="2.5" paint-order="stroke">MoG</text>
+
+    <!-- ears -->
+    <path d="M66 82 L70 22 L112 58 Z" fill="url(#fur)" stroke="#1f3a7a"
+          stroke-width="4" stroke-linejoin="round"/>
+    <path d="M166 82 L162 22 L120 58 Z" fill="url(#fur)" stroke="#1f3a7a"
+          stroke-width="4" stroke-linejoin="round"/>
+    <path d="M76 70 L78 38 L101 59 Z" fill="#ff9fc0"/>
+    <path d="M156 70 L154 38 L131 59 Z" fill="#ff9fc0"/>
+
+    <!-- head -->
+    <ellipse cx="116" cy="96" rx="58" ry="48" fill="url(#fur)"
+             stroke="#1f3a7a" stroke-width="4"/>
+    <ellipse cx="116" cy="118" rx="26" ry="17" fill="#eef4ff"/>
+
+    <!-- eyes -->
+    <ellipse cx="94" cy="88" rx="12" ry="14" fill="url(#eye)"
+             stroke="#1f3a7a" stroke-width="2.5"/>
+    <ellipse cx="138" cy="88" rx="12" ry="14" fill="url(#eye)"
+             stroke="#1f3a7a" stroke-width="2.5"/>
+    <ellipse cx="94" cy="89" rx="3.6" ry="10" fill="#10172a"/>
+    <ellipse cx="138" cy="89" rx="3.6" ry="10" fill="#10172a"/>
+    <circle cx="90" cy="82" r="3" fill="#ffffff"/>
+    <circle cx="134" cy="82" r="3" fill="#ffffff"/>
+
+    <!-- nose and smile -->
+    <path d="M109 107 L123 107 L116 115 Z" fill="#ff6f9a"
+          stroke="#a8325a" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M116 115 C116 122 108 126 102 121 M116 115 C116 122 124 126 130 121"
+          fill="none" stroke="#1f3a7a" stroke-width="3"
+          stroke-linecap="round"/>
+
+    <!-- whiskers -->
+    <g stroke="#ffffff" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M96 114 C70 108 50 104 26 104"/>
+      <path d="M96 120 C70 120 50 122 28 128"/>
+      <path d="M136 114 C162 108 182 104 206 104"/>
+      <path d="M136 120 C162 120 182 122 204 128"/>
+    </g>
+  </g>
+
+  <!-- the molecule, upper right: C bonded to O, N and H -->
+  <g filter="url(#shadow)">
+    <g stroke="#3b3b3b" stroke-width="7" stroke-linecap="round">
+      <line x1="204" y1="62" x2="234" y2="36"/>
+      <line x1="204" y1="62" x2="232" y2="88"/>
+      <line x1="204" y1="62" x2="180" y2="34"/>
+    </g>
+    <g stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"
+       stroke-linecap="round">
+      <line x1="203" y1="59" x2="232" y2="34"/>
+      <line x1="203" y1="59" x2="231" y2="85"/>
+      <line x1="203" y1="59" x2="179" y2="32"/>
+    </g>
+    <circle cx="180" cy="34" r="9" fill="url(#atomH)" stroke="#5a5a5a"
+            stroke-width="1.5"/>
+    <circle cx="234" cy="36" r="13" fill="url(#atomO)" stroke="#6e0d10"
+            stroke-width="1.5"/>
+    <circle cx="232" cy="88" r="13" fill="url(#atomN)" stroke="#0e2a78"
+            stroke-width="1.5"/>
+    <circle cx="204" cy="62" r="15" fill="url(#atomC)" stroke="#111111"
+            stroke-width="1.5"/>
+  </g>
+</svg>

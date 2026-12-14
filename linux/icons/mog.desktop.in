@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=MoG
+GenericName=Molecular Graphics
+Comment=Display and manipulate molecules (the Amiga MoG, ported to Linux)
+Exec=@BIN@/mog
+TryExec=@BIN@/mog
+Icon=mog
+Terminal=false
+Categories=Education;Graphics;Science;Chemistry;
+Keywords=molecule;molecular;graphics;chemistry;PDB;CSSR;protein;
+StartupWMClass=mog
+StartupNotify=true

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MoG's icon for 16 to 32 pixels (taskbars, menus): the cat's head and
+     two atoms, bold and simple; mog.svg is the full icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"
+     viewBox="0 0 32 32">
+  <defs>
+    <radialGradient id="bg" cx="0.35" cy="0.25" r="0.9">
+      <stop offset="0" stop-color="#ffd36e"/>
+      <stop offset="1" stop-color="#f07a2a"/>
+    </radialGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86b2f2"/>
+      <stop offset="1" stop-color="#3a66c0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="url(#bg)"/>
+  <!-- ears -->
+  <path d="M4 17 L4.5 4 L13 10 Z" fill="url(#fur)" stroke="#1f3a7a"
+        stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M24 17 L23.5 4 L15 10 Z" fill="url(#fur)" stroke="#1f3a7a"
+        stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M6 13 L6.3 7.5 L10.5 10.5 Z" fill="#ff9fc0"/>
+  <path d="M22 13 L21.7 7.5 L17.5 10.5 Z" fill="#ff9fc0"/>
+  <!-- head -->
+  <ellipse cx="14" cy="19" rx="11.5" ry="10" fill="url(#fur)"
+           stroke="#1f3a7a" stroke-width="1.2"/>
+  <ellipse cx="14" cy="23.5" rx="5" ry="3.4" fill="#eef4ff"/>
+  <!-- eyes -->
+  <ellipse cx="9.6" cy="17.5" rx="2.4" ry="2.8" fill="#9be04d"
+           stroke="#1f3a7a" stroke-width="0.7"/>
+  <ellipse cx="18.4" cy="17.5" rx="2.4" ry="2.8" fill="#9be04d"
+           stroke="#1f3a7a" stroke-width="0.7"/>
+  <rect x="9" y="15.6" width="1.2" height="3.8" rx="0.6" fill="#10172a"/>
+  <rect x="17.8" y="15.6" width="1.2" height="3.8" rx="0.6" fill="#10172a"/>
+  <!-- nose -->
+  <path d="M12.6 21.4 L15.4 21.4 L14 23 Z" fill="#ff5f8f"/>
+  <!-- whiskers -->
+  <g stroke="#ffffff" stroke-width="0.9" stroke-linecap="round">
+    <line x1="9" y1="23" x2="1.5" y2="22"/>
+    <line x1="19" y1="23" x2="26.5" y2="22"/>
+  </g>
+  <!-- two atoms -->
+  <line x1="25.5" y1="9.5" x2="28.5" y2="4.5" stroke="#3b3b3b"
+        stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="28" cy="5" r="3" fill="#e02a25" stroke="#6e0d10"
+          stroke-width="0.6"/>
+  <circle cx="25.5" cy="10" r="2.6" fill="#ffffff" stroke="#5a5a5a"
+          stroke-width="0.6"/>
+</svg>

@@ -76,9 +76,71 @@ static void shot(GtkWidget *w, const char *file);
 static int inited = 0;
 static const char *app_name = "MoG";
 
+/* MoG's icon (the cat, linux/icons) for every window: from the icon
+   theme if it is installed (linux/icons/install.sh), else the PNGs next
+   to the build (bin/../linux/icons/hicolor), else a stock one. The
+   largest found is kept for the About box. */
+static GdkPixbuf *mog_logo = NULL;
+
+static void set_icons(const char *exe)
+{
+   static const int sizes[] = { 16, 22, 24, 32, 48, 64, 128, 256 };
+   GList *list = NULL;
+   int    i;
+   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mog"))
+   {
+      gtk_window_set_default_icon_name("mog");
+      mog_logo = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(),
+                                          "mog", 128, 0, NULL);
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoG icon: mog, from the icon theme\n");
+      return;
+   }
+   if(exe)
+   {
+      char *bin = g_path_get_dirname(exe);
+      for(i = 0; i < (int)G_N_ELEMENTS(sizes); i++)
+      {
+         char      *f = g_strdup_printf("%s/../linux/icons/hicolor/%dx%d/"
+                                        "apps/mog.png", bin, sizes[i],
+                                        sizes[i]);
+         GdkPixbuf *p = gdk_pixbuf_new_from_file(f, NULL);
+         g_free(f);
+         if(!p) continue;
+         list = g_list_append(list, p);
+         if(sizes[i] <= 128)
+         {
+            if(mog_logo) g_object_unref(mog_logo);
+            mog_logo = g_object_ref(p);
+         }
+      }
+      g_free(bin);
+   }
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoG icon: %u sizes from linux/icons/hicolor%s\n",
+              g_list_length(list), list ? "" : ": applications-science");
+   if(list)
+   {
+      gtk_window_set_default_icon_list(list);
+      g_list_free_full(list, g_object_unref);
+   }
+   else
+      gtk_window_set_default_icon_name("applications-science");
+}
+
 void lx_init(void)
 {
    char *exe;
+   /* the program's name (mog, cpk, ...): its windows' class, which the
+      desktop file's StartupWMClass matches */
+   if(!g_get_prgname() &&
+      (exe = g_file_read_link("/proc/self/exe", NULL)) != NULL)
+   {
+      char *base = g_path_get_basename(exe);
+      g_set_prgname(base);
+      g_free(base);
+      g_free(exe);
+   }
    app_name = g_get_prgname() ? g_get_prgname() : "MoG";
    g_set_application_name("MoG");
    if(!gtk_init_check(NULL, NULL))
@@ -87,6 +149,9 @@ void lx_init(void)
       exit(1);
    }
    inited = 1;
+   exe = g_file_read_link("/proc/self/exe", NULL);
+   set_icons(exe);
+   g_free(exe);
    /* MoG runs its companions as mog:cpk and mog:convert: unless
       AMIGA_ASSIGN_MOG says otherwise, mog: is this program's directory
       (bin/), where they are built */
@@ -840,7 +905,6 @@ void lx_open_display(const char *title, int width, int height,
 
    win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
    gtk_window_set_title(GTK_WINDOW(win), title);
-   gtk_window_set_icon_name(GTK_WINDOW(win), "applications-science");
    g_signal_connect(win, "delete-event", G_CALLBACK(on_delete), NULL);
    accel = gtk_accel_group_new();
    gtk_window_add_accel_group(GTK_WINDOW(win), accel);
@@ -1591,7 +1655,9 @@ void lx_about(const char *name, const char *version, const char *comments)
                          "copyright", "\xc2\xa9 1991-1994 Andrew C. R. Martin, "
                                       "SciTech Software",
                          "license-type", GTK_LICENSE_GPL_3_0,
-                         "logo-icon-name", "applications-science",
+                         mog_logo ? "logo" : "logo-icon-name",
+                         mog_logo ? (gpointer)mog_logo
+                                  : (gpointer)"applications-science",
                          NULL);
 }
 
@@ -2035,7 +2101,6 @@ void lx_open_control(const char *title, struct Menu *menu)
    GtkWidget *vbox;
    win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
    gtk_window_set_title(GTK_WINDOW(win), title);
-   gtk_window_set_icon_name(GTK_WINDOW(win), "applications-science");
    g_signal_connect(win, "delete-event", G_CALLBACK(on_delete), NULL);
    accel = gtk_accel_group_new();
    gtk_window_add_accel_group(GTK_WINDOW(win), accel);
@@ -2147,7 +2212,6 @@ struct RastPort *lx_image_open(const char *title, int width, int height)
    if(!img_win)
    {
       img_win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-      gtk_window_set_icon_name(GTK_WINDOW(img_win), "applications-science");
       img_area = gtk_drawing_area_new();
       gtk_widget_set_can_focus(img_area, TRUE);
       gtk_widget_add_events(img_area, GDK_BUTTON_PRESS_MASK |

@@ -195,6 +195,16 @@ prun p.txt > /dev/null
 grep -qx 'fps=50' config/mog/preferences || fail "fps over 50 accepted"
 rm -r config
 
+# MoG's own icon (linux/icons) on its windows: from the icon theme if
+# it is installed, else all 8 sizes beside the build
+icon=$(MOG_GTK_DEBUG=1 prun menus.txt | grep '^MoG icon:')
+echo "$icon"
+case $icon in
+   "MoG icon: 8 sizes from linux/icons/hicolor"|\
+   "MoG icon: mog, from the icon theme") ;;
+   *) fail "MoG's icon" ;;
+esac
+
 # A panel button's tooltip goes when it is pressed, and comes back once
 # the pointer leaves the button
 printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\ntooltips\npress 1\ntooltips\nwait\ntooltips\nleave 1\ntooltips\nquit 0\n' > tips.txt

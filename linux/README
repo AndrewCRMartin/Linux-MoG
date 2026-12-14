@@ -111,6 +111,30 @@ runs one on GTK's broadway backend (broadwayd, part of gtk3), which keeps
 the window in memory, and checks what MoG did; ctest companions_gtk does
 the same for convert, unconvert and cpk.
 
+MoG's icon and desktop launcher: linux/icons
+--------------------------------------------
+The Amiga MoG.info cat, redrawn in colour with a small ball-and-stick
+molecule: mog.svg (48 pixels and up) and mog-small.svg (a simpler head
+for 16 to 32: taskbars and menus). render.py makes the PNGs from them,
+in the freedesktop layout, hicolor/NxN/apps/mog.png for 16, 22, 24, 32,
+48, 64, 128 and 256, plus hicolor/scalable/apps/mog.svg; they are kept
+in git, so run it again only after changing an SVG.
+
+    linux/icons/install.sh              icons, and a MoG launcher in the
+                                        applications menu, for this user
+                                        (~/.local/share; no root)
+    linux/icons/install.sh --desktop    the launcher on the desktop too
+    linux/icons/install.sh --uninstall  take them out again
+
+The launcher (mog.desktop.in) runs this checkout's bin/mog; it is in
+Education and Graphics (with Science and Chemistry, as PyMOL is), as
+some menus, Cinnamon's for one, have no Science section. The GTK
+programs show the icon on their windows and taskbar entries (and in
+About): from the icon theme once installed, else the PNGs beside the
+build (bin/../linux/icons/hicolor); MOG_GTK_DEBUG=1 says which. Their
+windows' class is the program's name (mog), which the launcher's
+StartupWMClass matches.
+
 Convert, UnConvert and CPK with GTK3: bin/convert, bin/unconvert, bin/cpk
 ------------------------------------------------------------------------
 Their conversion code is shared with MoG: Convert/rou2.c and

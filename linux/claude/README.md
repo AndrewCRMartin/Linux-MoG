@@ -106,14 +106,22 @@ Ensure that the tooltips over the buttons in the right hand panel disappear once
 
 That change didn't work for me - the tooltip stays while I am pressing the buttons.
 
+It works now. Commit and push
+
+Create a Linux icon to start MoG based on the .info file icon used for MoG, but make it more colourful and attractive. Size it appropriately for Linux with Desktop and taskbar size versions.
+
+Note: install with icons with "linux/icons/install.sh [--desktop]" and
+remove with "linux/icons/install.sh --uninstall"
+Use Alt+F2 and type 'r' to reload Cinnamon if it isn't in the menu.
+
 TODO
 
 
 
-Create a Linux icon to start MoG based on the .info file icon used for AMPlot, but make it more colourful and attractive. Size it appropriately for Linux with Desktop and taskbar sizes.
-
 
 The changes to drop atoms with coordinates >9998.0 should be applied to all versions (including the original Amiga code) since it is a bugfix. In future, if I want a change applied to the original code, I will say BUGFIX at the start of my instruction.
+
+Add the ability to load through the command line. The extension will specify the file type (.mog, .cssr, .pdb/.ent)
 
 
 There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
