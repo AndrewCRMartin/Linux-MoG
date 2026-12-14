@@ -266,6 +266,23 @@ grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
 [ "$(cat measure.ticks)" = "MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [x] MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [ ] " ] ||
    { cat measure.ticks; fail "Calculate ticks"; }
 
+# Save and Save As with no molecule loaded: a message for each, no file
+# and no crash (Save As MoG File crashed in WriteCoords())
+cat > empty.txt <<'EOF'
+file empty.mog
+menu Project/Save As/MoG File
+menu Project/Save/MoG File
+file empty.pdb
+menu Project/Save As/PDB File
+file empty.cssr
+menu Project/Save As/CSSR File
+quit 0
+EOF
+prun empty.txt > empty.out || fail "Save with no molecule: crashed"
+[ "$(grep -cx 'MESSAGE: No structure to save. -> OK' empty.out)" = 4 ] ||
+   { cat empty.out; fail "Save with no molecule: 4 messages"; }
+ls empty.* | grep -qv 'empty\.\(txt\|out\)$' && fail "Save with no molecule: a file"
+
 # MoG's own icon (linux/icons) on its windows: from the icon theme if
 # it is installed, else all 8 sizes beside the build
 icon=$(MOG_GTK_DEBUG=1 prun menus.txt | grep '^MoG icon:')

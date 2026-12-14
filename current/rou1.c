@@ -1419,6 +1419,13 @@ UBYTE             SA_firstcall = TRUE;
 
 SaveAs(APTR object)
 {
+   /* Nothing to save: WriteCoords() would read atom 0 of none */
+   if(!NAtom)
+   {
+      ReqMessage(DWindow,"No structure to save.",0);
+      RefreshDisplay(0);
+      return(0);
+   }
    if(SA_firstcall)
    {
       SA_fname[0]    = '\0';
@@ -1460,6 +1467,13 @@ Save(APTR object)
 {
    struct FileHandle *fh = NULL;
 
+   /* Nothing to save: WriteCoords() would read atom 0 of none */
+   if(!NAtom)
+   {
+      ReqMessage(DWindow,"No structure to save.",0);
+      RefreshDisplay(0);
+      return(0);
+   }
    if(SA_firstcall)
    {
       SA_fname[0]    = '\0';

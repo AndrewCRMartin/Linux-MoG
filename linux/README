@@ -99,6 +99,10 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     (all its atoms). The conversion is convert's and unconvert's own
     code (below), through a temporary MoG file, so the files are exactly
     those convert and unconvert make (ctest companions_gtk checks this).
+    With no molecule loaded, every Save and Save As says "No structure
+    to save." (Save and Save As MoG File used to crash, reading atom 0
+    of none in WriteCoords(): a bug fix in the original code, rou1.c's
+    SaveAs() and Save(), so also for the Amiga and .sdl builds.)
     Set Convert and Convert are still there.
   - Run CPK and Convert run the cpk and convert built beside it (the GTK
     ones), through the shim's system() (mog: and nil: are understood):
