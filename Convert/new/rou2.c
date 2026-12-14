@@ -335,6 +335,25 @@ WritePDBAsMOG(FILE *fp,
    }
    else  /* Other cases, where linkage is done by distance */
    {
+      /* Count the atoms selected, as they are below: the count written
+         was all the atoms, more than written with -h (if any H's), -b
+         and -m
+      */
+      for(p=pdb, natom=0; p; NEXT(p))
+      {
+         if(select == SELECT_NOH && !strncmp(p->atnam,"H",1)) continue;
+         if(select == SELECT_NCAC &&
+            strncmp(p->atnam,"N   ",3) &&
+            strncmp(p->atnam,"CA  ",3) &&
+            strncmp(p->atnam,"C   ",3)) continue;
+         if(select == SELECT_NCACO &&
+            strncmp(p->atnam,"N   ",3) &&
+            strncmp(p->atnam,"CA  ",3) &&
+            strncmp(p->atnam,"C   ",3) &&
+            strncmp(p->atnam,"O   ",3)) continue;
+         natom++;
+      }
+
       /* Write out the number of atoms and the mins and maxes */
       fprintf(fp,"%5d\n",natom);
       fprintf(fp,"%8.3f%8.3f%8.3f%8.3f%8.3f%8.3f\n",xmin,xmax,ymin,ymax,zmin,zmax);
@@ -659,6 +678,9 @@ WriteCSSRAsMOG(FILE *fp,
             NEXT(p);
          }
       }
+
+      /* The atoms left: the count written included the H's removed */
+      for(p=cssr, natom=0; p; NEXT(p)) natom++;
    }
 
    /* Search for min & max coords */

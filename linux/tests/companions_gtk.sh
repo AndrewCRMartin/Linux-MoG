@@ -349,6 +349,17 @@ read -r w h c < <(pnginfo sf6.png)
 cmp -s sf6.png sf6o.png || fail "CPK: version 2 drawn differently"
 cd ..
 
+# ---- convert's count line (a MoG file's first after VERSION): the
+# atoms written, for every selection (it was all the file's atoms for
+# -h, -b and -m: a bug fix in the original code)
+mkdir count && cp "$PDB" count/test.pdb && cd count || exit 1
+for o in a h c b m; do
+   cp test.pdb t.pdb && "$BIN/convert" -q -$o -r -p t.pdb || fail "convert -$o"
+   [ "$(sed -n 2p t.mog | tr -d ' ')" = "$(bonds t.mog | grep -c '^ATOM')" ] ||
+      fail "convert -$o: count line $(sed -n 2p t.mog)"
+done
+cd ..
+
 # ---- CPK with a command file: it previews, the picture is clicked away
 mkdir cpk && cp "$PDB" cpk/test.pdb && cd cpk || exit 1
 printf 'PDB test.pdb\nSIZE 4\nPREVIEW\n' > test.cpk
