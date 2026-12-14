@@ -168,44 +168,77 @@ Replace routines/ReadPDB.c and routines/NewReadPDB.c with bioplib/ReadPDB.c usin
 
 2026-12-14-115358-please-commit.txt
 
+=============================================================================
+RESTARTING
+
 Resume with claude --resume 57f9f136-050a-4b7a-bfc6-74a3f7d9f571
 
+I have put all of the 'ATTIC' content into a top-level 'amiga' directory and re-organized it.
 
+The top-level directory 'Tutorial' has also been moved into 'amiga'
+
+The top-level directory 'Distribution' has also been moved into 'amiga'
+
+The top-level file 'Content.frag' has been moved into 'amiga/exe/Demo'
+
+The top-level file PLT has been moved into 'amiga'
+
+'mog.doc' has been renamed to 'README2.md'
+
+
+I have created a top-level directory called 'src' and put the following top level directories in there:
+- 'current' is now 'src/MoG'
+- 'Convert' is now 'src/Convert'
+- 'UnConvert' is now 'src/Unconvert'
+- 'routines' is now 'src/routines'
+- 'ff185' is now 'src/ff185'
+- 'bioplib' is now 'src/bioplib' (currently not tracked in Git)
+- 'rt/current' is now 'rt'
+
+
+
+=============================================================================
 TODO
 
 
 Do the same with routines/ReadCSSR.c - ReadCSSR() is replaced by blReadCSSR() which returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
 
+Modify the .mog version 2 format to have additional columns for bval, occ and element (all of which are read by the blReadPDB() function and stored in the PDB structure). The equivalent changes will be needed in the data structures used within MoG.
+
+'Space Fill > Run CPK' is only working when 'Space Fill > CPK Setup' is set to 'Preview' mode.
+
+'CPK Setup' doesn't need the 'Display' radio buttons under Linux
+
 Add 'Project > Plot > PDF'
 
 Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
 
-Add 'Colour > Colour By > Chain' to set each chain to a different Pen colour
+Add the following items to the 'Colour' menu:
+- 'Colour > Colour By > Chain' to set each chain to a different Pen colour
+- Add 'Colour > Colour By > Residue' to set each chain to a different Pen colour
+- Add 'Colour > Colour By > Atom Type' to set each atom to a different Pen colour
 
-Add 'Colour > Colour By > Residue' to set each chain to a different Pen colour
+Add to the 'Display' menu, the following mutually excludive sub-menu options:
+- 'Display > Style > Wireframe' (default - the current display)
+- 'Display > Style > Ball-and-stick' (in addition to the wireframe generates a 0.25A radius sphere at the location of each atom)
 
-
-
-There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
-# See pdb1yqv as an example
-# Use the new code from the bioplib directory
-
-
-
-
-
-Add to the 'Display' menu, the following sub-menu options:
-'Display > Style > Wireframe' and 'Display > Style > Ball-and-stick'. These should be mutually exclusive with Wireframe being the default. Ball-and-stick will generate a small sphere at the location of each atom.
-
-Add a 'slabbing' option
+The 'Modify > Torsion' is not working. Keep the mouse drags to move and rotate the whole structure, but add two buttons to the Right-hand panel to rotate about the torsion. These should be hidden again when 'Torsions' has been switched off.
 
 Change to OpenGL
 
+Stop the atom labels from disappearing when the molecule is rotating.
+
+Add a 'slabbing' option
 
 Add a spacefilled display option
 
+Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
+
 
 Provide a 'Project > Console' option that allows a console window to be opened. Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
+
+
+While using the Modify mode, having deleted a bond and used the option to 'Kill Unlinked Atoms' I had a message saying 'corrupted size vs. prev_size' followed by a core dump. The core file is in linux/claude/core.2026121401
 
 
 
