@@ -124,6 +124,8 @@ int              lx_save_png(const char *file);
 void            *lx_control_poll(void);
 /* Wait for a click in the display; FALSE if the window is closing */
 int              lx_wait_click(int *x, int *y);
+/* The status bar's text (NULL: none) */
+void             lx_status(const char *text);
 /* Pointer: -1 busy, 0 normal, 1-4 pick that many more atoms */
 void             lx_pointer(int n);
 void             lx_menu_enable(unsigned num, int on);   /* OnMenu/OffMenu */

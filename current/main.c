@@ -184,9 +184,13 @@ LX_SUBMENU(LxSaveAsSub);
 
 /* Give Open, Save and Save As their sub-menus: an item's Amiga-key
    shortcut goes to its MoG File */
+extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
 static void LxAddConvertMenus(void)
 {
    struct MenuItem *it, *sub;
+   /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet) */
+   for(it = &MenuItem15; it && it != &MenuItem18; it = it->NextItem)
+      it->Flags |= CHECKIT | MENUTOGGLE;
    for(it = Menu1.FirstItem; it; it = it->NextItem)
    {
       char *text = ((it->Flags & ITEMTEXT) && it->ItemFill)
@@ -204,7 +208,112 @@ static void LxAddConvertMenus(void)
       }
    }
 }
+/* GTK: Calculate > Distance, Angle and Torsion are ticks, one at a time.
+   While one is ticked, clicks in the display pick its atoms (2, 3 or 4);
+   then the result is shown, and the next clicks start a new one, until
+   the item is chosen again (or another of the three). The molecule can
+   be turned and moved meanwhile. */
+static struct MenuItem *LxMeasItem[3] = {&MenuItem15,&MenuItem16,&MenuItem17};
+static const char      *LxMeasName[3] = {"Distance","Angle","Torsion"};
+static int LxMeasure = 0,        /* atoms a measurement takes; 0: off    */
+           LxMeasN   = 0,        /* how many picked so far               */
+           LxMeasAtom[4];
+
+static void LxMeasPrompt(void)
+{
+   char buffer[SMALLBUFF];
+   int  left = LxMeasure - LxMeasN;
+
+   if(!LxMeasure)
+   {
+      ClearPointerV2(DWindow);
+      return;
+   }
+   lx_pointer(left);
+   sprintf(buffer,"%s: click on %d %satom%s (Calculate > %s again to stop)",
+           LxMeasName[LxMeasure-2], left, LxMeasN ? "more " : "",
+           left > 1 ? "s" : "", LxMeasName[LxMeasure-2]);
+   lx_status(buffer);
+}
+
+static void LxMeasSet(int n)      /* n atoms: 2, 3 or 4; 0 for none   */
+{
+   int i;
+   LxMeasure = n;
+   LxMeasN   = 0;
+   for(i=0; i<3; i++) lx_check(LxMeasItem[i], n == i+2);
+   LxMeasPrompt();
+}
+
+static void LxMeasPick(int mousex, int mousey)
+{
+   char buffer[SMALLBUFF];
+   REAL value;
+   ENTRY *a[4];
+   int  j, k;
+
+   for(j=0; j<NAtom; j++)          /* the atom clicked, as PickAtom()  */
+      if((mol[j].dispx > mousex-6) && (mol[j].dispx < mousex+6) &&
+         (mol[j].dispy > mousey-6) && (mol[j].dispy < mousey+6))
+         break;
+   if(j == NAtom) return;
+   for(k=0; k<LxMeasN; k++)        /* each atom once in a measurement  */
+      if(LxMeasAtom[k] == j) return;
+   mol[j].label = 1;
+   RefreshDisplay(0);
+   LxMeasAtom[LxMeasN++] = j;
+   if(LxMeasN == LxMeasure)
+   {
+      for(k=0; k<LxMeasure; k++) a[k] = &mol[LxMeasAtom[k]];
+      if(LxMeasure == 2)
+      {
+         value = sqrt((a[0]->truex-a[1]->truex)*(a[0]->truex-a[1]->truex) +
+                      (a[0]->truey-a[1]->truey)*(a[0]->truey-a[1]->truey) +
+                      (a[0]->truez-a[1]->truez)*(a[0]->truez-a[1]->truez));
+      }
+      else if(LxMeasure == 3)
+      {
+         value = angle(a[0]->truex,a[0]->truey,a[0]->truez,
+                       a[1]->truex,a[1]->truey,a[1]->truez,
+                       a[2]->truex,a[2]->truey,a[2]->truez);
+         value = simpleangle(value) * 180.0 / PI;
+      }
+      else
+      {
+         value = phi(a[0]->truex,a[0]->truey,a[0]->truez,
+                     a[1]->truex,a[1]->truey,a[1]->truez,
+                     a[2]->truex,a[2]->truey,a[2]->truez,
+                     a[3]->truex,a[3]->truey,a[3]->truez) * 180.0 / PI;
+      }
+      LxMeasN = 0;
+      sprintf(buffer,"%s = %7.3lf",LxMeasName[LxMeasure-2],value);
+      ReqMessage(DWindow,buffer,0);
+      RefreshDisplay(0);
+   }
+   LxMeasPrompt();
+}
+
+static void LxMenuItem(void *item);
 static void LxMenu(void *item)
+{
+   int i;
+   for(i=0; i<3; i++)
+   {
+      if(item == (void *)LxMeasItem[i])
+      {
+         LxMeasSet((LxMeasItem[i]->Flags & CHECKED) ? i+2 : 0);
+         return;
+      }
+   }
+   LxMenuItem(item);
+   /* anything else (a new molecule, say) starts the measurement again */
+   if(LxMeasure)
+   {
+      LxMeasN = 0;
+      LxMeasPrompt();
+   }
+}
+static void LxMenuItem(void *item)
 {
    if(item == (void *)&LxOpenSub[0])   { OpenFile((APTR)item);    return; }
    if(item == (void *)&LxOpenSub[1])   { ImportStructure(0);      return; }
@@ -223,7 +332,8 @@ static void LxGadget(void *gadget)
 }
 static void LxPick(int x, int y)
 {
-   PickAtom(x,y);
+   if(LxMeasure) LxMeasPick(x,y);
+   else          PickAtom(x,y);
 }
 /* GTK: dragging in the display turns, moves or zooms the molecule (the
    group in Move Group mode; Shift+right spins the torsion in Torsion

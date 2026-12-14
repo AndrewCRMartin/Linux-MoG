@@ -74,6 +74,15 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
     colour buttons, changed live; Cancel puts them back) recolour the
     picture at once.
+  - Calculate > Distance, Angle and Torsion are ticks, one at a time
+    (choosing one unticks the others), and stay on until chosen again.
+    While one is ticked, clicks in the display pick its atoms (2, 3 or
+    4; an atom already picked is skipped) and then show the result, and
+    the next clicks start a new measurement; the status bar says how
+    many atoms are left to pick. The molecule can be turned, moved and
+    zoomed meanwhile, and any other menu command starts the measurement
+    afresh. Ctrl+D, Ctrl+A and Ctrl+T tick and untick them too. (On the
+    Amiga each measured once.)
   - mog FILE reads FILE at the start, as Project > Open would: a MoG
     (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, as its extension
     says (in any case). An unknown extension or a file that cannot be

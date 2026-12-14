@@ -114,15 +114,20 @@ Note: install with icons with "linux/icons/install.sh [--desktop]" and
 remove with "linux/icons/install.sh --uninstall"
 Use Alt+F2 and type 'r' to reload Cinnamon if it isn't in the menu.
 
-TODO
-
-
-
-
 The changes to drop atoms with coordinates >9998.0 should be applied to all versions (including the original Amiga code) since it is a bugfix. In future, if I want a change applied to the original code, I will say BUGFIX at the start of my instruction.
 
-Add the ability to load through the command line. The extension will specify the file type (.mog, .cssr, .pdb/.ent)
+Add the ability to load a file through the command line. The extension will specify the file type (.mog, .cssr, .pdb/.ent)
 
+commit and push
+
+
+TODO
+
+Change the way 'Calculate > Distance', 'Calculate > Angle', and 'Calculate > Torsion' work such that they have mutually exclusive tick marks on the menu and remain active until clicked again.
+
+Introduce a new .mog format. The first line will start with
+   VERSION mog2
+The new format will have 8 columns for connections between atoms rather than the current 4 columns. The .mog file parser will read the current file format as before and, for the new format will recognise the VERSION line and read the 8 connection columns instead of 4. The code that prints 'Too many connections' will need to handle 8 connections. When writing .mog files, the default will now be the new mog2 format, but the Convert utility will also allow the old format files to be written.
 
 There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
 # See pdb1yqv as an example
@@ -141,6 +146,11 @@ Change to OpenGL
 
 
 Add a spacefilled display option
+
+
+Place any unused code and directories under a top-level ATTIC directory
+
+Provide a 'Project > Console' option that allows a console window to be opened. Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
 
 
 

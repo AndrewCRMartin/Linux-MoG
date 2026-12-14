@@ -1317,7 +1317,12 @@ static void frame_wait(void)
 {
    static gint64 next = 0;
    gint64        period, now = g_get_monotonic_time();
-   if(!prefs_loaded) prefs_load();
+   if(!prefs_loaded)
+   {
+      prefs_load();
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoG animation: %d fps\n", anim_fps);
+   }
    period = G_USEC_PER_SEC / anim_fps;
    if(next > now && next - now <= period)
    {
@@ -1368,6 +1373,11 @@ static void status(const char *text)
    if(!statusbar) return;
    gtk_statusbar_remove_all(GTK_STATUSBAR(statusbar), status_ctx);
    if(text) gtk_statusbar_push(GTK_STATUSBAR(statusbar), status_ctx, text);
+}
+
+void lx_status(const char *text)
+{
+   status(text);
 }
 
 void lx_pointer(int n)

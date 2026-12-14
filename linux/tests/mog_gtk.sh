@@ -39,6 +39,7 @@ png start.png
 menu Calculate/Distance
 click 28 52
 click 28 82
+menu Calculate/Distance
 menu Display/Labels/All Atoms
 png labels.png
 menu Display/Labels/Off
@@ -169,10 +170,13 @@ prun() {
    GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
       MOG_GTK_SCRIPT=$1 timeout 60 "$PROG" 2>&1
 }
+# (the time has a floor, 19 frame gaps; how far above depends on how
+# busy the machine is, so a faster speed is checked by the speed MoG
+# says it is using)
 hold() {
    printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
    local s=$(date +%s%N)
-   prun hold.txt > /dev/null || fail "held button run"
+   MOG_GTK_DEBUG=1 prun hold.txt > hold.out || fail "held button run"
    echo $(( ($(date +%s%N) - s) / 1000000 ))
 }
 mkdir -p amiga
@@ -182,6 +186,7 @@ prun menus.txt | grep -A2 '^MENU: Project/User$' | tr '\n' ' ' |
    fail "no Project/Preferences before Quit"
 ms=$(hold); echo "20 frames at 10 fps: $ms ms"
 [ "$ms" -ge 1800 ] || fail "10 fps too fast"
+grep -qx 'MoG animation: 10 fps' hold.out || fail "10 fps not in use"
 printf 'entry 0 50\ndialog cancel\nmenu Project/Preferences\nquit 0\n' > p.txt
 prun p.txt | grep -qx 'DIALOG: MoG Preferences -> Cancel' || fail "Cancel"
 [ ! -e config/mog/preferences ] || fail "Cancel saved the preferences"
@@ -189,11 +194,74 @@ printf 'entry 0 50\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
 prun p.txt | grep -qx 'DIALOG: MoG Preferences -> OK' || fail "OK"
 grep -qx 'fps=50' config/mog/preferences || fail "fps not saved"
 ms=$(hold); echo "20 frames at 50 fps: $ms ms"
-[ "$ms" -ge 360 ] && [ "$ms" -lt 1500 ] || fail "50 fps"
+[ "$ms" -ge 360 ] || fail "50 fps too fast"
+grep -qx 'MoG animation: 50 fps' hold.out || fail "50 fps not in use"
 printf 'entry 0 99\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
 prun p.txt > /dev/null
 grep -qx 'fps=50' config/mog/preferences || fail "fps over 50 accepted"
 rm -r config
+
+# Calculate > Distance, Angle and Torsion: ticks, one at a time, that
+# stay on (a measurement after every 2, 3 or 4 atoms) until chosen again.
+# Butane's C1-C4 as first drawn (as above); the values from its file
+cat > measure.txt <<'EOF'
+file butane.mog
+menu Project/Open/MoG File
+menu Calculate/Distance
+click 119 31
+click 118 63
+click 118 63
+click 161 94
+click 119 31
+click 119 31
+click 161 94
+menu Calculate/Angle
+click 119 31
+click 118 63
+click 161 94
+menu Calculate/Torsion
+click 119 31
+click 118 63
+click 161 94
+click 156 128
+menus
+menu Calculate/Torsion
+click 119 31
+click 118 63
+click 161 94
+click 156 128
+menus
+quit 0
+EOF
+prun measure.txt > measure.out || fail "measure run"
+python3 -I - butane.mog > measure.want <<'EOF'
+import math, sys
+l = open(sys.argv[1]).read().splitlines()[2:]
+c = [tuple(float(x[k:k+8]) for k in (0, 8, 16)) for x in l[:4]]
+def sub(a, b): return [a[i] - b[i] for i in range(3)]
+def dot(a, b): return sum(a[i] * b[i] for i in range(3))
+def cross(a, b): return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+def dist(i, j): return math.sqrt(dot(sub(c[i], c[j]), sub(c[i], c[j])))
+def ang(i, j, k):
+    u, v = sub(c[i], c[j]), sub(c[k], c[j])
+    return math.degrees(math.acos(dot(u, v) / math.sqrt(dot(u, u) * dot(v, v))))
+def tor(i, j, k, m):
+    b1, b2, b3 = sub(c[j], c[i]), sub(c[k], c[j]), sub(c[m], c[k])
+    n1, n2 = cross(b1, b2), cross(b2, b3)
+    x = dot(n1, n2)
+    y = dot(cross(n1, n2), b2) / math.sqrt(dot(b2, b2))
+    return math.degrees(math.atan2(y, x))
+for d in (dist(0, 1), dist(1, 2), dist(0, 2)):
+    print('MESSAGE: Distance = %7.3f -> OK' % d)
+print('MESSAGE: Angle = %7.3f -> OK' % ang(0, 1, 2))
+print('MESSAGE: Torsion = %7.3f -> OK' % tor(0, 1, 2, 3))
+EOF
+grep '^MESSAGE: \(Distance\|Angle\|Torsion\)' measure.out > measure.got
+command diff measure.want measure.got || fail "Calculate values"
+grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
+   tr '\n' ' ' > measure.ticks
+[ "$(cat measure.ticks)" = "MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [x] MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [ ] " ] ||
+   { cat measure.ticks; fail "Calculate ticks"; }
 
 # MoG's own icon (linux/icons) on its windows: from the icon theme if
 # it is installed, else all 8 sizes beside the build
