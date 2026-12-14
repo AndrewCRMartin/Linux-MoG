@@ -100,6 +100,7 @@ Slow down the default animation speed when using the buttons in the right-hand p
   slider that goes from 2 frames per second (2fps) to 50fps. The default should be 10fps. We
   will move other options into that preferences window later.
 
+In the shared conversion routines, any atoms with x,y or z coordinates > 9998.0 should be ignored.
 
 
 
@@ -107,6 +108,7 @@ TODO
 
 
 
+Ensure that the tooltips over the buttons in the right hand panel disappear once you click on the buttons
 
 
 Create a Linux icon to start MoG based on the .info file icon used for AMPlot, but make it more colourful and attractive. Size it appropriately for Linux with Desktop and taskbar sizes.
