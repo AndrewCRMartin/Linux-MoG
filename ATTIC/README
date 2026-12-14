@@ -1,0 +1,30 @@
+ATTIC: the parts of MoG V1.4 that are not used
+==============================================
+
+These files are kept as they were, at their old paths under ATTIC/
+(ATTIC/Convert/new was Convert/new, and so on). No build or test uses
+any of them: the Linux build (linux/CMakeLists.txt) compiles and
+includes none of them, and no test reads them.
+
+    Unbuilt source  old and alternative copies of the code: Build/,
+                    ColWindow/, Convert/new/, Distribution/MakeMoG/
+                    (the same as Convert/small, which is built as
+                    makemog), current/ variants (CoPro, demo, nodebug,
+                    libversion, V1.10), rt/current/ variants (CoPro,
+                    nodebug), and unused files from routines/
+                    (Rexx/, GetAFile.c, DBuff.c, movewords.a, ...).
+                    linux/moglib replaces GetAFile.c, DBuff.c and
+                    movewords.a.
+    Build files     Amiga makefiles, SASCOPTS/SCOPTIONS, linkfiles,
+                    make*/backup scripts, PowerWindows designs (PW/),
+                    .oml files.
+    Binaries        compiled Amiga programs, objects (.o) and libraries
+                    (.lib), and the binary distribution directories
+                    CoPro/, Demo/ and Standard/.
+
+Workbench icons (.info) moved with what they belong to. Documentation
+and data (docs/, Tutorial/, FragLib, example structures, palettes,
+mog.def files and so on) stay where they were.
+
+A bug fix in the original code ("BUGFIX") goes into the copies here too
+(ATTIC/Convert/new/rou2.c, ATTIC/Distribution/MakeMoG/makemog.c).

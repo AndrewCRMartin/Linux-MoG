@@ -1,4 +1,4 @@
-/* GetAFile(): routines/GetAFile.c (A. C. R. Martin), ported.
+/* GetAFile(): ATTIC/routines/GetAFile.c (A. C. R. Martin), ported.
  *
  * As in the original: if asl.library is open (AslBase), its file
  * requester is used (the shim's, shim/src/shim_asl.c); if there is no

@@ -198,8 +198,8 @@ endfunction()
 # moglib: MoG's support library (AmigaSupp, AMLib, Biop, PDLib, plotting)
 # from ../routines, compiled unmodified, plus linux/moglib replacements
 # for the parts that cannot run on 64-bit Linux (see linux/moglib/README):
-#   DBuff.c, GetAFile.c, movewords.a (ClipDraw.a is covered by
-#   ClipDraw.c). GetAFile's Intuition requester, GetAFile/getfile.c, is
+#   DBuff.c, GetAFile.c, movewords.a (now in ../ATTIC/routines;
+#   ClipDraw.a, also there, is covered by ClipDraw.c). GetAFile's Intuition requester, GetAFile/getfile.c, is
 #   compiled unchanged through moglib/moglib_getfile.c.
 # ---------------------------------------------------------------------
 # The Electronic Arts IFF headers (iff/iff.h, ilbm.h, gio.h, packer.h,
@@ -279,8 +279,8 @@ target_link_libraries(iff_test PRIVATE moglib)
 add_test(NAME iff_test COMMAND iff_test)
 
 # ---------------------------------------------------------------------
-# MoG itself (current/ main build; nodebug, demo, CoPro, libversion are
-# variants and are not built).
+# MoG itself (current/ main build; its unbuilt variants nodebug, demo,
+# CoPro and libversion are in ../ATTIC/current).
 # ---------------------------------------------------------------------
 # Both MoGs go in the top-level bin directory
 set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
@@ -366,10 +366,10 @@ endif()
 # Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB), the companion
 # programs: built from ../Convert and ../UnConvert unchanged, on the same
 # shim and moglib as MoG; and makemog (../Convert/small, the same as
-# ../Distribution/MakeMoG), the command-line converter distributed as
+# ../ATTIC/Distribution/MakeMoG), the command-line converter distributed as
 # example source, which has its own 1991 PDB/CSSR readers and so links
-# the shim only. (Convert/new is a later copy of Convert with only its
-# library list changed, and is not built.)
+# the shim only. (ATTIC/Convert/new is a later copy of Convert with only
+# its library list changed, and is not built.)
 # ---------------------------------------------------------------------
 set(CONVERT_SRC_DIR   ${CMAKE_CURRENT_SOURCE_DIR}/../Convert)
 set(UNCONVERT_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert)
@@ -442,8 +442,9 @@ endif()
 
 # ---------------------------------------------------------------------
 # CPK (../rt/current): SciTech's space-filling (CPK) molecule renderer,
-# on the same shim and moglib as MoG. (rt/current/nodebug and CoPro are
-# variants: header copies and makefiles for other compiler options.)
+# on the same shim and moglib as MoG. (Its variants nodebug and CoPro,
+# header copies and makefiles for other compiler options, are in
+# ../ATTIC/rt/current.)
 # ---------------------------------------------------------------------
 set(CPK_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../rt/current)
 if(MOG_BUILD_APP)

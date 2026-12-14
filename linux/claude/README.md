@@ -156,16 +156,28 @@ BUGFIX Increase the maximum distance between atoms to create a connection to 1.9
 
 BUGFIX Modify the code that creates the connections between CA atoms so that the maximum distance is 5A.
 
+Commit and push
+
+Place any unused code and directories under a top-level ATTIC directory
+
 
 
 TODO
 
 
-Place any unused code and directories under a top-level ATTIC directory
-
 Replace routines/ReadPDB.c and routines/NewReadPDB.c with bioplib/ReadPDB.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadPDB() (which is called blReadPDB() ) returns the allocated PDB pointer for the linked list rather than taking the first allocated item as input.
 
 Do the same with routines/ReadCSSR.c - ReadCSSR() is replaced by blReadCSSR() which returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
+
+Add 'Project > Plot > PDF'
+
+Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
+
+Add 'Colour > Colour By > Chain' to set each chain to a different Pen colour
+
+Add 'Colour > Colour By > Residue' to set each chain to a different Pen colour
+
+
 
 There are errors in the 'File > Save/Save As > PDB' when there are multiple occupancies in the original PDB file. These errors are probably in the UnConvert programme as well and should be fixed in the original Amiga source code.
 # See pdb1yqv as an example

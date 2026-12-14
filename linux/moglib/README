@@ -5,7 +5,7 @@ routines/ is compiled as-is by linux/CMakeLists.txt.
   moglib_amlib.c     terminate (AMLib: no source, only amlib.lib and
                      amlib.doc; used by UnConvert)
   moglib_dbuff.c     InitDBuff, FreeDBuff, SetView1/2, SwapView
-                     (routines/DBuff.c returns its RastPort * as (int))
+                     (ATTIC/routines/DBuff.c returns its RastPort * as (int))
   moglib_getafile.c  GetAFile: asl.library first, then get_fname(), as
                      the original (whose AslRequestTags() reads varargs
                      tags as a 68k stack array: here the tags are a real
@@ -29,6 +29,6 @@ ff185/ff_185.lha (Fish disk 185) into <build>/ff185/include/iff.
                      written when PDB/CSSR coordinates were float; in the
                      library here (routines/pdb.h, cssr.h) they are double
                      (moglib_scanf_double.h is force-included into it)
-  moglib_movewords.c movewords (routines/movewords.a is 68000 assembler):
+  moglib_movewords.c movewords (ATTIC/routines/movewords.a is 68000 assembler):
                      stores each word high byte first, as planes are
                      byte arrays in Amiga order

@@ -1,4 +1,4 @@
-/* movewords(): C version of routines/movewords.a (68000 assembler, from
+/* movewords(): C version of ATTIC/routines/movewords.a (68000 assembler, from
  * ILBM2C, Fish disk 173, public domain, Tim Kemp).
  *
  * The assembler copies WordsPerPlane 16-bit words from `in` to `out`

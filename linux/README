@@ -202,8 +202,8 @@ as if they were not in the file: in WritePDBAsMOG and WriteCSSRAsMOG
 (Convert/rou2.c, with DropFarPDB and DropFarCSSR), ReadMOGAsPDB and
 ReadMOGAsCSSR (UnConvert/rou2.c); FARCOORD in each file. A bug fix, it
 is in the original code itself (no #ifdef), so the Amiga and .sdl
-builds have it too, as do the unbuilt copies (Convert/new/rou2.c and
-the two makemog.c); convert, unconvert and MoG's Open and Save all do
+builds have it too, as do the copies (Convert/small/makemog.c, and the
+unbuilt ATTIC/Convert/new/rou2.c and ATTIC/Distribution/MakeMoG/makemog.c); convert, unconvert and MoG's Open and Save all do
 it. A CSSR file written from MoG is renumbered to match, without the
 links to the atoms left out. With "no hydrogens", leading H's of a CSSR
 list are now passed over, not freed (freeing them left the caller's
@@ -215,14 +215,14 @@ the number of atoms written. Convert gave all the file's atoms there for
 -h (if it had H's), -b and -m from a PDB file, and -h from a CSSR file,
 fewer being written (MoG read such files anyway, stopping at the last
 atom): a bug fix in the original code, so for the Amiga and .sdl builds
-too, in Convert/rou2.c and its copies Convert/new/rou2.c and the two
+too, in Convert/rou2.c and its copies ATTIC/Convert/new/rou2.c and the two
 makemog.c (ctest companions_gtk checks every selection).
 
 Convert bonds two atoms up to 1.9A apart (CUTSQ 3.61; it was 3.305,
 1.818A), within a residue and for the peptide C-N and nucleic acid
 O3*-P links between residues (bonds to H are still 1.225A, CUTHSQ):
 changed in the original code, so for the Amiga and .sdl builds too, in
-Convert/rou2.c and its copies Convert/new/rou2.c and the two makemog.c
+Convert/rou2.c and its copies ATTIC/Convert/new/rou2.c and the two makemog.c
 (ctest companions_gtk: 1.85A bonded, 1.95A not).
 
 With C-alphas only (-c), Convert bonds each CA to the next residue's in
@@ -376,11 +376,11 @@ The output goes next to the input. A PDB file taken through convert and
 unconvert comes back with the same atoms, residues and coordinates
 (ctest convert_roundtrip). UnConvert was written when the library's PDB
 and CSSR coordinates were float; they are double now, so its "%f" reads
-go through moglib_sscanf_double (linux/moglib/README). Convert/new (a
-copy of Convert with a different library list) is not built.
+go through moglib_sscanf_double (linux/moglib/README). ATTIC/Convert/new
+(a copy of Convert with a different library list) is not built.
 
 makemog is the command-line converter SciTech distributed as example
-source (../Distribution/MakeMoG is the same code): Convert's -q mode as
+source (ATTIC/Distribution/MakeMoG is the same code): Convert's -q mode as
 a program of its own, with its own 1991 PDB/CSSR readers.
 
     makemog [-p|-s] [-a|-h|-c|-b|-m] [-r] file     (no arguments: usage)
