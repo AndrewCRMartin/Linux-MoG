@@ -169,7 +169,7 @@ Replace routines/ReadPDB.c and routines/NewReadPDB.c with bioplib/ReadPDB.c usin
 2026-12-14-115358-please-commit.txt
 
 =============================================================================
-RESTARTING
+RESTARTING  16-Dec 01.00
 
 Resume with claude --resume 57f9f136-050a-4b7a-bfc6-74a3f7d9f571
 
@@ -195,6 +195,7 @@ I have created a top-level directory called 'src' and put the following top leve
 - 'bioplib' is now 'src/bioplib' (currently not tracked in Git)
 - 'rt/current' is now 'rt'
 
+Remake the build process (for for both Linux/GTK and Linux/SDL versions) placing the 'CMakeFiles' directory in the 'linux/src'' directory). Create an INSTALL.md file in the 'linux' directory
 
 
 =============================================================================
