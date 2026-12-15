@@ -195,6 +195,13 @@ I have created a top-level directory called 'src' and put the following top leve
 - 'bioplib' is now 'src/bioplib' (currently not tracked in Git)
 - 'rt/current' is now 'rt'
 
+- 'src/MoG/*.pal' files have been moved to 'src/MoG/palettes'
+- 'src/MoG/*.col' files have been moved to 'src/MoG/palettes'
+- 'src/MoG/*test*.*' files have been moved to 'src/MoG/test'
+- 'src/MoG/crap*' files have been moved to 'src/MoG/test'
+- 'src/MoG/commands.doc' has been moved to 'docs/commands.md'
+
+
 Remake the build process (for for both Linux/GTK and Linux/SDL versions) placing the 'CMakeFiles' directory in the 'linux/src'' directory). Create an INSTALL.md file in the 'linux' directory
 
 
@@ -241,5 +248,5 @@ Provide a 'Project > Console' option that allows a console window to be opened. 
 
 While using the Modify mode, having deleted a bond and used the option to 'Kill Unlinked Atoms' I had a message saying 'corrupted size vs. prev_size' followed by a core dump. The core file is in linux/claude/core.2026121401
 
-
+Swap to using full version of BiopLib
 
