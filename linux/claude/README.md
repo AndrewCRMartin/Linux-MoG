@@ -201,6 +201,12 @@ I have created a top-level directory called 'src' and put the following top leve
 - 'src/MoG/crap*' files have been moved to 'src/MoG/test'
 - 'src/MoG/commands.doc' has been moved to 'docs/commands.md'
 
+- 'src/rt/*test*.*' files have been moved to 'src/rt/test'
+- 'src/rt/time.com' has been moved to 'src/rt/test'
+
+- 'src/Convert/*test*.*' files have been moved to 'src/Convert/test'
+
+
 
 Remake the build process (for for both Linux/GTK and Linux/SDL versions) placing the 'CMakeFiles' directory in the 'linux/src'' directory). Create an INSTALL.md file in the 'linux' directory
 
@@ -209,15 +215,27 @@ Remake the build process (for for both Linux/GTK and Linux/SDL versions) placing
 TODO
 
 
-Do the same with routines/ReadCSSR.c - ReadCSSR() is replaced by blReadCSSR() which returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
+Replace routines/ReadCSSR.c with bioplib/ReadCSSR.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadCSSR() (which is called blReadCSSR() ) returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
 
-Modify the .mog version 2 format to have additional columns for bval, occ and element (all of which are read by the blReadPDB() function and stored in the PDB structure). The equivalent changes will be needed in the data structures used within MoG.
+Do the same with routines/WriteCSSR.c - WriteCSSR() is replaced by blWriteCSSR() (in bioplib/WrtCSSR.c)
+
+Change the header line in the .mog version 2 format files to be 'VERSION 2.0'
+
+Modify the .mog version 2 format to have additional columns for bval, occ, element and insert (all of which are read by the blReadPDB() function and stored in the PDB structure). Note that the chain field (currently the last field in .mog files) can be blank as can the insert field. When reading CSSR files or version 1 .mog files, none of these new fields will be populated. The equivalent changes will be needed in the data structures used within MoG.
+
+BUGFIX: Add support for the .mog version 2 format to the original Amiga code
 
 'Space Fill > Run CPK' is only working when 'Space Fill > CPK Setup' is set to 'Preview' mode.
 
-'CPK Setup' doesn't need the 'Display' radio buttons under Linux
+'Space Fill > CPK Setup' doesn't need the 'Display' radio buttons under Linux
 
 Add 'Project > Plot > PDF'
+
+Change the ENTRY structure so that it contains a 2-character 'insert' field which should be read from the PDB 'insert' field in the Convert code. When converting from 
+
+BUGFIX: Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
+
+BUGIX: When an atom is clicked, the label should include the chain and insert if present.
 
 Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
 
@@ -230,15 +248,14 @@ Add to the 'Display' menu, the following mutually excludive sub-menu options:
 - 'Display > Style > Wireframe' (default - the current display)
 - 'Display > Style > Ball-and-stick' (in addition to the wireframe generates a 0.25A radius sphere at the location of each atom)
 
-The 'Modify > Torsion' is not working. Keep the mouse drags to move and rotate the whole structure, but add two buttons to the Right-hand panel to rotate about the torsion. These should be hidden again when 'Torsions' has been switched off.
+The 'Modify > Torsion' is not working. Keep using the mouse drags to move and rotate the whole structure, but add two buttons to the Right-hand panel to rotate about the torsion. These buttons should be hidden again when 'Torsions' has been switched off.
 
-Change to OpenGL
+
+
 
 Stop the atom labels from disappearing when the molecule is rotating.
 
 Add a 'slabbing' option
-
-Add a spacefilled display option
 
 Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
 
@@ -248,5 +265,11 @@ Provide a 'Project > Console' option that allows a console window to be opened. 
 
 While using the Modify mode, having deleted a bond and used the option to 'Kill Unlinked Atoms' I had a message saying 'corrupted size vs. prev_size' followed by a core dump. The core file is in linux/claude/core.2026121401
 
-Swap to using full version of BiopLib
+BUGFIX Swap to using full version of BiopLib
+
+BUGFIX change all K&R style function definitions to ANSI
+
+Change to OpenGL
+
+Add a spacefilled display option
 
