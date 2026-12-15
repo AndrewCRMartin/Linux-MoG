@@ -216,6 +216,7 @@ I have changed the version number in the About requesters for both Amiga and Lin
 =============================================================================
 TODO
 
+Add MOG_DATA as an environment variable that will be checked in preference to files in ~/.config/amiga/S/ , ~/.config/amiga/MOG/ and ~/.config/mog/ (i.e. check current directory first, then MOG_DATA (if set) then the .config directories. Automatically saved files (like ~/.config/mog/preferences) should be saved in MOG_DATA if set and ~/.config/mog/preferences if MOG_DATA is not set.
 
 Replace routines/ReadCSSR.c with bioplib/ReadCSSR.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadCSSR() (which is called blReadCSSR() ) returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
 
@@ -254,8 +255,6 @@ The 'Modify > Torsion' is not working. Keep using the mouse drags to move and ro
 
 Stop the atom labels from disappearing when the molecule is rotating.
 
-Add a 'slabbing' option
-
 Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
 
 
@@ -269,6 +268,8 @@ BUGFIX Swap to using full version of BiopLib
 BUGFIX change all K&R style function definitions to ANSI
 
 Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
+
+Add a 'slabbing' option
 
 Add a spacefilled display option
 
