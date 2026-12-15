@@ -770,7 +770,7 @@ APTR object;
 
    /* Do requester */
 #ifdef __linux__
-   lx_about("CPK","V1.03","Space Filling Molecules\n(for the Amiga, now for Linux)");
+   lx_about("CPK","V2.0","Space Filling Molecules\n(for the Amiga, now for Linux)");
 #else
    Request(&AboutRequesterStructure1,CWindow);
    if(Style3D) Make3D(&AboutRequesterStructure1,1,0,0,0);

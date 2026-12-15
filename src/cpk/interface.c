@@ -51,7 +51,7 @@ struct IntuiText AboutIText7 = {
 	13,0,JAM1,	/* front and back text pens, drawmode and fill byte */
 	64,84,	/* XY origin relative to container TopLeft */
 	&TOPAZ80,	/* font pointer or NULL for default */
-	"V1.03",	/* pointer to text */
+	"V1.06",	/* pointer to text */
 	NULL	/* next IntuiText structure */
 };
 
@@ -59,7 +59,7 @@ struct IntuiText AboutIText6 = {
 	13,0,JAM1,	/* front and back text pens, drawmode and fill byte */
 	143,84,	/* XY origin relative to container TopLeft */
 	&TOPAZ80,	/* font pointer or NULL for default */
-	"© 1991",	/* pointer to text */
+	"© 1991 and 2026",	/* pointer to text */
 	&AboutIText7	/* next IntuiText structure */
 };
 

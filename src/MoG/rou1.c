@@ -354,7 +354,7 @@ About(APTR object)
 
    /* Do requester */
 #ifdef __linux__
-   lx_about("MoG","V1.08",
+   lx_about("MoG","V2.0",
             "Molecular Graphics\n(for the Amiga, now for Linux)");
 #else
    Request(&AboutRequesterStructure3,DWindow);

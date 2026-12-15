@@ -173,6 +173,8 @@ RESTARTING  16-Dec 01.00
 
 Resume with claude --resume 57f9f136-050a-4b7a-bfc6-74a3f7d9f571
 
+While you were away I have done some reorganization of the code.
+
 I have put all of the 'ATTIC' content into a top-level 'amiga' directory and re-organized it.
 
 The top-level directory 'Tutorial' has also been moved into 'amiga'
@@ -183,8 +185,7 @@ The top-level file 'Content.frag' has been moved into 'amiga/exe/Demo'
 
 The top-level file PLT has been moved into 'amiga'
 
-'mog.doc' has been renamed to 'README2.md'
-
+'mog.doc' has been renamed to 'amiga/README.md'
 
 I have created a top-level directory called 'src' and put the following top level directories in there:
 - 'current' is now 'src/MoG'
@@ -193,7 +194,7 @@ I have created a top-level directory called 'src' and put the following top leve
 - 'routines' is now 'src/routines'
 - 'ff185' is now 'src/ff185'
 - 'bioplib' is now 'src/bioplib' (currently not tracked in Git)
-- 'rt/current' is now 'rt'
+- 'rt/current' is now 'src/cpk'
 
 - 'src/MoG/*.pal' files have been moved to 'src/MoG/palettes'
 - 'src/MoG/*.col' files have been moved to 'src/MoG/palettes'
@@ -206,10 +207,11 @@ I have created a top-level directory called 'src' and put the following top leve
 
 - 'src/Convert/*test*.*' files have been moved to 'src/Convert/test'
 
-
+Where applicable, '.info' files have also been moved
 
 Remake the build process (for for both Linux/GTK and Linux/SDL versions) placing the 'CMakeFiles' directory in the 'linux/src'' directory). Create an INSTALL.md file in the 'linux' directory
 
+I have changed the version number in the About requesters for both Amiga and Linux.
 
 =============================================================================
 TODO
@@ -235,7 +237,7 @@ Change the ENTRY structure so that it contains a 2-character 'insert' field whic
 
 BUGFIX: Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
 
-BUGIX: When an atom is clicked, the label should include the chain and insert if present.
+BUGFIX: When an atom is clicked, the label should include the chain and insert if present.
 
 Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
 
@@ -249,9 +251,6 @@ Add to the 'Display' menu, the following mutually excludive sub-menu options:
 - 'Display > Style > Ball-and-stick' (in addition to the wireframe generates a 0.25A radius sphere at the location of each atom)
 
 The 'Modify > Torsion' is not working. Keep using the mouse drags to move and rotate the whole structure, but add two buttons to the Right-hand panel to rotate about the torsion. These buttons should be hidden again when 'Torsions' has been switched off.
-
-
-
 
 Stop the atom labels from disappearing when the molecule is rotating.
 
@@ -269,7 +268,10 @@ BUGFIX Swap to using full version of BiopLib
 
 BUGFIX change all K&R style function definitions to ANSI
 
-Change to OpenGL
+Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
 
 Add a spacefilled display option
 
+Remove the ENTRY structure and array (mol) and use the PDB linked list for everything. The additional fields used in ENTRY can be accomodated useing the PDB.extras field that can point to an additional EXTRAS structure used to store any additional information. The macro CREATEPDBEXTRAS() (in pdb.h) will allocate an EXTRAS structure for each item in the PDB linked list while the macro FREEPDBEXTRAS() (in pdb.h) will free those structures. pdb.h also supplies a PDBEXTRASPTR() macro for accessing fields in the EXTRAS structure
+
+Remove global variables.
