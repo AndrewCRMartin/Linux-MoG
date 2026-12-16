@@ -217,7 +217,8 @@ int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
  * $XDG_CONFIG_HOME/mog/preferences */
 void             lx_preferences(void);
 /* A GTK-only item in menu number menu, before the item labelled before
- * (NULL: at the end); the Amiga menus' item numbers stay as they were */
+ * (NULL: at the end); the Amiga menus' item numbers stay as they were.
+ * With fn NULL, the item has a sub-menu, which lx_submenu_add() fills */
 void             lx_menu_add(int menu, const char *before, const char *label,
                              void (*fn)(void));
 /* The same in the sub-menu of menu number menu's item whose text is item */

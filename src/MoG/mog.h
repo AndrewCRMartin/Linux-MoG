@@ -50,7 +50,7 @@
 
 /************* Command parser defines *****************/
 #ifdef __linux__
-#define NCOMM 42        /* Linux: BACKCOLOUR, CHAIN */
+#define NCOMM 43        /* Linux: BACKCOLOUR, CHAIN, DIMMING */
 #else
 #define NCOMM 40
 #endif
@@ -129,10 +129,14 @@ extern int LxBackground;       /* the display's background: Colour >
 int  LxColour(int colour);     /* a number 0-15 as LX_RGB | 0xRRGGBB    */
 int  LxGroupColour(int group); /* Groups and Torsion: group's colour    */
 int  LxCue(int colour, int behind);  /* darker, if depth cueing and
-                                        behind                          */
+                                        behind: by LxDimming%           */
+extern int LxDimming;          /* Set Colours' Dimming: 0-100% (33)     */
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
 void LxBackgroundColour(void); /* Colour > Background Colour             */
 void LxLabelColour(void);      /* Colour > Label Colour                  */
+void LxColourByChain(void);    /* Colour > Colour By > Chain             */
+void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
+void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
 #endif
 
 /*------------------------------------------------------------------------*/

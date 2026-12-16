@@ -454,11 +454,73 @@ printf 'CHAIN H red\n' > c.col
    grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file CHAIN H red: not an error"
 rm -f c.col c.def
+# Colour > Colour By > Chain: each chain, as they come (L, H, the blank
+# chain, 1), the next of the colour chooser's middle row (less its two
+# greys): blue, green, yellow, orange, red, purple, brown, then round
+# again (9 chains, A-I)
+b=3584E4 g=33D17A y=F6D32D r=FF7800
+[ "$(chain 'menu Colour/Colour By/Chain')" = "$b $b $b $b $b $b $g $g $y $r $r " ] ||
+   fail "Colour By Chain: $(chain 'menu Colour/Colour By/Chain')"
+cp zone.mog zone0.mog
+{  echo 'VERSION 2.0'; echo '    9'
+   echo '   0.000   0.000   0.000   0.000   0.000   0.000'
+   at=0
+   for c in A B C D E F G H I; do
+      awk -v x="$at" -v c="$c" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", x * 1.5, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", "CA", "ALA", 1, " ", c }'
+      at=$((at + 1))
+   done; } > zone.mog
+[ "$(chain 'menu Colour/Colour By/Chain')" =   "$b $g $y $r E01B24 9141AC 986A44 $b $g " ] ||
+   fail "Colour By Chain, 9 chains: $(chain 'menu Colour/Colour By/Chain')"
+mv zone0.mog zone.mog
+# Colour > Colour By > Residue: each amino acid by its type (Ala green,
+# Cys yellow, ...); others (a water) as they were (colour 1, orange)
+cp zone.mog zone0.mog
+res='ALA CYS ASP GLU PHE GLY HIS ILE LYS LEU MET ASN PRO GLN ARG SER THR VAL TRP TYR HOH'
+{  echo 'VERSION 2.0'; echo '   21'
+   echo '   0.000   0.000   0.000   0.000   0.000   0.000'
+   at=0
+   for rn in $res; do
+      awk -v x="$at" -v rn="$rn" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", x * 1.5, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", "CA", rn, x + 1, " ", "A" }'
+      at=$((at + 1))
+   done; } > zone.mog
+want='33D17A F6D32D E01B24 E01B24 FF00FF 00FF00 99C1F1 986A44 3584E4 986A44 F6D32D FF7800 8FF0A4 FF7800 3584E4 9141AC 9141AC 986A44 FF00FF FF99FF FF9900 '
+[ "$(chain 'menu Colour/Colour By/Residue')" = "$want" ] ||
+   fail "Colour By Residue: $(chain 'menu Colour/Colour By/Residue')"
+mv zone0.mog zone.mog
+# Colour > Colour By > Atom Type: by the name's first letter (after
+# digits): C white on a dark background, black on a light one (as it is
+# when chosen: a later change leaves them), N blue, O red, S yellow, P
+# magenta, others (Fe, H) green
+cp zone.mog zone0.mog
+{  echo 'VERSION 2.0'; echo '   10'
+   echo '   0.000   0.000   0.000   0.000   0.000   0.000'
+   at=0
+   for an in N CA C O SG P FE 1HB OXT CB; do
+      awk -v x="$at" -v an="$an" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", x * 1.5, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", an, "CYS", 1, " ", "A" }'
+      at=$((at + 1))
+   done; } > zone.mog
+at_want() { echo "3584E4 $1 $1 E01B24 F6D32D FF00FF 33D17A 33D17A E01B24 $1 "; }
+[ "$(chain 'menu Colour/Colour By/Atom Type')" = "$(at_want FFFFFF)" ] ||
+   fail "Colour By Atom Type, black background: $(chain 'menu Colour/Colour By/Atom Type')"
+[ "$(chain 'entry 0 #FFFFFF' 'menu Colour/Background Colour' 'menu Colour/Colour By/Atom Type')" = "$(at_want 000000)" ] ||
+   fail "Colour By Atom Type, white background: $(chain 'entry 0 #FFFFFF' 'menu Colour/Background Colour' 'menu Colour/Colour By/Atom Type')"
+[ "$(chain 'entry 0 #FFFFFF' 'menu Colour/Background Colour' 'menu Colour/Colour By/Atom Type' 'entry 0 #000000' 'menu Colour/Background Colour')" = "$(at_want 000000)" ] ||
+   fail "Colour By Atom Type: carbons changed with the background"
+mv zone0.mog zone.mog
 # The Colour menu: no palette (Set, Save, Load Palette); the background's
 # and labels' colours
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Colour/' | sed 's/^MENU: //' > colmenu.txt
-printf 'Colour/Set Colours\nColour/Read Colour File\nColour/Background Colour\nColour/Label Colour\n' |
+printf 'Colour/Set Colours\nColour/Colour By/Chain\nColour/Colour By/Residue\nColour/Colour By/Atom Type\nColour/Read Colour File\nColour/Background Colour\nColour/Label Colour\n' |
    cmp -s - colmenu.txt || fail "Colour menu: $(tr '\n' ' ' < colmenu.txt)"
 # Background Colour and Label Colour (the colour chooser: entry 0), and
 # Defaults > Write writes them as #RRGGBB
@@ -515,8 +577,43 @@ a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
 a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 [ "$b0" = 0 ] && [ "$a1" -gt 0 ] && [ "$b1" -gt 0 ] && [ $((a1 + b1)) = "$a0" ] ||
    fail "depth cue: off $a0 + $b0, on $a1 + $b1"
+# Set Colours' Dimming (entry 13, 0-100%, 33% at first: 2/3 above): 50%
+# (#603018 behind), 0% (as no depth cueing), 100% (black); Cancel keeps
+# what was set; the slider starts where it is set (an Apply with it as
+# it opens keeps 50%. Not a shot: that can crash broadwayd, as above)
+dim() {
+   printf 'file dc.mog\nmenu Project/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
+   prun dc.txt > dc.out
+   echo "$(count dd.png C06030) $(count dd.png 603018) $(count dd.png 804020)"
+}
+[ "$(dim 'entry 13 50\ndialog apply\nmenu Colour/Set Colours')" = "$a1 $b1 0" ] ||
+   fail "Dimming 50%: $(dim 'entry 13 50\ndialog apply\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 13 0\ndialog ok\nmenu Colour/Set Colours')" = "$a0 0 0" ] ||
+   fail "Dimming 0%: $(dim 'entry 13 0\ndialog ok\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 13 100\ndialog ok\nmenu Colour/Set Colours')" = "$a1 0 0" ] ||
+   fail "Dimming 100%: $(dim 'entry 13 100\ndialog ok\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 13 0\ndialog cancel\nmenu Colour/Set Colours')" = "$a1 0 $b1" ] ||
+   fail "Dimming, Cancel: $(dim 'entry 13 0\ndialog cancel\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 13 50\ndialog ok\nmenu Colour/Set Colours\ndialog apply\nmenu Colour/Set Colours')" = "$a1 $b1 0" ] ||
+   fail "Dimming: the slider did not start at 50%"
+# DIMMING percent (mog.def, Defaults): Defaults > Write writes it;
+# Defaults > Read and mog.def (at start) read it; beyond 0-100, kept to it
+printf 'entry 13 50\ndialog ok\nmenu Colour/Set Colours\nfile dim.def\nmenu Project/Defaults/Write\nquit 0\n' > dc.txt
+prun dc.txt > dc.out
+grep -qx 'DIMMING 50' dim.def || fail "Write Defaults: $(grep DIMMING dim.def)"
+# (its DIMMING line only: the file's NODEPTHCUE would turn it off)
+grep DIMMING dim.def > dim2.def
+[ "$(dim 'file dim2.def\nmenu Project/Defaults/Read')" = "$a1 $b1 0" ] ||
+   fail "Defaults > Read DIMMING 50: $(dim 'file dim2.def\nmenu Project/Defaults/Read')"
+mkdir -p dimdef && cp dc.mog dimdef/ && printf 'DIMMING 50\n' > dimdef/mog.def
+( cd dimdef && dim '' ) > dimdef/got || true
+[ "$(cat dimdef/got)" = "$a1 $b1 0" ] || fail "mog.def DIMMING 50: $(cat dimdef/got)"
+printf 'DIMMING 150\n' > dimdef/mog.def
+( cd dimdef && dim '' ) > dimdef/got || true
+[ "$(cat dimdef/got)" = "$a1 0 0" ] || fail "mog.def DIMMING 150: $(cat dimdef/got)"
+rm -rf dimdef dim.def dim2.def
 rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png bl2.png w.def z.col \
-      dc.mog dc.txt dc.out dc0.png dc1.png
+      dc.mog dc.txt dc.out dc0.png dc1.png dd.png
 rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
 
 # Project > Quit and Ctrl-Q quit at once; only the window's close

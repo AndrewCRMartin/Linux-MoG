@@ -683,7 +683,11 @@ static void menu_insert(GtkWidget *shell, const char *before,
          pos = i;
    g_list_free(kids);
    mi = gtk_menu_item_new_with_label(label);
-   g_signal_connect(mi, "activate", G_CALLBACK(on_extra_item), (gpointer)fn);
+   if(fn)
+      g_signal_connect(mi, "activate", G_CALLBACK(on_extra_item),
+                       (gpointer)fn);
+   else                                   /* a sub-menu, to be filled */
+      gtk_menu_item_set_submenu(GTK_MENU_ITEM(mi), gtk_menu_new());
    gtk_menu_shell_insert(GTK_MENU_SHELL(shell), mi, pos);
    gtk_widget_show(mi);
 }

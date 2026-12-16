@@ -806,6 +806,12 @@ OpenDisplay(void)
    lx_menu_remove(4,"Set Palette");
    lx_menu_remove(4,"Save Palette");
    lx_menu_remove(4,"Load Palette");
+   /* Colour > Colour By > Chain: each chain a colour of its own; >
+      Residue: each amino acid by its type; > Atom Type: by element */
+   lx_menu_add(4,"Read Colour File","Colour By",NULL);
+   lx_submenu_add(4,"Colour By",NULL,"Chain",LxColourByChain);
+   lx_submenu_add(4,"Colour By",NULL,"Residue",LxColourByResidue);
+   lx_submenu_add(4,"Colour By",NULL,"Atom Type",LxColourByAtomType);
    lx_menu_add(4,NULL,"Background Colour",LxBackgroundColour);
    lx_menu_add(4,NULL,"Label Colour",LxLabelColour);
    lx_show();

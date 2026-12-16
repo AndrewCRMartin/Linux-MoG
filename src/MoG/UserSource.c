@@ -179,6 +179,8 @@ SetupParser(void)
    MAKEKEY(keywords[40],"BACKCOLOUR",  STRING,1);
    /* Linux: a whole chain's colour (as Set Colours' Chain:) */
    MAKEKEY(keywords[41],"CHAIN",       STRING,2);
+   /* Linux: depth cueing's dimming, 0-100% (Set Colours' Dimming:) */
+   MAKEKEY(keywords[42],"DIMMING",     NUMBER,1);
 #endif
 
 /***********************
@@ -446,6 +448,11 @@ Interpret(struct FileHandle *fh,
                   RefreshDisplay(0);
                }
             }
+            break;
+         case 42: /* DIMMING percent */
+            LxDimming = (int)(floatparam[0] + 0.5);
+            if(LxDimming < 0)   LxDimming = 0;
+            if(LxDimming > 100) LxDimming = 100;
             break;
 #else
          case 16: /* ATOM atnam colour */

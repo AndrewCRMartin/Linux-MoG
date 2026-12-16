@@ -111,6 +111,31 @@ panel's and status bar's colour).
     display's buffers hold it for each pixel).
       Colour > Set Colours has a colour button for each of Atom, Type,
     Zone and Link (GTK's colour chooser), in place of the 1-digit pen.
+      Colour > Colour By > Chain colours each chain (the atoms and
+    their bonds), in the order the chains come (the blank chain too),
+    with the next of the colour chooser's middle row, less its two
+    greys: blue, green, yellow, orange, red, purple, brown (GTK 3's
+    palette, GNOME's: #3584E4, #33D17A, #F6D32D, #FF7800, #E01B24,
+    #9141AC, #986A44), then round them again. (LxColourByChain();
+    lx_menu_add() with no function makes a sub-menu.)
+      Colour > Colour By > Residue colours each amino acid (its atoms
+    and bonds) by its type; other residues (waters, ligands) stay as
+    they were: Ala green #33D17A, Cys and Met yellow #F6D32D, Asp and
+    Glu red #E01B24, Phe and Trp magenta #FF00FF, Gly bright green
+    #00FF00, His light blue #99C1F1, Ile, Leu and Val brown #986A44,
+    Lys and Arg blue #3584E4, Asn and Gln orange #FF7800, Pro light
+    green #8FF0A4, Ser and Thr purple #9141AC, Tyr pale magenta #FF99FF
+    (the colour chooser's colours, where it has them).
+    (LxColourByResidue().)
+      Colour > Colour By > Atom Type colours each atom (and its bonds)
+    by its element, from its name's first letter after any digits (1HB
+    is a hydrogen), as Run CPK takes it: carbon white if the background
+    is dark (its brightness below half), black if it is light, as the
+    background is then (a later change of background does not change
+    them); nitrogen blue #3584E4, oxygen red #E01B24, sulphur yellow
+    #F6D32D, phosphorus magenta #FF00FF, anything else green #33D17A.
+    (With no element column, a name such as CL or CU is taken as a
+    carbon.) (LxColourByAtomType().)
       Colour > Background Colour and Label Colour (the colour chooser)
     take the place of Set, Save and Load Palette, which are not in the
     menu. Defaults > Write writes them as LABELPEN #RRGGBB and
@@ -124,9 +149,10 @@ panel's and status bar's colour).
     A number is taken as the colour it is then: a later PEN line does
     not change what was coloured with it. Anything else is an "Error in
     command file parameter".
-      Depth cueing draws a bond or atom behind the centre at 2/3 of its
-    own colour, whatever the colour (on the Amiga, pens 1-6 had darker
-    copies in pens 7-12, and other pens did not change).
+      Depth cueing draws a bond or atom behind the centre darker by
+    Set Colours' Dimming, whatever the colour: at first 33%, 2/3 of its
+    colour (on the Amiga, pens 1-6 had darker copies in pens 7-12, and
+    other pens did not change).
       Groups and Torsion colour each group by its number, as the Amiga
     did: the standard colour (number & 15). An unbonded atom's cross is
     in the atom's colour (on the Amiga, without depth cueing, it took
@@ -380,7 +406,14 @@ insertion code and then its chain, both optional (a space when blank):
     refused with a message. Below it, Background: (a colour
     button, entry 12) is the display's background, as it is when the
     dialog opens (black at first); Apply sets it, as Colour >
-    Background Colour does. (rou1.c's SetColours(), #ifdef __linux__;
+    Background Colour does. Last, Dimming: a slider, 0-100% (entry
+    13), how much darker depth cueing (Display > Depth Cue, which still
+    turns it on and off) draws what is behind the centre: 0% as without
+    depth cueing, 100% black; it opens where it is set (33% at first),
+    and Apply or OK sets it (LxDimming, linux/mog/colour.c; the PDF plot
+    too). mog.def (and Defaults > Read) sets it with DIMMING percent (a
+    new command; beyond 0-100, kept to it), which Defaults > Write
+    writes. (rou1.c's SetColours(), #ifdef __linux__;
     LxSetChainColour(), linux/mog/colzone.c; ctest mog_gtk.)
   - Colour > Set Colours' Zone: Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),

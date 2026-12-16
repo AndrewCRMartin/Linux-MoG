@@ -265,24 +265,25 @@ Remove the use of 16 different 'Pens' each with a colour set through a palette. 
 
 commit and push
 
-=============================================================================
-CURRENT
-
 Add to the 'Colour > Set Colours' requester: 'Chain:' followed by a box to specify a chain name and a Colour palette button. This will apply a colour to a whole chain.
 
 Add a CHAIN command to the defaults and colouring files.
 
 Add to the 'Colour > Set Colours' requester: 'Background:' followed by a Colour palette button. This will set the background of the drawing window and will default to the current black. 
 
-Add to the 'Colour > Set Colours' requester: 'Background:' followed by a Colour palette button. This will set the background of the drawing window and will default to the current black. 
+Change the 'Colour > Set Colours' requester's 'Close' button to 'OK' and get it to do an 'Apply' before it closes the requester.
+
+Add a 'Cancel' button to the 'Colour > Set Colours' requester. This will exit the requester without making any of the changes.
+
+commit and push
+
 
 =============================================================================
-TODO
+CURRENT
 
+Add a new 'Colour > Colour By' menu item with subitems: 'Colour > Colour By > Chain' to set each chain to a different colour from the palette. Use the 7 colours at the middle of the palette requester (not the white or black colours). If all get used then cycle around them again.
 
-Add 'Colour > Colour By > Chain' to set each chain to a different colour from the palette. Use the 'Custom Colours' shown in the palette requester. If all get used then cycle around them again.
-
-Add 'Colour > Colour By > Residue' to set each residue type to a different Pen colour. The chosent colours should be:
+Add 'Colour > Colour By > Residue' to set each residue type to a different Pen colour. The chosen colours should be:
 - Ala Green
 - Cys Yellow
 - Asp Red
@@ -290,49 +291,74 @@ Add 'Colour > Colour By > Residue' to set each residue type to a different Pen c
 - Phe Magenta
 - Gly Bright Green
 - His Light Blue
-- Ile
+- Ile Brown
 - Lys Blue
-- Leu
+- Leu Brown
 - Met Yellow
 - Asn Orange
 - Pro Light Green
 - Gln Orange
 - Arg Blue
-- Ser 
-- Thr
-- Val
+- Ser Purple
+- Thr Purple
+- Val Brown
 - Trp Magenta
 - Tyr Pale Magenta
 
+Add 'Colour > Colour By > Atom Type' to set each atom to a different Pen colour
+- carbons should be set to white if the background is dark and black if the background (do not provide code to change this automatically if the background colour changes).
+- nitrogens should be blue
+- oxygens should be red
+- sulphur should be yellow
+- phosphorus should be magenta
+- any other atom type should be green
 
+Add a 'Dimming' slider to the 'Colour > Set Colours' requester. This will run from 0% to 100% and specifyies the amount by which background atoms should be dimmed. 0% would be the same as switching off 'Depth cue', 100% would always result in black. The initial position of the slider should be whatever is currently set.
 
-- Add 'Colour > Colour By > Atom Type' to set each atom to a different Pen colour
+commit and push
 
-Add to the 'Display' menu, the following mutually excludive sub-menu options:
-- 'Display > Style > Wireframe' (default - the current display)
-- 'Display > Style > Ball-and-stick' (in addition to the wireframe generates a 0.25A radius sphere at the location of each atom)
+=============================================================================
+TODO
 
-The 'Modify > Torsion' is not working. Keep using the mouse drags to move and rotate the whole structure, but add two buttons to the Right-hand panel to rotate about the torsion. These buttons should be hidden again when 'Torsions' has been switched off.
+A rather bigger task: Split each 'bond' line half way. Thus, when colouring each line each half will appear in the colour of the nearer atom.
+
+commit and push
+
+'Modify > Torsion' is not working as I can't rotate the group - instead the picture rotates. Keep using the mouse drags to move and rotate the whole structure. To the right-hand panel, add two rotation buttons titled 'Torsion' to rotate about the torsion angle. Normally these will be greyed out; they become active when in the Torsoin mode.
+
+commit and push
 
 Stop the atom labels from disappearing when the molecule is rotating.
 
+commit and push
+
+
 Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
 
+commit and push
 
-Provide a 'Project > Console' option that allows a console window to be opened. Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
+Provide a 'Project > Console' option with a tick mark that allows a console window to be opened (or closed when unticked). Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
 
+commit and push
 
 While using the Modify mode, having deleted a bond and used the option to 'Kill Unlinked Atoms' I had a message saying 'corrupted size vs. prev_size' followed by a core dump. The core file is in linux/claude/core.2026121401
 
+BUGFIX change all K&R style function definitions to ANSI
+
+
 BUGFIX Swap to using full version of BiopLib
 
-BUGFIX change all K&R style function definitions to ANSI
 
 Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
 
-Add a 'slabbing' option
+Add to the 'Display' menu, the following mutually exclusive sub-menu options:
+- 'Display > Style > Wireframe' (default - the current display)
+- 'Display > Style > Ball-and-stick' (in addition to the wireframe generates a 0.25A radius sphere at the location of each atom)
+- 'Display > Style > Spacefill' (this generates sphere at each atom location with standard van der Waals radii. It should be possible to override these in the mog.def file).
 
-Add a spacefilled display option
+
+
+Add a 'slabbing' option
 
 Change MoG to read PDB files directly rather than writing a temporary .mog file
 

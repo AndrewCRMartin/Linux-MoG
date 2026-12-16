@@ -1241,6 +1241,9 @@ doWriteDef(struct FileHandle *fh)
    myputs(fh,buffer);
    sprintf(buffer,"BACKCOLOUR #%06lX\n",lx_rgb(LxBackground));
    myputs(fh,buffer);
+   /* and depth cueing's dimming (Set Colours' Dimming:) */
+   sprintf(buffer,"DIMMING %d\n",LxDimming);
+   myputs(fh,buffer);
 #else
    sprintf(buffer,"LABELPEN %d\n",labelpen);
    myputs(fh,buffer);

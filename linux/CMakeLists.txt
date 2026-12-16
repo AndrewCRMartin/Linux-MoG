@@ -635,3 +635,7 @@ get_property(_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_tests} PROPERTIES
     ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;MOG_DATA="
     TIMEOUT 60)
+# mog_gtk runs MoG some 90 times (each dialog, menu and colour): longer
+if(TEST mog_gtk)
+  set_tests_properties(mog_gtk PROPERTIES TIMEOUT 180)
+endif()

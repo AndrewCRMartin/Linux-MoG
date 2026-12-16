@@ -1270,7 +1270,8 @@ SetColours(APTR object)
       static int lxcol[5],
                  lxset = FALSE;
       static char lxchain[8];                   /* Chain: (empty: none) */
-      int         lxback;                       /* Background:          */
+      int         lxback,                       /* Background:          */
+                  lxdim;                        /* Dimming: (%)         */
       static const char *const atnames[1] = {"Atom Type"};
       static const char *const tynames[1] = {"Residue Type"};
       static const char *const zonames[2] = {"Res1","Res2"};
@@ -1311,6 +1312,11 @@ SetColours(APTR object)
       lxback = LxColour(LxBackground);
       lx_dialog_entries_colour(d,"Background:",0,NULL,NULL,NULL,NULL,
                                &lxback);
+      /* How much darker depth cueing makes what is behind (entry 13):
+         0% as no depth cueing, 100% black; as it is now (33% at first)
+      */
+      lxdim = LxDimming;
+      lx_dialog_scale(d,"Dimming:",&lxdim,0,100,"%");
       /* Buttons Reset, Apply (the Amiga's Do It!), Cancel (close, not
          applying what is in the dialog) and OK (Apply, then close) */
       lx_dialog_button(d,"_Reset",LX_USER);
@@ -1354,6 +1360,7 @@ SetColours(APTR object)
             lxchain[0] = '\0';
             lx_dialog_reload(d);
          }
+         LxDimming = lxdim;
          if(lxback != LxColour(LxBackground))
          {
             LxBackground = lxback;

@@ -135,7 +135,8 @@ extern COOR * fit_true;
 extern COOR * fit_disp;
 
 #ifdef __linux__
-extern KeyWd keywords[NCOMM];   /* Linux: 42, with BACKCOLOUR, CHAIN */
+extern KeyWd keywords[NCOMM];   /* Linux: 43, with BACKCOLOUR, CHAIN,
+                                   DIMMING */
 #else
 extern KeyWd keywords[40];
 #endif
