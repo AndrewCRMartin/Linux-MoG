@@ -61,6 +61,8 @@ void             lx_open_display(const char *title, int width, int height,
 void             lx_panel_button(const char *section, struct Gadget *gadget,
                                  const char *icon, const char *label,
                                  const char *tooltip);
+/* A panel button active (on) or greyed out (off) */
+void             lx_panel_sensitive(struct Gadget *gadget, int on);
 /* The MoG logo (planar UWORD data, as ILBM2C wrote it) under the panel */
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);
@@ -122,6 +124,11 @@ int              lx_save_png(const char *file);
 /* ---------------------------------------------------------------- */
 /* Has the control button that started this operation been let go? */
 void            *lx_control_poll(void);
+/* The frames a second of a held button (each lx_control_poll() waits
+ * for its frame) from now: fps, or 0 for the preference's */
+void             lx_frame_rate(int fps);
+/* Seconds from some fixed time (monotonic): how long things take */
+double           lx_seconds(void);
 /* Wait for a click in the display; FALSE if the window is closing */
 int              lx_wait_click(int *x, int *y);
 /* The status bar's text (NULL: none) */
@@ -177,8 +184,10 @@ int              lx_dialog_entry(LxDialog *d, const char *label, void *buf,
 void             lx_dialog_entries(LxDialog *d, const char *label, int n,
                                    void *const *bufs, const int *sizes,
                                    const char *const *names);
-/* The same, then cname and a colour button (the colour chooser) for
- * *colour, which ends as LX_RGB | 0xRRGGBB. The button is numbered as
+/* The same (at most 2 fields), then cname and a colour button (the
+ * colour chooser) for *colour, which ends as LX_RGB | 0xRRGGBB: each in
+ * a column of its own, so the fields, cnames and buttons of such rows
+ * line up (a later lx_dialog_scale() is as wide). The button is numbered as
  * an entry, after the text fields: the script sets it with #RRGGBB, or
  * 0-15 for a standard colour */
 void             lx_dialog_entries_colour(LxDialog *d, const char *label,

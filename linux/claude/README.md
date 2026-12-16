@@ -315,29 +315,46 @@ Add a DIMMING setting to mog.def
 
 commit and push
 
-
-=============================================================================
-CURRENT
-
 A rather bigger task: Split each 'bond' line half way. Thus, when colouring each line, each half will appear in the colour of the nearer atom.
 
 Remove the LINK command and the 'Link:' options from the 'Colours > Set Colouring' requester.
 
 commit and push
 
-=============================================================================
-TODO
-
 Tidy up the 'Colours > Set Colouring' requester. Make sure the text boxes line up vertically:
 - atom type box with residue type, res1, atm1 and chain boxes
 - res2 box with atm2
 - All the colour setting boxes
 
+Please put the "%" next to the number and make both the number and "%" sign black rather than grey. The horizontal spacing between the Res1 and Res2 boxes and between Res2 and the Colour selectors is now much too large.
+
+The horizontal spacing is now fine, but the Reset/Apply/Cancel/OK buttons at the bottom are all to the right of the colour buttons (and dimming slider) rather than just sitting underneath the slider
+
 commit and push
+
+
+
+=============================================================================
+CURRENT
 
 'Modify > Torsion' is not working as I can't rotate the group - instead the picture rotates. Keep using the mouse drags to move and rotate the whole structure. To the right-hand panel, add two rotation buttons titled 'Torsion' to rotate about the torsion angle. Normally these will be greyed out; they become active when in the Torsion mode.
 
+While in Torsion mode, display the current torsion angle in the status bar at the bottom of the window, updating it as the torsion changes.
+
+Change torsion rotation so it occurs in 1 degree steps at 2 fps. If the button has been held for more than 2 seconds change to 10 fps.
+
+Two things: 1. After holding the button down for 5 seconds change to 20 degree steps. 2. There is a bug such that when torsions become active (and the moving group gets
+  coloured to reflect that it is moving) a second chain also gets coloured in a different colour. The colours go back to normal when 'Modify > Torsions' is switched off
+
+I selected 'Modify > Torsion' and then used the mouse wheel before selecting any atoms and got strange behaviour of the molecule disappearing and a torsion of NaN being displayed, but I can't reproduce it.
+
+change the delay of 5 seconds for 20 degree steps to 10 seconds
+
 commit and push
+
+
+=============================================================================
+TODO
 
 Stop the atom labels from disappearing when the molecule is rotating.
 

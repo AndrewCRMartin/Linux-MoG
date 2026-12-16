@@ -91,9 +91,27 @@ panel's and status bar's colour).
 
     Half a degree a pixel; translations follow the pointer; zoom 1% a
     pixel (up zooms in), a wheel notch as 10 pixels (up zooms in). As
-    with the buttons, a drag moves only the group in Move Group mode,
-    and Shift+right spins the torsion in Torsion mode (up as Z+). The
-    molecule can be turned while MoG waits for an atom to be clicked.
+    with the buttons, a drag moves only the group in Move Group mode;
+    in Torsion mode drags (and the Z buttons) move the whole molecule.
+    The molecule can be turned while MoG waits for an atom to be
+    clicked.
+  - The panel has a Torsion section, after Rotate: two buttons, - and +,
+    that spin the torsion group about its bond (a step at a time while
+    held, as the Amiga's Z buttons did in Torsion mode): 1 degree steps
+    (not Set Step's rotation), 2 a second, then, once held for 2
+    seconds, 10 a second (in place of Preferences' speed), and, held
+    for 10 seconds, 20 degree steps. While Modify > Torsion waits for its four
+    atoms, the molecule (which can be turned, moved and zoomed) is drawn
+    as usual: Torsion mode starts once they are picked (it started at
+    once, so that a turn before then drew it with no group made, black
+    on black, and the angle NaN). The Torsion buttons are
+    greyed out except in Modify > Torsion mode. In Torsion mode the
+    status bar shows the torsion angle ("Torsion angle: -176.07°"), as
+    it changes; it goes when Torsion mode ends (rou2b.c's
+    ShowTorAngle(), which also still writes it in the display). (main.c's LxTorsion();
+    rou3.c's Z buttons and rou1.c's Torsion, #ifdef __linux__; ctest
+    mog_gtk.) A script's panel buttons are numbered: Rotate 0-5,
+    Torsion 6-7, Translate 8-13, Zoom 14-15.
   - The window can be resized: it opens 800 x 600 (menus, display,
     panel and status bar), or with the drawing area (ScrWidth x
     ScrHeight) DISPLAY's size from mog.def (its width less
@@ -157,7 +175,11 @@ panel's and status bar's colour).
     colour (on the Amiga, pens 1-6 had darker copies in pens 7-12, and
     other pens did not change).
       Groups and Torsion colour each group by its number, as the Amiga
-    did: the standard colour (number & 15). An unbonded atom's cross is
+    did: the standard colour (number & 15). But Torsion colours only the moving
+    group so: everything else is the fixed side's colour (on the Amiga,
+    each molecule or chain not bonded to the rest, a group of its own to
+    MakeGroups(), had a colour of its own too). (LxGroupColour(),
+    linux/mog/colour.c.) An unbonded atom's cross is
     in the atom's colour (on the Amiga, without depth cueing, it took
     its group number as a pen: usually 0, the background).
       Bonds are drawn in halves, split at the middle: each half in its
@@ -411,6 +433,9 @@ insertion code and then its chain, both optional (a space when blank):
     which keep their colours from one Set Colours to the next. A
     script's entries: Atom 0 and 1, Type 2 and 3, Zone 4 to 6, Chain 7
     and 8, Background 9, Dimming 10 (there is no Link: row).
+    Its fields, Colour labels and colour buttons are in columns, so
+    they line up (Atom Type, Residue Type, Res1 and Chain; Res2; the
+    colours, Background's too).
     Chain: (a chain name and a colour button) colours a whole chain,
     its atoms and bonds. Apply colours the chain first, then the zone,
     type and atom as the Amiga did, so those may colour part of it. A

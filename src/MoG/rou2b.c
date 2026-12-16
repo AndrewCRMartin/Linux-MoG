@@ -1372,6 +1372,14 @@ ShowTorAngle(struct RastPort *ras_p)
    tor *= 180.0;
    tor /= PI;
    sprintf(string,"Tor: %7.2lf",tor);
+#ifdef __linux__
+   /* Linux: in the status bar too, as it changes */
+   {
+      char status[64];
+      sprintf(status,"Torsion angle: %.2f\xc2\xb0",(double)tor);
+      lx_status(status);
+   }
+#endif
 
    SetAPen(ras_p,labelpen);
 

@@ -158,29 +158,136 @@ done
 [ "$(diff zoom.png zoomr.png)" -le 20 ] || fail "right+Ctrl zoom differs"
 [ "$(diff zoom.png zoomw.png)" -le 20 ] || fail "wheel zoom differs"
 
-# Torsion mode: Shift+right drag spins the torsion, as the Z buttons do.
-# Butane: C1, C2, C3, C4 as first drawn. Dragging up spins as Z+ does:
-# 150 pixels is +75 degrees, which five steps of Z- (15 degrees) undo
+# Torsion mode: the panel's Torsion buttons (6 and 7: -, +) spin the
+# torsion, greyed out except in Torsion mode; drags and the Z buttons
+# (12, 13) move the whole molecule, in Torsion mode too. Butane: C1, C2,
+# C3, C4 as first drawn. 30 steps of + (1 degree each) spin it; 30 of
+# - undo them; before Torsion mode they do nothing
 cp "$(dirname "$SAMPLE")/butane.mog" butane.mog
 cat > torsion.txt <<'EOF'
 file butane.mog
 menu Project/Open/MoG File
+sensitive
+png tor0.png
+button 7 5
+png torx.png
 menu Modify/Torsion
 click 114 31
 click 113 63
 click 156 94
 click 151 128
-png tor0.png
-drag right+shift 0 -150
+sensitive
+status
 png tor1.png
-button 10 5
+button 7 30
+status
 png tor2.png
+button 6 30
+status
+png tor3.png
+drag left 40 0
+drag left -40 0
+png tor4.png
+button 7 90
+status
+menu Modify/Torsion
+sensitive
+status
 quit 0
 EOF
 GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torsion.txt \
    timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
-[ "$(diff tor0.png tor1.png)" -gt 100 ] || fail "torsion drag did nothing"
-[ "$(diff tor0.png tor2.png)" -le 20 ]  || fail "torsion drag vs Z- button"
+# (buttons 5-8: Z+ of Rotate, the two Torsion buttons, X- of Translate)
+[ "$(grep '^SENSITIVE:' torsion.out | cut -d' ' -f7-10 | tr '\n' '/')" = \
+  "1 0 0 1/1 1 1 1/1 0 0 1/" ] ||
+   fail "Torsion buttons not greyed only outside Torsion mode: $(grep '^SENSITIVE:' torsion.out | tr '\n' '/')"
+[ "$(diff tor0.png torx.png)" -le 20 ] || fail "Torsion + outside Torsion mode moved something"
+[ "$(diff tor1.png tor2.png)" -gt 100 ] || fail "Torsion + did nothing"
+[ "$(diff tor1.png tor3.png)" -le 20 ]  || fail "Torsion - did not undo +"
+# a left drag (there and back) turns the whole molecule, not the group:
+# the picture's torsion is as it was
+[ "$(diff tor3.png tor4.png)" -le 20 ]  || fail "drag there and back in Torsion mode"
+# the Torsion buttons' speed: 2 steps a second, after 2 seconds 10: a
+# 12-step hold takes 4 x 0.5 + 8 x 0.1 = 2.8 s more than none (10 a
+# second throughout: 1.2; 2 a second: 6)
+torhold() {
+   sed '/^button 7 30$/,$d' torsion.txt > torh.txt
+   [ -n "$1" ] && echo "$1" >> torh.txt
+   echo 'quit 0' >> torh.txt
+   local s=$(date +%s%N)
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torh.txt \
+      timeout 60 "$PROG" > /dev/null 2>&1 || fail "torsion speed run"
+   echo $(( ($(date +%s%N) - s) / 1000000 ))
+}
+t0=$(torhold); t1=$(torhold 'button 7 12')
+[ $((t1 - t0)) -ge 2300 ] && [ $((t1 - t0)) -le 4500 ] ||
+   fail "Torsion button speed: 12 steps took $((t1 - t0)) ms more (2800 wanted)"
+rm -f torh.txt
+# the status bar: the torsion angle, as it changes (30 steps of 1
+# degree: 30 either way round, modulo 360), and back; none after
+st=$(grep '^STATUS:' torsion.out)
+{ [ "$(echo "$st" | wc -l)" = 5 ] && [ "$(echo "$st" | sed -n 5p)" = "STATUS: " ] &&
+  ! echo "$st" | sed -n 1,4p | grep -vq '^STATUS: Torsion angle: -\?[0-9]*\.[0-9][0-9]°$'; } ||
+   fail "torsion status: $(echo "$st" | tr '\n' '/')"
+echo "$st" | sed -n 1,3p | awk -F'[: °]+' '
+   { a[NR] = $4 }
+   END { d = a[2] - a[1]; if(d < 0) d = -d; if(d > 180) d = 360 - d
+         exit !(d > 29.9 && d < 30.1 && a[3] == a[1]) }' ||
+   fail "torsion status not following the torsion: $(echo "$st" | tr '\n' '/')"
+# held over 10 seconds, 20 degree steps: 90 steps, 84 of 1 degree (to
+# 10 s: 0, 0.5 ... 2, then every 0.1) and 6 of 20: +204 (+223 if one
+# more came after 10 s, the machine slow), modulo 360
+echo "$st" | sed -n 3,4p | awk -F'[: °]+' '
+   { a[NR] = $4 }
+   END { d = a[2] - a[1]; while(d < 0) d += 360; while(d >= 360) d -= 360
+         exit !((d > 203.9 && d < 204.1) || (d > 222.9 && d < 223.1)) }' ||
+   fail "Torsion button held over 10 s: not 20 degree steps: $(echo "$st" | sed -n 3,4p | tr '\n' '/')"
+# Torsion mode colours the moving group, and everything else as the
+# fixed side: a second molecule, not bonded to butane (a group of its
+# own to MakeGroups()), too; so the same colours as butane alone
+{ echo "   16"; sed -n 2,16p butane.mog
+  echo "  -0.800  -3.300   0.000    1    0    0    0 X1   Xx      2 0"
+  echo "  -0.200  -3.300   0.000    0    0    0    0 X2   Xx      2 0"; } > two.mog
+sed -n '/^file butane.mog$/,/^click 151 128$/p' torsion.txt |
+   sed 's/^file butane.mog$/file two.mog/' > two.txt
+printf 'png two.png\nquit 0\n' >> two.txt
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=two.txt \
+   timeout 60 "$PROG" > two.out 2>&1 || fail "torsion two-molecule run"
+colours() {
+   python3 -I - "$1" "$(dirname "$0")/pngdiff.py" <<'EOS'
+import sys
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+print(' '.join(sorted({p.hex().upper() for r in rows for p in r})))
+EOS
+}
+[ "$(colours two.png)" = "$(colours tor1.png)" ] ||
+   fail "Torsion colours with a second molecule: $(colours two.png), butane alone: $(colours tor1.png)"
+rm -f two.mog two.txt two.out two.png
+# Turned or zoomed while Torsion waits for its atoms (MoG's first
+# Torsion: no group or torsion atoms yet): drawn as usual, not black on
+# black (group 0) with "Tor: nan"; then Torsion as usual
+cat > nan.txt <<'EOF'
+file butane.mog
+menu Project/Open/MoG File
+png nan0.png
+menu Modify/Torsion
+drag right+ctrl 0 -10
+png nan1.png
+click 114 31
+click 113 63
+click 156 94
+click 151 128
+status
+quit 0
+EOF
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=nan.txt \
+   timeout 60 "$PROG" > nan.out 2>&1 || fail "torsion zoom-while-picking run"
+[ "$(colours nan1.png)" = "$(colours nan0.png)" ] ||
+   fail "zoomed while picking Torsion's atoms: colours $(colours nan1.png), not $(colours nan0.png)"
+grep -q '^STATUS: Torsion angle: -176.07°$' nan.out ||
+   fail "Torsion after a zoom while picking: $(grep '^STATUS' nan.out)"
+rm -f nan.txt nan.out nan0.png nan1.png
 
 # Project > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50

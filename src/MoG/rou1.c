@@ -2012,6 +2012,14 @@ SetTor(APTR object)
    }
    else if(DoTorsion)
    {
+#ifdef __linux__
+      /* Linux: the molecule can be turned, moved and zoomed while the
+         atoms are picked, so it is drawn then: as usual, not yet in
+         Torsion mode, whose group and atoms are not set yet (else its
+         angle is NaN, and, before any group is made, every atom is in
+         group 0, colour 0, the background's) */
+      DoTorsion = FALSE;
+#endif
       FourPointer(DWindow);
       tor3 = WaitAndFindAtom(&x,&y,&z);
       ThreePointer(DWindow);
@@ -2021,6 +2029,9 @@ SetTor(APTR object)
       OnePointer(DWindow);
       tor4 = WaitAndFindAtom(&x,&y,&z);
       ClearPointerV2(DWindow);
+#ifdef __linux__
+      DoTorsion = TRUE;
+#endif
 
       /* Check these atoms are linked */
       ok = FALSE;
@@ -2054,6 +2065,10 @@ SetTor(APTR object)
       GroupMenusOff(2);
    else
       GroupMenusOn(2);
+#ifdef __linux__
+   /* Linux: the panel's Torsion buttons, only in Torsion mode */
+   LxTorsionButtons();
+#endif
 
    RefreshDisplay((DoTorsion ? 0 : 1));
 

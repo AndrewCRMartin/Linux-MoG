@@ -434,7 +434,13 @@ DoZTrans1(APTR object)
 #ifdef TRACE
    printf("Entered DoZTrans1()\n");
 #endif
+#ifdef __linux__
+   /* Linux: Z+ moves the structure, in Torsion mode too: the panel's
+      Torsion buttons spin the torsion (main.c's LxTorsion()) */
+   if(FALSE)
+#else
    if(DoTorsion)
+#endif
    {
       int count = 0;
       do
@@ -482,7 +488,12 @@ DoZTrans2(APTR object)
 #ifdef TRACE
    printf("Entered DoZTrans2()\n");
 #endif
+#ifdef __linux__
+   /* Linux: Z- moves the structure, in Torsion mode too (as Z+) */
+   if(FALSE)
+#else
    if(DoTorsion)
+#endif
    {
       int count = 0;
       do

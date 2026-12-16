@@ -1191,6 +1191,15 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
    if(++panel_col == 2) { panel_col = 0; panel_row++; }
 }
 
+/* A panel button active (on) or greyed out (off) */
+void lx_panel_sensitive(struct Gadget *gadget, int on)
+{
+   int k;
+   for(k = 0; k < npanel && k < (int)G_N_ELEMENTS(panel_buttons); k++)
+      if(panel_gadgets[k] == gadget && panel_buttons[k])
+         gtk_widget_set_sensitive(panel_buttons[k], on != 0);
+}
+
 /* The logo's colours: black ground; its lettering the panel's own
    background (the theme's theme_bg_color; Adwaita's if it has none) */
 #define LOGO_BACKGROUND 0xFF000000u
@@ -1444,11 +1453,28 @@ void lx_preferences(void)
    lx_dialog_free(d);
 }
 
+/* Seconds (from some fixed time): how long things take */
+double lx_seconds(void)
+{
+   return(g_get_monotonic_time() / (double)G_USEC_PER_SEC);
+}
+
+/* A held button's frames a second, in place of the preference's (0: the
+   preference's again); from fps > 0, the next frame a whole 1/fps
+   second from now */
+static int    frame_fps  = 0;
+static gint64 frame_next = 0;
+void lx_frame_rate(int fps)
+{
+   frame_fps = fps;
+   if(fps > 0) frame_next = g_get_monotonic_time() + G_USEC_PER_SEC / fps;
+}
+
 /* Holding a panel button: each frame waits until 1/anim_fps second
    after the last (the first goes at once), the window kept alive */
+#define next frame_next
 static void frame_wait(void)
 {
-   static gint64 next = 0;
    gint64        period, now = g_get_monotonic_time();
    if(!prefs_loaded)
    {
@@ -1456,7 +1482,7 @@ static void frame_wait(void)
       if(g_getenv("MOG_GTK_DEBUG"))
          fprintf(stderr, "MoG animation: %d fps\n", anim_fps);
    }
-   period = G_USEC_PER_SEC / anim_fps;
+   period = G_USEC_PER_SEC / (frame_fps > 0 ? frame_fps : anim_fps);
    if(next > now && next - now <= period)
    {
       while((now = g_get_monotonic_time()) < next)
@@ -1469,6 +1495,7 @@ static void frame_wait(void)
    else
       next = now + period;
 }
+#undef next
 
 void *lx_control_poll(void)
 {
@@ -1501,8 +1528,11 @@ int lx_wait_click(int *x, int *y)
    return(1);
 }
 
+static char *status_text = NULL;      /* what the status bar says */
 static void status(const char *text)
 {
+   g_free(status_text);
+   status_text = g_strdup(text);
    if(!statusbar) return;
    gtk_statusbar_remove_all(GTK_STATUSBAR(statusbar), status_ctx);
    if(text) gtk_statusbar_push(GTK_STATUSBAR(statusbar), status_ctx, text);
@@ -1821,8 +1851,10 @@ typedef struct {
 } Field;
 
 struct LxDialog {
-   GtkWidget  *dlg, *grid;
+   GtkWidget  *dlg, *grid, *text;
    int         row;
+   int         wide;               /* columns after the labels' (2; 6
+                                      with lx_dialog_entries_colour()) */
    Field       f[64];
    int         nf;
    GtkWidget  *entry[64];
@@ -1851,7 +1883,9 @@ LxDialog *lx_dialog_new(const char *title, const char *text)
       gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
       gtk_label_set_xalign(GTK_LABEL(l), 0.0f);
       gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+      d->text = l;
    }
+   d->wide = 2;
    d->grid = gtk_grid_new();
    gtk_grid_set_row_spacing(GTK_GRID(d->grid), 6);
    gtk_grid_set_column_spacing(GTK_GRID(d->grid), 8);
@@ -1930,38 +1964,61 @@ void lx_dialog_entries(LxDialog *d, const char *label, int n,
    gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
 }
 
+/* In columns of the dialog's grid, so that these rows line up: after
+   the row's label, (name, field) up to twice (columns 1-4), then cname
+   and the colour button (5 and 6) */
+#define LX_COLOUR_COL 5
 void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
                               void *const *bufs, const int *sizes,
                               const char *const *names, const char *cname,
                               int *colour)
 {
-   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-   GtkWidget *cb;
+   GtkWidget *cb, *w;
    Field     *f;
    GdkRGBA    c;
    int        i;
    if(label) row_label(d, label);
-   for(i = 0; i < n; i++)
+   if(d->wide < LX_COLOUR_COL + 1)
+   {
+      /* the grid at its own width, at the left: any spare width of the
+         dialog's goes after it, not between the fields */
+      gtk_widget_set_halign(d->grid, GTK_ALIGN_START);
+      d->wide = LX_COLOUR_COL + 1;
+      /* the rows, not the text above them, make the dialog's width (the
+         text wraps to it), so the buttons below end where they do */
+      if(d->text) gtk_label_set_max_width_chars(GTK_LABEL(d->text), 20);
+   }
+   for(i = 0; i < n && i < 2; i++)
    {
       if(names && names[i])
-         gtk_box_pack_start(GTK_BOX(box), gtk_label_new(names[i]),
-                            FALSE, FALSE, 0);
-      gtk_box_pack_start(GTK_BOX(box),
-                         new_entry(d, bufs[i], sizes[i], sizes[i] > 2 ? 8 : 3),
-                         FALSE, FALSE, 0);
+      {
+         w = gtk_label_new(names[i]);
+         gtk_widget_set_halign(w, GTK_ALIGN_END);
+         gtk_widget_set_margin_start(w, i ? 4 : 0);
+         gtk_grid_attach(GTK_GRID(d->grid), w, 1 + 2 * i, d->row, 1, 1);
+      }
+      w = new_entry(d, bufs[i], sizes[i], sizes[i] > 2 ? 8 : 3);
+      gtk_widget_set_halign(w, GTK_ALIGN_START);
+      gtk_grid_attach(GTK_GRID(d->grid), w, 2 + 2 * i, d->row, 1, 1);
    }
    if(cname)
-      gtk_box_pack_start(GTK_BOX(box), gtk_label_new(cname), FALSE, FALSE, 0);
+   {
+      w = gtk_label_new(cname);
+      gtk_widget_set_halign(w, GTK_ALIGN_END);
+      gtk_widget_set_margin_start(w, 4);
+      gtk_grid_attach(GTK_GRID(d->grid), w, LX_COLOUR_COL, d->row, 1, 1);
+   }
    rgba_of(*colour, &c);
    cb = gtk_color_button_new_with_rgba(&c);
    gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(cb), FALSE);
    gtk_color_button_set_title(GTK_COLOR_BUTTON(cb),
                               cname ? cname : "Colour");
-   gtk_box_pack_start(GTK_BOX(box), cb, FALSE, FALSE, 0);
+   gtk_widget_set_halign(cb, GTK_ALIGN_START);
+   gtk_grid_attach(GTK_GRID(d->grid), cb, LX_COLOUR_COL + 1, d->row, 1, 1);
    f = &d->f[d->nf++];
    f->kind = F_COLOUR; f->w = cb; f->value = colour;
    if(d->nentry < 64) d->entry[d->nentry++] = cb;
-   gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
+   d->row++;
 }
 
 void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
@@ -1983,6 +2040,17 @@ void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
    gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
 }
 
+/* The value of a slider from lx_dialog_scale(), with its unit, in its
+   own label (the scale's own value is grey, and apart from the unit) */
+static void scale_value(GtkRange *r, gpointer l)
+{
+   const char *unit = g_object_get_data(G_OBJECT(l), "unit");
+   char *t = g_strdup_printf("%d%s%s", (int)(gtk_range_get_value(r) + 0.5),
+                             unit && *unit != ' ' ? " " : "", unit ? unit : "");
+   gtk_label_set_text(GTK_LABEL(l), t);
+   g_free(t);
+}
+
 /* A slider from min to max (whole numbers), with unit after its value;
    the script sets it as an entry: returns its entry number */
 int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
@@ -1990,29 +2058,36 @@ int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
 {
    GtkWidget *sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
                                             min, max, 1);
+   GtkWidget *l;
    Field     *f = &d->f[d->nf++];
    char      *t;
    if(label) row_label(d, label);
    gtk_scale_set_digits(GTK_SCALE(sc), 0);
-   gtk_scale_set_value_pos(GTK_SCALE(sc), GTK_POS_RIGHT);
+   gtk_scale_set_draw_value(GTK_SCALE(sc), FALSE);
    gtk_widget_set_size_request(sc, 260, -1);
-   gtk_widget_set_hexpand(sc, TRUE);
+   /* filling the dialog, unless lined up with colour rows (their empty
+      column at the right takes the spare width) */
+   gtk_widget_set_hexpand(sc, d->wide <= 2);
    t = g_strdup_printf("%d", min);
    gtk_scale_add_mark(GTK_SCALE(sc), min, GTK_POS_BOTTOM, t);
    g_free(t);
    t = g_strdup_printf("%d", max);
    gtk_scale_add_mark(GTK_SCALE(sc), max, GTK_POS_BOTTOM, t);
    g_free(t);
-   gtk_range_set_value(GTK_RANGE(sc), *value);
    f->kind = F_SCALE; f->w = sc; f->value = value;
-   gtk_grid_attach(GTK_GRID(d->grid), sc, 1, d->row, 1, 1);
-   if(unit)
-   {
-      GtkWidget *l = gtk_label_new(unit);
-      gtk_widget_set_halign(l, GTK_ALIGN_START);
-      gtk_widget_set_valign(l, GTK_ALIGN_START);
-      gtk_grid_attach(GTK_GRID(d->grid), l, 2, d->row, 1, 1);
-   }
+   /* as wide as the rows above, less the value's column */
+   gtk_grid_attach(GTK_GRID(d->grid), sc, 1, d->row, d->wide - 1, 1);
+   /* its value and unit ("33 %"), level with the slider's bar */
+   l = gtk_label_new(NULL);
+   g_object_set_data_full(G_OBJECT(l), "unit", g_strdup(unit ? unit : ""),
+                          g_free);
+   gtk_widget_set_halign(l, GTK_ALIGN_START);
+   gtk_widget_set_valign(l, GTK_ALIGN_START);
+   gtk_widget_set_margin_top(l, 5);
+   gtk_grid_attach(GTK_GRID(d->grid), l, d->wide, d->row, 1, 1);
+   g_signal_connect(sc, "value-changed", G_CALLBACK(scale_value), l);
+   gtk_range_set_value(GTK_RANGE(sc), *value);
+   scale_value(GTK_RANGE(sc), l);
    d->row++;
    if(d->nentry < 64) d->entry[d->nentry++] = sc;
    return(d->nentry - 1);
@@ -2089,6 +2164,26 @@ void lx_dialog_reload(LxDialog *d)
    }
 }
 
+/* With colour rows (lx_dialog_entries_colour()): the buttons end where
+   the rows do, at the same margin from the dialog's edge (the content's
+   12 pixels) */
+static void buttons_margin(LxDialog *d)
+{
+   GtkWidget *b = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg),
+                                                     GTK_RESPONSE_OK),
+             *bb;
+   GtkStyleContext *sc;
+   GtkBorder  m;
+   if(d->wide <= 2) return;
+   if(!b) b = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg), 0);
+   if(!b || !(bb = gtk_widget_get_parent(b))) return;
+   /* the theme's margin for the buttons' box is added to this one */
+   sc = gtk_widget_get_style_context(bb);
+   gtk_style_context_get_margin(sc, gtk_style_context_get_state(sc), &m);
+   gtk_widget_set_margin_end(bb, m.right < 12 ? 12 - m.right : 0);
+   gtk_widget_set_margin_bottom(bb, m.bottom < 12 ? 12 - m.bottom : 0);
+}
+
 int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
 {
    int i, k, r;
@@ -2113,6 +2208,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
                gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label, 0);
             if(ok_label)
                gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label, 0);
+            buttons_margin(d);
             gtk_widget_show_all(d->dlg);
             lx_dialog_reload(d);
          }
@@ -2194,6 +2290,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          if(d->button_id[i] == LX_APPLY) k = LX_APPLY;
       gtk_dialog_set_default_response(GTK_DIALOG(d->dlg),
                                       apply_label ? LX_APPLY : k);
+      buttons_margin(d);
       lx_dialog_reload(d);
       gtk_widget_show_all(d->dlg);
       lx_dialog_reload(d);                   /* greys after show_all */
@@ -2702,6 +2799,9 @@ int lx_image_save(const char *file)
  *   leave N                the pointer leaves button N
  *   tooltips               print TOOLTIPS: and, for each button, 1 if
  *                          its tooltip is on, else 0
+ *   status                 print STATUS: and the status bar's text
+ *   sensitive              print SENSITIVE: and, for each button, 1 if
+ *                          it is active, 0 if greyed out
  *   click X Y              click in the display
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
@@ -2868,6 +2968,21 @@ static void script_command(char *line)
          gtk_widget_event(w, e);
          gdk_event_free(e);
       }
+   }
+   else if(!strcmp(cmd, "status"))
+   {
+      printf("STATUS: %s\n", status_text ? status_text : "");
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "sensitive"))
+   {
+      int k;
+      printf("SENSITIVE:");
+      for(k = 0; k < npanel; k++)
+         printf(" %d", panel_buttons[k] &&
+                       gtk_widget_get_sensitive(panel_buttons[k]));
+      printf("\n");
+      fflush(stdout);
    }
    else if(!strcmp(cmd, "tooltips"))
    {

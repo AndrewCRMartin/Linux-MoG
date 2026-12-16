@@ -131,6 +131,8 @@ int  LxGroupColour(int group); /* Groups and Torsion: group's colour    */
 int  LxCue(int colour, int behind);  /* darker, if depth cueing and
                                         behind: by LxDimming%           */
 extern int LxDimming;          /* Set Colours' Dimming: 0-100% (33)     */
+/* The panel's Torsion buttons: active only in Torsion mode (main.c) */
+void LxTorsionButtons(void);
 /* DrawIt(): atom j's bond to j+offset, in halves split at its middle,
    each in its nearer atom's colour (groups: its group's), darker if
    that atom is behind */

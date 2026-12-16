@@ -42,10 +42,14 @@ int LxColour(int colour)
 }
 
 /* Groups and Torsion colour each group by its number, as the Amiga
-   took it as a pen: standard colour number & 15 */
-int LxGroupColour(int group)
+   took it as a pen: standard colour number & 15. But in Torsion mode
+   only the moving group (group) has a colour of its own: every other
+   atom, another chain's too (MakeGroups() numbers each part that is not
+   bonded to the rest), has the fixed side's (tor1's group's) */
+int LxGroupColour(int g)
 {
-   return(LxColour(group & 15));
+   if(DoTorsion && g != group) g = mol[tor1].group;
+   return(LxColour(g & 15));
 }
 
 /* Depth cueing: behind, LxDimming% darker (0: as it is, 100: black) */

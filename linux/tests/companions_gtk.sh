@@ -431,7 +431,7 @@ menu Display/Atom Selection/CA atoms
 button 1 10
 button 4 6
 menu Display/Atom Selection/N, CA, C atoms
-button 7 3
+button 9 3
 menu Display/Atom Selection/All atoms
 png back.png
 menus
@@ -469,7 +469,7 @@ file test.pdb
 menu Project/Open/PDB File
 button 1 10
 button 4 6
-button 7 3
+button 9 3
 png direct.png
 close
 EOF

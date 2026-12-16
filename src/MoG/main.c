@@ -330,8 +330,65 @@ static void LxMenuItem(void *item)
    if(item == (void *)&LxSaveAsSub[2]) { ExportStructure(1,TRUE);  return; }
    HandleEvent((APTR)item);
 }
+/* The panel's Torsion buttons: spin the torsion group about its bond,
+   a step at a time while held, as the Amiga's Z buttons did in Torsion
+   mode (rou3.c's DoZTrans1()); greyed out, and doing nothing, except
+   in Torsion mode. Steps of LX_TOR_STEP degrees (not Set Step's
+   rotation), LX_TOR_SLOW a second, then, held LX_TOR_HOLD seconds,
+   LX_TOR_FAST a second (steps at 0, 0.5, ... 2 seconds, then every
+   0.1), and, held LX_TOR_HOLD2 seconds, LX_TOR_BIG steps at a time */
+#define LX_TOR_STEP  1.0
+#define LX_TOR_SLOW  2
+#define LX_TOR_FAST  10
+#define LX_TOR_HOLD  2.0
+#define LX_TOR_HOLD2 10.0
+#define LX_TOR_BIG   20
+static struct Gadget LxTorMinusGadget, LxTorPlusGadget;
+static void LxTorsion(int dir)
+{
+   int    count = 0,                   /* steps of LX_TOR_STEP, in all */
+          fast  = FALSE;
+   REAL   step  = rotstep;
+   double start = lx_seconds(), held = 0.0;
+   if(!DoTorsion) return;
+   rotstep = LX_TOR_STEP;              /* SpinTor()'s and SpinTorTrue()'s */
+   lx_frame_rate(LX_TOR_SLOW);
+   do                                  /* until the button is let go */
+   {
+      /* the time held, as each step is taken */
+      int n = (held >= LX_TOR_HOLD2) ? LX_TOR_BIG : 1;
+      SpinTor(dir * n);
+      Display(0);
+      count += n;
+      /* each poll waits for the next frame: LX_TOR_HOLD seconds of them
+         at LX_TOR_SLOW (from the first step), then faster */
+      if(!fast && held >= LX_TOR_HOLD)
+      {
+         lx_frame_rate(LX_TOR_FAST);
+         fast = TRUE;
+      }
+      if(!lx_control_poll()) held = lx_seconds() - start;
+      else break;
+   } while(TRUE);
+   lx_frame_rate(0);
+   SpinTorTrue(dir * count);
+   rotstep = step;
+   EndDisplay();
+}
+void LxTorsionButtons(void)
+{
+   static int was = FALSE;
+   lx_panel_sensitive(&LxTorMinusGadget, DoTorsion);
+   lx_panel_sensitive(&LxTorPlusGadget,  DoTorsion);
+   /* out of Torsion mode: its angle (rou2b.c's ShowTorAngle()) goes
+      from the status bar */
+   if(was && !DoTorsion) lx_status(NULL);
+   was = DoTorsion;
+}
 static void LxGadget(void *gadget)
 {
+   if(gadget == (void *)&LxTorMinusGadget) { LxTorsion(-1); return; }
+   if(gadget == (void *)&LxTorPlusGadget)  { LxTorsion(1);  return; }
    HandleGadget((APTR)gadget);
 }
 static void LxPick(int x, int y)
@@ -340,8 +397,8 @@ static void LxPick(int x, int y)
    else          PickAtom(x,y);
 }
 /* GTK: dragging in the display turns, moves or zooms the molecule (the
-   group in Move Group mode; Shift+right spins the torsion in Torsion
-   mode) as the buttons do, by as much as the mouse has moved:
+   group in Move Group mode; the whole molecule in Torsion mode, whose
+   panel buttons spin the torsion) as the buttons do, by as much as the mouse has moved:
    LX_DEG_PIXEL degrees, the display's own scale, or LX_ZOOM_PIXEL a
    pixel. The buttons' step sizes are kept. +z is towards the viewer. */
 #define LX_DEG_PIXEL  0.5
@@ -412,19 +469,8 @@ static void LxDrag(int mode, double dx, double dy, int end)
       fit = fit || DoGroups;
       break;
    case LX_DRAG_TRANSZ:
-      if(DoTorsion)
-      {
-         step    = rotstep;
-         rotstep = -dy * LX_DEG_PIXEL;
-         SpinTor(1);
-         SpinTorTrue(1);
-         rotstep = step;
-      }
-      else
-      {
-         LxTranslate(0.0, 0.0, -dy * h);
-         fit = fit || DoGroups;
-      }
+      LxTranslate(0.0, 0.0, -dy * h);
+      fit = fit || DoGroups;
       break;
    case LX_DRAG_ZOOM:
       step    = magstep;
@@ -771,6 +817,13 @@ OpenDisplay(void)
                    "Rotate about Z (hold to keep turning)");
    lx_panel_button("Rotate", &ZRot1Gadget, NULL, "Z +",
                    "Rotate about Z (hold to keep turning)");
+   lx_panel_button("Torsion", &LxTorMinusGadget, NULL, LX_MINUS,
+                   "Spin the torsion group (Modify > Torsion; hold to "
+                   "keep turning)");
+   lx_panel_button("Torsion", &LxTorPlusGadget, NULL, "+",
+                   "Spin the torsion group (Modify > Torsion; hold to "
+                   "keep turning)");
+   LxTorsionButtons();
    lx_panel_button("Translate", &XTrans1Gadget, "go-previous", "X",
                    "Move left (hold to keep moving)");
    lx_panel_button("Translate", &XTrans2Gadget, "go-next", "X",
@@ -780,9 +833,9 @@ OpenDisplay(void)
    lx_panel_button("Translate", &YTrans1Gadget, "go-up", "Y",
                    "Move up (hold to keep moving)");
    lx_panel_button("Translate", &ZTrans2Gadget, NULL, "Z " LX_MINUS,
-                   "Move back, or spin the torsion (hold to keep moving)");
+                   "Move back (hold to keep moving)");
    lx_panel_button("Translate", &ZTrans1Gadget, NULL, "Z +",
-                   "Move forward, or spin the torsion (hold to keep moving)");
+                   "Move forward (hold to keep moving)");
    lx_panel_button("Zoom", &ReduceGadget, "zoom-out", NULL,
                    "Reduce (hold to keep zooming)");
    lx_panel_button("Zoom", &MagnifyGadget, "zoom-in", NULL,
