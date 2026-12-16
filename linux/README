@@ -109,8 +109,11 @@ panel's and status bar's colour).
     atom's, a bond's, the labels' and the background's colour is the
     colour itself, any of 16.7M (LX_RGB | 0xRRGGBB, mog_gtk.h; the
     display's buffers hold it for each pixel).
-      Colour > Set Colours has a colour button for each of Atom, Type,
-    Zone and Link (GTK's colour chooser), in place of the 1-digit pen.
+      Colour > Set Colours has a colour button for each of Atom, Type
+    and Zone (GTK's colour chooser), in place of the 1-digit pen. It
+    has no Link: row, and there is no LINK command (bonds take their
+    atoms' colours, below): a LINK line is an "Error in command file",
+    as an unknown command is, and colours nothing.
       Colour > Colour By > Chain colours each chain (the atoms and
     their bonds), in the order the chains come (the blank chain too),
     with the next of the colour chooser's middle row, less its two
@@ -140,7 +143,7 @@ panel's and status bar's colour).
     take the place of Set, Save and Load Palette, which are not in the
     menu. Defaults > Write writes them as LABELPEN #RRGGBB and
     BACKCOLOUR #RRGGBB (a new command).
-      mog.def's and colour files' ATOM, TYPE, ZONE, LINK, LABELPEN and
+      mog.def's and colour files' ATOM, TYPE, ZONE, LABELPEN and
     BACKCOLOUR, and CHAIN (new: CHAIN chain colour, a whole chain, as
     Set Colours' Chain:; a chain with no atoms, as an ATOM with none,
     colours nothing), take #RRGGBB, or a number 0-15 as before, one of the 16
@@ -157,6 +160,14 @@ panel's and status bar's colour).
     did: the standard colour (number & 15). An unbonded atom's cross is
     in the atom's colour (on the Amiga, without depth cueing, it took
     its group number as a pen: usually 0, the background).
+      Bonds are drawn in halves, split at the middle: each half in its
+    nearer atom's colour (Groups and Torsion: its group's), so colouring
+    an atom colours the half of every bond at it, the one stored with
+    the other atom too; and, depth cueing, each half is dimmed if its
+    own atom is behind the centre (a whole bond was if either was). A
+    bond has no colour of its own drawn (so no LINK, above).
+    (LxDrawBond(), linux/mog/colour.c, from DrawIt(); the PDF plot the
+    same; ctest mog_gtk.)
       Run CPK and Project > Plot > PDF use the colours as they are.
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
@@ -397,17 +408,18 @@ insertion code and then its chain, both optional (a space when blank):
     then closes the dialog; Cancel (or the window's close button, or
     Escape) closes it without applying what is in it (what Apply or
     Reset did before stays). Reset makes every atom and bond colour 1. Its colours are colour buttons (below),
-    which keep their colours from one Set Colours to the next; a
-    script's entries 1, 3, 6 and 9, as the 1-digit fields were.
-    A last row, Chain: (a chain name and a colour button; entries 10
-    and 11), colours a whole chain, its atoms and bonds. Apply colours
-    the chain first, then the zone, type, atom and link as the Amiga
-    did, so those may colour part of it. A chain with no atoms is
-    refused with a message. Below it, Background: (a colour
-    button, entry 12) is the display's background, as it is when the
+    which keep their colours from one Set Colours to the next. A
+    script's entries: Atom 0 and 1, Type 2 and 3, Zone 4 to 6, Chain 7
+    and 8, Background 9, Dimming 10 (there is no Link: row).
+    Chain: (a chain name and a colour button) colours a whole chain,
+    its atoms and bonds. Apply colours the chain first, then the zone,
+    type and atom as the Amiga did, so those may colour part of it. A
+    chain with no atoms is refused with a message. Below it,
+    Background: (a colour button) is the display's background, as it is
+    when the
     dialog opens (black at first); Apply sets it, as Colour >
-    Background Colour does. Last, Dimming: a slider, 0-100% (entry
-    13), how much darker depth cueing (Display > Depth Cue, which still
+    Background Colour does. Last, Dimming: a slider, 0-100%, how much
+    darker depth cueing (Display > Depth Cue, which still
     turns it on and off) draws what is behind the centre: 0% as without
     depth cueing, 100% black; it opens where it is set (33% at first),
     and Apply or OK sets it (LxDimming, linux/mog/colour.c; the PDF plot

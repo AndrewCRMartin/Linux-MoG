@@ -424,15 +424,15 @@ chain() {
        fakecpk/got.cpk
 }
 o=FF9900                                      # colour 1, as loaded
-[ "$(chain 'entry 10 L' 'entry 11 #AA0000' 'dialog apply' 'menu Colour/Set Colours')" = \
+[ "$(chain 'entry 7 L' 'entry 8 #AA0000' 'dialog apply' 'menu Colour/Set Colours')" = \
   "AA0000 AA0000 AA0000 AA0000 AA0000 AA0000 $o $o $o $o $o " ] ||
-   fail "chain L: $(chain 'entry 10 L' 'entry 11 #AA0000' 'dialog apply' 'menu Colour/Set Colours')"
-[ "$(chain 'entry 10 H' 'entry 11 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Colour/Set Colours')" = \
+   fail "chain L: $(chain 'entry 7 L' 'entry 8 #AA0000' 'dialog apply' 'menu Colour/Set Colours')"
+[ "$(chain 'entry 7 H' 'entry 8 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Colour/Set Colours')" = \
   "$o $o $o $o $o $o 00AA00 0000AA $o $o $o " ] ||
-   fail "chain H with zone H25: $(chain 'entry 10 H' 'entry 11 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Colour/Set Colours')"
-[ "$(chain 'entry 10 1' 'entry 11 #ABCDEF' 'dialog apply' 'menu Colour/Set Colours')" = \
+   fail "chain H with zone H25: $(chain 'entry 7 H' 'entry 8 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Colour/Set Colours')"
+[ "$(chain 'entry 7 1' 'entry 8 #ABCDEF' 'dialog apply' 'menu Colour/Set Colours')" = \
   "$o $o $o $o $o $o $o $o $o ABCDEF ABCDEF " ] || fail "chain 1"
-[ "$(chain 'entry 10 X' 'entry 11 #ABCDEF' 'dialog apply' 'menu Colour/Set Colours')" = \
+[ "$(chain 'entry 7 X' 'entry 8 #ABCDEF' 'dialog apply' 'menu Colour/Set Colours')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Chain: no atoms in chain X' zone.out || fail "chain X: not refused"
 # Colour files' and mog.def's CHAIN chain colour (#RRGGBB or 0-15): a
@@ -533,10 +533,10 @@ grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: 
 [ "$(count bl.png C08040)" -gt 50 ] || fail "Label Colour: no labels in it"
 grep -qx 'LABELPEN #C08040' w.def && grep -qx 'BACKCOLOUR #203040' w.def ||
    fail "Write Defaults: $(grep 'LABELPEN\|BACKCOLOUR' w.def | tr '\n' ' ')"
-# Set Colours' Background: (entry 12) starts as the background now
+# Set Colours' Background: (entry 9) starts as the background now
 # (black), which Apply keeps; Apply with another sets it; Cancel does
 # not
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 C1\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng sb0.png\nentry 12 #304050\ndialog apply\nmenu Colour/Set Colours\npng sb1.png\nentry 12 #FFFFFF\ndialog cancel\nmenu Colour/Set Colours\npng sb2.png\nquit 0\n' > sb.txt
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 C1\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng sb0.png\nentry 9 #304050\ndialog apply\nmenu Colour/Set Colours\npng sb1.png\nentry 9 #FFFFFF\ndialog cancel\nmenu Colour/Set Colours\npng sb2.png\nquit 0\n' > sb.txt
 prun sb.txt > sb.out
 [ "$(count sb0.png 000000)" -gt 20000 ] && [ "$(count sb0.png C06030)" -gt 0 ] ||
    fail "Set Colours Background: not kept black"
@@ -577,7 +577,7 @@ a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
 a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 [ "$b0" = 0 ] && [ "$a1" -gt 0 ] && [ "$b1" -gt 0 ] && [ $((a1 + b1)) = "$a0" ] ||
    fail "depth cue: off $a0 + $b0, on $a1 + $b1"
-# Set Colours' Dimming (entry 13, 0-100%, 33% at first: 2/3 above): 50%
+# Set Colours' Dimming (entry 10, 0-100%, 33% at first: 2/3 above): 50%
 # (#603018 behind), 0% (as no depth cueing), 100% (black); Cancel keeps
 # what was set; the slider starts where it is set (an Apply with it as
 # it opens keeps 50%. Not a shot: that can crash broadwayd, as above)
@@ -586,19 +586,19 @@ dim() {
    prun dc.txt > dc.out
    echo "$(count dd.png C06030) $(count dd.png 603018) $(count dd.png 804020)"
 }
-[ "$(dim 'entry 13 50\ndialog apply\nmenu Colour/Set Colours')" = "$a1 $b1 0" ] ||
-   fail "Dimming 50%: $(dim 'entry 13 50\ndialog apply\nmenu Colour/Set Colours')"
-[ "$(dim 'entry 13 0\ndialog ok\nmenu Colour/Set Colours')" = "$a0 0 0" ] ||
-   fail "Dimming 0%: $(dim 'entry 13 0\ndialog ok\nmenu Colour/Set Colours')"
-[ "$(dim 'entry 13 100\ndialog ok\nmenu Colour/Set Colours')" = "$a1 0 0" ] ||
-   fail "Dimming 100%: $(dim 'entry 13 100\ndialog ok\nmenu Colour/Set Colours')"
-[ "$(dim 'entry 13 0\ndialog cancel\nmenu Colour/Set Colours')" = "$a1 0 $b1" ] ||
-   fail "Dimming, Cancel: $(dim 'entry 13 0\ndialog cancel\nmenu Colour/Set Colours')"
-[ "$(dim 'entry 13 50\ndialog ok\nmenu Colour/Set Colours\ndialog apply\nmenu Colour/Set Colours')" = "$a1 $b1 0" ] ||
+[ "$(dim 'entry 10 50\ndialog apply\nmenu Colour/Set Colours')" = "$a1 $b1 0" ] ||
+   fail "Dimming 50%: $(dim 'entry 10 50\ndialog apply\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 10 0\ndialog ok\nmenu Colour/Set Colours')" = "$a0 0 0" ] ||
+   fail "Dimming 0%: $(dim 'entry 10 0\ndialog ok\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 10 100\ndialog ok\nmenu Colour/Set Colours')" = "$a1 0 0" ] ||
+   fail "Dimming 100%: $(dim 'entry 10 100\ndialog ok\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 10 0\ndialog cancel\nmenu Colour/Set Colours')" = "$a1 0 $b1" ] ||
+   fail "Dimming, Cancel: $(dim 'entry 10 0\ndialog cancel\nmenu Colour/Set Colours')"
+[ "$(dim 'entry 10 50\ndialog ok\nmenu Colour/Set Colours\ndialog apply\nmenu Colour/Set Colours')" = "$a1 $b1 0" ] ||
    fail "Dimming: the slider did not start at 50%"
 # DIMMING percent (mog.def, Defaults): Defaults > Write writes it;
 # Defaults > Read and mog.def (at start) read it; beyond 0-100, kept to it
-printf 'entry 13 50\ndialog ok\nmenu Colour/Set Colours\nfile dim.def\nmenu Project/Defaults/Write\nquit 0\n' > dc.txt
+printf 'entry 10 50\ndialog ok\nmenu Colour/Set Colours\nfile dim.def\nmenu Project/Defaults/Write\nquit 0\n' > dc.txt
 prun dc.txt > dc.out
 grep -qx 'DIMMING 50' dim.def || fail "Write Defaults: $(grep DIMMING dim.def)"
 # (its DIMMING line only: the file's NODEPTHCUE would turn it off)
@@ -612,6 +612,55 @@ printf 'DIMMING 150\n' > dimdef/mog.def
 ( cd dimdef && dim '' ) > dimdef/got || true
 [ "$(cat dimdef/got)" = "$a1 0 0" ] || fail "mog.def DIMMING 150: $(cat dimdef/got)"
 rm -rf dimdef dim.def dim2.def
+# Bonds in halves: each half in its nearer atom's colour. One bond, N
+# (front, z +5, where the bond is stored) to C (behind, z -5): N red
+# makes half red, half orange (C's, colour 1); C red, the other half;
+# depth cued, only C's half darker; the PDF plot as the screen
+cat > hb.mog <<'EOS'
+VERSION 2.0
+    2
+   0.000   0.000   0.000   0.000   0.000   0.000
+   0.000   0.000   5.000    1    0    0    0    0    0    0    0 N    ALA     1    
+   9.000   0.000  -5.000    0    0    0    0    0    0    0    0 C    ALA     1    
+EOS
+half() {
+   printf 'file hb.mog\nmenu Project/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nmenu Project/Plot/PDF\nquit 0\n' "$1" > hb.txt
+   prun hb.txt > hb.out
+   echo "$(count hb.png FF0000) $(count hb.png FF9900) $(count hb.png AA6600) $(count hb.png AA0000)"
+}
+read -r rd og dog drd <<< "$(half 'entry 0 N\nentry 1 #FF0000\ndialog ok\nmenu Colour/Set Colours')"
+[ "$rd" -gt 5 ] && [ "$og" -gt 5 ] && [ $((rd - og)) -le 2 ] && [ $((og - rd)) -le 2 ] ||
+   fail "bond halves, N red: red $rd, orange $og"
+if command -v gs >/dev/null; then
+   gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 -sOutputFile=hb.ppm hb.pdf
+   python3 - hb.ppm <<'EOS' || fail "bond halves: the PDF plot not in both colours"
+import sys
+d = open(sys.argv[1], 'rb').read()
+head, n = [], 0
+while len(head) < 4:
+   e = d.index(b'\n', n)
+   line = d[n:e]; n = e + 1
+   if not line.startswith(b'#'): head += line.split()
+px = d[n:]
+seen = {bytes(px[i:i + 3]) for i in range(0, len(px) - 2, 3)}
+sys.exit(0 if b'\xff\x00\x00' in seen and b'\xff\x99\x00' in seen else 1)
+EOS
+fi
+read -r rd2 og2 x x <<< "$(half 'entry 0 C\nentry 1 #FF0000\ndialog ok\nmenu Colour/Set Colours')"
+[ "$rd2" = "$og" ] && [ "$og2" = "$rd" ] || fail "bond halves, C red: red $rd2, orange $og2"
+read -r rd3 og3 dog3 drd3 <<< "$(half 'entry 0 N\nentry 1 #FF0000\ndialog ok\nmenu Colour/Set Colours\nmenu Display/Depth Cue')"
+[ "$rd3" = "$rd" ] && [ "$og3" = 0 ] && [ "$dog3" = "$og" ] && [ "$drd3" = 0 ] ||
+   fail "bond halves, depth cued: red $rd3, orange $og3, dark orange $dog3, dark red $drd3"
+rm -f hb.mog hb.txt hb.out hb.png hb.pdf hb.ppm
+# No LINK: Set Colours has no Link: row (Chain: is entries 7 and 8, as
+# the chain tests above use it), and a colour file's LINK is an "Error
+# in command file", colouring nothing
+printf 'LINK C1 C2 #FF0000\n' > lk.col
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile lk.col\nmenu Colour/Read Colour File\npng lk.png\nquit 0\n' > lk.txt
+prun lk.txt > lk.out
+grep -q '^MESSAGE: Error in command file -> ' lk.out || fail "LINK: not refused: $(grep -v ^MENU lk.out)"
+[ "$(count lk.png FF0000)" = 0 ] || fail "LINK: coloured $(count lk.png FF0000) pixels red"
+rm -f lk.txt lk.out lk.col lk.png
 rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png bl2.png w.def z.col \
       dc.mog dc.txt dc.out dc0.png dc1.png dd.png
 rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk

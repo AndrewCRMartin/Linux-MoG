@@ -131,6 +131,13 @@ int  LxGroupColour(int group); /* Groups and Torsion: group's colour    */
 int  LxCue(int colour, int behind);  /* darker, if depth cueing and
                                         behind: by LxDimming%           */
 extern int LxDimming;          /* Set Colours' Dimming: 0-100% (33)     */
+/* DrawIt(): atom j's bond to j+offset, in halves split at its middle,
+   each in its nearer atom's colour (groups: its group's), darker if
+   that atom is behind */
+struct RastPort;
+void LxDrawBond(struct RastPort *rp, int j, int offset, int groups);
+/* Its half's colour as DrawIt() draws it (the PDF plot) */
+int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
 void LxBackgroundColour(void); /* Colour > Background Colour             */
 void LxLabelColour(void);      /* Colour > Label Colour                  */

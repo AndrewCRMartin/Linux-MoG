@@ -33,19 +33,11 @@
 
 extern int ScaleForPlot(void);                   /* rou2b.c */
 
-/* The screen's colour for atom j's bond linknum (-1: the cross of an
-   unlinked atom), as DrawIt() chooses it (linux/mog/colour.c) */
-static int screen_colour(int j, int linknum)
+/* The screen's colour for an unlinked atom's cross, as DrawIt()
+   chooses it (linux/mog/colour.c) */
+static int cross_colour(int j)
 {
-   int offset;
-   if(linknum < 0)
-      return((DoGroups || DoTorsion)
-             ? LxCue(LxGroupColour(mol[j].group), mol[j].z < 0.0)
-             : LxCue(mol[j].atcol, mol[j].z < 0.0));
-   offset = mol[j].link[linknum];
-   return(LxCue((DoGroups || DoTorsion) ? LxGroupColour(mol[j].group)
-                                        : mol[j].colour[linknum],
-                mol[j].z < 0.0 || mol[j+offset].z < 0.0));
+   return(LxHalfColour(j, DoGroups || DoTorsion));
 }
 
 /* setrgbcolor: a colour (LX_RGB | 0xRRGGBB, or a standard colour) */
@@ -57,6 +49,24 @@ static void ps_colour(int colour)
             ((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0,
             (c & 0xFF) / 255.0);
    myputs(PSFile, buf);
+}
+
+/* The half of the bond from atom a to atom b nearer a: to 5dp, clipped
+   to the picture, as doPSPlot() */
+static void ps_half(int a, int b)
+{
+   int groups = (DoGroups || DoTorsion),
+       x1i    = (int)(100000.0 * mol[a].PSx),
+       y1i    = (int)(100000.0 * mol[a].PSy),
+       x2i    = (int)(100000.0 * (mol[a].PSx + mol[b].PSx) / 2.0),
+       y2i    = (int)(100000.0 * (mol[a].PSy + mol[b].PSy) / 2.0);
+   if(CSClip(&x1i, &y1i, &x2i, &y2i, 0, 0, 100000, 100000)) return;
+   PSThick((DepthCueFlag && mol[a].z < 0.0) ? 0.5 : 1.0);
+   ps_colour(LxHalfColour(a, groups));
+   myputs(PSFile, "newpath\n");
+   PSMove(x1i / 100000.0, y1i / 100000.0);
+   PSDraw(x2i / 100000.0, y2i / 100000.0);
+   PSStroke();
 }
 
 /* The picture's square, (0,0) to (1,1) */
@@ -73,7 +83,7 @@ static void ps_square(void)
 /* doPSPlot()'s plot, in the screen's colours */
 static void colour_plot(char *FName)
 {
-   int    j, linknum, offset, x1i, y1i, x2i, y2i;
+   int    j, linknum, offset;
    char   string[24];
 
    PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
@@ -97,7 +107,7 @@ static void colour_plot(char *FName)
       {
          if(LX_HIDE(j)) continue;
          PSThick((DepthCueFlag && mol[j].z < 0.0) ? 0.5 : 1.0);
-         ps_colour(screen_colour(j, -1));
+         ps_colour(cross_colour(j));
          myputs(PSFile, "newpath\n");
          PSCross(mol[j].PSx, mol[j].PSy, 4.0);
          continue;
@@ -107,20 +117,10 @@ static void colour_plot(char *FName)
       {
          offset = mol[j].link[linknum];
          if(LX_HIDE(j) || LX_HIDE(j+offset)) continue;
-         /* To 5dp, clipped to the picture, as doPSPlot() */
-         x1i = (int)(100000.0 * mol[j].PSx);
-         y1i = (int)(100000.0 * mol[j].PSy);
-         x2i = (int)(100000.0 * mol[j+offset].PSx);
-         y2i = (int)(100000.0 * mol[j+offset].PSy);
-         if(CSClip(&x1i, &y1i, &x2i, &y2i, 0, 0, 100000, 100000))
-            continue;
-         PSThick((DepthCueFlag &&
-                  (mol[j].z < 0.0 || mol[j+offset].z < 0.0)) ? 0.5 : 1.0);
-         ps_colour(screen_colour(j, linknum));
-         myputs(PSFile, "newpath\n");
-         PSMove(x1i / 100000.0, y1i / 100000.0);
-         PSDraw(x2i / 100000.0, y2i / 100000.0);
-         PSStroke();
+         /* In halves, as on the screen (LxDrawBond()): each in its
+            nearer atom's colour, thinner if that atom is behind */
+         ps_half(j, j+offset);
+         ps_half(j+offset, j);
       }
    }
 

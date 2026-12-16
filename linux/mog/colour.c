@@ -8,7 +8,7 @@
    as it is. Atoms, bonds, labels and the background have one each.
 
    Numbers 0-15, where they are still read (mog.def's and colour files'
-   ATOM, TYPE, ZONE, LINK and LABELPEN, as before), are the 16 standard
+   ATOM, TYPE, ZONE and LABELPEN, as before; no LINK), are the 16 standard
    colours: the Amiga palette's, which PEN lines set; LxColour() makes
    one the colour it is at that moment. A colour can also be given
    there as #RRGGBB.
@@ -59,6 +59,28 @@ int LxCue(int colour, int behind)
    return(LX_RGB | (int)(((((v >> 16) & 0xFF) * k / 100) << 16) |
                          ((((v >> 8)  & 0xFF) * k / 100) << 8)  |
                           (((v)       & 0xFF) * k / 100)));
+}
+
+/* Bonds in halves: each half in the colour of its nearer atom (Groups
+   and Torsion: its group's), darker if that atom is behind the centre
+   (depth cueing) */
+int LxHalfColour(int atom, int groups)
+{
+   return(LxCue(groups ? LxGroupColour(mol[atom].group) : mol[atom].atcol,
+                mol[atom].z < 0.0));
+}
+
+void LxDrawBond(struct RastPort *rp, int j, int offset, int groups)
+{
+   int i  = j + offset,
+       mx = (mol[j].dispx + mol[i].dispx) / 2,
+       my = (mol[j].dispy + mol[i].dispy) / 2;
+   SetAPen(rp, LxHalfColour(j, groups));
+   ClipDraw(rp, mol[j].dispx, mol[j].dispy, mx, my,
+            0, 0, ScrWidth-1, ScrHeight-1);
+   SetAPen(rp, LxHalfColour(i, groups));
+   ClipDraw(rp, mx, my, mol[i].dispx, mol[i].dispy,
+            0, 0, ScrWidth-1, ScrHeight-1);
 }
 
 /* "#RRGGBB" (any case), or a number, kept to 0-15 as the Amiga's MoG

@@ -700,8 +700,11 @@ DrawIt(struct RastPort *ras_p)
                }
 #endif
 #ifdef __linux__
-               SetAPen(ras_p,LxCue(LxGroupColour(mol[j].group),
-                                   mol[j].z < 0.0 || mol[j+offset].z < 0.0));
+               /* Linux: in halves, each its atom's group's colour, darker
+                  if that atom is behind (linux/mog/colour.c) */
+               LxDrawBond(ras_p,j,offset,TRUE);
+               linknum++;
+               continue;
 #else
                if(DepthCueFlag)
                {
@@ -804,9 +807,11 @@ DrawIt(struct RastPort *ras_p)
                }
 #endif
 #ifdef __linux__
-               /* Linux: the bond's colour, darker if behind */
-               SetAPen(ras_p,LxCue(mol[j].colour[linknum],
-                                   mol[j].z < 0.0 || mol[j+offset].z < 0.0));
+               /* Linux: in halves, each the colour of its nearer atom,
+                  darker if that atom is behind (linux/mog/colour.c) */
+               LxDrawBond(ras_p,j,offset,FALSE);
+               linknum++;
+               continue;
 #else
                if(DepthCueFlag)
                {

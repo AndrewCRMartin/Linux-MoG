@@ -277,10 +277,6 @@ Add a 'Cancel' button to the 'Colour > Set Colours' requester. This will exit th
 
 commit and push
 
-
-=============================================================================
-CURRENT
-
 Add a new 'Colour > Colour By' menu item with subitems: 'Colour > Colour By > Chain' to set each chain to a different colour from the palette. Use the 7 colours at the middle of the palette requester (not the white or black colours). If all get used then cycle around them again.
 
 Add 'Colour > Colour By > Residue' to set each residue type to a different Pen colour. The chosen colours should be:
@@ -315,16 +311,31 @@ Add 'Colour > Colour By > Atom Type' to set each atom to a different Pen colour
 
 Add a 'Dimming' slider to the 'Colour > Set Colours' requester. This will run from 0% to 100% and specifyies the amount by which background atoms should be dimmed. 0% would be the same as switching off 'Depth cue', 100% would always result in black. The initial position of the slider should be whatever is currently set.
 
+Add a DIMMING setting to mog.def
+
+commit and push
+
+
+=============================================================================
+CURRENT
+
+A rather bigger task: Split each 'bond' line half way. Thus, when colouring each line, each half will appear in the colour of the nearer atom.
+
+Remove the LINK command and the 'Link:' options from the 'Colours > Set Colouring' requester.
+
 commit and push
 
 =============================================================================
 TODO
 
-A rather bigger task: Split each 'bond' line half way. Thus, when colouring each line each half will appear in the colour of the nearer atom.
+Tidy up the 'Colours > Set Colouring' requester. Make sure the text boxes line up vertically:
+- atom type box with residue type, res1, atm1 and chain boxes
+- res2 box with atm2
+- All the colour setting boxes
 
 commit and push
 
-'Modify > Torsion' is not working as I can't rotate the group - instead the picture rotates. Keep using the mouse drags to move and rotate the whole structure. To the right-hand panel, add two rotation buttons titled 'Torsion' to rotate about the torsion angle. Normally these will be greyed out; they become active when in the Torsoin mode.
+'Modify > Torsion' is not working as I can't rotate the group - instead the picture rotates. Keep using the mouse drags to move and rotate the whole structure. To the right-hand panel, add two rotation buttons titled 'Torsion' to rotate about the torsion angle. Normally these will be greyed out; they become active when in the Torsion mode.
 
 commit and push
 

@@ -407,19 +407,20 @@ Interpret(struct FileHandle *fh,
          /* Linux: a colour is #RRGGBB, or 0-15, a standard colour (the
             PEN lines'), as before; ZONE's residues are residue
             specifications (24, L24, 1.24A: linux/mog/colzone.c). Anything
-            else is an error in a parameter. CHAIN colours a whole chain
+            else is an error in a parameter. No LINK (bonds are drawn in
+            halves, in their atoms' colours): an error, as an unknown
+            command, below. CHAIN colours a whole chain
             (a chain with no atoms, as an ATOM with none, colours
             nothing) */
          case 16: /* ATOM atnam colour */
          case 17: /* TYPE resnam colour */
          case 18: /* ZONE res1 res2 colour */
-         case 19: /* LINK atnam1 atnam2 colour */
          case 20: /* LABELPEN colour */
          case 40: /* BACKCOLOUR colour */
          case 41: /* CHAIN chain colour */
             {
                int ok;
-               ok = LxParseColour(strparam[key == 18 || key == 19 ? 2 :
+               ok = LxParseColour(strparam[key == 18 ? 2 :
                                            key == 20 || key == 40 ? 0 : 1],
                                   &colour);
                if(ok)
@@ -431,8 +432,6 @@ Interpret(struct FileHandle *fh,
                      case 41: LxChainColour(strparam[0],colour);  break;
                      case 18: ok = !LxZoneColour(strparam[0],strparam[1],
                                                  colour);
-                              break;
-                     case 19: SetLinkColour(strparam[0],strparam[1],colour);
                               break;
                      case 20: labelpen     = colour;              break;
                      case 40: LxBackground = colour;
@@ -447,6 +446,13 @@ Interpret(struct FileHandle *fh,
                   ReqMessage(DWindow,"Error in command file parameter",0);
                   RefreshDisplay(0);
                }
+            }
+            break;
+         case 19: /* LINK: no more */
+            if(!setup)
+            {
+               ReqMessage(DWindow,"Error in command file",0);
+               RefreshDisplay(0);
             }
             break;
          case 42: /* DIMMING percent */
