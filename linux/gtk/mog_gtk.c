@@ -2522,6 +2522,8 @@ int lx_image_save(const char *file)
  *   shots DIR              from now on, also picture each dialog there
  *   wait MS                pause
  *   close                  close the window (as its close button)
+ *   key ACCEL              press a key, as gtk_accelerator_parse() names
+ *                          it ("<Control>q"): the menus' shortcuts
  *   quit [CODE]            exit at once
  * Lines starting with # are comments. */
 static GQueue script = G_QUEUE_INIT;
@@ -2729,6 +2731,17 @@ static void script_command(char *line)
       lx_save_png(arg);
    else if(!strcmp(cmd, "close"))
       on_delete(win, NULL, NULL);
+   else if(!strcmp(cmd, "key"))
+   {
+      guint           k = 0;
+      GdkModifierType m = 0;
+      gtk_accelerator_parse(arg, &k, &m);
+      if(!k || !gtk_accel_groups_activate(G_OBJECT(win), k, m))
+      {
+         fprintf(stderr, "MoG script: no shortcut %s\n", arg);
+         exit(2);
+      }
+   }
    else if(!strcmp(cmd, "quit"))
       exit(a);
    else if(strcmp(cmd, "wait") && line[0] != '#' && line[0])

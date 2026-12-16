@@ -301,6 +301,16 @@ grep -qx 'MESSAGE: Atom:  1.200   0.000   0.000   CA  SER  216 -> OK' lab.out ||
    fail "plot labels: $(grep ') show$' lab.ps | tr '\n' ' ')"
 rm -f lab.mog lab.txt lab.out lab.ps
 
+# Project > Quit and Ctrl-Q quit at once; only the window's close
+# button asks "Quit-Are you sure?" (above). (quit 3: not quit)
+for how in 'menu Project/Quit' 'key <Control>q'; do
+   printf '%s\nquit 3\n' "$how" > q.txt
+   prun q.txt > q.out; rc=$?
+   [ $rc -eq 0 ] || fail "$how: did not quit ($rc)"
+   grep -q 'Are you sure' q.out && fail "$how: asked"
+done
+rm -f q.txt q.out
+
 # Project > Plot > PDF: the PostScript plot in the screen's colours,
 # made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (Project > Paper, or here
 # a defaults file), the page is cropped to the picture

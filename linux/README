@@ -57,6 +57,11 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     the buttons go at the animation speed (10 frames a second at
     first). A button's tooltip goes once it is pressed, until the
     pointer leaves it.
+  - Quitting: Project > Quit, or its shortcut Ctrl-Q, quits at once,
+    in MoG and CPK; only the window's close button asks "Quit-Are you
+    sure?" (on the Amiga both ask). QuitProgram() in src/MoG/main.c
+    and src/cpk/main.c, in #ifdef __linux__ blocks. (ctest mog_gtk and
+    companions_gtk; scripts press a shortcut with "key <Control>q".)
   - Project > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the animation
     speed with a slider, 2 to 50 fps. OK keeps it, in

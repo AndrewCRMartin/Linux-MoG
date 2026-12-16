@@ -412,7 +412,14 @@ char *string;
 QuitProgram(object)
 APTR object;
 {
+#ifdef __linux__
+   /* Linux: only the window's close button asks (object (APTR)1, from
+      LxQuit()); Project > Quit, or Ctrl-Q, quits at once
+   */
+   if(object == (APTR)1)
+#else
    if(object)
+#endif
    {
       if(!ReqMessage(CWindow,"Quit-Are you sure?",1))
       {

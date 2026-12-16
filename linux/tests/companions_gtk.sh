@@ -528,6 +528,18 @@ run batch "$BIN/cpk" test.cpk
 read -r w h c < <(pnginfo batch.png)
 [ "$w $h" = "160 128" ] && [ "$c" -gt 4 ] || fail "batch preview: $w $h $c"
 
+# CPK, as MoG: Ctrl-Q quits at once; the window's close button asks.
+# (Before the run below: after it, broadwayd fails when the next
+# program connects, "client_free: assertion failed", a broadwayd bug)
+printf 'menus\nkey <Control>q\nquit 3\n' > cpkq.txt
+run cpkq "$BIN/cpk"
+grep -q 'Are you sure' cpkq.out && fail "cpk: Ctrl-Q asked"
+printf 'answer cancel\nclose\nanswer ok\nclose\nquit 3\n' > cpkc.txt
+run cpkc "$BIN/cpk"
+grep -qx 'MESSAGE: Quit-Are you sure? -> Cancel' cpkc.out &&
+   grep -qx 'MESSAGE: Quit-Are you sure? -> OK' cpkc.out ||
+   fail "cpk: the close button did not ask"
+
 # ---- CPK from its menus: load, settings, preview, ray trace, save
 cat > cpk.txt <<'EOF'
 shots .
@@ -556,7 +568,6 @@ menu Project/Export/JPEG Picture
 file out.iff
 menu Project/Export/IFF Picture
 menu Project/Remove Image
-answer ok
 menu Project/Quit
 EOF
 run cpk "$BIN/cpk"
@@ -587,4 +598,5 @@ read -r w h c < <(pnginfo render.png)
 cmp -s render.png out.png                             || fail "saved picture"
 read -r w h c < <(pnginfo preview.png)
 [ "$c" -gt 4 ] || fail "preview: $w $h $c"
+grep -q 'Are you sure' cpk.out && fail "cpk: Project > Quit asked"
 echo "PASS"

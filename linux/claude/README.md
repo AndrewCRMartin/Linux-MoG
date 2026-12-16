@@ -234,17 +234,19 @@ Change the ENTRY structure so that it contains a 2-character 'insert' field whic
 
 Swap the insert and chain columns in the .mog file and note that both are optional
 
+When an atom is clicked, the label should include the chain and insert if present.
+
+If the chain name is numeric, the label should have a '.' after the chain label (e.g. "HIS 1.214A-CA")
+
+
 =============================================================================
 CURRENT
 
-When an atom is clicked, the label should include the chain and insert if present.
-
-When an atom is clicked, the label should include the chain and insert if present.
+Remove the 'Are you sure' requester when exiting the program from the menu or with Ctrl-Q. Retain it when the window close button is pressed.
 
 =============================================================================
 TODO
 
-Remove the 'Are you sure' requester when exiting the program from the menu or with Ctrl-Q. Retain it when the window close button is pressed.
 
 Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
 
