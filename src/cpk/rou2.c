@@ -522,14 +522,15 @@ char *file;
       mygetsbuff(fh,buffer,SMALLBUFF-1,&iobuff);      /* V1.1 */
       terminate(buffer);
 #ifdef __linux__
-      /* Linux: version 2 of the format starts "VERSION mog2", and has 8
-         connection columns, not 4
+      /* Linux: version 2 of the format starts "VERSION 2.0" (or "VERSION
+         mog2", as it was first written), and has 8 connection columns,
+         not 4
       */
       if(!strncmp(buffer,"VERSION",7))
       {
          lxver[0] = '\0';
          sscanf(buffer+7,"%s",lxver);
-         if(strcmp(lxver,"mog2"))
+         if(strcmp(lxver,"2.0") && strcmp(lxver,"mog2"))
          {
             ReqMessage(CWindow,"Unknown MoG file version",0);
             Close((BPTR)fh);

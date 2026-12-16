@@ -284,9 +284,8 @@ original_sasc_code(moglib)
 # PDB and CSSR files: read and written with BiopLib (../src/bioplib, only
 # the files these need) by the GTK programs, whose code uses it in its
 # #ifdef __linux__ blocks: blReadPDB(), blReadCSSR() and blReadCSSRasPDB()
-# return the list they allocate. BiopLib has no blWriteCSSR, so
-# src/routines/WriteCSSR.c is built against BiopLib's CSSR (mogbiop). The
-# .sdl programs, the original code, keep the original library's
+# return the list they allocate; blWritePDB() and blWriteCSSR() write.
+# The .sdl programs, the original code, keep the original library's
 # ReadPDB(fp, pdb, natom) and the rest (mogpdborig). shim/mylib's
 # "mylib:pdb.h" and "mylib:cssr.h" give each its own headers, by
 # __linux__.
@@ -305,6 +304,7 @@ add_library(bioplib STATIC
     ${BIOPLIB_DIR}/ReadPDB.c
     ${BIOPLIB_DIR}/StoreString.c
     ${BIOPLIB_DIR}/WritePDB.c
+    ${BIOPLIB_DIR}/WrtCSSR.c
     ${BIOPLIB_DIR}/array2.c
     ${BIOPLIB_DIR}/chindex.c
     ${BIOPLIB_DIR}/fsscanf.c
@@ -321,10 +321,6 @@ add_library(bioplib STATIC
 # with other arguments: left out
 target_compile_definitions(bioplib PUBLIC NODEPRECATION)
 target_link_libraries(bioplib PUBLIC m)
-
-add_library(mogbiop STATIC ${ROUTINES_DIR}/WriteCSSR.c)
-target_link_libraries(mogbiop PUBLIC bioplib moglib amigashim)
-original_sasc_code(mogbiop)
 
 add_library(mogpdborig STATIC
     ${ROUTINES_DIR}/ReadCSSR.c
@@ -549,7 +545,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
       ${UNCONVERT_SRC_DIR}/rou2.c
       convert/mog_convert.c)
   target_include_directories(mogconvert PUBLIC convert)
-  target_link_libraries(mogconvert PUBLIC moggtk mogbiop moglib amigashim)
+  target_link_libraries(mogconvert PUBLIC moggtk bioplib moglib amigashim)
   original_sasc_code(mogconvert)
 
   add_executable(convert-gtk
@@ -578,7 +574,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
     set_target_properties(${_p}-gtk PROPERTIES
         OUTPUT_NAME ${_p}
         RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
-    target_link_libraries(${_p}-gtk PRIVATE moggtk mogbiop moglib amigashim)
+    target_link_libraries(${_p}-gtk PRIVATE moggtk bioplib moglib amigashim)
     original_sasc_code(${_p}-gtk)
     add_test(NAME ${_p}_gtk_no_amiga_ui
              COMMAND ${CMAKE_COMMAND}

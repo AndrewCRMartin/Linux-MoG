@@ -213,16 +213,19 @@ Remake the build process (for for both Linux/GTK and Linux/SDL versions) placing
 
 I have changed the version number in the About requesters for both Amiga and Linux.
 
-=============================================================================
-TODO
 
 Add MOG_DATA as an environment variable that will be checked in preference to files in ~/.config/amiga/S/ , ~/.config/amiga/MOG/ and ~/.config/mog/ (i.e. check current directory first, then MOG_DATA (if set) then the .config directories. Automatically saved files (like ~/.config/mog/preferences) should be saved in MOG_DATA if set and ~/.config/mog/preferences if MOG_DATA is not set.
 
-Replace routines/ReadCSSR.c with bioplib/ReadCSSR.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. This new version of ReadCSSR() (which is called blReadCSSR() ) returns the allocated CSSR pointer for the linked list rather than taking the first allocated item as input.
+[AMIGA_ASSIGN_S and AMIGA_ASSIGN_MOG take priority over MOG_DATA]
 
-Do the same with routines/WriteCSSR.c - WriteCSSR() is replaced by blWriteCSSR() (in bioplib/WrtCSSR.c)
+As you did with ReadCSSR.c, Replace routines/WriteCSSR.c with bioplib/WrtCSSR.c using any other dependencies that are present in the bioplib/ directory. Tell me if there are any other dependencies missing. The WriteCSSR() function is replaced by blWriteCSSR()
 
 Change the header line in the .mog version 2 format files to be 'VERSION 2.0'
+
+
+
+=============================================================================
+TODO
 
 Modify the .mog version 2 format to have additional columns for bval, occ, element and insert (all of which are read by the blReadPDB() function and stored in the PDB structure). Note that the chain field (currently the last field in .mog files) can be blank as can the insert field. When reading CSSR files or version 1 .mog files, none of these new fields will be populated. The equivalent changes will be needed in the data structures used within MoG.
 

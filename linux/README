@@ -246,11 +246,11 @@ changed in the original code too, so also for the Amiga and .sdl builds);
 it used to warn at exactly 4, which fit.
 
 MoG files, version 2: in the Linux (GTK) builds a MoG file may start
-with a line "VERSION mog2", and then each atom has 8 connection columns
+with a line "VERSION 2.0", and then each atom has 8 connection columns
 (5 characters each, after x, y and z) where version 1, the old format
 with no VERSION line, has 4:
 
-    VERSION mog2
+    VERSION 2.0
         7
       -1.560   1.560  -1.560   1.560  -1.560   1.560
        0.000   0.000   0.000    1    2    3    4    5    6    0    0 S    SF6     1 A
@@ -259,6 +259,8 @@ with no VERSION line, has 4:
 
   - MoG, UnConvert (and so MoG's Save As PDB or CSSR) and CPK read both
     versions; any other VERSION gives "Unknown MoG file version".
+    Version 2 files written before the line was "VERSION 2.0" start
+    "VERSION mog2", and are read the same.
   - MoG writes version 2 always, and Convert by default: convert -o, or
     Write As "MoG 1" in its window, writes version 1, which the Amiga
     and .sdl builds (and makemog, which writes it too) read.

@@ -1,9 +1,9 @@
 /* The PDB/CSSR <-> MoG conversions shared by MoG, convert and unconvert:
  * see mog_convert.h. The work is done by Convert's and UnConvert's own
  * routines (WritePDBAsMOG, WriteCSSRAsMOG, ReadMOGAsPDB, ReadMOGAsCSSR)
- * with BiopLib's blReadPDB, blReadCSSR and blWritePDB (../../bioplib) and
- * the library's WriteCSSR (src/routines/WriteCSSR.c); this file only opens
- * and closes the files around them.
+ * with BiopLib's blReadPDB, blReadCSSR, blWritePDB and blWriteCSSR
+ * (../../src/bioplib); this file only opens and closes the files around
+ * them.
  *
  * Original-style code: built like the files it calls (amiga_compat.h
  * forced in, -fcommon).
@@ -23,9 +23,6 @@ int WriteCSSRAsMOG(FILE *fp, CSSR *cssr, int natom, int select);
 /* src/Unconvert/rou2.c */
 int ReadMOGAsPDB(FILE *fp, PDB *pdb);
 int ReadMOGAsCSSR(FILE *fp, CSSR *cssr);
-/* src/routines/WriteCSSR.c (BiopLib declares only blWriteCSSR, which it
-   does not have) */
-int WriteCSSR(FILE *fp, CSSR *cssr, char *name, char *title);
 
 /* The globals Convert's and UnConvert's routines use, which their
    main.c defines (with -fcommon, a program that has those main.c files
@@ -146,12 +143,12 @@ const char *mc_from_mog(const char *mogfile, int type, const char *outfile)
       float x, y, z;
       char  ver[sizeof(buffer)];
       int   ok = fgets(buffer, sizeof(buffer), in) != NULL;
-      /* version 2: "VERSION mog2" comes first */
+      /* version 2: "VERSION 2.0" (or "VERSION mog2") comes first */
       if(ok && !strncmp(buffer, "VERSION", 7))
       {
          ver[0] = '\0';
          sscanf(buffer + 7, "%s", ver);
-         if(strcmp(ver, "mog2"))
+         if(strcmp(ver, "2.0") && strcmp(ver, "mog2"))
          {
             fclose(in);
             return("Unknown MoG file version");
@@ -189,7 +186,7 @@ const char *mc_from_mog(const char *mogfile, int type, const char *outfile)
       CSSR *cssr = (CSSR *)malloc(sizeof(CSSR));
       cssr->next = NULL;
       ReadMOGAsCSSR(in, cssr);
-      WriteCSSR(out, cssr, "MOGFILE", "CSSR structure created from MoG");
+      blWriteCSSR(out, cssr, "MOGFILE", "CSSR structure created from MoG");
       FREELIST(cssr, CSSR);
    }
    fclose(in);

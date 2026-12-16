@@ -82,7 +82,7 @@ EOF
 run convert "$BIN/convert"
 grep -qx 'DIALOG: MoG File Creation Utility. V1.02 -> Apply' convert.out ||
    fail "Convert's Convert"
-[ "$(head -1 test.mog)" = "VERSION mog2" ] &&
+[ "$(head -1 test.mog)" = "VERSION 2.0" ] &&
    [ "$(sed -n 2p test.mog | tr -d ' ')" = 119 ] || fail "test.mog not written"
 mv test.mog all.mog
 # OK converts too, as the file has not been converted since
@@ -139,7 +139,7 @@ grep -q '^MESSAGE: File does not have' mog.out && fail "extension asked"
 [ "$(grep -c '^FILE: Write PDB File' mog.out)" = 2 ] || fail "Save asked"
 cmp -s again.pdb out.pdb        || fail "MoG's .ent file (Save)"
 grep -qx 'FILE: Write MOG File -> ent.mog' mog.out    || fail "Save As MoG"
-[ "$(head -1 ent.mog)" = "VERSION mog2" ] &&
+[ "$(head -1 ent.mog)" = "VERSION 2.0" ] &&
    [ "$(sed -n 2p ent.mog | tr -d ' ')" = 119 ] || fail "ent.mog"
 cmp -s out.pdb tools/test.pdb   || fail "MoG's PDB is not unconvert's"
 cmp -s out.cssr tools/s.cssr    || fail "MoG's CSSR is not unconvert's"
@@ -255,7 +255,7 @@ run quit "$BIN/mog" missing.mog
 grep -q '^MESSAGE: Unable to open file' quit.out || fail "mog missing.mog"
 cd ..
 
-# ---- MoG files, version 2: a first line "VERSION mog2" and 8
+# ---- MoG files, version 2: a first line "VERSION 2.0" and 8
 # connection columns (version 1, the old format: no VERSION line, 4).
 # Written by default (convert -o, or Write As in Convert's window, writes
 # version 1); MoG, UnConvert and CPK read both
@@ -279,7 +279,7 @@ cp sf6.pdb sf6o.pdb && cp sf6.pdb sf6d.pdb && cp sf6.pdb sf6e.pdb ||
 "$BIN/convert" -q -p sf6.pdb 2> conv.err &&
    "$BIN/convert" -q -o -p sf6o.pdb 2> convo.err &&
    "$BIN/convert" -q -p c9.pdb 2> c9.err || fail "convert -q"
-[ "$(head -1 sf6.mog)" = "VERSION mog2" ] || fail "sf6.mog: not version 2"
+[ "$(head -1 sf6.mog)" = "VERSION 2.0" ] || fail "sf6.mog: not version 2"
 [ "$(sed -n 4p sf6.mog | cut -c25-64)" = \
   "    1    2    3    4    5    6    0    0" ] || fail "SF6: S's 6 bonds"
 [ -s conv.err ] && fail "SF6, version 2: $(cat conv.err)"
@@ -306,6 +306,11 @@ cmp -s p2.pdb p1.pdb || fail "PDB from version 2 != from version 1"
 [ "$(bonds s.cssr | grep -c '^BOND')" = 6 ] || fail "SF6: not 6 bonds"
 rm s.mog && "$BIN/convert" -q -s s.cssr || fail "convert -q -s"
 [ "$(bonds s.mog)" = "$(bonds sf6.mog)" ] || fail "CSSR -> MoG 2 bonds"
+# Version 2 as first written, "VERSION mog2": read as "VERSION 2.0"
+sed '1s/^VERSION 2.0$/VERSION mog2/' sf6.mog > old2.mog
+[ "$(head -1 old2.mog)" = "VERSION mog2" ] || fail "old2.mog not made"
+mogs old2.mog p3.mog -p || fail "unconvert VERSION mog2"
+cmp -s p3.pdb p2.pdb || fail "PDB from VERSION mog2 != from VERSION 2.0"
 # MoG: reads both, writes version 2 (as it read it), and PDB and CSSR
 # through UnConvert
 cat > mog.txt <<'EOF'
@@ -322,16 +327,22 @@ menu Project/Open/MoG File
 file out1.mog
 menu Project/Save As/MoG File
 answer ok
+file old2.mog
+menu Project/Open/MoG File
+file out3.mog
+menu Project/Save As/MoG File
+answer ok
 close
 EOF
 run mog "$BIN/mog"
 cmp -s out2.mog sf6.mog || fail "MoG: version 2 saved differently"
-[ "$(head -1 out1.mog)" = "VERSION mog2" ] || fail "MoG: saved version 1"
+cmp -s out3.mog sf6.mog || fail "MoG: VERSION mog2 not read as 2.0"
+[ "$(head -1 out1.mog)" = "VERSION 2.0" ] || fail "MoG: saved version 1"
 python3 -I "$(dirname "$0")/mog1.py" out1.mog | cmp -s sf6o.mog - ||
    fail "MoG: version 1 saved differently"
 [ "$(bonds out.cssr)" = "$(bonds sf6.mog)" ] || fail "MoG 2 -> CSSR in MoG"
 # A version not known
-printf 'VERSION mog9\n    1\n   0.000   0.000   0.000   0.000   0.000   0.000\n   0.000   0.000   0.000    0    0    0    0    0    0    0    0 C    MOL     1 A\n' > bad.mog
+printf 'VERSION 9.0\n    1\n   0.000   0.000   0.000   0.000   0.000   0.000\n   0.000   0.000   0.000    0    0    0    0    0    0    0    0 C    MOL     1 A\n' > bad.mog
 printf 'answer ok\nclose\n' > quit.txt
 run quit "$BIN/mog" bad.mog
 grep -qx 'MESSAGE: Unknown MoG file version -> OK' quit.out || fail "mog bad.mog"

@@ -128,7 +128,7 @@ done
 cmp -s start.png view.png      || fail "Set View (identity) != start view"
 ! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
 # (MoG writes version 2 of the format; mol.mog is version 1)
-[ "$(head -1 out.mog)" = "VERSION mog2" ] || fail "Save As: not mog2"
+[ "$(head -1 out.mog)" = "VERSION 2.0" ] || fail "Save As: not version 2"
 python3 -I "$(dirname "$0")/mog1.py" out.mog | cmp -s mol.mog - ||
    fail "Save As changed the molecule"
 head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"

@@ -102,15 +102,15 @@ ReadCoord(struct FileHandle *fp,
       mygetsbuff(fp,buffer,SMALLBUFF,&iobuff);
       TERMINATE(buffer);
 #ifdef __linux__
-      /* Linux: version 2 of the format starts with a line "VERSION mog2",
-         and has 8 connection columns where version 1 (no VERSION line)
-         has 4
+      /* Linux: version 2 of the format starts with a line "VERSION 2.0"
+         ("VERSION mog2" in files written before it was named so), and
+         has 8 connection columns where version 1 (no VERSION line) has 4
       */
       if(!strncmp(buffer,"VERSION",7))
       {
          lxver[0] = '\0';
          sscanf(buffer+7,"%s",lxver);
-         if(strcmp(lxver,"mog2"))
+         if(strcmp(lxver,"2.0") && strcmp(lxver,"mog2"))
          {
             ReqMessage(DWindow,"Unknown MoG file version",0);
             if(!mol) NAtom = 0;
@@ -317,7 +317,7 @@ WriteCoords(struct FileHandle *fh)
    }
 #ifdef __linux__
    /* Linux: version 2 of the format (see ReadCoord()) */
-   myputs(fh,"VERSION mog2\n");
+   myputs(fh,"VERSION 2.0\n");
 #endif
    sprintf(buffer,"%5d\n",NAtom); myputs(fh,buffer);
    sprintf(buffer,"%8.3lf%8.3lf%8.3lf%8.3lf%8.3lf%8.3lf\n",

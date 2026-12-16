@@ -75,11 +75,7 @@
 #endif
 
 /* Note cssr includes pdb */
-#ifdef __linux__
-#include "mylib:cssr.h"
-#else
 #include "cssr.h"
-#endif
 
 #include "mylib:macros.h"
 

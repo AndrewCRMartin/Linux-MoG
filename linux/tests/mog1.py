@@ -4,7 +4,7 @@ one written before version 2 came in:
 
     mog1.py FILE.mog
 
-Version 2 starts with a line "VERSION mog2" and has 8 connection columns
+Version 2 starts with a line "VERSION 2.0" ("VERSION mog2" at first) and has 8 connection columns
 (5 characters each, after x, y and z, 8 each) where version 1 has 4.
 Prints the file without the VERSION line and the last 4 connection
 columns; fails (exit 1) if FILE is not version 2 or uses those columns.
@@ -16,7 +16,7 @@ lines = open(sys.argv[1]).read().splitlines(True)
 if not lines or not lines[0].startswith("VERSION"):
     sys.stdout.write("".join(lines))
     sys.exit(0)
-if lines[0].split()[1:] != ["mog2"]:
+if lines[0].split()[1:] not in (["2.0"], ["mog2"]):
     sys.exit("%s: %s" % (sys.argv[1], lines[0].strip()))
 out = lines[1:3]
 for line in lines[3:]:

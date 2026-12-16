@@ -168,7 +168,7 @@ CreateMOGName(char *filename,
 */
 #ifdef __linux__
 /* Linux: a MoG file is written in version 2 of the format, its first
-   line "VERSION mog2" and 8 connection columns, unless LxMogVersion is 1:
+   line "VERSION 2.0" and 8 connection columns, unless LxMogVersion is 1:
    the old format, with no VERSION line and 4 columns. LXMAXCON is the
    connections a file can hold; MAXCON, the array's size, has room for
    one more, which is reported.
@@ -179,7 +179,7 @@ int LxMogVersion = 2;
 
 static void LxMogHeader(FILE *fp)
 {
-   if(LxMogVersion != 1) fprintf(fp,"VERSION mog2\n");
+   if(LxMogVersion != 1) fprintf(fp,"VERSION 2.0\n");
 }
 
 static void LxMogLinks(FILE *fp, int *link)

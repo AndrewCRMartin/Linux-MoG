@@ -4,7 +4,7 @@
 # (PDB columns 13-54; UnConvert renumbers the atoms). Also checks that
 # test.mog has the atom count and one record per atom.
 # With -DMOGVER=2 (the GTK build), test.mog must be version 2 of the
-# format, its first line "VERSION mog2", and convert -o must write the
+# format, its first line "VERSION 2.0", and convert -o must write the
 # old format, version 1, which has no VERSION line.
 # Run with -DCONVERT=... -DUNCONVERT=... -DPDB=... -DWORK=... [-DMOGVER=2]
 if(NOT DEFINED MOGVER)
@@ -22,8 +22,8 @@ endif()
 file(STRINGS ${WORK}/in/test.mog mog)
 list(GET mog 0 first)
 if(MOGVER EQUAL 2)
-  if(NOT first STREQUAL "VERSION mog2")
-    message(FATAL_ERROR "test.mog: first line '${first}', not VERSION mog2")
+  if(NOT first STREQUAL "VERSION 2.0")
+    message(FATAL_ERROR "test.mog: first line '${first}', not VERSION 2.0")
   endif()
   list(REMOVE_AT mog 0)
 elseif(first MATCHES "VERSION")

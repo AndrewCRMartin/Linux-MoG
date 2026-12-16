@@ -192,7 +192,11 @@ MOG2CSSR(char *filename)
       }
       else
       {
+#ifdef __linux__
+         blWriteCSSR(fpout,cssr,"MOGFILE","CSSR structure created from MoG");
+#else
          WriteCSSR(fpout,cssr,"MOGFILE","CSSR structure created from MoG");
+#endif
 
          /* Apparent bug means this is commented out....
 //         fclose(fpout);
@@ -216,8 +220,9 @@ MOG2CSSR(char *filename)
 
 /* Linux: reads record 1 of a MoG file, and returns the number of its
    connection columns: 4 for version 1 (record 1 is the number of atoms),
-   8 for version 2 (record 1 is "VERSION mog2", the number of atoms
-   follows), or 0 for a version not known
+   8 for version 2 (record 1 is "VERSION 2.0", or "VERSION mog2" as it
+   was first written; the number of atoms follows), or 0 for a version
+   not known
 */
 static int LxMogColumns(FILE *fp)
 {
@@ -228,7 +233,7 @@ static int LxMogColumns(FILE *fp)
    if(strncmp(buffer,"VERSION",7)) return(4);
    ver[0] = '\0';
    sscanf(buffer+7,"%s",ver);
-   if(strcmp(ver,"mog2")) return(0);
+   if(strcmp(ver,"2.0") && strcmp(ver,"mog2")) return(0);
    fgets(buffer,MAXBUFF,fp);
    return(8);
 }

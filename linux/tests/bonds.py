@@ -18,10 +18,10 @@ def key(name, x, y, z):
 def mog(lines):
     # 2 header lines, then x y z (8 columns each), 4 links (5 columns
     # each, offsets to other atoms), atom name, ...; version 2 (a first
-    # line "VERSION mog2") has 8 links
+    # line "VERSION 2.0", or "VERSION mog2" as at first) has 8 links
     atoms, links, n = [], [], 4
     if lines and lines[0].startswith("VERSION"):
-        assert lines[0].split()[1] == "mog2", lines[0]
+        assert lines[0].split()[1] in ("2.0", "mog2"), lines[0]
         lines, n = lines[1:], 8
     for line in lines[2:]:
         if not line.strip():
