@@ -1239,6 +1239,7 @@ static GdkDevice *pointer_device(void)
 
 /* ================================================================ */
 /* Preferences (Project > Preferences), kept in                      */
+/* $MOG_DATA/preferences if MOG_DATA is set, else in                 */
 /* $XDG_CONFIG_HOME/mog/preferences (~/.config/mog/preferences), or  */
 /* the file MOG_GTK_PREFS names                                      */
 /* ================================================================ */
@@ -1248,10 +1249,21 @@ static GdkDevice *pointer_device(void)
 static int prefs_loaded = 0;
 static int anim_fps     = FPS_DEFAULT;  /* frames a second, buttons held */
 
-static char *prefs_file(void)
+/* The preferences file to read (saving = 0) or write (saving = 1).
+   MOG_DATA, MoG's data directory, is read in preference to
+   ~/.config/mog, and written instead of it */
+static char *prefs_file(int saving)
 {
+   const char *data = g_getenv("MOG_DATA");
+   char       *f;
    if(g_getenv("MOG_GTK_PREFS"))                  /* for tests */
       return(g_strdup(g_getenv("MOG_GTK_PREFS")));
+   if(data && *data)
+   {
+      f = g_build_filename(data, "preferences", NULL);
+      if(saving || g_file_test(f, G_FILE_TEST_EXISTS)) return(f);
+      g_free(f);
+   }
    return(g_build_filename(g_get_user_config_dir(), "mog", "preferences",
                            NULL));
 }
@@ -1259,7 +1271,7 @@ static char *prefs_file(void)
 static void prefs_load(void)
 {
    GKeyFile *k = g_key_file_new();
-   char     *f = prefs_file();
+   char     *f = prefs_file(0);
    GError   *err = NULL;
    int       v;
    prefs_loaded = 1;
@@ -1276,9 +1288,13 @@ static void prefs_load(void)
 static void prefs_save(void)
 {
    GKeyFile *k = g_key_file_new();
-   char     *f = prefs_file(), *dir = g_path_get_dirname(f);
+   char     *f = prefs_file(1), *dir = g_path_get_dirname(f),
+            *from = prefs_file(0);
    GError   *err = NULL;
-   g_key_file_load_from_file(k, f, G_KEY_FILE_KEEP_COMMENTS, NULL);
+   /* Keep what else the file has: from where it was read, which is
+      ~/.config/mog the first time MOG_DATA's is written */
+   g_key_file_load_from_file(k, from, G_KEY_FILE_KEEP_COMMENTS, NULL);
+   g_free(from);
    g_key_file_set_integer(k, "Animation", "fps", anim_fps);
    if(g_mkdir_with_parents(dir, 0700) != 0 ||
       !g_key_file_save_to_file(k, f, &err))

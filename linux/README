@@ -49,8 +49,10 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
   - Project > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the animation
     speed with a slider, 2 to 50 fps. OK keeps it, in
-    $XDG_CONFIG_HOME/mog/preferences (~/.config/mog/preferences; the
-    tests use MOG_GTK_PREFS=file instead).
+    $MOG_DATA/preferences if MOG_DATA is set (see "MoG's data
+    directory" below), else in $XDG_CONFIG_HOME/mog/preferences
+    (~/.config/mog/preferences). They are read from $MOG_DATA if there,
+    else from ~/.config/mog. (The tests use MOG_GTK_PREFS=file.)
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 
@@ -307,10 +309,31 @@ Setup files: mog.def and cpk.def
 --------------------------------
 MoG reads mog.def from the current directory, else S:mog.def; CPK reads
 cpk.def the same way. On the Amiga S:mog.def was installed with MoG; here
-S: is $AMIGA_ROOT/S (~/.config/amiga/S), so install them with
+S: is $MOG_DATA, if set and the file is there, else $AMIGA_ROOT/S
+(~/.config/amiga/S), so install them with
 
     mkdir -p ~/.config/amiga/S
-    cp current/mog.def src/cpk/cpk.def ~/.config/amiga/S/
+    cp src/MoG/mog.def src/cpk/cpk.def ~/.config/amiga/S/
+
+MoG's data directory: MOG_DATA
+------------------------------
+MOG_DATA=dir names one directory for MoG's own files, in place of
+~/.config/amiga/S, ~/.config/amiga/MOG and ~/.config/mog:
+
+  - S: and MOG: look in $MOG_DATA first, then in $AMIGA_ROOT/S and
+    $AMIGA_ROOT/MOG as before (MoG and CPK try the current directory
+    before S:, so mog.def is ./mog.def, else $MOG_DATA/mog.def, else
+    ~/.config/amiga/S/mog.def). A file created through S: or MOG: goes
+    in $MOG_DATA. AMIGA_ASSIGN_S or AMIGA_ASSIGN_MOG, if set, still
+    decide on their own (the GTK programs set AMIGA_ASSIGN_MOG to their
+    own directory, for mog:convert and mog:cpk).
+  - The GTK MoG's preferences are read from $MOG_DATA/preferences if it
+    exists, else ~/.config/mog/preferences, and saved in
+    $MOG_DATA/preferences (made if need be).
+  - The file requester lists $MOG_DATA among its places.
+
+Other assigns (PLTDATA:, T:, ...) are unchanged. The tests run with
+MOG_DATA unset.
 
 Without mog.def MoG starts with its built-in display, but its pen table
 (Pen[]), which only mog.def's PEN lines (or depth cueing, or the palette
@@ -614,6 +637,8 @@ File names are AmigaDOS names, translated by shim/src/shim_dospath.c:
                       AMIGA_ROOT defaults to ~/.config/amiga.
                       So MoG's defaults file s:mog.def is
                       ~/.config/amiga/S/mog.def (./mog.def is tried first).
+                      S: and MOG: look in $MOG_DATA first, if set (see
+                      "MoG's data directory").
   a//b                AmigaDOS parent: a/../b
   /abs/path           a Linux absolute path (on AmigaDOS a leading "/"
                       would mean the parent directory)

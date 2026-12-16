@@ -203,6 +203,24 @@ printf 'entry 0 99\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
 prun p.txt > /dev/null
 grep -qx 'fps=50' config/mog/preferences || fail "fps over 50 accepted"
 rm -r config
+# Without MOG_GTK_PREFS: ~/.config/mog/preferences, or with MOG_DATA set
+# that directory's preferences, read first and always written
+printf 'entry 0 30\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
+grep -qx 'fps=30' xdg/mog/preferences || fail "not saved in ~/.config/mog"
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
+   MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
+grep -qx 'MoG animation: 30 fps' hold.out ||
+   fail "~/.config/mog's preferences not read with no MOG_DATA ones"
+printf 'entry 0 20\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
+   prun p.txt > /dev/null)
+grep -qx 'fps=20' data/preferences  || fail "not saved in MOG_DATA"
+grep -qx 'fps=30' xdg/mog/preferences || fail "~/.config/mog's changed"
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
+   MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
+grep -qx 'MoG animation: 20 fps' hold.out || fail "MOG_DATA's not read first"
+rm -r xdg data
 
 # Calculate > Distance, Angle and Torsion: ticks, one at a time, that
 # stay on (a measurement after every 2, 3 or 4 atoms) until chosen again.

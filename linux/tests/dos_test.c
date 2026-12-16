@@ -222,6 +222,30 @@ static void test_paths(void)
    put_file("root/s/mog.def", "defaults");
    CHECK(read_all("S:MoG.def", buf, sizeof(buf)) == 8, "s:mog.def via AMIGA_ROOT");
 
+   /* MOG_DATA: S: and MOG: look there first, then as before; other
+      assigns do not; new files go there */
+   snprintf(dir, sizeof(dir), "%s/data", tmp); mkdir(dir, 0755);
+   setenv("MOG_DATA", dir, 1);
+   CHECK(read_all("S:MoG.def", buf, sizeof(buf)) == 8,
+         "s:mog.def from AMIGA_ROOT when not in MOG_DATA");
+   put_file("data/mog.def", "mine");
+   CHECK(read_all("S:MoG.def", buf, sizeof(buf)) == 4,
+         "s:mog.def from MOG_DATA first");
+   put_file("data/cpk", "C");
+   CHECK(read_all("mog:cpk", buf, sizeof(buf)) == 1, "mog:cpk from MOG_DATA");
+   mkdir("root/other", 0755);
+   CHECK(read_all("other:cpk", buf, sizeof(buf)) < 0,
+         "other assigns do not look in MOG_DATA");
+   h = Open("S:new.def", MODE_NEWFILE);
+   CHECK(h != 0, "create through S:");
+   Close(h);
+   CHECK(access("data/new.def", F_OK) == 0, "created in MOG_DATA");
+   setenv("AMIGA_ASSIGN_S", "root/s", 1);
+   CHECK(read_all("S:MoG.def", buf, sizeof(buf)) == 8,
+         "AMIGA_ASSIGN_S overrides MOG_DATA");
+   unsetenv("AMIGA_ASSIGN_S");
+   unsetenv("MOG_DATA");
+
    /* PROGDIR: */
    p = hp("PROGDIR:dos_test", 0, &kind);
    CHECK(access(p, X_OK) == 0, "PROGDIR: is the executable's directory (%s)", p);

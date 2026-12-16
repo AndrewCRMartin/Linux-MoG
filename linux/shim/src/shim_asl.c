@@ -382,6 +382,8 @@ static void scan_volumes(struct EntryList *l)
    list_add(l, "/", 1);
    if(home && *home) list_add(l, home, 1);
    if(getcwd(buf, sizeof(buf))) list_add(l, buf, 1);
+   if(getenv("MOG_DATA") && *getenv("MOG_DATA"))  /* MoG's data directory */
+      list_add(l, getenv("MOG_DATA"), 1);
    first = l->n;
    for(e = environ; *e; e++)
       if(!strncmp(*e, "AMIGA_ASSIGN_", 13))

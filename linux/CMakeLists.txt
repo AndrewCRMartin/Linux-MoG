@@ -628,8 +628,9 @@ foreach(_t compat_test gfx_test intuition_test asl_test exec_test dos_test timer
   endif()
 endforeach()
 
-# No test may open a window on the desktop or wait for a person.
+# No test may open a window on the desktop or wait for a person, or use
+# the user's MoG data directory (MOG_DATA, empty is unset).
 get_property(_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_tests} PROPERTIES
-    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy"
+    ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;MOG_DATA="
     TIMEOUT 60)

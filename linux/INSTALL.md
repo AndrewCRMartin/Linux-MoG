@@ -72,6 +72,15 @@ Run the programs from `bin/`, for example:
 `linux/README` describes the programs, their options and the environment
 variables they read.
 
+MoG and CPK read their setup files, `mog.def` and `cpk.def`, from the
+current directory, or else from `~/.config/amiga/S/`. To keep MoG's files
+in one directory of your choice instead, set `MOG_DATA`:
+
+    export MOG_DATA=~/mog-data
+
+`MOG_DATA` is then checked after the current directory and before the
+`~/.config` directories, and the GTK MoG saves its preferences there.
+
 ## Desktop launcher
 
 To add MoG to your desktop's application menu, with its icon, for your

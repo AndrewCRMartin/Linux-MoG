@@ -14,6 +14,10 @@
  *                                    defaults to ~/.config/amiga
  *                                    (e.g. s:mog.def ->
  *                                     ~/.config/amiga/S/mog.def)
+ *                          S:, MOG:  $MOG_DATA first, if set, then as
+ *                                    others (MoG's data directory: so
+ *                                    s:mog.def is $MOG_DATA/mog.def if
+ *                                    that exists, else as above)
  *                        PRT:, PAR:, SER: have no default (ENODEV).
  *   :rest                root of the current volume: /rest
  *   a/b                  relative to the current directory
@@ -196,6 +200,22 @@ static int assign_dirs(const char *name, size_t namelen, char *buf,
    {
       errno = ENODEV;                   /* no default for real devices */
       return(-1);
+   }
+   /* S: and MOG:, MoG's own: its data directory, $MOG_DATA, comes first
+      (a multi-directory assign: an object is found in the first place
+      that has it, and created in the first that exists) */
+   if(!strcmp(up, "S") || !strcmp(up, "MOG"))
+   {
+      const char *data = getenv("MOG_DATA");
+      if(data && *data)
+      {
+         size_t n = strlen(data);
+         if(n + 2 > bufsize) { errno = ENAMETOOLONG; return(-1); }
+         memcpy(buf, data, n);
+         buf[n] = ':';
+         buf += n + 1;
+         bufsize -= n + 1;
+      }
    }
    if((root = getenv("AMIGA_ROOT")) != NULL && *root)
       return(snprintf(buf, bufsize, "%s/%s", root, up) < (int)bufsize
