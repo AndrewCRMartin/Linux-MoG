@@ -301,6 +301,7 @@ static void LxMenuItem(void *item);
 static void LxMenu(void *item)
 {
    int i;
+   LxGLBake();               /* OpenGL: the atoms given the view first */
    for(i=0; i<3; i++)
    {
       if(item == (void *)LxMeasItem[i])
@@ -387,12 +388,14 @@ void LxTorsionButtons(void)
 }
 static void LxGadget(void *gadget)
 {
+   LxGLBake();               /* OpenGL: the atoms given the view first */
    if(gadget == (void *)&LxTorMinusGadget) { LxTorsion(-1); return; }
    if(gadget == (void *)&LxTorPlusGadget)  { LxTorsion(1);  return; }
    HandleGadget((APTR)gadget);
 }
 static void LxPick(int x, int y)
 {
+   LxGLBake();               /* OpenGL: the atoms given the view first */
    if(LxMeasure) LxMeasPick(x,y);
    else          PickAtom(x,y);
 }
@@ -452,7 +455,8 @@ static void LxDrag(int mode, double dx, double dy, int end)
       return;
    }
    if(!NAtom) return;
-   h = mol[0].h;                       /* molecule units a pixel       */
+   h = mol[0].h / LxGLScale();         /* molecule units a pixel (with
+                                          OpenGL, the zoom so far too) */
    switch(mode)
    {
    case LX_DRAG_ROTXY:
@@ -801,6 +805,7 @@ OpenDisplay(void)
 
    LxAddConvertMenus();
    lx_open_display("MoG", ScrWidth, ScrHeight, &Menu1);
+   LxGLStart();              /* OpenGL, if the display is (glview.c) */
    rp1 = lx_rastport(1);
    rp2 = lx_rastport(2);
    DWindow->RPort = rp1;

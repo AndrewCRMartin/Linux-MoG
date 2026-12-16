@@ -8,6 +8,7 @@
 #include <intuition/intuition.h>
 #include <graphics/rastport.h>
 #include "mog_gtk.h"
+#include "mog_gl.h"
 
 /* The Amiga headers define NULL as 0L: GTK's variadic calls need a
  * pointer */
@@ -48,6 +49,13 @@ static int              shown = 0, next_view = 0;
 static guint16          pal[16];
 static cairo_surface_t *img = NULL;
 static gint64           last_swap = 0;
+static int              gl_on = 0;         /* the display is OpenGL     */
+/* Has anything been drawn on each buffer since it was last filled all
+   over (Erase()), and with what? (OpenGL: an overlay with nothing on it
+   is left out) */
+static int              inked[2] = {1, 1};
+static guint32          ground[2];
+static void           (*on_view_report)(void) = NULL;
 
 static struct Screen    dummy_screen;
 static struct Window    dummy_window[2];
@@ -189,6 +197,16 @@ void lx_set_handlers(void (*menu)(void *), void (*gadget)(void *),
    on_resized = resized; on_quit = quit;
 }
 
+int lx_gl(void)
+{
+   return(gl_on);
+}
+
+void lx_set_view_report(void (*fn)(void))
+{
+   on_view_report = fn;
+}
+
 struct Screen *lx_screen(void)
 {
    return(&dummy_screen);
@@ -216,6 +234,7 @@ static void alloc_buffers(int w, int h, int s)
       buf[i].pix = g_malloc0((gsize)buf[i].w * buf[i].h * sizeof(guint32));
    }
    lw = w; lh = h; sc = s;
+   inked[0] = inked[1] = 1;
    if(img) { cairo_surface_destroy(img); img = NULL; }
 }
 
@@ -276,6 +295,7 @@ static void line(int b, int x0, int y0, int x1, int y1, guint32 pen,
       if(e2 >= dy) { err += dy; x0 += sx; }
       if(e2 <= dx) { err += dx; y0 += sy; }
    }
+   inked[b] = 1;
    mark(b);
 }
 
@@ -309,6 +329,12 @@ void lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1, int y1)
    if(!B->pix || x0 > x1) return;
    for(y = y0; y <= y1; y++)
       for(x = x0; x <= x1; x++) B->pix[(size_t)y * B->w + x] = fg[b];
+   if(x0 == 0 && y0 == 0 && x1 == B->w - 1 && y1 == B->h - 1)
+   {
+      inked[b]  = 0;
+      ground[b] = fg[b];
+   }
+   else inked[b] = 1;
    mark(b);
 }
 
@@ -368,6 +394,7 @@ void lx_text(struct RastPort *rp, const char *s, int n)
    cairo_surface_destroy(mask);
    rp->cp_x = (WORD)(rp->cp_x + (int)ceil(te.x_advance / sc));
    g_free(str);
+   inked[b] = 1;
    mark(b);
 }
 
@@ -457,6 +484,22 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
    cairo_surface_flush(s);
    data   = cairo_image_surface_get_data(s);
    stride = cairo_image_surface_get_stride(s);
+   /* OpenGL: the display drawn again and read back (the buffer is only
+      what MoG draws over it) */
+   if(gl_on && b == shown)
+   {
+      guint32 *px = g_malloc((gsize)B->w * B->h * sizeof(guint32));
+      if(lx_gl_read(area, px, B->w, B->h, lw, lh))
+      {
+         for(y = 0; y < B->h; y++)
+            memcpy(data + (size_t)y * stride, px + (size_t)y * B->w,
+                   (size_t)B->w * sizeof(guint32));
+         g_free(px);
+         cairo_surface_mark_dirty(s);
+         return(s);
+      }
+      g_free(px);
+   }
    for(y = 0; y < B->h; y++)
    {
       guint32       *row = (guint32 *)(data + (size_t)y * stride);
@@ -467,6 +510,34 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
    }
    cairo_surface_mark_dirty(s);
    return(s);
+}
+
+/* OpenGL: MoG's own drawing (the shown buffer) to go over the scene,
+   0xAARRGGBB, clear where it is the background colour */
+static const guint32 *overlay(int *w, int *h)
+{
+   static guint32 *ov = NULL;
+   static gsize    n = 0;
+   Buf            *B = &buf[shown];
+   guint32         lut[16], key = (guint32)lx_gl_background(), c;
+   gsize           i, need;
+   if(!B->pix) return(NULL);
+   for(i = 0; i < 16; i++) lut[i] = argb((int)i) & 0xFFFFFFu;
+   /* nothing on it but the background */
+   if(!inked[shown] && ((ground[shown] & LX_RGB) ? (ground[shown] & 0xFFFFFFu)
+                                                 : lut[ground[shown] & 15]) == key)
+      return(NULL);
+   need = (gsize)B->w * B->h;
+   if(need > n) { g_free(ov); ov = g_malloc(need * sizeof(guint32)); n = need; }
+   for(i = 0; i < need; i++)
+   {
+      guint32 p = B->pix[i];
+      c = (p & LX_RGB) ? (p & 0xFFFFFFu) : lut[p & 15];
+      ov[i] = c == key ? 0u : 0xFF000000u | c;
+   }
+   *w = B->w;
+   *h = B->h;
+   return(ov);
 }
 
 static gboolean on_draw(GtkWidget *w, cairo_t *cr, gpointer data)
@@ -1018,7 +1089,9 @@ void lx_open_display(const char *title, int width, int height,
    hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
    gtk_box_pack_start(GTK_BOX(vbox), hbox, TRUE, TRUE, 0);
 
-   area = gtk_drawing_area_new();
+   /* OpenGL if it can be (mog_gl.c), else drawn here (on_draw()) */
+   gl_on = lx_gl_available();
+   area = gl_on ? lx_gl_area_new(overlay) : gtk_drawing_area_new();
    gtk_widget_set_size_request(area, width, height);
    gtk_widget_add_events(area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
                                GDK_BUTTON1_MOTION_MASK |
@@ -1026,7 +1099,7 @@ void lx_open_display(const char *title, int width, int height,
                                GDK_BUTTON3_MOTION_MASK |
                                GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
    g_signal_connect(area, "scroll-event", G_CALLBACK(on_area_scroll), NULL);
-   g_signal_connect(area, "draw", G_CALLBACK(on_draw), NULL);
+   if(!gl_on) g_signal_connect(area, "draw", G_CALLBACK(on_draw), NULL);
    g_signal_connect(area, "size-allocate", G_CALLBACK(on_size), NULL);
    g_signal_connect(area, "button-press-event", G_CALLBACK(on_area_press),
                     NULL);
@@ -2849,6 +2922,10 @@ int lx_image_save(const char *file)
  *   click X Y              click in the display
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
+ *   view                   print VIEW: OpenGL|software, N atoms, then
+ *                          VIEW: j x y z h dispx dispy for each atom,
+ *                          as now shown (with OpenGL, the view so far
+ *                          given to the atoms first)
  *   shot FILE              write a picture of the whole window
  *   drag B DX DY           drag in the display from its centre: B is
  *                          left or right, +shift or +ctrl added for keys
@@ -3012,6 +3089,11 @@ static void script_command(char *line)
          gtk_widget_event(w, e);
          gdk_event_free(e);
       }
+   }
+   else if(!strcmp(cmd, "view"))
+   {
+      if(on_view_report) on_view_report();
+      fflush(stdout);
    }
    else if(!strcmp(cmd, "status"))
    {

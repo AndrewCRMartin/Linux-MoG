@@ -387,20 +387,24 @@ endif()
 if(MOG_BUILD_APP AND GTK3_FOUND)
   message(STATUS "Using GTK ${GTK3_VERSION}: building mog-gtk")
   # The GTK layer is ordinary Linux C: no forced amiga_compat.h
-  add_library(moggtk STATIC gtk/mog_gtk.c)
+  # gtk/mog_gl.c: MoG's display with OpenGL (a GtkGLArea, through
+  # libepoxy, as GTK itself uses), where there is OpenGL
+  pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
+  add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c)
   target_include_directories(moggtk PRIVATE ${SHIM_INC_DIR} PUBLIC gtk)
   target_compile_options(moggtk PRIVATE -Wall -Wextra)
-  target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 m)
+  target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY m)
 
   # mog/atomsel.c: Display > Atom Selection, mog/pdfplot.c: Project >
   # Plot > PDF, mog/atomlabel.c: atom labels with chain and insertion
   # code, mog/colzone.c: Set Colours' zones by residue specification,
-  # mog/colour.c: colours without pens, and mog/recentre.c: Display >
-  # Recentre, hooked from #ifdef __linux__
+  # mog/colour.c: colours without pens, mog/recentre.c: Display >
+  # Recentre, and mog/glview.c: the view with OpenGL, hooked from
+  # #ifdef __linux__
   # blocks in FileIO.c, rou1.c, rou2a.c, rou2b.c, UserSource.c and main.c
   add_executable(mog-gtk ${MOG_SOURCES} mog/atomsel.c mog/pdfplot.c
                  mog/atomlabel.c mog/colzone.c mog/colour.c
-                 mog/recentre.c)
+                 mog/recentre.c mog/glview.c)
   target_include_directories(mog-gtk PRIVATE mog ${MOG_SRC_DIR})
   # The Linux MoG: bin/mog
   set_target_properties(mog-gtk PROPERTIES
@@ -422,6 +426,15 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
                    ${AMIGA_DIR}/Distribution/FragLib/naphthalene.mog
                    ${CMAKE_CURRENT_BINARY_DIR}/mog_gtk)
   set_tests_properties(mog_gtk PROPERTIES SKIP_RETURN_CODE 77)
+  # The OpenGL display against MoG's own drawing (MOG_GL=0), on a
+  # headless Xvnc with Mesa's OpenGL: views, pictures, labels, depth
+  # cue, picking, torsion, Move Group and saving
+  add_test(NAME mog_gl
+           COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gl.sh
+                   $<TARGET_FILE:mog-gtk>
+                   ${AMIGA_DIR}/Distribution/FragLib/butane.mog
+                   ${CMAKE_CURRENT_BINARY_DIR}/mog_gl)
+  set_tests_properties(mog_gl PROPERTIES SKIP_RETURN_CODE 77)
 elseif(MOG_BUILD_APP)
   message(STATUS "GTK3 not found (Fedora: sudo dnf install gtk3-devel): "
                  "not building mog-gtk")
@@ -641,4 +654,7 @@ set_tests_properties(${_tests} PROPERTIES
 # under valgrind, where there is one): longer
 if(TEST mog_gtk)
   set_tests_properties(mog_gtk PROPERTIES TIMEOUT 300)
+endif()
+if(TEST mog_gl)
+  set_tests_properties(mog_gl PROPERTIES TIMEOUT 180)
 endif()

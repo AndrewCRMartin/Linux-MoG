@@ -1,0 +1,413 @@
+/*************************************************************************
+
+   mog_gl.c: MoG's molecule display drawn with OpenGL (the GTK build;
+   linux/README).
+
+   The display is a GtkGLArea, GTK's own OpenGL widget: the only part of
+   the window that is OpenGL. MoG hands it (lx_gl_scene()) the bonds,
+   each as two halves, and the crosses of unbonded atoms, in MoG's own
+   coordinates, and (lx_gl_view()) the view: a rotation and translation
+   (3 x 4) and a zoom. The vertex shader does what MoG's xrotate1() ...
+   zrotate2(), translate(), magnify() and MakeDispArray() did for every
+   atom on every frame: it turns, moves and scales each atom, finds its
+   pixel as MakeDispArray() did (HalfScrWidth + x / h, HalfScrHeight -
+   Aspect * y / h, truncated), a bond's middle as LxDrawBond() did, and
+   picks the half's colour, darker if its atom is behind the centre
+   (depth cueing, LxCue()).
+
+   On top goes MoG's own drawing (atom labels, text): the double buffer
+   that mog_gtk.c keeps, as a texture, its background colour clear.
+
+   lx_gl_available() decides at the start whether OpenGL can be used:
+   not on GTK's broadway backend, nor with MOG_GL=0; the display is then
+   drawn as before, by mog_gtk.c alone.
+
+*************************************************************************/
+#include <stdio.h>
+#include <stdlib.h>
+#include <stddef.h>
+#include <string.h>
+#include <math.h>
+
+#include <epoxy/gl.h>
+#include <gtk/gtk.h>
+
+#include "mog_gtk.h"
+#include "mog_gl.h"
+
+static GLuint prog, vao, vbo, oprog, ovao, otex;
+static int    ready = 0;              /* the GL objects are made          */
+
+static LxGLVertex *verts = NULL;      /* the scene                        */
+static int         nverts = 0, cap = 0, uploaded = -1;
+
+static float  view[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+static float  zoom = 1.0f, halfw, halfh, aspect = 1.0f;
+static float  bg[3];
+static unsigned long bg_rgb = 0;
+
+static lx_gl_overlay_fn overlay_fn = NULL;
+static GtkWidget       *gl_area = NULL;
+
+/* ---------------------------------------------------------------- */
+/* Shaders                                                          */
+/* ---------------------------------------------------------------- */
+/* An atom's pixel as MakeDispArray() made it, (int) truncating; a
+   bond's middle as LxDrawBond() did, the two pixels' mean truncated;
+   then the centre of that (logical) pixel, as NDC */
+static const char *vs_src =
+   "#version 150\n"
+   "uniform mat4  view;\n"
+   "uniform float zoom, aspect;\n"
+   "uniform vec2  halfsize, size;\n"
+   "in vec3  a;   in float ha;\n"
+   "in vec3  b;   in float hb;\n"
+   "in float mid;\n"
+   "in vec2  off;\n"
+   "in vec3  col; in vec3 dim;\n"
+   "out vec3 c;\n"
+   "vec2 pixel(vec3 p, float h)\n"
+   "{\n"
+   "   vec4 v = view * vec4(p, 1.0);\n"
+   "   return trunc(vec2(halfsize.x + v.x * zoom / h,\n"
+   "                     halfsize.y - aspect * (v.y * zoom / h)));\n"
+   "}\n"
+   "void main()\n"
+   "{\n"
+   "   vec2 p = pixel(a, ha);\n"
+   "   if(mid > 0.5) p = trunc((p + pixel(b, hb)) / 2.0);\n"
+   "   p += off + 0.5;\n"
+   "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
+   "                      1.0 - p.y / size.y * 2.0, 0.0, 1.0);\n"
+   "   c = (view * vec4(a, 1.0)).z < 0.0 ? dim : col;\n"
+   "}\n";
+
+static const char *fs_src =
+   "#version 150\n"
+   "in vec3 c;\n"
+   "out vec4 colour;\n"
+   "void main() { colour = vec4(c, 1.0); }\n";
+
+/* The overlay: a texture over the whole display, row 0 at the top */
+static const char *ovs_src =
+   "#version 150\n"
+   "in vec2 corner;\n"
+   "out vec2 uv;\n"
+   "void main()\n"
+   "{\n"
+   "   uv = vec2(corner.x, 1.0 - corner.y);\n"
+   "   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);\n"
+   "}\n";
+
+static const char *ofs_src =
+   "#version 150\n"
+   "uniform sampler2D tex;\n"
+   "in vec2 uv;\n"
+   "out vec4 colour;\n"
+   "void main() { colour = texture(tex, uv); }\n";
+
+static GLuint shader(GLenum type, const char *src)
+{
+   GLuint s = glCreateShader(type);
+   GLint  ok;
+   glShaderSource(s, 1, &src, NULL);
+   glCompileShader(s);
+   glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
+   if(!ok)
+   {
+      char log[1024];
+      glGetShaderInfoLog(s, sizeof(log), NULL, log);
+      fprintf(stderr, "MoG OpenGL: shader: %s\n", log);
+   }
+   return(s);
+}
+
+static GLuint program(const char *vs, const char *fs)
+{
+   GLuint p = glCreateProgram(), v = shader(GL_VERTEX_SHADER, vs),
+          f = shader(GL_FRAGMENT_SHADER, fs);
+   GLint  ok;
+   glAttachShader(p, v);
+   glAttachShader(p, f);
+   glLinkProgram(p);
+   glGetProgramiv(p, GL_LINK_STATUS, &ok);
+   if(!ok)
+   {
+      char log[1024];
+      glGetProgramInfoLog(p, sizeof(log), NULL, log);
+      fprintf(stderr, "MoG OpenGL: program: %s\n", log);
+   }
+   glDeleteShader(v);
+   glDeleteShader(f);
+   return(p);
+}
+
+static void attrib(GLuint p, const char *name, int n, size_t offset)
+{
+   GLint at = glGetAttribLocation(p, name);
+   if(at < 0) return;
+   glEnableVertexAttribArray((GLuint)at);
+   glVertexAttribPointer((GLuint)at, n, GL_FLOAT, GL_FALSE,
+                         sizeof(LxGLVertex), (const void *)offset);
+}
+
+static void make_objects(void)
+{
+   static const float corners[] = {0,0, 1,0, 0,1, 1,1};
+   GLuint cb;
+
+   prog = program(vs_src, fs_src);
+   glGenVertexArrays(1, &vao);
+   glBindVertexArray(vao);
+   glGenBuffers(1, &vbo);
+   glBindBuffer(GL_ARRAY_BUFFER, vbo);
+   attrib(prog, "a",   3, offsetof(LxGLVertex, a));
+   attrib(prog, "ha",  1, offsetof(LxGLVertex, ha));
+   attrib(prog, "b",   3, offsetof(LxGLVertex, b));
+   attrib(prog, "hb",  1, offsetof(LxGLVertex, hb));
+   attrib(prog, "mid", 1, offsetof(LxGLVertex, mid));
+   attrib(prog, "off", 2, offsetof(LxGLVertex, off));
+   attrib(prog, "col", 3, offsetof(LxGLVertex, col));
+   attrib(prog, "dim", 3, offsetof(LxGLVertex, dim));
+
+   oprog = program(ovs_src, ofs_src);
+   glGenVertexArrays(1, &ovao);
+   glBindVertexArray(ovao);
+   glGenBuffers(1, &cb);
+   glBindBuffer(GL_ARRAY_BUFFER, cb);
+   glBufferData(GL_ARRAY_BUFFER, sizeof(corners), corners, GL_STATIC_DRAW);
+   glEnableVertexAttribArray((GLuint)glGetAttribLocation(oprog, "corner"));
+   glVertexAttribPointer((GLuint)glGetAttribLocation(oprog, "corner"), 2,
+                         GL_FLOAT, GL_FALSE, 0, NULL);
+   glGenTextures(1, &otex);
+   glBindTexture(GL_TEXTURE_2D, otex);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+   glBindVertexArray(0);
+   uploaded = -1;
+   ready = 1;
+}
+
+/* ---------------------------------------------------------------- */
+/* Drawing                                                          */
+/* ---------------------------------------------------------------- */
+/* The scene and overlay into the bound framebuffer, w x h device
+   pixels for a display of lw x lh logical ones */
+static void draw_scene(int w, int h, int lw, int lh)
+{
+   const guint32 *pix;
+   int            ow, oh;
+
+   glViewport(0, 0, w, h);
+   glClearColor(bg[0], bg[1], bg[2], 1.0f);
+   glClear(GL_COLOR_BUFFER_BIT);
+   if(!ready) return;
+
+   glBindVertexArray(vao);
+   glBindBuffer(GL_ARRAY_BUFFER, vbo);
+   if(uploaded != nverts || uploaded < 0)
+      glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(nverts * sizeof(LxGLVertex)),
+                   verts, GL_STREAM_DRAW);
+   else
+      glBufferSubData(GL_ARRAY_BUFFER, 0,
+                      (GLsizeiptr)(nverts * sizeof(LxGLVertex)), verts);
+   uploaded = nverts;
+   glUseProgram(prog);
+   glUniformMatrix4fv(glGetUniformLocation(prog, "view"), 1, GL_FALSE, view);
+   glUniform1f(glGetUniformLocation(prog, "zoom"), zoom);
+   glUniform1f(glGetUniformLocation(prog, "aspect"), aspect);
+   glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
+   glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
+   if(nverts) glDrawArrays(GL_LINES, 0, nverts);
+
+   /* MoG's own drawing, its background colour clear */
+   if(overlay_fn && (pix = overlay_fn(&ow, &oh)) != NULL)
+   {
+      glBindVertexArray(ovao);
+      glUseProgram(oprog);
+      glActiveTexture(GL_TEXTURE0);
+      glBindTexture(GL_TEXTURE_2D, otex);
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ow, oh, 0, GL_BGRA,
+                   GL_UNSIGNED_BYTE, pix);
+      glUniform1i(glGetUniformLocation(oprog, "tex"), 0);
+      glEnable(GL_BLEND);
+      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+      glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+      glDisable(GL_BLEND);
+   }
+   glBindVertexArray(0);
+   glUseProgram(0);
+}
+
+static gboolean on_render(GtkGLArea *area, GdkGLContext *ctx, gpointer data)
+{
+   GtkWidget *w = GTK_WIDGET(area);
+   int        s = gtk_widget_get_scale_factor(w),
+              lw = gtk_widget_get_allocated_width(w),
+              lh = gtk_widget_get_allocated_height(w);
+   (void)ctx; (void)data;
+   draw_scene(lw * s, lh * s, lw, lh);
+   return(TRUE);
+}
+
+static void on_realize(GtkWidget *w, gpointer data)
+{
+   (void)data;
+   gtk_gl_area_make_current(GTK_GL_AREA(w));
+   if(gtk_gl_area_get_error(GTK_GL_AREA(w)))
+   {
+      fprintf(stderr, "MoG OpenGL: %s\n",
+              gtk_gl_area_get_error(GTK_GL_AREA(w))->message);
+      return;
+   }
+   make_objects();
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoG display: OpenGL %s, %s\n",
+              (const char *)glGetString(GL_VERSION),
+              (const char *)glGetString(GL_RENDERER));
+}
+
+static void on_unrealize(GtkWidget *w, gpointer data)
+{
+   (void)data;
+   gtk_gl_area_make_current(GTK_GL_AREA(w));
+   if(gtk_gl_area_get_error(GTK_GL_AREA(w)) || !ready) return;
+   glDeleteProgram(prog);
+   glDeleteProgram(oprog);
+   glDeleteBuffers(1, &vbo);
+   glDeleteVertexArrays(1, &vao);
+   glDeleteVertexArrays(1, &ovao);
+   glDeleteTextures(1, &otex);
+   ready = 0;
+}
+
+/* ---------------------------------------------------------------- */
+/* For mog_gtk.c                                                    */
+/* ---------------------------------------------------------------- */
+/* Can the display be OpenGL? Not with MOG_GL=0, nor where GDK cannot
+   make an OpenGL context (broadway) */
+int lx_gl_available(void)
+{
+   GtkWidget    *probe;
+   GdkGLContext *ctx;
+   GError       *err = NULL;
+   int           ok = 0;
+   const char   *env = g_getenv("MOG_GL");
+
+   if(env && !strcmp(env, "0"))
+   {
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoG display: software (MOG_GL=0)\n");
+      return(0);
+   }
+   probe = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+   gtk_widget_realize(probe);
+   ctx = gdk_window_create_gl_context(gtk_widget_get_window(probe), &err);
+   if(ctx && gdk_gl_context_realize(ctx, &err)) ok = 1;
+   if(g_getenv("MOG_GTK_DEBUG") && !ok)
+      fprintf(stderr, "MoG display: software (no OpenGL: %s)\n",
+              err ? err->message : "?");
+   if(ctx) g_object_unref(ctx);
+   if(err) g_error_free(err);
+   gtk_widget_destroy(probe);
+   return(ok);
+}
+
+GtkWidget *lx_gl_area_new(lx_gl_overlay_fn overlay)
+{
+   GtkWidget *w = gl_area = gtk_gl_area_new();
+   overlay_fn = overlay;
+   gtk_gl_area_set_has_alpha(GTK_GL_AREA(w), FALSE);
+   gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(w), FALSE);
+   gtk_gl_area_set_required_version(GTK_GL_AREA(w), 3, 2);
+   g_signal_connect(w, "realize", G_CALLBACK(on_realize), NULL);
+   g_signal_connect(w, "unrealize", G_CALLBACK(on_unrealize), NULL);
+   g_signal_connect(w, "render", G_CALLBACK(on_render), NULL);
+   return(w);
+}
+
+/* The display as it is now, w x h device pixels (lw x lh logical), into
+   argb (0xAARRGGBB, row 0 at the top): drawn again off the screen and
+   read back. FALSE if OpenGL cannot be used now */
+int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
+{
+   GLuint fbo, rb;
+   GLint  old;
+   int    y;
+   if(!area || !gtk_widget_get_realized(area)) return(0);
+   gtk_gl_area_make_current(GTK_GL_AREA(area));
+   if(gtk_gl_area_get_error(GTK_GL_AREA(area)) || !ready) return(0);
+   glGetIntegerv(GL_FRAMEBUFFER_BINDING, &old);
+   glGenFramebuffers(1, &fbo);
+   glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+   glGenRenderbuffers(1, &rb);
+   glBindRenderbuffer(GL_RENDERBUFFER, rb);
+   glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
+   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                             GL_RENDERBUFFER, rb);
+   draw_scene(w, h, lw, lh);
+   glPixelStorei(GL_PACK_ALIGNMENT, 4);
+   glReadPixels(0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
+   glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)old);
+   glDeleteRenderbuffers(1, &rb);
+   glDeleteFramebuffers(1, &fbo);
+   /* GL's rows are bottom up */
+   for(y = 0; y < h / 2; y++)
+   {
+      guint32 *r1 = argb + (size_t)y * w, *r2 = argb + (size_t)(h - 1 - y) * w;
+      int      x;
+      for(x = 0; x < w; x++)
+      {
+         guint32 t = r1[x];
+         r1[x] = r2[x] | 0xFF000000u;
+         r2[x] = t | 0xFF000000u;
+      }
+   }
+   if(h & 1)
+      for(y = 0; y < w; y++) argb[(size_t)(h / 2) * w + y] |= 0xFF000000u;
+   return(1);
+}
+
+unsigned long lx_gl_background(void)
+{
+   return(bg_rgb);
+}
+
+/* ---------------------------------------------------------------- */
+/* For MoG (mog_gtk.h)                                              */
+/* ---------------------------------------------------------------- */
+void lx_gl_scene(const LxGLVertex *v, int n, unsigned long background)
+{
+   if(n > cap)
+   {
+      cap   = n + n / 2 + 64;
+      verts = realloc(verts, (size_t)cap * sizeof(LxGLVertex));
+      if(!verts) { cap = nverts = 0; return; }
+   }
+   if(n) memcpy(verts, v, (size_t)n * sizeof(LxGLVertex));
+   nverts = n;
+   bg_rgb = background & 0xFFFFFFul;
+   bg[0]  = (float)((background >> 16) & 0xFF) / 255.0f;
+   bg[1]  = (float)((background >> 8) & 0xFF) / 255.0f;
+   bg[2]  = (float)(background & 0xFF) / 255.0f;
+   if(gl_area) gtk_widget_queue_draw(gl_area);
+}
+
+void lx_gl_view(const double m[3][4], double z, double hw, double hh,
+                double asp)
+{
+   int r, c;
+   /* column-major 4 x 4: rotation (3 x 3) and translation (column 3) */
+   for(c = 0; c < 4; c++)
+   {
+      for(r = 0; r < 3; r++) view[c * 4 + r] = (float)m[r][c];
+      view[c * 4 + 3] = c == 3 ? 1.0f : 0.0f;
+   }
+   zoom   = (float)z;
+   halfw  = (float)hw;
+   halfh  = (float)hh;
+   aspect = (float)asp;
+}

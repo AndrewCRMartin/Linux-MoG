@@ -136,6 +136,12 @@ Display(int init)
    }
 
    if(!init) Erase(rp);    /* Erase the display on this rp     */
+#ifdef __linux__
+   /* Linux: with OpenGL, OpenGL finds the pixels as it draws (the atom
+      labels' too: LxGLProject()); the atoms' own (dispx, dispy) are
+      made once the turn, move or zoom ends (LxGLBake()) */
+   if(!LxGL)
+#endif
    MakeDispArray();        /* Create the integer display array */
    DrawIt(rp);             /* Do the actual drawing            */
 #ifdef __linux__
@@ -195,6 +201,11 @@ Erase(struct RastPort *ras_p)
 */
 EndDisplay(void)
 {
+#ifdef __linux__
+   /* Linux: with OpenGL, the turn, move or zoom is over: the atoms are
+      given the view (linux/mog/glview.c) */
+   LxGLBake();
+#endif
    if(rp != rp1)  /* If the current drawing is not to the Intuition rastport */
    {
       /* Swap to the Intuition rastport */
@@ -229,6 +240,9 @@ RefreshDisplay(int flag)
    printf("Entered RefreshDisplay()...\n");
 #endif
 
+#ifdef __linux__
+   LxGLBake();            /* OpenGL: the atoms given the view */
+#endif
    if(flag) Erase(rp1);
    if(NAtom)
    {
@@ -255,6 +269,10 @@ xrotate1(void)
 {
    REAL tempy,tempz;
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   if(LxGLRotate('x',sinxrot,cosxrot)) return(0);
+#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -276,6 +294,10 @@ xrotate2(void)
 {
    REAL tempy,tempz;
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   if(LxGLRotate('x',-sinxrot,cosxrot)) return(0);
+#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -297,6 +319,10 @@ yrotate1(void)
 {
    REAL tempx,tempz;
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   if(LxGLRotate('y',sinyrot,cosyrot)) return(0);
+#endif
 
 
    for (counter=0; counter<NAtom; counter++)
@@ -319,6 +345,10 @@ yrotate2(void)
 {
    REAL tempx,tempz;
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   if(LxGLRotate('y',-sinyrot,cosyrot)) return(0);
+#endif
 
 
    for (counter=0; counter<NAtom; counter++)
@@ -342,6 +372,10 @@ zrotate1(void)
 {
    REAL tempx,tempy;
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   if(LxGLRotate('z',sinzrot,coszrot)) return(0);
+#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -363,6 +397,10 @@ zrotate2(void)
 {
    REAL tempx,tempy;
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   if(LxGLRotate('z',-sinzrot,coszrot)) return(0);
+#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -385,6 +423,11 @@ translate(int x,
           int z)
 {
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view moves (linux/mog/glview.c) */
+   if(LxGLTranslate((REAL)x * transstep,(REAL)y * transstep,
+                    (REAL)z * transstep)) return(0);
+#endif
    
    for (counter=0; counter<NAtom; counter++)
    {
@@ -403,6 +446,10 @@ translate(int x,
 magnify(void)
 {
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view is zoomed (linux/mog/glview.c) */
+   if(LxGLZoom(magstep)) return(0);
+#endif
    
    for (counter=0; counter<NAtom; counter++)
    {
@@ -420,6 +467,10 @@ magnify(void)
 reduce(void)
 {
    int counter;
+#ifdef __linux__
+   /* Linux: with OpenGL, only the view is zoomed (linux/mog/glview.c) */
+   if(LxGLZoom(1.0/magstep)) return(0);
+#endif
    
    for (counter=0; counter<NAtom; counter++)
    {
@@ -640,6 +691,11 @@ DrawIt(struct RastPort *ras_p)
          colour,
          offset,
          j;
+#ifdef __linux__
+   /* Linux: with OpenGL, the bonds and crosses are handed to OpenGL,
+      which draws them in the view (linux/mog/glview.c) */
+   if(LxGLDraw(ras_p)) return(0);
+#endif
 
    if(DoGroups||DoTorsion) /* We do colouring based on group number */
    {

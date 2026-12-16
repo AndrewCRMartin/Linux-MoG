@@ -150,6 +150,23 @@ void LxColourByChain(void);    /* Colour > Colour By > Chain             */
 void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
 void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
+/* Linux: the OpenGL display's view (linux/mog/glview.c). With LxGL,
+   xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
+   only the view, which OpenGL applies as it draws (DrawIt():
+   LxGLDraw()); LxGLBake() gives it to the atoms when a turn, move or
+   zoom ends (EndDisplay(), RefreshDisplay()). Each does nothing, or
+   returns FALSE, without OpenGL */
+extern int LxGL;
+void LxGLStart(void);
+int  LxGLRotate(int axis, REAL s, REAL c);
+int  LxGLTranslate(REAL x, REAL y, REAL z);
+int  LxGLZoom(REAL f);
+REAL LxGLScale(void);
+void LxGLBake(void);
+void LxGLProject(int j, int *x, int *y);
+struct RastPort;
+int  LxGLDraw(struct RastPort *ras_p);
+void LxGLReport(void);
 #endif
 
 /*------------------------------------------------------------------------*/

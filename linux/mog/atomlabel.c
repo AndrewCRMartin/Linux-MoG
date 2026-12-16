@@ -57,17 +57,21 @@ void LxAtomLabel(int j, char *buf, int size)
 
 /* The atom labels, as DisplayLabels() (rou2a.c) puts them up on rp1, on
    the rastport r a frame is being drawn on: Display() calls it, so that
-   they stay on while the molecule turns or moves */
+   they stay on while the molecule turns or moves. With OpenGL, by their
+   atoms as OpenGL shows them (the atoms' own pixels wait for the turn
+   to end: glview.c) */
 void LxDisplayLabels(struct RastPort *r)
 {
    char string[20];
-   int  j;
+   int  j, x, y;
    SetAPen(r, labelpen);
    for(j = 0; j < NAtom; j++)
    {
       if(!mol[j].label || LX_HIDE(j)) continue;
       LxAtomLabel(j, string, sizeof(string));
-      Move(r, mol[j].dispx + 3, mol[j].dispy - 3);
+      if(LxGL) LxGLProject(j, &x, &y);
+      else     { x = mol[j].dispx; y = mol[j].dispy; }
+      Move(r, x + 3, y - 3);
       Text(r, string, strlen(string));
    }
 }

@@ -134,6 +134,26 @@ double           lx_seconds(void);
 int              lx_wait_click(int *x, int *y);
 /* The status bar's text (NULL: none) */
 void             lx_status(const char *text);
+/* The OpenGL display (mog_gl.c). lx_gl(): TRUE if the display is
+ * OpenGL (else drawn by the rastport calls, as on the Amiga). The
+ * scene: GL_LINES, each vertex the atom a (its h, MoG's ENTRY h), or,
+ * with mid 1, the middle of a and b's pixels, moved off pixels (a
+ * cross), coloured col, or dim if a is behind the centre (rgb, 0-1) */
+typedef struct
+{
+   float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3];
+} LxGLVertex;
+int              lx_gl(void);
+void             lx_gl_scene(const LxGLVertex *v, int n,
+                             unsigned long background);
+/* The view: MoG's coordinates turned and moved by m (3 x 4: rotation,
+ * then translation in column 3), zoom times larger; the pixel as
+ * MakeDispArray() makes it, with half the display's size and Aspect */
+void             lx_gl_view(const double m[3][4], double zoom,
+                            double halfw, double halfh, double aspect);
+/* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoG prints its
+ * view coordinates */
+void             lx_set_view_report(void (*fn)(void));
 /* Work outside a menu, button or click (a file read at the start):
  * while on, as during those, a resize does not redraw until it ends */
 void             lx_busy(int on);

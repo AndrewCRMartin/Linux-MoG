@@ -34,7 +34,8 @@ bar, the molecule display, and a panel of buttons (Rotate, Translate,
 Zoom) where the Amiga had its control window; GTK dialogs for the
 requesters, the GTK file chooser for files, message dialogs for MoG's
 messages, and a status bar ("Click on an atom") when MoG waits for one.
-It is built when GTK3 is found (Fedora: gtk3-devel).
+It is built when GTK3 is found (Fedora: gtk3-devel), and needs libepoxy
+(libepoxy-devel, which gtk3-devel brings) for its OpenGL display.
 Under the panel is MoG's icon (the cat of linux/icons, as the desktop
 shows it), 96 pixels square, in black and white (greys), its bottom
 level with the display's, on the status bar (the panel has no margin
@@ -319,6 +320,49 @@ callers have no prototype, or one with int (src/routines/ColReq/color.c
 and hsl.c, ILBM/ilbmw.c, and their copies), the ANSI parameter is int;
 CreateIText keeps SHORT, as its prototypes have it. (A build with
 -Wold-style-definition finds none, and no other warnings are new.)
+
+The display with OpenGL (linux/gtk/mog_gl.c, linux/mog/glview.c): only
+the molecule display is OpenGL (a GtkGLArea, GTK's own OpenGL widget;
+GLFW, which makes windows of its own, cannot go inside a GTK window),
+the menus, panel and status bar as they were. Turning, moving and
+zooming the molecule (the Rotate, Translate and Zoom buttons, drags and
+the wheel: rou2a.c's xrotate1() ... zrotate2(), translate(), magnify()
+and reduce(), #ifdef __linux__) change only a view matrix and a zoom
+(glview.c); OpenGL turns each atom and bond by them as it draws
+(a vertex shader), not MoG's own arithmetic on every atom each frame.
+When the movement ends (EndDisplay(), RefreshDisplay(); and before a
+menu, a button or a click: main.c's LxMenu(), LxGadget() and LxPick())
+the view is given to the atoms once (LxGLBake()), so that everything
+else in MoG (picking, Centre on atom, labels, distances, saving, the
+plots and CPK) sees them where they are shown, as before.
+  - The pictures are MoG's own: the shader puts each atom on the pixel
+    MakeDispArray() would (an orthographic view, the same rounding),
+    each bond in two halves, coloured by their atoms, the half's colour
+    dim when its atom is behind the middle (depth cue), an unbonded
+    atom as a cross.
+  - Labels, the torsion angle and anything else MoG draws on the
+    display go on a picture laid over the molecule (the 2D drawing as
+    before, the background colour clear); while the molecule turns,
+    labels follow their atoms (LxGLProject()).
+  - Move Group and Torsion turn only their group, with MoG's own
+    arithmetic, as before; the view and the rest of the molecule wait.
+  - Where there is no OpenGL (GTK's broadway backend; an X server or
+    driver without OpenGL 3.2; MOG_GL=0 in the environment) the display
+    is MoG's own drawing, as before. MOG_GTK_DEBUG=1 prints which
+    ("MoG display: OpenGL 4.5 ..., <renderer>" or "MoG display:
+    software (...)"); the script command view prints it, then each
+    atom's coordinates and pixel (VIEW:).
+  - png, pngframe and shot (script commands) and Project > Plot > PNG
+    take the display as OpenGL draws it (drawn again off screen).
+  - With Mesa's software OpenGL (llvmpipe) a frame of a 3249-atom
+    protein takes some 30 ms against MoG's own 19; a graphics card's
+    OpenGL is faster.
+  (ctest mog_gl: on a headless Xvnc with Mesa's OpenGL, MoG with OpenGL
+  and with MOG_GL=0 give the same atoms after each view (to the four
+  places VIEW: prints, and the same pixels), the same pictures but for
+  a pixel of a line here and there, the same labels, depth cue, torsion
+  angles and files saved, picking after a turn, and Move Group. Skipped
+  without Xvnc, or where its OpenGL does not suit GTK.)
 
 Testing without a desktop: MOG_GTK_SCRIPT=file runs a script of menu
 choices, button presses, clicks and pictures, with the answers to the
