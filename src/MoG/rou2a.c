@@ -138,6 +138,12 @@ Display(int init)
    if(!init) Erase(rp);    /* Erase the display on this rp     */
    MakeDispArray();        /* Create the integer display array */
    DrawIt(rp);             /* Do the actual drawing            */
+#ifdef __linux__
+   /* Linux: the atom labels in each frame too, so that they stay on
+      while the molecule turns or moves (only EndDisplay() and
+      RefreshDisplay() put them up: linux/mog/atomlabel.c) */
+   LxDisplayLabels(rp);
+#endif
    SwapView(MyScreen);     /* Swap the display buffers         */
    
    return(0);

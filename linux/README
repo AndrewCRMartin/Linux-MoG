@@ -194,6 +194,11 @@ panel's and status bar's colour).
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
     UserSource.c, main.c, #ifdef __linux__; ctest mog_gtk.)
+  - Atom labels stay on while the molecule turns or moves (a held
+    button, a drag, a torsion spin): each frame has them (Display(),
+    rou2a.c, #ifdef __linux__; LxDisplayLabels(),
+    linux/mog/atomlabel.c). On the Amiga they went until the movement
+    ended, for speed. (ctest mog_gtk.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

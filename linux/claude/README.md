@@ -332,11 +332,6 @@ The horizontal spacing is now fine, but the Reset/Apply/Cancel/OK buttons at the
 
 commit and push
 
-
-
-=============================================================================
-CURRENT
-
 'Modify > Torsion' is not working as I can't rotate the group - instead the picture rotates. Keep using the mouse drags to move and rotate the whole structure. To the right-hand panel, add two rotation buttons titled 'Torsion' to rotate about the torsion angle. Normally these will be greyed out; they become active when in the Torsion mode.
 
 While in Torsion mode, display the current torsion angle in the status bar at the bottom of the window, updating it as the torsion changes.
@@ -352,18 +347,17 @@ change the delay of 5 seconds for 20 degree steps to 10 seconds
 
 commit and push
 
-
 =============================================================================
-TODO
+CURRENT
 
 Stop the atom labels from disappearing when the molecule is rotating.
 
 commit and push
 
 
-Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
 
-commit and push
+=============================================================================
+TODO
 
 Provide a 'Project > Console' option with a tick mark that allows a console window to be opened (or closed when unticked). Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
 
@@ -378,6 +372,13 @@ BUGFIX Swap to using full version of BiopLib
 
 
 Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
+
+
+Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
+
+commit and push
+
+
 
 Add to the 'Display' menu, the following mutually exclusive sub-menu options:
 - 'Display > Style > Wireframe' (default - the current display)

@@ -288,6 +288,19 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=nan.txt \
 grep -q '^STATUS: Torsion angle: -176.07°$' nan.out ||
    fail "Torsion after a zoom while picking: $(grep '^STATUS' nan.out)"
 rm -f nan.txt nan.out nan0.png nan1.png
+# Atom labels stay on while the molecule turns: a frame of a held
+# Rotate button (pngframe: before the button is let go, when
+# EndDisplay() puts them up) with C1 labelled differs from one without
+for v in a b; do
+   { echo "file butane.mog"; echo "menu Project/Open/MoG File"
+     [ $v = a ] && echo "click 114 31"
+     echo "pngframe lf$v.png"; echo "button 1 3"; echo "quit 0"; } > lf.txt
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=lf.txt \
+      timeout 60 "$PROG" > /dev/null 2>&1 || fail "label frame run"
+done
+[ -f lfa.png ] && [ -f lfb.png ] && [ "$(diff lfa.png lfb.png)" -gt 20 ] ||
+   fail "atom label not drawn while turning"
+rm -f lf.txt lfa.png lfb.png
 
 # Project > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50

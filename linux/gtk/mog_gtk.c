@@ -372,10 +372,17 @@ void lx_view(int n)
 
 /* Show the chosen buffer, at most 50 times a second, and let GTK paint
  * it and handle input (e.g. the release of a control button) */
+static char *frame_png = NULL;         /* script's pngframe: the next frame */
 void lx_swap(void)
 {
    gint64 now;
    shown = next_view;
+   if(frame_png)
+   {
+      lx_save_png(frame_png);
+      g_free(frame_png);
+      frame_png = NULL;
+   }
    if(area) gtk_widget_queue_draw(area);
    while((now = g_get_monotonic_time()) < last_swap + 20000)
    {
@@ -2800,6 +2807,8 @@ int lx_image_save(const char *file)
  *   tooltips               print TOOLTIPS: and, for each button, 1 if
  *                          its tooltip is on, else 0
  *   status                 print STATUS: and the status bar's text
+ *   pngframe FILE          write the next frame shown (as a held
+ *                          button's) to a PNG file
  *   sensitive              print SENSITIVE: and, for each button, 1 if
  *                          it is active, 0 if greyed out
  *   click X Y              click in the display
@@ -3038,6 +3047,11 @@ static void script_command(char *line)
    }
    else if(!strcmp(cmd, "png"))
       lx_save_png(arg);
+   else if(!strcmp(cmd, "pngframe"))
+   {
+      g_free(frame_png);
+      frame_png = g_strdup(arg);
+   }
    else if(!strcmp(cmd, "close"))
       on_delete(win, NULL, NULL);
    else if(!strcmp(cmd, "key"))
