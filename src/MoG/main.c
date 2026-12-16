@@ -589,8 +589,16 @@ main(void)
 
 
 #ifdef __linux__
-   /* The file given on the command line */
-   if(LxStartFile) LxLoadFile(LxStartFile);
+   /* The file given on the command line. Busy, as a menu's Open is:
+      reading it lets GTK run (the busy pointer), and a resize then must
+      not redraw while Display > Atom Selection's versions are half read
+   */
+   if(LxStartFile)
+   {
+      lx_busy(TRUE);
+      LxLoadFile(LxStartFile);
+      lx_busy(FALSE);
+   }
 
    /* GTK runs the window: menus, buttons and clicks call LxMenu() etc. */
    lx_main();
@@ -734,6 +742,16 @@ OpenDisplay(void)
    DWindow  = lx_window();
    CWindow  = lx_window();
    LoadRGB4(&MyScreen->ViewPort,Palette,16);
+   /* BUGFIX 16.12.26: Pen[] holds the pens' colours (Run CPK colours
+      its spheres from it, Write Defaults and Save Palette write it, and
+      depth cueing restores from it), but was only set by Set Palette,
+      Depth Cue and PEN commands: until then, every pen was black. Set
+      it from the palette now
+   */
+   {
+      int j;
+      for(j=0; j<16; j++) Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
+   }
 
    LxAddConvertMenus();
    lx_open_display("MoG", ScrWidth, ScrHeight, &Menu1);
@@ -865,6 +883,16 @@ OpenDisplay(void)
    }
    
    LoadRGB4(&MyScreen->ViewPort,Palette,16);
+   /* BUGFIX 16.12.26: Pen[] holds the pens' colours (Run CPK colours
+      its spheres from it, Write Defaults and Save Palette write it, and
+      depth cueing restores from it), but was only set by Set Palette,
+      Depth Cue and PEN commands: until then, every pen was black. Set
+      it from the palette now
+   */
+   {
+      int j;
+      for(j=0; j<16; j++) Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
+   }
 
    ShowTitle(MyScreen,FALSE);
 

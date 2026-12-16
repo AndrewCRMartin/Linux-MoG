@@ -1,0 +1,74 @@
+/*************************************************************************
+
+   colzone.c: Colour > Set Colours' Zone: with chains and insertion
+   codes (the GTK build only; linux/README).
+
+   Res1 and Res2 are residue specifications, read by bioplib's
+   blParseResSpec(): a number ("24", no chain), a chain and a number
+   ("L24"), a numeric chain with a '.' ("1.24"), each with an optional
+   insertion code ("L24B", "1.24A"). The zone is the residues from Res1
+   to Res2, in order of number and then insertion code (no insertion
+   code first: 24, 24A, 24B, 25), as bioplib's blInPDBZone() has it:
+   in the chain given, or, with no chain, in every chain (as before,
+   when the zone was two numbers). A chain given in one only is the
+   zone's chain; two different chains are an error.
+
+*************************************************************************/
+#include <stdio.h>
+#include <string.h>
+
+#include "includes.h"
+#include "mog.h"
+#include "mylib:AmigaSupp.h"
+
+/* bioplib (src/bioplib/ParseRes.c; BOOL is a short) */
+short blParseResSpec(char *spec, char *chain, int *resnum, char *insert);
+
+/* (resnum, insert) of atom j against (resnum, insert): <0, 0 or >0. A
+   blank insertion code comes before any other */
+static int ResCompare(int j, int resnum, char insert)
+{
+   char ins = mol[j].insert[0] ? mol[j].insert[0] : ' ';
+   if(mol[j].resnum != resnum) return(mol[j].resnum < resnum ? -1 : 1);
+   if(ins == insert)           return(0);
+   if(ins == ' ')              return(-1);
+   if(insert == ' ')           return(1);
+   return(ins < insert ? -1 : 1);
+}
+
+/* Colour the zone spec1 to spec2. FALSE (and a message) if either is
+   not a residue specification, or they give different chains */
+int LxSetZoneColour(char *spec1, char *spec2, int colour)
+{
+   char chain1[64], chain2[64], ins1[8], ins2[8], *chain;
+   int  res1, res2, j, k;
+
+   if(!blParseResSpec(spec1, chain1, &res1, ins1) ||
+      !blParseResSpec(spec2, chain2, &res2, ins2))
+   {
+      ReqMessage(DWindow, "Zone: not a residue (24, L24, 1.24, L24B)", 0);
+      return(FALSE);
+   }
+   if(chain1[0] != ' ' && chain2[0] != ' ' && strcmp(chain1, chain2))
+   {
+      ReqMessage(DWindow, "Zone: Res1 and Res2 are in different chains", 0);
+      return(FALSE);
+   }
+   chain = (chain1[0] != ' ') ? chain1 : chain2;   /* " ": every chain */
+
+   for(j=0; j<NAtom; j++)
+   {
+      if(chain[0] != ' ' && strcmp(mol[j].chain, chain)) continue;
+      if(ResCompare(j, res1, ins1[0]) < 0 ||
+         ResCompare(j, res2, ins2[0]) > 0)       continue;
+      /* As SetZoneColour() (rou2a.c) colours an atom */
+      mol[j].atcol = colour;
+      k = 0;
+      while(k<MAXLINK && mol[j].link[k])
+      {
+         mol[j].colour[k] = colour;
+         k++;
+      }
+   }
+   return(TRUE);
+}

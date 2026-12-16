@@ -238,18 +238,25 @@ When an atom is clicked, the label should include the chain and insert if presen
 
 If the chain name is numeric, the label should have a '.' after the chain label (e.g. "HIS 1.214A-CA")
 
+Remove the 'Are you sure' requester when exiting the program from the menu or with Ctrl-Q. Retain it when the window close button is pressed.
+
 
 =============================================================================
 CURRENT
 
-Remove the 'Are you sure' requester when exiting the program from the menu or with Ctrl-Q. Retain it when the window close button is pressed.
+Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) '24' (when there is no chain label), 'L24', 1.24' (for numeric chain labels), 'L24B' or '1.24A'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
+
+
+Fix the problem with CPK colours not working unless colours have been changed.
+
+commit and push
 
 =============================================================================
 TODO
 
+Rename the 'Do It!' button in the 'Set Colouring' requester to 'Apply' and swap the positions of the 'Close' and 'Apply' button. Also add a 'Reset' button that resets all colours to colour 1.
 
-Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
-
+Change the MoG logo to be in Black and the background grey rather than the current pale blue.
 
 Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
 

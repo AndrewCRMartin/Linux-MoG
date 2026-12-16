@@ -147,6 +147,11 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     main() takes argc and argv only in the __linux__ build (the Amiga
     MoG's main(void) is as it was). The launcher passes a file too
     (Open With > MoG), and offers MoG for PDB files.
+    It is read as busy, as a menu's Open is (lx_busy() around it in
+    main.c): reading lets GTK run (the busy pointer), and a resize of
+    the new window then redrew while Display > Atom Selection's versions
+    were half read, which could hang in line() (now and then, in ctest
+    companions_gtk, which then left its temporary files in /tmp).
   - Project > Open, Save and Save As are sub-menus: MoG File (as they
     were, with Ctrl+O and Ctrl+S), PDB File and CSSR File. Each uses the
     GTK file chooser, with a filter for its type (.mog; .pdb or .ent;
@@ -317,6 +322,25 @@ insertion code and then its chain, both optional (a space when blank):
     (ctest convert_gtk_roundtrip: HIS 216 made 215A, through Convert
     and UnConvert; mog_gtk: chains and insertion codes, each there or
     not, read and saved by MoG.)
+  - Space Fill > Run CPK gave every atom black, and Project > Defaults
+    > Write wrote every pen as 0 0 0, until Colour > Set Palette or
+    Display > Depth Cue had been used: both read Pen[], the pens'
+    colours, which nothing set when MoG started (only PEN commands in
+    mog.def, for their pens). OpenDisplay() now sets it from the
+    palette: a bug fix in the original code, src/MoG/main.c (both
+    OpenDisplay()s), so also for the Amiga and .sdl builds. (ctest
+    mog_gtk: Run CPK's colours and Write Defaults' pens.)
+  - Colour > Set Colours' Zone: Res1 and Res2 are residue
+    specifications, read by bioplib's blParseResSpec(): 24 (no chain),
+    L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is
+    the residues from Res1 to Res2 by number and then insertion code
+    (no code first: 24, 24A, 24B, 25), as bioplib's blInPDBZone()
+    orders them, in the chain given, or in every chain if neither
+    gives one (as two numbers did before; but now 30A is after 30, so
+    not in a zone that ends at 30). Two different chains are refused
+    with a message. A colour file's or mog.def's ZONE is two numbers,
+    as before. (linux/mog/colzone.c, from rou1.c's SetColours();
+    ctest mog_gtk.)
   - Atom labels: an atom's label (clicked on, or Display > Labels > All
     Atoms; on the screen and in the PostScript, HPGL and PDF plots),
     and Show Coordinates' "Atom:" message, give its residue with the

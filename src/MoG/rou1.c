@@ -1312,6 +1312,19 @@ SetColours(APTR object)
          /* Zone first */
          if(strlen(ColourColourRes1SIBuff) &&
             strlen(ColourColourRes2SIBuff))
+#ifdef __linux__
+         {
+            /* Residue specifications, with chains and insertion codes
+               (linux/mog/colzone.c) */
+            if(strlen(ColourColourZoColSIBuff))
+            {
+               sscanf(ColourColourZoColSIBuff,"%d",&col);
+               col = RANGECHECK(col,0,15);
+               LxSetZoneColour(ColourColourRes1SIBuff,
+                               ColourColourRes2SIBuff,col);
+            }
+         }
+#else
          {
             int res1, res2;
             sscanf(ColourColourRes1SIBuff,"%d",&res1);
@@ -1323,6 +1336,7 @@ SetColours(APTR object)
                SetZoneColour(res1,res2,col);
             }
          }
+#endif
          /* Residue type */
          if(strlen(ColourColourResTypeSIBuff))
          {

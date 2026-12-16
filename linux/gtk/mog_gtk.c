@@ -457,6 +457,12 @@ int lx_save_png(const char *file)
 /* The display's size has changed: new buffers, and MoG redraws, once
  * it is not in the middle of something (it may be drawing) */
 static guint resize_source = 0;
+void lx_busy(int on)
+{
+   if(on) busy++;
+   else if(busy > 0) busy--;
+}
+
 static gboolean resized_idle(gpointer data)
 {
    (void)data;

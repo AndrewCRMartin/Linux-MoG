@@ -301,6 +301,54 @@ grep -qx 'MESSAGE: Atom:  1.200   0.000   0.000   CA  SER  216 -> OK' lab.out ||
    fail "plot labels: $(grep ') show$' lab.ps | tr '\n' ' ')"
 rm -f lab.mog lab.txt lab.out lab.ps
 
+# Colour > Set Colours' Zone: residue specifications (bioplib's
+# blParseResSpec()), with chains and insertion codes: 24, L24, 1.24,
+# L24B, 1.24A. Each atom is coloured 4 (red) if in the zone; Run CPK
+# (a stand-in mog:cpk) gives each atom's colour, its x (centred: 7.5
+# less) telling which
+mkdir -p fakecpk
+printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > fakecpk/cpk
+chmod +x fakecpk/cpk
+{  echo 'VERSION 2.0'; echo '   11'
+   echo '   0.000  15.000   0.000   0.000   0.000   0.000'
+   at=0
+   for r in 'L 23 ' 'L 24 ' 'L 24 A' 'L 25 ' 'L 30 ' 'L 30 A' 'H 24 ' \
+            'H 25 ' '  24 ' '1 24 A' '1 25 '; do
+      set -- $r
+      if [ "${r:0:1}" = ' ' ]; then c=' ' num=$1 ins=${2:- }
+      else c=$1 num=$2 ins=${3:- }; fi
+      awk -v x="$at" -v c="$c" -v r="$num" -v i="$ins" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", x * 1.5, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", "CA", "ALA", r, i, c }'
+      at=$((at + 1))
+   done; } > zone.mog
+# zone RES1 RES2: the x of each atom coloured red
+zone() {
+   rm -f fakecpk/got.cpk
+   printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 4\ndialog apply\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
+   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+   awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
+       fakecpk/got.cpk
+}
+[ "$(zone L24 L30)"   = "1.5 3 4.5 6 " ]       || fail "zone L24-L30: $(zone L24 L30)"
+# (BUGFIX: the rest are pen 1's colour, orange; Run CPK gave every
+# atom black until the palette had been used)
+[ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 7 ] ||
+   fail "Run CPK: the other atoms not pen 1's colour"
+# Defaults > Write: the pens' colours, not all 0 (the same bug)
+printf 'file w.def\nmenu Project/Defaults/Write\nquit 0\n' > w.txt
+prun w.txt > /dev/null
+grep -qx 'PEN 1 15 9 0' w.def && grep -qx 'PEN 4 15 0 0' w.def ||
+   fail "Write Defaults: pens $(grep '^PEN [14] ' w.def | tr '\n' ' ')"
+rm -f w.txt w.def
+[ "$(zone 24 24A)"    = "1.5 3 9 12 13.5 " ]   || fail "zone 24-24A: $(zone 24 24A)"
+[ "$(zone 1.24A 1.25)" = "13.5 15 " ]          || fail "zone 1.24A-1.25: $(zone 1.24A 1.25)"
+[ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
+[ "$(zone L24 H25)"   = "" ] && grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' zone.out ||
+   fail "zone L24-H25: not refused"
+rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
+
 # Project > Quit and Ctrl-Q quit at once; only the window's close
 # button asks "Quit-Are you sure?" (above). (quit 3: not quit)
 for how in 'menu Project/Quit' 'key <Control>q'; do

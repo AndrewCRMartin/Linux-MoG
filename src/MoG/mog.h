@@ -103,6 +103,10 @@ int LxIsWater(char *resnam);
 int  LxHasChainOrInsert(int j);
 void LxResidueSpec(int j, char *buf, int size);
 void LxAtomLabel(int j, char *buf, int size);
+/* Linux: Colour > Set Colours' Zone: from residue specification spec1
+   to spec2 ("24", "L24", "1.24A"; linux/mog/colzone.c)
+*/
+int  LxSetZoneColour(char *spec1, char *spec2, int colour);
 #endif
 
 /*------------------------------------------------------------------------*/

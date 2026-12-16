@@ -126,6 +126,9 @@ void            *lx_control_poll(void);
 int              lx_wait_click(int *x, int *y);
 /* The status bar's text (NULL: none) */
 void             lx_status(const char *text);
+/* Work outside a menu, button or click (a file read at the start):
+ * while on, as during those, a resize does not redraw until it ends */
+void             lx_busy(int on);
 /* Pointer: -1 busy, 0 normal, 1-4 pick that many more atoms */
 void             lx_pointer(int n);
 void             lx_menu_enable(unsigned num, int on);   /* OnMenu/OffMenu */

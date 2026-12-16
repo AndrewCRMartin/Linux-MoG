@@ -300,6 +300,7 @@ add_library(bioplib STATIC
     ${BIOPLIB_DIR}/IndexPDB.c
     ${BIOPLIB_DIR}/PDB2Seq.c
     ${BIOPLIB_DIR}/PDBHeaderInfo.c
+    ${BIOPLIB_DIR}/ParseRes.c
     ${BIOPLIB_DIR}/ReadCSSR.c
     ${BIOPLIB_DIR}/ReadPDB.c
     ${BIOPLIB_DIR}/StoreString.c
@@ -392,11 +393,12 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
   target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 m)
 
   # mog/atomsel.c: Display > Atom Selection, mog/pdfplot.c: Project >
-  # Plot > PDF, and mog/atomlabel.c: atom labels with chain and insertion
-  # code, hooked from #ifdef __linux__
+  # Plot > PDF, mog/atomlabel.c: atom labels with chain and insertion
+  # code, and mog/colzone.c: Set Colours' zones by residue specification,
+  # hooked from #ifdef __linux__
   # blocks in FileIO.c, rou1.c and main.c
   add_executable(mog-gtk ${MOG_SOURCES} mog/atomsel.c mog/pdfplot.c
-                 mog/atomlabel.c)
+                 mog/atomlabel.c mog/colzone.c)
   target_include_directories(mog-gtk PRIVATE mog ${MOG_SRC_DIR})
   # The Linux MoG: bin/mog
   set_target_properties(mog-gtk PROPERTIES
