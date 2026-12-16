@@ -1,17 +1,24 @@
 MoG for Linux
 =============
 
-Builds the original MoG sources (../current, ../routines; unchanged but
-for the #ifdef __linux__ blocks of the GTK versions, below) on 64-bit Linux
-against an AmigaOS compatibility shim (shim/) and an SDL2 backend, together with MoG's file utilities: Convert (../Convert) and
-UnConvert (../UnConvert), which share the shim and moglib, makemog
-(../Convert/small), which needs only the shim, and CPK (../rt), the
-space-filling molecule renderer.
+Builds the original MoG sources (../src/MoG, ../src/routines; unchanged
+but for the #ifdef __linux__ blocks of the GTK versions, below) on 64-bit
+Linux against an AmigaOS compatibility shim (shim/) and an SDL2 backend,
+together with MoG's file utilities: Convert (../src/Convert) and
+UnConvert (../src/Unconvert), which share the shim and moglib, makemog
+(../src/Convert/small), which needs only the shim, and CPK (../src/cpk),
+the space-filling molecule renderer. PDB and CSSR files are read and
+written with BiopLib (../src/bioplib) in the GTK versions. The Amiga
+programs, the code not built and the Amiga distribution are in ../amiga.
 
-    cmake -S linux -B build && cmake --build build && (cd build && ctest)
+See INSTALL.md for what to install and how to build. In short, from the
+top-level directory (linux/build is the build directory):
+
+    cmake -S linux -B linux/build && cmake --build linux/build
+    ctest --test-dir linux/build
     bin/mog      bin/convert      bin/unconvert      bin/cpk      (GTK3)
     bin/mog.sdl  bin/convert.sdl  bin/unconvert.sdl  bin/cpk.sdl  (SDL2)
-    build/makemog          build/cf
+    linux/build/makemog      linux/build/cf
 
 MoG, Convert, UnConvert and CPK are each built twice, into the top-level
 bin directory: bin/mog, bin/convert, bin/unconvert and bin/cpk (CMake
@@ -142,7 +149,7 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     its own directory.
 
 The changes are in MoG's own sources, in #ifdef __linux__ blocks
-(current/includes.h, main.c, menudefs.h, rou1.c, rou2a.c, rou3.c,
+(src/MoG/includes.h, main.c, menudefs.h, rou1.c, rou2a.c, rou3.c,
 UserSource.c);
 with __linux__ undefined each file is exactly the original. mog.sdl is
 compiled with -U__linux__, so it leaves them all out. includes.h brings
@@ -189,8 +196,8 @@ StartupWMClass matches.
 
 Convert, UnConvert and CPK with GTK3: bin/convert, bin/unconvert, bin/cpk
 ------------------------------------------------------------------------
-Their conversion code is shared with MoG: Convert/rou2.c and
-UnConvert/rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB,
+Their conversion code is shared with MoG: src/Convert/rou2.c and
+src/Unconvert/rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB,
 ...) are built once, into the library mogconvert, which the GTK convert,
 unconvert and mog all link, with convert/mog_convert.[ch]: the
 file-to-file interface MoG calls (mc_to_mog, mc_from_mog). The .sdl
@@ -199,11 +206,11 @@ programs still compile those files themselves.
 Atoms with an x, y or z over 9998.0 (9999.000 is how a PDB file marks
 an atom with no position) are left out of every conversion, both ways,
 as if they were not in the file: in WritePDBAsMOG and WriteCSSRAsMOG
-(Convert/rou2.c, with DropFarPDB and DropFarCSSR), ReadMOGAsPDB and
-ReadMOGAsCSSR (UnConvert/rou2.c); FARCOORD in each file. A bug fix, it
+(src/Convert/rou2.c, with DropFarPDB and DropFarCSSR), ReadMOGAsPDB and
+ReadMOGAsCSSR (src/Unconvert/rou2.c); FARCOORD in each file. A bug fix, it
 is in the original code itself (no #ifdef), so the Amiga and .sdl
-builds have it too, as do the copies (Convert/small/makemog.c, and the
-unbuilt ATTIC/Convert/new/rou2.c and ATTIC/Distribution/MakeMoG/makemog.c); convert, unconvert and MoG's Open and Save all do
+builds have it too, as do the copies (src/Convert/small/makemog.c, and the
+unbuilt amiga/src/Convert/new/rou2.c and amiga/exe/Distribution/MakeMoG/makemog.c); convert, unconvert and MoG's Open and Save all do
 it. A CSSR file written from MoG is renumbered to match, without the
 links to the atoms left out. With "no hydrogens", leading H's of a CSSR
 list are now passed over, not freed (freeing them left the caller's
@@ -215,14 +222,14 @@ the number of atoms written. Convert gave all the file's atoms there for
 -h (if it had H's), -b and -m from a PDB file, and -h from a CSSR file,
 fewer being written (MoG read such files anyway, stopping at the last
 atom): a bug fix in the original code, so for the Amiga and .sdl builds
-too, in Convert/rou2.c and its copies ATTIC/Convert/new/rou2.c and the two
+too, in src/Convert/rou2.c and its copies amiga/src/Convert/new/rou2.c and the two
 makemog.c (ctest companions_gtk checks every selection).
 
 Convert bonds two atoms up to 1.9A apart (CUTSQ 3.61; it was 3.305,
 1.818A), within a residue and for the peptide C-N and nucleic acid
 O3*-P links between residues (bonds to H are still 1.225A, CUTHSQ):
 changed in the original code, so for the Amiga and .sdl builds too, in
-Convert/rou2.c and its copies ATTIC/Convert/new/rou2.c and the two makemog.c
+src/Convert/rou2.c and its copies amiga/src/Convert/new/rou2.c and the two makemog.c
 (ctest companions_gtk: 1.85A bonded, 1.95A not).
 
 With C-alphas only (-c), Convert bonds each CA to the next residue's in
@@ -231,7 +238,7 @@ was no limit, so a chain break was drawn as a long bond): also in the
 original code and its copies (ctest companions_gtk: 3.8A bonded, 6A
 not). MoG's Display > Atom Selection > CA atoms uses this code.
 
-Convert/rou2.c warns "Too many connections!" only when an atom has more
+src/Convert/rou2.c warns "Too many connections!" only when an atom has more
 than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON,
 changed in the original code too, so also for the Amiga and .sdl builds);
 it used to warn at exactly 4, which fit.
@@ -262,14 +269,14 @@ with no VERSION line, has 4:
   - MoG keeps 8 bonds an atom (MAXLINK 8, was 5, of which a file held
     4: a 5th made with Make Bond was lost on saving).
 
-All in #ifdef __linux__ blocks (current/mog.h and FileIO.c, Convert/
-main.c and rou2.c, UnConvert/rou2.c, rt/current/rou2.c), with
+All in #ifdef __linux__ blocks (src/MoG/mog.h and FileIO.c, src/Convert/
+main.c and rou2.c, src/Unconvert/rou2.c, src/cpk/rou2.c), with
 linux/convert/mog_convert.c's check of a file before UnConvert reads
 it. (ctest companions_gtk: SF6, an atom with 9 neighbours, and a file
 with an unknown VERSION, through all four programs.)
 
 The same GTK layer, through the same kind of #ifdef __linux__ blocks
-(Convert/ and UnConvert/ includes.h and main.c; rt/current/ includes.h,
+(src/Convert/ and src/Unconvert/ includes.h and main.c; src/cpk/ includes.h,
 main.c, rou1.c, rou2.c and rt.c), each file exactly the original with
 __linux__ undefined. The .sdl versions are compiled with -U__linux__.
 
@@ -303,7 +310,7 @@ cpk.def the same way. On the Amiga S:mog.def was installed with MoG; here
 S: is $AMIGA_ROOT/S (~/.config/amiga/S), so install them with
 
     mkdir -p ~/.config/amiga/S
-    cp current/mog.def rt/current/cpk.def ~/.config/amiga/S/
+    cp current/mog.def src/cpk/cpk.def ~/.config/amiga/S/
 
 Without mog.def MoG starts with its built-in display, but its pen table
 (Pen[]), which only mog.def's PEN lines (or depth cueing, or the palette
@@ -376,11 +383,11 @@ The output goes next to the input. A PDB file taken through convert and
 unconvert comes back with the same atoms, residues and coordinates
 (ctest convert_roundtrip). UnConvert was written when the library's PDB
 and CSSR coordinates were float; they are double now, so its "%f" reads
-go through moglib_sscanf_double (linux/moglib/README). ATTIC/Convert/new
+go through moglib_sscanf_double (linux/moglib/README). amiga/src/Convert/new
 (a copy of Convert with a different library list) is not built.
 
 makemog is the command-line converter SciTech distributed as example
-source (ATTIC/Distribution/MakeMoG is the same code): Convert's -q mode as
+source (amiga/exe/Distribution/MakeMoG is the same code): Convert's -q mode as
 a program of its own, with its own 1991 PDB/CSSR readers.
 
     makemog [-p|-s] [-a|-h|-c|-b|-m] [-r] file     (no arguments: usage)
@@ -451,17 +458,17 @@ asl.library    real: the file requester (AllocAslRequest, AslRequest,
                that, see "Screen size" below).
 GetAFile       (MoG's file requester, linux/moglib) as the original: the
                asl.library requester, or if that cannot be had, the
-               Heath/Aegis Intuition requester (routines/GetAFile/
+               Heath/Aegis Intuition requester (src/routines/GetAFile/
                getfile.c, compiled unchanged).
 
 CPK
 ---
-CPK (../rt/current, built as bin/cpk.sdl; bin/cpk is the GTK version,
+CPK (../src/cpk, built as bin/cpk.sdl; bin/cpk is the GTK version,
 above) draws molecules as space-filling
 spheres: ray traced or shaded, on a 320x200 HAM (4096 colours) or
 Extra-Halfbrite (64) screen, which the SDL backend decodes. Run it
 with no arguments for its control window, or give it a command file,
-e.g. ../rt/current/test.cpk:
+e.g. ../src/cpk/test/test.cpk:
 
     cpk test.cpk           (draws, then waits for a click on the picture)
 
@@ -472,20 +479,20 @@ for the few things that differ (each explained there):
   - its K&R prototypes name structs before cpk.h defines them;
   - "(int)fgets(...) > 0" would cut a 64-bit pointer;
   - its numeric parameters are float, as parse() took in 1991: the
-    shared routines/parse.c now fills doubles, so rt/rt_parse.c adapts;
+    shared src/routines/parse.c now fills doubles, so rt/rt_parse.c adapts;
   - likewise it sorts float depths with indexf(), now double in
-    routines/indexf.c: rt/rt_indexf.c compiles that file with floats.
+    src/routines/indexf.c: rt/rt_indexf.c compiles that file with floats.
 
 Spheres are drawn with the graphics area fills (AreaCircle, AreaEnd),
 which the shim implements, solid and even-odd.
 
-../rt/current/test.com is in an older format (no sphere count, an "end"
+../src/cpk/test/test.com is in an older format (no sphere count, an "end"
 line) and gives "Error in command file", as it would on the Amiga.
 
 PLT: (HP-GL plotting)
 ---------------------
 MoG's Plot > HPGL offers PLT: as the file name: on the Amiga that was
-PLT: (../PLT), a device handler by Rich Champeaux and Jimmy Miller that
+PLT: (../amiga/PLT), a device handler by Rich Champeaux and Jimmy Miller that
 printed HP-GL on any Preferences printer. It is a 68000 binary with no
 source, so the shim provides a PLT: device instead (shim_dos.c). What is
 written to it goes where AMIGA_PLT says:
@@ -499,11 +506,11 @@ written to it goes where AMIGA_PLT says:
 
 Where the plot went is reported on stderr. PLT: cannot be read.
 
-cf, PLT:'s font compiler (../PLT/cf.c), is built unchanged (through
+cf, PLT:'s font compiler (../amiga/PLT/cf.c), is built unchanged (through
 plt/plt_cf.c): "cf ascii" reads ascii.fnt and writes PLTDATA:ascii
 (AMIGA_ASSIGN_PLTDATA=dir, else $AMIGA_ROOT/PLTDATA). The files are for
 the Amiga handler, so they are written as there: big-endian, 32-bit
-longs; ascii and math-greek come out identical to ../PLT's (ctest
+longs; ascii and math-greek come out identical to ../amiga/PLT's (ctest
 plt_cf). On Linux PLT: does not use them.
 
 Display and input
@@ -588,7 +595,7 @@ of a 64-bit value (long, BPTR, size_t, ...), and any function that
 returns or takes a pointer or BPTR but is declared elsewhere, or called
 undeclared, as int. All BPTRs the shim hands out (file handles, locks)
 are small numbers below 0x7FFF, so the original code may keep them in a
-LONG, as routines/iff.c does.
+LONG, as src/routines/iff.c does.
 
 AmigaDOS names
 --------------

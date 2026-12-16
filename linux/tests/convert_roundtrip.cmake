@@ -1,5 +1,5 @@
 # Convert/UnConvert round trip, in quiet mode (no window):
-#   Convert/test.pdb --convert -q -p--> test.mog --unconvert -q -p--> test.pdb
+#   src/Convert/test/test.pdb --convert -q -p--> test.mog --unconvert -q -p--> test.pdb
 # The atom names, residues and coordinates must come back unchanged
 # (PDB columns 13-54; UnConvert renumbers the atoms). Also checks that
 # test.mog has the atom count and one record per atom.

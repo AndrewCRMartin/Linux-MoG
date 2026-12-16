@@ -1,4 +1,4 @@
-/* Compiles routines/GetAFile/getfile.c (the Heath/Aegis file requester,
+/* Compiles src/routines/GetAFile/getfile.c (the Heath/Aegis file requester,
  * C. Heath, Microsmiths 1986, via Fish disk) unchanged.
  *
  * getfile.c calls its static helpers before defining them, so in ISO C
@@ -33,4 +33,4 @@ extern struct Library *getfile_IntuitionBase __asm__("IntuitionBase");
 static char *dmore(), *dinit();
 static int   free_pdir(), alpha_lower(), cxxx(), rfnam(), notify();
 
-#include "../../routines/GetAFile/getfile.c"
+#include "../../src/routines/GetAFile/getfile.c"

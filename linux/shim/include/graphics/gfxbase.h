@@ -1,5 +1,5 @@
 /* Shim <graphics/gfxbase.h>. MoG only opens/closes graphics.library;
- * ATTIC/routines/DBuff.c reads ActiView and routines/disptype.c reads
+ * amiga/src/routines/DBuff.c reads ActiView and src/routines/disptype.c reads
  * DisplayFlags. On the Amiga many private fields sit between the two;
  * they are omitted (nothing initialises GfxBase by position). */
 #ifndef GRAPHICS_GFXBASE_H

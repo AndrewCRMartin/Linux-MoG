@@ -1,6 +1,6 @@
-# cf (PLT's font compiler) must turn PLT/ascii.fnt and PLT/math-greek.fnt
-# into byte-identical copies of the Amiga-built PLT/ascii and
-# PLT/math-greek. Output goes to PLTDATA: (AMIGA_ASSIGN_PLTDATA).
+# cf (PLT's font compiler) must turn amiga/PLT/ascii.fnt and amiga/PLT/math-greek.fnt
+# into byte-identical copies of the Amiga-built amiga/PLT/ascii and
+# amiga/PLT/math-greek. Output goes to PLTDATA: (AMIGA_ASSIGN_PLTDATA).
 # Run with -DCF=... -DSRC=<PLT dir> -DWORK=...
 file(REMOVE_RECURSE ${WORK})
 file(MAKE_DIRECTORY ${WORK}/src ${WORK}/pltdata)

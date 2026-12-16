@@ -1,10 +1,11 @@
-# Linux port of MoG: builds the ORIGINAL sources in ../current with a
+# Linux port of MoG: builds the ORIGINAL sources in ../src/MoG with a
 # GTK3 interface from their #ifdef __linux__ blocks (target mog-gtk,
 # written as ../bin/mog), and as they were against an AmigaOS shim and
 # SDL2 (target mog, written as ../bin/mog.sdl). Its companions Convert,
 # UnConvert and CPK are built the same two ways, as ../bin/convert,
 # ../bin/unconvert, ../bin/cpk (GTK) and ../bin/*.sdl. Apart from those
-# the build writes nothing outside its build directory; build out of tree:
+# the build writes nothing outside its build directory, linux/build (see
+# INSTALL.md):
 #
 #   cmake -S linux -B linux/build && cmake --build linux/build
 #   ctest --test-dir linux/build
@@ -16,8 +17,18 @@ project(MoGLinux C)
 # after this line, so it must come first).
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-set(MOG_SRC_DIR  ${CMAKE_CURRENT_SOURCE_DIR}/../current)
-set(ROUTINES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../routines)
+# The original sources (../src) and the Amiga distribution (../amiga),
+# whose data the tests use
+set(TOP_SRC_DIR       ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+set(AMIGA_DIR         ${CMAKE_CURRENT_SOURCE_DIR}/../amiga)
+set(MOG_SRC_DIR       ${TOP_SRC_DIR}/MoG)
+set(ROUTINES_DIR      ${TOP_SRC_DIR}/routines)
+set(BIOPLIB_DIR       ${TOP_SRC_DIR}/bioplib)
+set(CONVERT_SRC_DIR   ${TOP_SRC_DIR}/Convert)
+set(UNCONVERT_SRC_DIR ${TOP_SRC_DIR}/Unconvert)
+set(MAKEMOG_SRC_DIR   ${TOP_SRC_DIR}/Convert/small)
+set(CPK_SRC_DIR       ${TOP_SRC_DIR}/cpk)
+set(PLT_SRC_DIR       ${AMIGA_DIR}/PLT)
 set(FF185_DIR    ${CMAKE_CURRENT_BINARY_DIR}/ff185)   # extracted IFF headers
 set(SHIM_INC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/include)
 set(SHIM_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/mylib)  # "mylib:*.h" stand-ins
@@ -32,8 +43,8 @@ option(MOG_BUILD_APP "Build the MoG executable" ON)
 #   - GCC depfiles are switched off (CMAKE_DEPFILE_FLAGS_C);
 #   - every build re-hashes all headers (shim, moglib wrappers, the
 #     extracted IFF headers, rt/rt_compat.h and the other forced ones,
-#     and the original current/, routines/, Convert/, UnConvert/, PLT/
-#     and rt/current/ ones) into a colon-free stamp file, rewritten only
+#     and the original ones in ../src and ../amiga/PLT) into a
+#     colon-free stamp file, rewritten only
 #     on a change;
 #   - every object depends on that stamp, so editing any header
 #     rebuilds everything (cheap for a project this size).
@@ -42,7 +53,7 @@ set(CMAKE_DEPFILE_FLAGS_C "")
 set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
 add_custom_target(shim_headers_stamp
     COMMAND ${CMAKE_COMMAND}
-            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${CMAKE_CURRENT_SOURCE_DIR}/sdl|${CMAKE_CURRENT_SOURCE_DIR}/gtk|${MOG_SRC_DIR}|${ROUTINES_DIR}|${FF185_DIR}/include|${CMAKE_CURRENT_SOURCE_DIR}/../Convert|${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert|${CMAKE_CURRENT_SOURCE_DIR}/../PLT|${CMAKE_CURRENT_SOURCE_DIR}/../rt/current"
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/plt|${CMAKE_CURRENT_SOURCE_DIR}/sdl|${CMAKE_CURRENT_SOURCE_DIR}/gtk|${MOG_SRC_DIR}|${ROUTINES_DIR}|${BIOPLIB_DIR}|${FF185_DIR}/include|${CONVERT_SRC_DIR}|${UNCONVERT_SRC_DIR}|${PLT_SRC_DIR}|${CPK_SRC_DIR}"
             -DSTAMP=${SHIM_STAMP}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
     BYPRODUCTS ${SHIM_STAMP}
@@ -184,7 +195,7 @@ if(Python3_Interpreter_FOUND)
 endif()
 
 # ---------------------------------------------------------------------
-# Settings for the original 1991-93 SAS/C code (current/ and routines/):
+# Settings for the original 1991-93 SAS/C code (src/MoG, src/routines):
 # implicit int and K&R declarations, so gnu89. FPU is deliberately left
 # undefined (it selects the 68881 code paths).
 # ---------------------------------------------------------------------
@@ -196,17 +207,17 @@ endfunction()
 
 # ---------------------------------------------------------------------
 # moglib: MoG's support library (AmigaSupp, AMLib, Biop, PDLib, plotting)
-# from ../routines, compiled unmodified, plus linux/moglib replacements
+# from ../src/routines, compiled unmodified, plus linux/moglib replacements
 # for the parts that cannot run on 64-bit Linux (see linux/moglib/README):
-#   DBuff.c, GetAFile.c, movewords.a (now in ../ATTIC/routines;
+#   DBuff.c, GetAFile.c, movewords.a (now in ../amiga/src/routines;
 #   ClipDraw.a, also there, is covered by ClipDraw.c). GetAFile's Intuition requester, GetAFile/getfile.c, is
 #   compiled unchanged through moglib/moglib_getfile.c.
 # ---------------------------------------------------------------------
 # The Electronic Arts IFF headers (iff/iff.h, ilbm.h, gio.h, packer.h,
-# compiler.h) that routines/iff.c and routines/ILBM/ need come from
+# compiler.h) that src/routines/iff.c and src/routines/ILBM/ need come from
 # Fish disk 185. They are extracted from the archive into the build
-# tree (re-extracted if the archive changes); ff185/ stays untouched.
-set(FF185_ARCHIVE ${CMAKE_CURRENT_SOURCE_DIR}/../ff185/ff_185.lha)
+# tree (re-extracted if the archive changes); src/ff185 stays untouched.
+set(FF185_ARCHIVE ${TOP_SRC_DIR}/ff185/ff_185.lha)
 if(NOT EXISTS ${FF185_ARCHIVE})
   message(FATAL_ERROR "Fish disk 185 archive not found: ${FF185_ARCHIVE}")
 endif()
@@ -258,11 +269,11 @@ add_library(moglib STATIC
 # 1988 headers' warnings (e.g. "#endif COMPILER_H") out of the log.
 target_include_directories(moglib PRIVATE shim/src moglib/include)
 target_include_directories(moglib SYSTEM PRIVATE ${FF185_DIR}/include)
-# routines/GetAFile/safeclose.c (1986) includes no prototypes: give it
+# src/routines/GetAFile/safeclose.c (1986) includes no prototypes: give it
 # them, so nothing is called as returning int.
 set_source_files_properties(${ROUTINES_DIR}/GetAFile/safeclose.c PROPERTIES
     COMPILE_OPTIONS "-include;proto/all.h")
-# routines/iff.c's WriteIFF writes host byte order; moglib_iff.c wraps
+# src/routines/iff.c's WriteIFF writes host byte order; moglib_iff.c wraps
 # it with the big-endian fix-up.
 set_source_files_properties(${ROUTINES_DIR}/iff.c PROPERTIES
     COMPILE_DEFINITIONS WriteIFF=moglib_WriteIFF_hostorder)
@@ -270,17 +281,16 @@ target_link_libraries(moglib PUBLIC amigashim)
 original_sasc_code(moglib)
 
 # ---------------------------------------------------------------------
-# PDB and CSSR files: read and written with BiopLib (../bioplib, only
+# PDB and CSSR files: read and written with BiopLib (../src/bioplib, only
 # the files these need) by the GTK programs, whose code uses it in its
 # #ifdef __linux__ blocks: blReadPDB(), blReadCSSR() and blReadCSSRasPDB()
 # return the list they allocate. BiopLib has no blWriteCSSR, so
-# routines/WriteCSSR.c is built against BiopLib's CSSR (mogbiop). The
+# src/routines/WriteCSSR.c is built against BiopLib's CSSR (mogbiop). The
 # .sdl programs, the original code, keep the original library's
 # ReadPDB(fp, pdb, natom) and the rest (mogpdborig). shim/mylib's
 # "mylib:pdb.h" and "mylib:cssr.h" give each its own headers, by
 # __linux__.
 # ---------------------------------------------------------------------
-set(BIOPLIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bioplib)
 add_library(bioplib STATIC
     ${BIOPLIB_DIR}/BuildConect.c
     ${BIOPLIB_DIR}/FindNextResidue.c
@@ -331,8 +341,8 @@ target_link_libraries(iff_test PRIVATE moglib)
 add_test(NAME iff_test COMMAND iff_test)
 
 # ---------------------------------------------------------------------
-# MoG itself (current/ main build; its unbuilt variants nodebug, demo,
-# CoPro and libversion are in ../ATTIC/current).
+# MoG itself (src/MoG main build; its unbuilt variants nodebug, demo,
+# CoPro and libversion are in ../amiga/src/MoG).
 # ---------------------------------------------------------------------
 # Both MoGs go in the top-level bin directory
 set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
@@ -368,7 +378,7 @@ endif()
 
 # ---------------------------------------------------------------------
 # mog-gtk: MoG with a GTK3 user interface, from the same sources with
-# their #ifdef __linux__ blocks (current/includes.h brings in
+# their #ifdef __linux__ blocks (src/MoG/includes.h brings in
 # gtk/mog_gtk.h, which sends the Amiga UI calls to gtk/mog_gtk.c). It
 # still uses the shim's exec and dos (files, assigns, system()) and
 # moglib, but no Intuition screen, window or graphics.
@@ -406,7 +416,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
   add_test(NAME mog_gtk
            COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk.sh
                    $<TARGET_FILE:mog-gtk>
-                   ${CMAKE_CURRENT_SOURCE_DIR}/../Distribution/FragLib/naphthalene.mog
+                   ${AMIGA_DIR}/Distribution/FragLib/naphthalene.mog
                    ${CMAKE_CURRENT_BINARY_DIR}/mog_gtk)
   set_tests_properties(mog_gtk PROPERTIES SKIP_RETURN_CODE 77)
 elseif(MOG_BUILD_APP)
@@ -416,15 +426,13 @@ endif()
 
 # ---------------------------------------------------------------------
 # Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB), the companion
-# programs: built from ../Convert and ../UnConvert unchanged, on the same
-# shim and moglib as MoG; and makemog (../Convert/small, the same as
-# ../ATTIC/Distribution/MakeMoG), the command-line converter distributed as
+# programs: built from ../src/Convert and ../src/Unconvert unchanged, on
+# the same shim and moglib as MoG; and makemog (../src/Convert/small, the same as
+# ../amiga/exe/Distribution/MakeMoG), the command-line converter distributed as
 # example source, which has its own 1991 PDB/CSSR readers and so links
-# the shim only. (ATTIC/Convert/new is a later copy of Convert with only
+# the shim only. (amiga/src/Convert/new is a later copy of Convert with only
 # its library list changed, and is not built.)
 # ---------------------------------------------------------------------
-set(CONVERT_SRC_DIR   ${CMAKE_CURRENT_SOURCE_DIR}/../Convert)
-set(UNCONVERT_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../UnConvert)
 if(MOG_BUILD_APP)
   add_executable(convert
       ${CONVERT_SRC_DIR}/main.c
@@ -440,7 +448,6 @@ if(MOG_BUILD_APP)
       RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
   target_compile_options(convert PRIVATE -U__linux__)
 
-  set(MAKEMOG_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../Convert/small)
   add_executable(makemog
       ${MAKEMOG_SRC_DIR}/main.c
       ${MAKEMOG_SRC_DIR}/makemog.c
@@ -450,7 +457,7 @@ if(MOG_BUILD_APP)
   original_sasc_code(makemog)
   # makemog.h includes no prototypes: an undeclared OpenLibrary() would
   # return a truncated 64-bit pointer. And readcssr.c takes PI from SAS/C's
-  # <math.h> (glibc has only M_PI); routines/macros.h defines its own PI
+  # <math.h> (glibc has only M_PI); src/routines/macros.h defines its own PI
   # for MoG, so it is defined here for this file only.
   target_compile_options(makemog PRIVATE "SHELL:-include proto/all.h")
   set_source_files_properties(${MAKEMOG_SRC_DIR}/readcssr.c PROPERTIES
@@ -459,7 +466,7 @@ if(MOG_BUILD_APP)
            COMMAND ${CMAKE_COMMAND}
                    -DCONVERT=$<TARGET_FILE:convert>
                    -DMAKEMOG=$<TARGET_FILE:makemog>
-                   -DSRC=${CONVERT_SRC_DIR}
+                   -DSRC=${CONVERT_SRC_DIR}/test
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/makemog_same
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/makemog_same.cmake)
 
@@ -487,18 +494,17 @@ if(MOG_BUILD_APP)
            COMMAND ${CMAKE_COMMAND}
                    -DCONVERT=$<TARGET_FILE:convert>
                    -DUNCONVERT=$<TARGET_FILE:unconvert>
-                   -DPDB=${CONVERT_SRC_DIR}/test.pdb
+                   -DPDB=${CONVERT_SRC_DIR}/test/test.pdb
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_roundtrip
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
 endif()
 
 # ---------------------------------------------------------------------
-# CPK (../rt/current): SciTech's space-filling (CPK) molecule renderer,
+# CPK (../src/cpk): SciTech's space-filling (CPK) molecule renderer,
 # on the same shim and moglib as MoG. (Its variants nodebug and CoPro,
 # header copies and makefiles for other compiler options, are in
-# ../ATTIC/rt/current.)
+# ../amiga/src/rt.)
 # ---------------------------------------------------------------------
-set(CPK_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../rt/current)
 if(MOG_BUILD_APP)
   add_executable(cpk
       ${CPK_SRC_DIR}/main.c
@@ -520,7 +526,7 @@ if(MOG_BUILD_APP)
   add_test(NAME cpk_render
            COMMAND ${CMAKE_COMMAND}
                    -DCPK=$<TARGET_FILE:cpk>
-                   -DSRC=${CPK_SRC_DIR}
+                   -DSRC=${CPK_SRC_DIR}/test
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/cpk_render
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cpk_render.cmake)
 endif()
@@ -537,7 +543,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
   # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
   # shared by convert, unconvert and MoG (Project > Open, Save, Save As),
   # with convert/mog_convert.c, the file-to-file interface MoG uses.
-  # (UnConvert/rou2.c's moglib_scanf_double.h, set above, applies here.)
+  # (Unconvert/rou2.c's moglib_scanf_double.h, set above, applies here.)
   add_library(mogconvert STATIC
       ${CONVERT_SRC_DIR}/rou2.c
       ${UNCONVERT_SRC_DIR}/rou2.c
@@ -585,7 +591,7 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
            COMMAND ${CMAKE_COMMAND}
                    -DCONVERT=$<TARGET_FILE:convert-gtk>
                    -DUNCONVERT=$<TARGET_FILE:unconvert-gtk>
-                   -DPDB=${CONVERT_SRC_DIR}/test.pdb
+                   -DPDB=${CONVERT_SRC_DIR}/test/test.pdb
                    -DMOGVER=2
                    -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_gtk_roundtrip
                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
@@ -594,18 +600,17 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
   add_test(NAME companions_gtk
            COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/companions_gtk.sh
                    ${MOG_BIN_DIR}
-                   ${CONVERT_SRC_DIR}/test.pdb
+                   ${CONVERT_SRC_DIR}/test/test.pdb
                    ${CMAKE_CURRENT_BINARY_DIR}/companions_gtk)
   set_tests_properties(companions_gtk PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # ---------------------------------------------------------------------
-# PLT: (../PLT), the HP-GL plotter handler distributed with MoG, is a
+# PLT: (../amiga/PLT), the HP-GL plotter handler distributed with MoG, is a
 # 68000 binary with no source; the shim's PLT: device stands in for it
 # (shim_dos.c, AMIGA_PLT). Its font compiler, cf.c, is built unchanged
 # through plt/plt_cf.c, writing the same big-endian font files.
 # ---------------------------------------------------------------------
-set(PLT_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../PLT)
 add_executable(cf plt/plt_cf.c)
 target_include_directories(cf PRIVATE shim/src)
 target_link_libraries(cf PRIVATE amigashim)

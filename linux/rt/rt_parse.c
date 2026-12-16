@@ -1,5 +1,5 @@
 /* parse() for CPK, whose numeric parameters are float: see rt_compat.h.
- * The shared parser (routines/parse.c, in moglib) fills doubles. */
+ * The shared parser (src/routines/parse.c, in moglib) fills doubles. */
 #include <stdlib.h>
 #include "mylib:parse.h"
 #undef parse            /* rt_compat.h, forced in here too, renames it */

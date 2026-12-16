@@ -1,6 +1,6 @@
-# makemog (Convert/small, 1991 readers with float coordinates) and
+# makemog (src/Convert/small, 1991 readers with float coordinates) and
 # Convert (the 1992-93 library) must write the same MoG file, for
-# Convert/test.pdb and Convert/test.cssr.
+# src/Convert/test/test.pdb and test.cssr.
 # Run with -DCONVERT=... -DMAKEMOG=... -DSRC=<Convert dir> -DWORK=...
 file(REMOVE_RECURSE ${WORK})
 foreach(type pdb cssr)

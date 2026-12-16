@@ -4,7 +4,7 @@
 #include "amiga_compat.h"
 
 /* Storage-class words from the NDK's exec/types.h
- * (routines/GetAFile/getfile.c uses IMPORT). */
+ * (src/routines/GetAFile/getfile.c uses IMPORT). */
 #ifndef GLOBAL
 #define GLOBAL   extern
 #endif

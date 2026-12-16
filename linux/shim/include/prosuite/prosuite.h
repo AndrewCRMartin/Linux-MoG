@@ -1,6 +1,6 @@
 /* Stand-in for <prosuite/prosuite.h> from R. J. Mical's ProSuite (Fish
  * disk 107), which is not in this repository. The colour requester
- * (routines/ColReq, ATTIC/ColWindow/) relies on it for the Intuition/graphics
+ * (src/routines/ColReq, amiga/src/ColWindow/) relies on it for the Intuition/graphics
  * headers and two macros; nothing else it used is referenced. */
 #ifndef PROSUITE_PROSUITE_H
 #define PROSUITE_PROSUITE_H

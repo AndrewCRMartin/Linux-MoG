@@ -1,4 +1,4 @@
-# CPK renders ../rt/current/test.cpk (33 atoms, ray traced, HAM) with no
+# CPK renders src/cpk/test/test.cpk (33 atoms, ray traced, HAM) with no
 # window on the desktop; the event script waits until it is done, saves
 # the screen and quits. The picture must be CPK's 320-pixel-wide screen
 # (an "Error in command file" requester would be on the 640-wide

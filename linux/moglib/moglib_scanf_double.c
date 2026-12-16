@@ -2,12 +2,12 @@
  * PDB/CSSR library headers, compiled here against the 1992-93 ones.
  *
  * In 1991 the PDB and CSSR structures held float coordinates (see
- * Convert/small/pdb.h and cssr.h, which are of that time), so UnConvert
- * reads them with "%f". In routines/pdb.h and cssr.h, which the library
+ * src/Convert/small/pdb.h and cssr.h, which are of that time), so UnConvert
+ * reads them with "%f". In src/routines/pdb.h and cssr.h, which the library
  * here is built from, they are double; "%f" would store a float into the
  * first half of each double (on x86-64 a denormal, printed as 0.000).
  *
- * UnConvert/rou2.c is compiled with moglib_scanf_double.h forced in,
+ * src/Unconvert/rou2.c is compiled with moglib_scanf_double.h forced in,
  * which defines sscanf as moglib_sscanf_double: each
  * float conversion with no length modifier (%f %e %g %E %G %a %A, not
  * %*f) becomes the double one (%lf ...); everything else is unchanged.

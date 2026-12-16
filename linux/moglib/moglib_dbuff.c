@@ -1,4 +1,4 @@
-/* Double buffering: a 64-bit-safe port of ATTIC/routines/DBuff.c V1.3
+/* Double buffering: a 64-bit-safe port of amiga/src/routines/DBuff.c V1.3
  * (A. C. R. Martin, SciTech Software, 1991-92).
  *
  * The original logic is kept step for step. The one functional change:

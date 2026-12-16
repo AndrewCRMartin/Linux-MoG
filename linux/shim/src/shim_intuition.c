@@ -1199,7 +1199,7 @@ void EndRequest(struct Requester *requester, struct Window *window)
 /* ================================================================ */
 /* Like Intuition, this leaves the RastPort's pens and draw mode alone
  * but its pen position just after the last text drawn (as Move() and
- * Text() would): routines/GetAFile/getfile.c relies on rp->cp_x. */
+ * Text() would): src/routines/GetAFile/getfile.c relies on rp->cp_x. */
 void PrintIText(struct RastPort *rp, struct IntuiText *t, LONG left, LONG top)
 {
    for(; rp && t; t = t->NextText)

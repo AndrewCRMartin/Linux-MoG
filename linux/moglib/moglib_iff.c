@@ -1,8 +1,8 @@
-/* WriteIFF(): routines/iff.c, compiled unmodified as
+/* WriteIFF(): src/routines/iff.c, compiled unmodified as
  * moglib_WriteIFF_hostorder() (renamed by a compile definition in
  * linux/CMakeLists.txt), followed by a byte-order fix of the file.
  *
- * IFF is big-endian. The EA writer (routines/ILBM/iffw.c) writes chunk
+ * IFF is big-endian. The EA writer (src/routines/ILBM/iffw.c) writes chunk
  * headers and the BMHD/CAMG structures straight from memory, so on a
  * little-endian host every multi-byte field comes out reversed: the file
  * starts "MROF" instead of "FORM". The original code is left as it is;

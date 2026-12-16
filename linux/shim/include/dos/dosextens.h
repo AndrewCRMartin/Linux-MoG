@@ -10,7 +10,7 @@
  * Small handle numbers are a deliberate 64-bit safety measure: all file
  * and lock BPTRs are below 0x7FFF (asserted in shim_dos.c), so they are
  * never truncated, even where the original code keeps them in a LONG or
- * int (routines/iff.c). */
+ * int (src/routines/iff.c). */
 #ifndef DOS_DOSEXTENS_H
 #define DOS_DOSEXTENS_H
 #include <dos/dos.h>
@@ -18,7 +18,7 @@
 struct FileHandle;
 
 /* The same holds for locks: Lock() returns a small handle number (from
- * 0x4000 up, distinct from file handles), which routines/GetAFile/
+ * 0x4000 up, distinct from file handles), which src/routines/GetAFile/
  * getfile.c keeps in a `struct FileLock *`. */
 struct FileLock;
 #endif /* DOS_DOSEXTENS_H */

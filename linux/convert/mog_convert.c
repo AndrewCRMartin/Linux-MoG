@@ -2,7 +2,7 @@
  * see mog_convert.h. The work is done by Convert's and UnConvert's own
  * routines (WritePDBAsMOG, WriteCSSRAsMOG, ReadMOGAsPDB, ReadMOGAsCSSR)
  * with BiopLib's blReadPDB, blReadCSSR and blWritePDB (../../bioplib) and
- * the library's WriteCSSR (routines/WriteCSSR.c); this file only opens
+ * the library's WriteCSSR (src/routines/WriteCSSR.c); this file only opens
  * and closes the files around them.
  *
  * Original-style code: built like the files it calls (amiga_compat.h
@@ -17,13 +17,13 @@
 #include "mylib:cssr.h"
 #include "mog_convert.h"
 
-/* Convert/rou2.c */
+/* src/Convert/rou2.c */
 int WritePDBAsMOG(FILE *fp, PDB *pdb, int natom, int select);
 int WriteCSSRAsMOG(FILE *fp, CSSR *cssr, int natom, int select);
-/* UnConvert/rou2.c */
+/* src/Unconvert/rou2.c */
 int ReadMOGAsPDB(FILE *fp, PDB *pdb);
 int ReadMOGAsCSSR(FILE *fp, CSSR *cssr);
-/* routines/WriteCSSR.c (BiopLib declares only blWriteCSSR, which it
+/* src/routines/WriteCSSR.c (BiopLib declares only blWriteCSSR, which it
    does not have) */
 int WriteCSSR(FILE *fp, CSSR *cssr, char *name, char *title);
 

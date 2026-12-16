@@ -36,7 +36,7 @@ void           ActivateWindow(struct Window *window);
  * deletes it (if Intuition made it) when the classes become 0. */
 BOOL           ModifyIDCMP(struct Window *window, ULONG flags);
 /* Mouse pointer: sprite data is 2 UWORDs per row (+ 2 header/trailer
- * pairs), as in routines/pointer.c. */
+ * pairs), as in src/routines/pointer.c. */
 void           SetPointer(struct Window *window, UWORD *pointer,
                           LONG height, LONG width, LONG xOffset,
                           LONG yOffset);

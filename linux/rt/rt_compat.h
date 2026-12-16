@@ -1,4 +1,4 @@
-/* Forced into every CPK (../rt/current) source file, ahead of its own
+/* Forced into every CPK (../src/cpk) source file, ahead of its own
  * includes, by CMakeLists.txt; the sources themselves are unchanged.
  *
  * proto/all.h  includes.h has no <proto/dos.h> or <proto/graphics.h>:
@@ -16,7 +16,7 @@
  *              returns (char *)1 for a line, as the test only needs
  *              success; CPK uses fgets nowhere else.
  * parse        CPK's floatparam[] is float (cpk.h), as parse() took in
- *              1991; routines/parse.c, shared with MoG, now writes
+ *              1991; src/routines/parse.c, shared with MoG, now writes
  *              doubles, which would overrun it. rt_parse() (rt_parse.c)
  *              calls it with a double array and copies the values back.
  *              parse.h is included first, so its prototype keeps the

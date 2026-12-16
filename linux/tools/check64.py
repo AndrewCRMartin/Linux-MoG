@@ -28,7 +28,7 @@ ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 
 # (kind, function, file containing the declaration or call)
 ALLOWED = {
-    ('RETURN', 'Open', 'routines/iff.c'):
+    ('RETURN', 'Open', 'src/routines/iff.c'):
         'iff.c calls Open() unprototyped and keeps the BPTR in a LONG; safe '
         'because shim BPTRs are below 0x7FFF (asserted in shim_dos.c)',
 }
@@ -36,7 +36,7 @@ ALLOWED = {
 # Single warnings in original files, by (file, line), with the reason.
 # Lines are numbered as in the original, without the GTK versions'
 # #ifdef __linux__ blocks (see original_line), so they stay valid.
-_GF = 'routines/GetAFile/getfile.c'
+_GF = 'src/routines/GetAFile/getfile.c'
 ALLOWED_LINES = {
     (_GF, 251): 'centring offset of the prompt: a short text, under 320',
     (_GF, 338): 'pdir holds a BPTR as struct FileLock *, as on the Amiga: '
@@ -55,18 +55,18 @@ ALLOWED_LINES = {
     (_GF, 476): 'RectFill coordinates within the 320x120 requester',
     (_GF, 512): 'AutoRequest width: a short message plus 50',
     # CPK (rt/current), with rt/rt_compat.h forced in
-    ('rt/current/rou2.c', 128): '(int)fgets(): fgets is rt_fgets, which '
+    ('src/cpk/rou2.c', 128): '(int)fgets(): fgets is rt_fgets, which '
                                 'returns NULL or (char *)1',
-    ('rt/current/rou2.c', 308): '(int)fgets(): see rou2.c:128',
-    ('rt/current/rou2.c', 361): '(int)fgets(): see rou2.c:128',
-    ('rt/current/rou2.c', 86):  'Close() of a BPTR kept in a struct '
+    ('src/cpk/rou2.c', 308): '(int)fgets(): see rou2.c:128',
+    ('src/cpk/rou2.c', 361): '(int)fgets(): see rou2.c:128',
+    ('src/cpk/rou2.c', 86):  'Close() of a BPTR kept in a struct '
                                 'FileHandle *: both 64 bits, round-trips',
-    ('rt/current/main.c', 362): 'Close() of a BPTR kept in a struct '
+    ('src/cpk/main.c', 362): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
-    ('rt/current/main.c', 429): 'Close() of a BPTR kept in a struct '
+    ('src/cpk/main.c', 429): 'Close() of a BPTR kept in a struct '
                                 'FileHandle * (see rou2.c:86)',
     # BiopLib (bioplib), the GTK programs' PDB and CSSR reader/writer
-    ('bioplib/stringcat.c', 102): 'blStrncat(): the size of the output '
+    ('src/bioplib/stringcat.c', 102): 'blStrncat(): the size of the output '
                                   'buffer, from a sizeof() or a constant, '
                                   'is far below 2^31',
 }

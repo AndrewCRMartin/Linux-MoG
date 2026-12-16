@@ -1,8 +1,8 @@
 /*
  * Shim <intuition/intuition.h>: windows, gadgets, menus, requesters, text.
  *
- * FIELD ORDER MATCHES THE AMIGA NDK EXACTLY. current/interface.c (made by
- * PowerWindows) and current/gadgets.c fill these structs with positional
+ * FIELD ORDER MATCHES THE AMIGA NDK EXACTLY. src/MoG/interface.c (made by
+ * PowerWindows) and src/MoG/gadgets.c fill these structs with positional
  * initialisers, so reordering any field silently corrupts them.
  *
  * One deliberate deviation: text fields that MoG initialises from string
@@ -75,7 +75,7 @@ struct MenuItem {
 #define HIGHITEM     0x2000
 #define MENUTOGGLED  0x4000
 
-/* Packed menu numbers, as in current/menudefs.h and MENUPICK codes:
+/* Packed menu numbers, as in src/MoG/menudefs.h and MENUPICK codes:
  * bits 0-4 menu, bits 5-10 item, bits 11-15 sub-item. */
 #define MENUNULL     0xFFFF
 #define NOMENU       0x001F

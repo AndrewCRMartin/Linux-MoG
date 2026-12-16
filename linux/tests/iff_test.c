@@ -1,5 +1,5 @@
-/* End-to-end test of WriteIFF(): the original EA writer (routines/iff.c,
- * routines/ILBM/) plus the byte-order fix in linux/moglib/moglib_iff.c.
+/* End-to-end test of WriteIFF(): the original EA writer (src/routines/iff.c,
+ * src/routines/ILBM/) plus the byte-order fix in linux/moglib/moglib_iff.c.
  *
  * A small two-plane screen is saved and the file is parsed back as a
  * big-endian IFF ILBM: chunk layout, BMHD, CAMG, CMAP, and the BODY
@@ -12,8 +12,8 @@
 
 int moglib_iff_fix_byteorder(UBYTE *buf, LONG len);
 
-/* Library bases: defined by the application (current/main.c) and used
- * by routines/ (e.g. STSAutoRequest.c, reached via ReqMessage). */
+/* Library bases: defined by the application (src/MoG/main.c) and used
+ * by src/routines/ (e.g. STSAutoRequest.c, reached via ReqMessage). */
 struct IntuitionBase *IntuitionBase = NULL;
 struct GfxBase       *GfxBase       = NULL;
 

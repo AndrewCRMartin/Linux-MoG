@@ -1,11 +1,11 @@
-/* cf: the font compiler of PLT: (PLT/cf.c, Rich Champeaux and Jimmy
+/* cf: the font compiler of PLT: (amiga/PLT/cf.c, Rich Champeaux and Jimmy
  * Miller), compiled unchanged by including it here.
  *
  *    cf <font>      reads <font>.fnt, writes PLTDATA:<font>
  *
- * The font files are for PLT:'s handler (PLT/plt-handler, a 68000
+ * The font files are for PLT:'s handler (amiga/PLT/plt-handler, a 68000
  * binary), so they are written exactly as on the Amiga; this build
- * gives byte-identical copies of PLT/ascii and PLT/math-greek from
+ * gives byte-identical copies of amiga/PLT/ascii and amiga/PLT/math-greek from
  * their .fnt sources (ctest plt_cf). cf.c needs four things changed
  * from outside:
  *
@@ -16,7 +16,7 @@
  *         bytes (SDL_SwapBE16/SDL_SwapBE32).
  * sscanf  "%d %d" is read into two shorts. That gives the right values
  *         on a 68000 only with a 16-bit int (the Amiga cf had one: the
- *         PLT/ascii header is 00 7f 00 0d 00 15, i.e. 127, 13, 21); with
+ *         amiga/PLT/ascii header is 00 7f 00 0d 00 15, i.e. 127, 13, 21); with
  *         a 32-bit int each %d writes 4 bytes into a 2-byte short. So
  *         %d is read as %hd (cf_sscanf; cf.c's only sscanf).
  * open    "pltdata:<font>" is an AmigaDOS name: cf_open() translates it
@@ -49,7 +49,7 @@ static int     cf_sscanf(const char *str, const char *format, ...);
 #define sscanf cf_sscanf
 #define exit(...) (exit)(EXIT_FAILURE)
 #define main cf_main
-#include "../../PLT/cf.c"
+#include "../../amiga/PLT/cf.c"
 #undef main
 #undef exit
 #undef sscanf

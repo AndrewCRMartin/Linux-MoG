@@ -1,4 +1,4 @@
-/* The PDB/CSSR <-> MoG conversions of Convert (../../Convert/rou2.c) and
+/* The PDB/CSSR <-> MoG conversions of Convert (../../src/Convert/rou2.c) and
  * UnConvert (../../UnConvert/rou2.c), shared: those two files are built
  * once into the library mogconvert, which the GTK convert, unconvert and
  * MoG all link. This is the interface MoG uses, file to file; convert
@@ -32,7 +32,7 @@
    except, with keep_leading, those before the first kept, which are
    passed over (still linked to the list's first entry, for its owner to
    free). Gives the first atom kept (NULL if none) and how many are
-   kept (natom may be NULL). In Convert/rou2.c. */
+   kept (natom may be NULL). In src/Convert/rou2.c. */
 struct pdb_entry  *DropFarPDB(struct pdb_entry *pdb, int *natom,
                               int keep_leading);
 struct cssr_entry *DropFarCSSR(struct cssr_entry *cssr, int *natom,

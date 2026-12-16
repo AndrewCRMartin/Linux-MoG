@@ -42,7 +42,7 @@ struct UCopList;
 struct cprlist;
 
 /* Playfield description hanging off a ViewPort. Double buffering
- * (ATTIC/routines/DBuff.c) works by switching RasInfo->BitMap. */
+ * (amiga/src/routines/DBuff.c) works by switching RasInfo->BitMap. */
 struct RasInfo {
    struct RasInfo *Next;
    struct BitMap  *BitMap;

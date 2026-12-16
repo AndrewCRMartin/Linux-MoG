@@ -1,4 +1,5 @@
-# CMake build trees (out of source)
+# CMake build trees (out of source): linux/build is the build directory
+# (linux/INSTALL.md)
 /linux/build/
 /build-*/
 # Editor backups

@@ -1,12 +1,12 @@
 /* terminate(): AMLib (Andrew C. R. Martin's Amiga library) has no
- * source in routines/, only the compiled amlib.lib and its
- * documentation, routines/amlib.doc:
+ * source in src/routines/, only the compiled amlib.lib and its
+ * documentation, src/routines/amlib.doc:
  *
  *    terminate(string)
  *    Input/Output:   char  *string       A character string
  *    This routine terminates a string at the first '\n'
  *
- * MoG itself moved to the TERMINATE() macro (routines/macros.h) in 1992;
+ * MoG itself moved to the TERMINATE() macro (src/routines/macros.h) in 1992;
  * UnConvert still calls the function. This is that macro as a function.
  * The return type is int, as the callers (no prototype) assume. */
 int terminate(char *string)

@@ -1,9 +1,9 @@
-/* GetAFile(): ATTIC/routines/GetAFile.c (A. C. R. Martin), ported.
+/* GetAFile(): amiga/src/routines/GetAFile.c (A. C. R. Martin), ported.
  *
  * As in the original: if asl.library is open (AslBase), its file
  * requester is used (the shim's, shim/src/shim_asl.c); if there is no
  * asl.library or the requester cannot be allocated, get_fname(), the
- * Heath/Aegis Intuition requester in routines/GetAFile/getfile.c (built
+ * Heath/Aegis Intuition requester in src/routines/GetAFile/getfile.c (built
  * unchanged by moglib_getfile.c), is used instead. Then:
  *   1. trailing spaces are removed from the directory;
  *   2. fbuff = directory + "/" (unless the directory is empty or ends
@@ -38,7 +38,7 @@
 #define NAME_ROOM      64      /* get_fname() copies 33 bytes into it   */
 #define DIR_ROOM       4096    /* get_fname() appends names to it       */
 
-char *get_fname();             /* routines/GetAFile/getfile.c           */
+char *get_fname();             /* src/routines/GetAFile/getfile.c           */
 
 /* "Name too long" on the requester's screen */
 static void too_long(struct Window *Wind)

@@ -2,7 +2,7 @@
  *
  * File handles. Open() returns a small handle number (1..SHIM_MAX_FILES),
  * an index into the table below, never a pointer: the original code keeps
- * file handles in 32-bit variables (e.g. routines/iff.c, "LONG file"),
+ * file handles in 32-bit variables (e.g. src/routines/iff.c, "LONG file"),
  * which a 64-bit pointer would not survive. Each handle wraps POSIX file
  * descriptors; there is no stdio buffering, so reads, writes and seeks
  * mix freely, as AmigaDOS allows.
@@ -541,7 +541,7 @@ LONG Execute(CONST_STRPTR string, BPTR input, BPTR output)
 
 /* 64-bit invariant: every BPTR the shim hands out (file handles 1..64,
  * locks 0x4000..0x407F) is a small positive number, so it survives being
- * kept in 32 bits. The original code relies on this: routines/iff.c calls
+ * kept in 32 bits. The original code relies on this: src/routines/iff.c calls
  * Open() with no prototype (so as returning int) and keeps the result in
  * a LONG. Never make a BPTR a pointer. */
 _Static_assert(SHIM_MAX_FILES < LOCK_BASE, "file and lock handles overlap");

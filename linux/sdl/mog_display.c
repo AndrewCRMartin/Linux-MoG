@@ -1,6 +1,6 @@
 /* mog.def DISPLAY sizes beyond the Amiga's.
  *
- * MoG reads "DISPLAY width height" from mog.def (current/UserSource.c)
+ * MoG reads "DISPLAY width height" from mog.def (src/MoG/UserSource.c)
  * and limits it to what a 1992 Amiga could show: width 565-724, height
  * 400-566 interlaced or 200-283 not (each display line counted once, so
  * "DISPLAY 640 200" is a 640x400 interlaced screen). Linux has no such
@@ -32,7 +32,7 @@
 #include <string.h>
 #include <proto/dos.h>
 
-/* MoG's globals (current/mog.h) */
+/* MoG's globals (src/MoG/mog.h) */
 extern int ScreenWidth, ScrWidth, ScrHeight, HalfScrWidth, HalfScrHeight,
            DispOverride, Lace;
 

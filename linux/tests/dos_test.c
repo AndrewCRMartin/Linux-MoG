@@ -90,7 +90,7 @@ static void test_files(void)
    CHECK(Open("x", 1234) == 0 && IoErr() == ERROR_ACTION_NOT_KNOWN,
          "bad mode");
 
-   /* one character at a time, as routines/myio.c reads */
+   /* one character at a time, as src/routines/myio.c reads */
    put_file("lines", "ab\ncd\n");
    h = Open("lines", MODE_OLDFILE);
    {

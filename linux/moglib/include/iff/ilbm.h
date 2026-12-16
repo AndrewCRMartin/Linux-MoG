@@ -1,7 +1,7 @@
 /* Wrapper for <iff/ilbm.h> from Fish disk 185 (extracted from
  * ff185/ff_185.lha into the build tree by linux/CMakeLists.txt).
  *
- * routines/iff.c was written against an ilbm.h older than Fish 185's
+ * src/routines/iff.c was written against an ilbm.h older than Fish 185's
  * ("09/88 - added CAMG, CCRT, and CRNG typedefs" in its history), so it
  * declares its own CamgChunk; two anonymous-struct typedefs with one
  * name are a conflict. Rename the header's copy. The two are the same

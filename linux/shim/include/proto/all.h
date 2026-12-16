@@ -1,4 +1,4 @@
-/* Shim <proto/all.h>: SAS/C umbrella header used by current/includes.h. */
+/* Shim <proto/all.h>: SAS/C umbrella header used by src/MoG/includes.h. */
 #ifndef SHIM_PROTO_ALL_H
 #define SHIM_PROTO_ALL_H
 #include <proto/exec.h>

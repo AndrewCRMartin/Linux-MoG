@@ -1,4 +1,4 @@
-/* Shim <graphics/clip.h>: layers. routines/Make3D.c draws through a
+/* Shim <graphics/clip.h>: layers. src/routines/Make3D.c draws through a
  * requester's layer (req->ReqLayer->rp). Leading fields in NDK order;
  * the private remainder is omitted. */
 #ifndef GRAPHICS_CLIP_H
