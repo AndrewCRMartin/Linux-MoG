@@ -288,6 +288,30 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=nan.txt \
 grep -q '^STATUS: Torsion angle: -176.07°$' nan.out ||
    fail "Torsion after a zoom while picking: $(grep '^STATUS' nan.out)"
 rm -f nan.txt nan.out nan0.png nan1.png
+# Modify > Kill Unlinked: butane and a lone atom, first or last: as
+# butane alone once killed (its bonds renumbered). Under valgrind,
+# where there is one: it wrote a row past the end of its list of
+# bonds, corrupting the heap ("corrupted size vs. prev_size", an abort)
+lone='  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'
+{ echo "   15"; sed -n 2p butane.mog; echo "$lone"; sed -n 3,16p butane.mog; } > k1.mog
+{ echo "   15"; sed -n 2,16p butane.mog; echo "$lone"; } > k2.mog
+printf 'file butane.mog\nmenu Project/Open/MoG File\nfile k0.out.mog\nmenu Project/Save As/MoG File\nquit 0\n' > k.txt
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
+   timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
+vg=""
+# (only invalid reads and writes count: valgrind also reports GTK's
+# broadway socket sending uninitialised bytes, not MoG's)
+command -v valgrind > /dev/null && vg="valgrind -q"
+for k in k1 k2; do
+   printf 'file %s.mog\nmenu Project/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu Project/Save As/MoG File\nquit 0\n' $k $k > k.txt
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
+      timeout 120 $vg "$PROG" > k.out 2>&1 &&
+   ! grep -q 'Invalid \(write\|read\)\|corrupted' k.out ||
+      fail "Kill Unlinked ($k): $(grep -m1 -A3 'Invalid\|corrupted' k.out | tr '\n' '/')"
+   cmp -s k0.out.mog $k.out.mog ||
+      fail "Kill Unlinked ($k): not as butane: $(command diff k0.out.mog $k.out.mog | head -4 | tr '\n' '/')"
+done
+rm -f k.txt k.out k0.out.mog k1.mog k2.mog k1.out.mog k2.out.mog
 # Atom labels stay on while the molecule turns: a frame of a held
 # Rotate button (pngframe: before the button is let go, when
 # EndDisplay() puts them up) with C1 labelled differs from one without

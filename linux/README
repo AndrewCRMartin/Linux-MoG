@@ -194,6 +194,13 @@ panel's and status bar's colour).
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
     UserSource.c, main.c, #ifdef __linux__; ctest mog_gtk.)
+  - Modify > Kill Unlinked no longer corrupts the heap: removing an
+    atom, it blanked a row past the end of its list of bonds (row NAtom
+    of NAtom), which could end MoG later with "corrupted size vs.
+    prev_size" and a core dump; it blanks the last row: a bug fix in
+    the original code, src/MoG/rou1.c's KillUnlinked(), so also for the
+    Amiga and .sdl builds. (ctest mog_gtk: a lone atom first or last killed, under
+    valgrind where there is one.)
   - Atom labels stay on while the molecule turns or moves (a held
     button, a drag, a torsion spin): each frame has them (Display(),
     rou2a.c, #ifdef __linux__; LxDisplayLabels(),

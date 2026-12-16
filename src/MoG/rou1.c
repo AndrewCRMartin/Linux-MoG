@@ -2750,7 +2750,10 @@ KillUnlinked(APTR object)
             }
             for(linknum=0; linknum<MAXLINK; linknum++)
             {
-               atomlist[NAtom*MAXLINK + linknum] = 0;
+               /* BUGFIX 16.12.26: the last row, NAtom-1; row NAtom is past
+                  the end of atomlist (NAtom rows), and writing it
+                  corrupted the heap */
+               atomlist[(NAtom-1)*MAXLINK + linknum] = 0;
             }
             
             /* Now move the mol array down to match */

@@ -347,9 +347,6 @@ change the delay of 5 seconds for 20 degree steps to 10 seconds
 
 commit and push
 
-=============================================================================
-CURRENT
-
 Stop the atom labels from disappearing when the molecule is rotating.
 
 commit and push
@@ -357,24 +354,32 @@ commit and push
 
 
 =============================================================================
-TODO
-
-Provide a 'Project > Console' option with a tick mark that allows a console window to be opened (or closed when unticked). Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
-
-commit and push
+CURRENT
 
 While using the Modify mode, having deleted a bond and used the option to 'Kill Unlinked Atoms' I had a message saying 'corrupted size vs. prev_size' followed by a core dump. The core file is in linux/claude/core.2026121401
 
+Apply the change as a BUGFIX
+
+Remove the core file from the repository rewriting history
+
+commit and push
+
+
+=============================================================================
+TODO
+
+
 BUGFIX change all K&R style function definitions to ANSI
-
-
-BUGFIX Swap to using full version of BiopLib
 
 
 Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
 
 
 Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
+
+commit and push
+
+BUGFIX Swap to using full version of BiopLib
 
 commit and push
 
@@ -394,3 +399,8 @@ Change MoG to read PDB files directly rather than writing a temporary .mog file
 Remove the ENTRY structure and array (mol) and use the PDB linked list for everything. The additional fields used in ENTRY can be accomodated useing the PDB.extras field that can point to an additional EXTRAS structure used to store any additional information. The macro CREATEPDBEXTRAS() (in pdb.h) will allocate an EXTRAS structure for each item in the PDB linked list while the macro FREEPDBEXTRAS() (in pdb.h) will free those structures. pdb.h also supplies a PDBEXTRASPTR() macro for accessing fields in the EXTRAS structure
 
 Remove global variables.
+
+Provide a 'Project > Console' option with a tick mark that allows a console window to be opened (or closed when unticked). Currently this will be output only and will show the distances/angle/torsions from the 'Calculate' menu instead of launching a requester to do so.
+
+commit and push
+
