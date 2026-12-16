@@ -111,12 +111,7 @@ BUGS:  The subroutine cannot read files with Fortran carriage control!
 #define CR 13
 #define LF 10
 
-ReadPDB(fp,pdb,natom)
-
-FILE *fp;
-PDB *pdb;
-int *natom;
-
+ReadPDB(FILE *fp, PDB *pdb, int *natom)
 {
    int c,i;
    int SIZE=sizeof(PDB);

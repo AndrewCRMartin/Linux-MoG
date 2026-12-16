@@ -40,7 +40,7 @@ struct NewWindow EdWindow = {
     CUSTOMSCREEN };      /* Type         */
 
 
-main()
+main(void)
 {
 struct Window   *eW;
 struct Screen   *eS;

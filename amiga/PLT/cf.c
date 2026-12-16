@@ -94,9 +94,7 @@ unsigned long d_index[256];
 short data[30000];
 
 
-main(argc,argv)
-    int argc;
-    char *argv[];
+main(int argc, char *argv[])
 {
     short CellWidth,CellHeight;
     short HighChar;

@@ -787,8 +787,7 @@ WriteCSSRAsMOG(FILE *fp,
    Input:   char  *string1    Input string
    Output:  char  *string2    Output (upcased) string
 */
-StringToUpper(string1,string2)
-char *string1,*string2;
+StringToUpper(char *string1, char *string2)
 {
    int i;
    
@@ -822,8 +821,7 @@ padterm(char *string,
 
    I/O:     char  *string    A character string
 */
-terminate(string)
-char *string;
+terminate(char *string)
 {
    int i=0;
    

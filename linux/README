@@ -297,6 +297,17 @@ atom, and the button loops (a button's release ends them). mog-gtk links
 the shim for exec, dos and system() only: ctest mog_gtk_no_amiga_ui
 checks no Intuition, graphics or SDL window code is in it.
 
+Every function definition in the original code is ANSI, with its
+parameters' types in the parentheses: a bug fix in the original code
+(src and the unbuilt copies in amiga), so for the Amiga and .sdl builds
+too. The K&R definitions (the names, then their types on the lines
+after) were changed as they stood, foo() becoming foo(void). A K&R
+SHORT, USHORT, BOOL, WORD or UBYTE parameter arrives as an int, so where
+callers have no prototype, or one with int (src/routines/ColReq/color.c
+and hsl.c, ILBM/ilbmw.c, and their copies), the ANSI parameter is int;
+CreateIText keeps SHORT, as its prototypes have it. (A build with
+-Wold-style-definition finds none, and no other warnings are new.)
+
 Testing without a desktop: MOG_GTK_SCRIPT=file runs a script of menu
 choices, button presses, clicks and pictures, with the answers to the
 dialogs given in advance (see the end of gtk/mog_gtk.c). ctest mog_gtk

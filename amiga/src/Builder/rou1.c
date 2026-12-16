@@ -39,36 +39,31 @@
 #include "build.h"
 
 /**************************************************************************/
-SaveIt(object)
-APTR object;
+SaveIt(APTR object)
 {
    return(0);
 }
 /**************************************************************************/
-SaveAs(object)
-APTR object;
+SaveAs(APTR object)
 {
    return(0);
 }
 /**************************************************************************/
-DoC3(object)
-APTR object;
+DoC3(APTR object)
 {
    PlaceGroup(1);
 
    return(0);
 }
 /**************************************************************************/
-DoC2(object)
-APTR object;
+DoC2(APTR object)
 {
    PlaceGroup(2);
 
    return(0);
 }
 /**************************************************************************/
-DoC4(object)
-APTR object;
+DoC4(APTR object)
 {
    PlaceGroup(0);
    

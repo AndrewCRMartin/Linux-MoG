@@ -54,7 +54,7 @@
 
 
 /**************************************************************************/
-main()
+main(void)
 {
    int mousex,
        mousey;
@@ -189,7 +189,7 @@ HandleMenu(USHORT firstcode)
 }
 
 /**************************************************************************/
-OpenLibraries()
+OpenLibraries(void)
 {
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
@@ -213,7 +213,7 @@ OpenLibraries()
 
 /**************************************************************************/
 extern struct Gadget GadgetList1;
-OpenDisplay()
+OpenDisplay(void)
 {
    /************* Display Window *************/
    struct NewWindow NewWindowStructure1 = {
@@ -251,8 +251,7 @@ OpenDisplay()
 }
 
 /**************************************************************************/
-Die(string)
-char *string;
+Die(char *string)
 {
    printf("Program initialisation fails. Error in %s\n",string);
 
@@ -263,8 +262,7 @@ char *string;
 
 
 /**************************************************************************/
-QuitProgram(object)
-APTR object;
+QuitProgram(APTR object)
 {
    if(object)
    {
@@ -294,7 +292,7 @@ APTR object;
    This routine gets the screen sizes from the WB and sets up to use
    the same size.
 */
-GetScreenSizes()
+GetScreenSizes(void)
 {
    struct Screen ScreenBuffer;
    
@@ -347,8 +345,7 @@ GetScreenSizes()
 //   return(0);
 //}
 /**************************************************************************/
-PickAtom(x,y)
-int x,y;
+PickAtom(int x, int y)
 {
    return(0);
 }

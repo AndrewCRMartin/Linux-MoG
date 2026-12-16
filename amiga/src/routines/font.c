@@ -276,7 +276,7 @@ char *CorrectPSCase(char *font)
 #ifdef DEMO
 
 struct DiskfontBase *DiskfontBase;
-main()
+main(void)
 {
    char name[80];
    int  size,j;

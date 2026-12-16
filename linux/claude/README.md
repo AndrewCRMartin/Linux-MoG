@@ -351,11 +351,6 @@ Stop the atom labels from disappearing when the molecule is rotating.
 
 commit and push
 
-
-
-=============================================================================
-CURRENT
-
 While using the Modify mode, having deleted a bond and used the option to 'Kill Unlinked Atoms' I had a message saying 'corrupted size vs. prev_size' followed by a core dump. The core file is in linux/claude/core.2026121401
 
 Apply the change as a BUGFIX
@@ -365,18 +360,37 @@ Remove the core file from the repository rewriting history
 commit and push
 
 
+
+=============================================================================
+CURRENT
+
+BUGFIX change all K&R style function definitions to ANSI
+
+commit and push
+
+
 =============================================================================
 TODO
 
 
-BUGFIX change all K&R style function definitions to ANSI
-
 Add a 'Display > Recentre' menu item that centres on the centre of geometry of the structure
+
+commit and push
+
+
+
+Replace the logo in the right-hand panel with the one used for the Linux icon, but in black and white.
+
+commit and push
+
+
 
 Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
 
+commit and push
 
-Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
+
+
 
 commit and push
 
@@ -384,7 +398,8 @@ BUGFIX Swap to using full version of BiopLib
 
 commit and push
 
-
+Add a new 'Display > Set Style' menu item that creates a requester similar to the 'Colours > Set Colours' on, but, instead of colours allows you to specify wireframe, ball-and-stick, CA-backbone for specified regions (zones). This would not allow changes to residue or atom types.
+Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
 
 Add to the 'Display' menu, the following mutually exclusive sub-menu options:
 - 'Display > Style > Wireframe' (default - the current display)

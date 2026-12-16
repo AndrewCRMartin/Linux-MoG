@@ -86,8 +86,7 @@
 #include "generalmaths.h"
 
 /*------------------------------------------------------------------------*/
-double trueangle(opp,adj)
-double opp,adj;
+double trueangle(double opp, double adj)
 {
    double theta;
    
@@ -106,9 +105,7 @@ double opp,adj;
 }
 
 /*------------------------------------------------------------------------*/
-CheckForLog(arr,n)
-double *arr;
-int   n;
+CheckForLog(double *arr, int n)
 {
    int j;
    
@@ -119,8 +116,7 @@ int   n;
 }
 
 /*------------------------------------------------------------------------*/
-double alog(x)
-double x;
+double alog(double x)
 {
    double retval;
    int   factor=0;

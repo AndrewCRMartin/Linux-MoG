@@ -144,10 +144,7 @@ main(int argc,
    Returns: int                        1: Extension OK
                                        0: Extension not OK.
 */
-CheckExt(wind,string,ext)
-struct Window  *wind;
-char           *string,
-               *ext;
+CheckExt(struct Window *wind, char *string, char *ext)
 {
    int   extl     = strlen(ext),
          strl     = strlen(string),
@@ -175,8 +172,7 @@ char           *string,
 
    Input:   char     *string     Error message
 */
-Die(string)
-char *string;
+Die(char *string)
 {
    printf("Program fails. %s",string);
    if(IntuitionBase) CloseLibrary(IntuitionBase);
@@ -198,12 +194,8 @@ char *string;
    Return:  int                        0: CANCEL selected
                                        1: OK selected
 */
-ReqMessage3(wind,string1,string2,string3,flag)
-struct Window  *wind;
-char           *string1,
-               *string2,
-               *string3;
-int            flag;
+ReqMessage3(struct Window *wind, char *string1, char *string2, char *string3,
+            int flag)
 {
    struct IntuiText  IText1,
                      IText2,
@@ -252,10 +244,7 @@ struct TextAttr CIT_TOPAZ80 = {
    TOPAZ_EIGHTY,0,0
 };
 
-CreateIText(str,left,top,mesg)
-struct IntuiText  *str;
-SHORT  left, top;
-UBYTE  *mesg;
+CreateIText(struct IntuiText *str, SHORT left, SHORT top, UBYTE *mesg)
 {
    str->FrontPen  = 0;
    str->BackPen   = 1;
@@ -271,7 +260,7 @@ UBYTE  *mesg;
 /**************************************************************************/
 /* Issues instructions on the use of makemog.
 */
-Usage()
+Usage(void)
 {
    printf("\nMakeMoG: Convert a PDB or CSSR file to MoG format\n\n");
    printf("Usage:   MakeMoG [-p | -s][-a | -h | -c | -b | -m][-r] <filename>\n");

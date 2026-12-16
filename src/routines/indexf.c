@@ -143,7 +143,7 @@ indexf(int     n,
 /***************************************************************************/
 #ifdef DEMO
 #include <stdio.h>
-main()
+main(void)
 {
    double values[10];
    int   indx[10],j;

@@ -88,7 +88,7 @@ chresize(char **array,
 
 #include <stdio.h>
 
-main()
+main(void)
 {
    int *seq,
        j;

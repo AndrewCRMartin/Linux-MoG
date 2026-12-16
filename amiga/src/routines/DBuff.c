@@ -259,7 +259,7 @@ FreeDBuff(struct Screen    *screen,
 struct  IntuitionBase   *IntuitionBase = NULL;
 struct  GfxBase         *GfxBase       = NULL;
 
-main()
+main(void)
 {
    /* Amiga system variables */
    struct Screen   *screen    = NULL;  /* Intuition screen                */

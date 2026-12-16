@@ -183,12 +183,11 @@ IMPORT struct Library	*IntuitionBase;
 
 /* Set a file-requester with prompt 'hail'   */
 
-char *get_fname(cW,screen,hail,ddef,ddir)
-   struct Window *cW;		/* Calling Window   */
-   struct Screen *screen;	/* screen .... if null assumed workbench */
-   UBYTE	*hail;		/* Hailing prompt   */
-   char		*ddef;		/* Proable file-name   */
-   char		*ddir;		/* Directory in which to search   */
+char *get_fname(struct Window *cW,      /* Calling Window   */
+                struct Screen *screen,  /* screen .... if null assumed workbench */
+                UBYTE *hail,            /* Hailing prompt   */
+                char *ddef,             /* Proable file-name   */
+                char *ddir)             /* Directory in which to search   */
    {
    FAST struct IntuiMessage *imes;   /* Wait for message in HERE   */
    FAST struct Gadget	*igad;   /* Get Gadjet Mumbo Jumbo   */
@@ -331,7 +330,7 @@ char *get_fname(cW,screen,hail,ddef,ddir)
       return(retval);
    }
 
-static free_pdir()
+static free_pdir(void)
    {
    if ( pdir )
       {
@@ -345,8 +344,7 @@ static free_pdir()
 *   Initialize the fib for directory muck.  Null return
 * is good, else return is a pointer to an error string      */
 
-static char *dinit(subdir)
-   char *subdir;
+static char *dinit(char *subdir)
    {
    more = FALSE;
    curent = maxent = 0;
@@ -366,7 +364,7 @@ static char *dinit(subdir)
    }
 
 
-static char *dmore()
+static char *dmore(void)
    {
    FAST struct dirent   *p_D = NextEntry;
    FAST struct dirent   *ptr = (struct dirent *)&ListHead;
@@ -419,8 +417,7 @@ static char *dmore()
 
 /* dedicated alphabetizing function for dmore()   */
 
-static alpha_lower(snew,sold)
-   struct dirent *snew,*sold;
+static alpha_lower(struct dirent *snew, struct dirent *sold)
    {
    FAST struct dirent *pnew = snew;
    FAST TEXT *ps1,*ps2, c,d;
@@ -443,7 +440,7 @@ static alpha_lower(snew,sold)
 
 /* Display directory stuff   */
 
-static cxxx()
+static cxxx(void)
    {
    FAST long   i,new;
    FAST long   x,y;
@@ -482,8 +479,7 @@ static cxxx()
 * rfnam()
 *   Combines dir, plus name into dir   */
 
-static rfnam(dir,fil_nam)
-   char *dir,*fil_nam;
+static rfnam(char *dir, char *fil_nam)
    {
    FAST char   *pdst = dir;
    FAST char   *psrc = fil_nam;
@@ -504,8 +500,7 @@ static struct IntuiText p_txt = {0,1,JAM2, 5,3,NL,"OK", NL};
 /* notify(txt)                     */
 /*   Prompts for Yes/No response            */
 
-static notify(txt)
-   char *txt;
+static notify(char *txt)
    {
    b_txt.IText = txt;
    AutoRequest(wRq,&b_txt,0L,&p_txt,0L,0L,

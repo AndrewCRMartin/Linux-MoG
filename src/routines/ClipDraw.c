@@ -82,10 +82,8 @@ UBYTE CLP_CodeP1,
 /* Function types */
 UBYTE Quadrant();
       
-ClipDraw(rp,x0,y0,x1,y1,left,up,right,down)
-struct   RastPort    *rp;
-int      x0,y0,x1,y1,
-         left,up,right,down;
+ClipDraw(struct RastPort *rp, int x0, int y0, int x1, int y1, int left,
+         int up, int right, int down)
 {
    SHORT x1temp,
          x0temp,
@@ -165,9 +163,7 @@ int      x0,y0,x1,y1,
          
          
 /*------------------------------------------------------------------------*/
-UBYTE Quadrant(x,y,left,up,right,down)
-int   x,y,
-      left,up,right,down;
+UBYTE Quadrant(int x, int y, int left, int up, int right, int down)
 {
    UBYTE code = 0;
 
@@ -187,8 +183,7 @@ int   x,y,
 }
 
 /*------------------------------------------------------------------------*/
-ClipEdge(left,up,right,down)
-int   left,up,right,down;
+ClipEdge(int left, int up, int right, int down)
 {
    int   LineCentreX,
          LineCentreY;

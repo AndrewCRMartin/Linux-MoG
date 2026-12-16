@@ -39,8 +39,7 @@
 #include "build.h"
 
 /**************************************************************************/
-PlaceGroup(num)
-int num;
+PlaceGroup(int num)
 {
    /* Allocate space for the next item in the structure */
    if(mol)
@@ -79,7 +78,7 @@ int num;
 }
 
 /**************************************************************************/
-ReadKnownGroups()
+ReadKnownGroups(void)
 {
    int j;
    
@@ -158,8 +157,7 @@ ReadKnownGroups()
    return(0);
 }
 /**************************************************************************/
-CopyGroup(to,from)
-GROUP *to,from;
+CopyGroup(GROUP *to, GROUP from)
 {
    int j;
    
@@ -189,7 +187,7 @@ GROUP *to,from;
 }
 
 /**************************************************************************/
-DrawIt()
+DrawIt(void)
 {
    GROUP *p;
    int   j,k;
@@ -224,9 +222,7 @@ DrawIt()
    This routine waits for a mouse click & returns the picked group and
    atom.
 */
-WaitAndFindPos(nearp,nearj)
-GROUP **nearp;
-int   *nearj;
+WaitAndFindPos(GROUP **nearp, int *nearj)
 {
    int      dist,
             near = 1000000,
@@ -289,9 +285,7 @@ int   *nearj;
 /*
    Positions the current atom, mol, so it joins onto atom at link
 */
-ActualPlaceGroup(atom,link)
-GROUP *atom;
-int   link;
+ActualPlaceGroup(GROUP *atom, int link)
 {
    
    

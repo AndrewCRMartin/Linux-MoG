@@ -38,33 +38,33 @@ ALLOWED = {
 # #ifdef __linux__ blocks (see original_line), so they stay valid.
 _GF = 'src/routines/GetAFile/getfile.c'
 ALLOWED_LINES = {
-    (_GF, 251): 'centring offset of the prompt: a short text, under 320',
-    (_GF, 338): 'pdir holds a BPTR as struct FileLock *, as on the Amiga: '
+    (_GF, 250): 'centring offset of the prompt: a short text, under 320',
+    (_GF, 337): 'pdir holds a BPTR as struct FileLock *, as on the Amiga: '
                 'pointer and BPTR are both 64 bits, so it round-trips',
-    (_GF, 361): 'pdir: BPTR kept in a struct FileLock * (see line 338)',
-    (_GF, 381): 'pdir: BPTR kept in a struct FileLock * (see line 338)',
-    (_GF, 385): 'end-of-buffer test on pointers cast to ULONG: both sides '
+    (_GF, 359): 'pdir: BPTR kept in a struct FileLock * (see line 337)',
+    (_GF, 379): 'pdir: BPTR kept in a struct FileLock * (see line 337)',
+    (_GF, 383): 'end-of-buffer test on pointers cast to ULONG: both sides '
                 'lose the same high bits, so the worst case (buffer across '
                 'a 4 GB boundary) is an early "Directory Truncated!", '
                 'never an overrun',
-    (_GF, 386): 'second half of the test at line 385',
-    (_GF, 416): '(char *)(more = (long)NL): always NULL',
-    (_GF, 466): 'y coordinate of a list row, under 120',
-    (_GF, 470): 'y coordinate of a list row, under 120',
-    (_GF, 471): 'y coordinate of a list row, under 120',
-    (_GF, 476): 'RectFill coordinates within the 320x120 requester',
-    (_GF, 512): 'AutoRequest width: a short message plus 50',
+    (_GF, 384): 'second half of the test at line 383',
+    (_GF, 414): '(char *)(more = (long)NL): always NULL',
+    (_GF, 463): 'y coordinate of a list row, under 120',
+    (_GF, 467): 'y coordinate of a list row, under 120',
+    (_GF, 468): 'y coordinate of a list row, under 120',
+    (_GF, 473): 'RectFill coordinates within the 320x120 requester',
+    (_GF, 507): 'AutoRequest width: a short message plus 50',
     # CPK (rt/current), with rt/rt_compat.h forced in
-    ('src/cpk/rou2.c', 128): '(int)fgets(): fgets is rt_fgets, which '
+    ('src/cpk/rou2.c', 123): '(int)fgets(): fgets is rt_fgets, which '
                                 'returns NULL or (char *)1',
-    ('src/cpk/rou2.c', 308): '(int)fgets(): see rou2.c:128',
-    ('src/cpk/rou2.c', 361): '(int)fgets(): see rou2.c:128',
-    ('src/cpk/rou2.c', 86):  'Close() of a BPTR kept in a struct '
+    ('src/cpk/rou2.c', 303): '(int)fgets(): see rou2.c:123',
+    ('src/cpk/rou2.c', 356): '(int)fgets(): see rou2.c:123',
+    ('src/cpk/rou2.c', 84):  'Close() of a BPTR kept in a struct '
                                 'FileHandle *: both 64 bits, round-trips',
-    ('src/cpk/main.c', 362): 'Close() of a BPTR kept in a struct '
-                                'FileHandle * (see rou2.c:86)',
-    ('src/cpk/main.c', 429): 'Close() of a BPTR kept in a struct '
-                                'FileHandle * (see rou2.c:86)',
+    ('src/cpk/main.c', 358): 'Close() of a BPTR kept in a struct '
+                                'FileHandle * (see rou2.c:84)',
+    ('src/cpk/main.c', 425): 'Close() of a BPTR kept in a struct '
+                                'FileHandle * (see rou2.c:84)',
     # BiopLib (bioplib), the GTK programs' PDB and CSSR reader/writer
     ('src/bioplib/stringcat.c', 102): 'blStrncat(): the size of the output '
                                   'buffer, from a sizeof() or a constant, '

@@ -216,8 +216,7 @@ GadgetCANCEL(APTR object)
 
    Input:   struct Gagdet     *gadget     The gadget to highlight
 */
-Highlight(gadget)
-struct Gadget *gadget;
+Highlight(struct Gadget *gadget)
 {
    gadget->GadgetText->FrontPen = 1;
    return(0);
@@ -228,8 +227,7 @@ struct Gadget *gadget;
 
    Input:   struct Gagdet     *gadget     The gadget to unhighlight
 */
-Unhighlight(gadget)
-struct Gadget *gadget;
+Unhighlight(struct Gadget *gadget)
 {
    gadget->GadgetText->FrontPen = 3;
    return(0);

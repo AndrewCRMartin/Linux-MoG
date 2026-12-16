@@ -192,7 +192,7 @@ main(int argc,
 /**************************************************************************/
 /* Open the Amiga libraries
 */
-OpenLibraries()
+OpenLibraries(void)
 {
    if ((IntuitionBase=(struct IntuitionBase *)
                OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
@@ -215,7 +215,7 @@ OpenLibraries()
 */
 struct Screen *MoGScreen = NULL;
 
-OpenDisplay()
+OpenDisplay(void)
 {
 
    struct NewWindow NewWindowStructure1 = {
@@ -317,7 +317,7 @@ OpenDisplay()
 /**************************************************************************/
 /* Unhighlight all file types
 */
-ClearTypes()
+ClearTypes(void)
 {
    Unhighlight(&PDB);
    Unhighlight(&CSSR);   
@@ -328,7 +328,7 @@ ClearTypes()
 /**************************************************************************/
 /* Unhighlight all selection modes
 */
-ClearSelect()
+ClearSelect(void)
 {
    Unhighlight(&All);
    Unhighlight(&NoH);
@@ -343,8 +343,7 @@ ClearSelect()
 
    Input:   char     *string     Error message
 */
-Die(string)
-char *string;
+Die(char *string)
 {
 
    /* Doesn't matter if Window is null: will go to Workbench */
@@ -361,8 +360,7 @@ char *string;
 
    Input:   APTR  object      Ignored!
 */
-void QuitProgram(object)
-APTR object;
+void QuitProgram(APTR object)
 {
    if(Window)        CloseWindow(Window);
    
@@ -381,8 +379,7 @@ APTR object;
 
    Input:   APTR  object      Address of gadget selected.
 */
-HandleGadget(object)
-APTR object;
+HandleGadget(APTR object)
 {
    if (object == (APTR)&All)     { SelectAll(object);       return(0); }
    if (object == (APTR)&NoH)     { SelectNoH(object);       return(0); }

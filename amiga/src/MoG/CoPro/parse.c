@@ -434,7 +434,7 @@ int GetParam(char  *command,
 #define MAXNUMPARAM 10           /* Max number of numeric parameters    */
 #define MAXSTRPARAM 2            /* Max number of string parameters     */
 #define MAXSTRLEN   80           /* Max length of retuyrned string      */
-main()
+main(void)
 {
    KeyWd keywords[NCOMM];        /* Array to store keywords             */
    char  *strparam[MAXSTRPARAM], /* Array for returned strings          */

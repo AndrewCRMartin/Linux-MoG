@@ -62,9 +62,7 @@
 #include "cpk.h"
 
 /**************************************************************************/
-main(argc,argv)
-int   argc;
-char  **argv;
+main(int argc, char **argv)
 {
    int j,
        k;
@@ -254,7 +252,7 @@ static void LxQuit(void)
 }
 
 /* GTK: a window with CPK's menus and a table of its settings */
-OpenControlWindow()
+OpenControlWindow(void)
 {
    GetScreenSizes();
    IText52.IText       = "Export";
@@ -267,7 +265,7 @@ OpenControlWindow()
    return(0);
 }
 #else
-OpenControlWindow()
+OpenControlWindow(void)
 {
    struct NewWindow newwindow =
    {
@@ -304,7 +302,7 @@ OpenControlWindow()
 /*
    Main program event loop
 */
-DoEventLoop()
+DoEventLoop(void)
 {
    /* Variables for IDCMP handling */
    struct   IntuiMessage *message;
@@ -371,7 +369,7 @@ HandleMenu(USHORT firstcode)
 #endif
 
 /**************************************************************************/
-OpenLibraries()
+OpenLibraries(void)
 {
 #ifdef __linux__
    /* The GTK version uses no Amiga libraries */
@@ -393,8 +391,7 @@ OpenLibraries()
 
 
 /**************************************************************************/
-Die(string)
-char *string;
+Die(char *string)
 {
    printf("Program initialisation fails. Error in %s\n",string);
 
@@ -409,8 +406,7 @@ char *string;
    Get out of the program, clearing up anything we have open.
    If called with a non-NULL parameter, prompts first
 */
-QuitProgram(object)
-APTR object;
+QuitProgram(APTR object)
 {
 #ifdef __linux__
    /* Linux: only the window's close button asks (object (APTR)1, from
@@ -462,7 +458,7 @@ APTR object;
    This routine gets the screen sizes from the WB and sets up to use
    the same size, but non-interlace.
 */
-GetScreenSizes()
+GetScreenSizes(void)
 {
    struct Screen ScreenBuffer;
 #ifdef __linux__
@@ -507,7 +503,7 @@ GetScreenSizes()
    directory. If not found, looks in S: and then gives up.
    If a file is opened, it calls the interpreter with the setup flag set.
 */
-ReadDefaults()
+ReadDefaults(void)
 {
    struct FileHandle *fh = NULL;
 

@@ -59,7 +59,7 @@ extern struct Menu     MenuRender1;
 extern struct Menu     Menu1;
 extern struct MenuItem MenuItemRender1;
 extern struct MenuItem MenuItemRender2;
-DoRayTrace()
+DoRayTrace(void)
 {
    int      i,    j,
             ii,   jj,
@@ -181,7 +181,7 @@ DoRayTrace()
 
 
 /********************************************************************/
-CheckIDCMP()
+CheckIDCMP(void)
 {
    /* Variables for IDCMP handling */
    struct   IntuiMessage *message;
@@ -238,10 +238,7 @@ CheckIDCMP()
 }
 
 /********************************************************************/
-raytrace(brite,line,w)  /* Do the raytracing */
-double   brite[3],
-         *line;
-struct   world    *w;
+raytrace(double *brite, double *line, struct world *w)  /* Do the raytracing */
 {
    double   t,
             tmin;
@@ -316,10 +313,7 @@ struct   world    *w;
 /* 
    Calculate ray for pixel i,j
 */
-pixline(line,o,i,j)
-double   *line;
-struct   observer *o;
-int      i,j;
+pixline(double *line, struct observer *o, int i, int j)
 {
    double   x,y,
             tp[3];
@@ -343,8 +337,7 @@ int      i,j;
 /*
    a=b-c for vectors
 */
-vecsub(a,b,c)
-double *a,*b,*c;
+vecsub(double *a, double *b, double *c)
 {
    int k;
 
@@ -359,10 +352,7 @@ double *a,*b,*c;
    Intersection of sphere and line.
    t returns the parameter for where on the line
 */
-intsplin(t,line,sp)
-double   *t,
-         *line;
-struct   sphere   *sp;
+intsplin(double *t, double *line, struct sphere *sp)
 {
    double   a,b,c,d,
             p,q,
@@ -403,10 +393,7 @@ struct   sphere   *sp;
 /*
    generate the equation of a line through the two points a and b
 */
-genline(l,a,b)
-double   *l,
-         *a,
-         *b;
+genline(double *l, double *a, double *b)
 {
    int k;
 
@@ -423,9 +410,7 @@ double   *l,
 /*
    dot product of 2 vectors
 */
-double dot(a,b)
-double   *a,
-         *b;
+double dot(double *a, double *b)
 {
    return(a[0]*b[0] + a[1]*b[1] + a[2]*b[2]);
 }
@@ -434,10 +419,7 @@ double   *a,
 /*
    calculate position of a point on the line with parameter t
 */
-point(pos,t,line)
-double   *pos,
-         t,
-         *line;
+point(double *pos, double t, double *line)
 {
    int      k;
    double   a;
@@ -455,12 +437,8 @@ double   *pos,
 /*
    Are we looking at a highlight?
 */
-glint(brite,p,w,spc,incident)
-double   brite[3];
-struct   patch    *p;
-struct   world    *w;
-struct   sphere   *spc;
-double   *incident;
+glint(double *brite, struct patch *p, struct world *w, struct sphere *spc,
+      double *incident)
 {
    int      k,l,
             firstlite = 1;
@@ -519,11 +497,7 @@ cont:
 /*
    How bright is the patch?
 */
-pixbrite(brite,p,w,spc)
-double   brite[3];
-struct   patch    *p;
-struct   world    *w;
-struct   sphere   *spc;
+pixbrite(double *brite, struct patch *p, struct world *w, struct sphere *spc)
 {
    int      k,l;
    double   line[6],
@@ -575,9 +549,7 @@ cont:
 /*
    Normal (radial) direction of sphere
 */
-setnorm(p,s)
-struct   patch    *p;
-struct   sphere   *s;
+setnorm(struct patch *p, struct sphere *s)
 {
    double   *t,
             a;
@@ -598,9 +570,7 @@ struct   sphere   *s;
 /*
    a=b for colors
 */
-colorcpy(a,b)
-double   *a,
-         *b;
+colorcpy(double *a, double *b)
 {
    int k;
 
@@ -615,10 +585,7 @@ double   *a,
    Law of reflection, n is unit normal,
    x is incoming ray, y is outgoing ray
 */
-reflect(y,n,x)
-double   *y,
-         *n,
-         *x; 
+reflect(double *y, double *n, double *x)
 {
    double   u[3],
             v[3],
@@ -651,10 +618,7 @@ double   *y,
 /*
    vector product a=b^c
 */
-vecprod(a,b,c)
-double   *a,
-         *b,
-         *c;
+vecprod(double *a, double *b, double *c)
 {
    a[0]=b[1]*c[2]-b[2]*c[1];
    a[1]=b[2]*c[0]-b[0]*c[2];
@@ -667,8 +631,7 @@ double   *a,
 /*
    Is vector null?
 */
-veczero(v)
-double   *v;
+veczero(double *v)
 {
    if(v[0] != 0.0) return(0);
    if(v[1] != 0.0) return(0);
@@ -680,9 +643,7 @@ double   *v;
 /*
    Do a HAM pixel
 */
-ham(i,j,brite)
-int      i,j;
-double   brite[3];
+ham(int i, int j, double *brite)
 {
    int   k,
          pix[3];
@@ -745,9 +706,7 @@ static   int   creg[32][3]=
 */
 extern struct Menu MenuRender1;
 
-InitHAMScreen(width,height)
-int   width,
-      height;
+InitHAMScreen(int width, int height)
 {
    int      i;
    static   UWORD pointer[] = {0,0,0,0,0,0};
@@ -840,10 +799,7 @@ int   width,
    return(0);
 }
 /********************************************************************/
-ham2(i,j,pix)
-int   i,
-      j;
-int   pix[3];
+ham2(int i, int j, int *pix)
 {
    int      k;
    static   int   prevpix[3],
@@ -911,9 +867,7 @@ reg:
   Return the pen nearest to the color c.
   Allocate a new register if necessary and possible.
 */
-nearestp(c,dist)
-int   *c,
-      *dist;
+nearestp(int *c, int *dist)
 {
    int   i,
          mindist,
@@ -950,9 +904,7 @@ int   *c,
    The 'distance' between two colours.
    After we correct the worst colour.
 */
-coldist(a,b)
-int   *a,
-      *b;
+coldist(int *a, int *b)
 {
    int   k,
          r,
@@ -973,9 +925,7 @@ int   *a,
  
  
 /********************************************************************/
-coldist2(a,b)   /* the 'distance' between two colors */
-int   *a,
-      *b;
+coldist2(int *a, int *b)  /* the 'distance' between two colors */
 {
    int   k,
          r,
@@ -993,10 +943,7 @@ int   *a,
 }
 /********************************************************************/
 
-cshade(line,w,brite)
-double *line;
-struct world *w;
-double *brite;
+cshade(double *line, struct world *w, double *brite)
 {
    int k;
    struct sphere *spnear;
@@ -1109,9 +1056,7 @@ spec = 0.0;
 
 
 /********************************************************************/
-InitEHBScreen(width,height)
-int   width,
-      height;
+InitEHBScreen(int width, int height)
 {
    int      i;
    static   UWORD pointer[] = {0,0,0,0,0,0};
@@ -1205,9 +1150,7 @@ int   width,
    return(0);
 }
 /********************************************************************/
-ehb2(x,y,rgb)
-int x,y;
-int rgb[3];
+ehb2(int x, int y, int *rgb)
 {
    int pen,
        diff;
@@ -1220,9 +1163,7 @@ int rgb[3];
    return(0);
 }
 /********************************************************************/
-nearestpehb(c,dist)
-int   *c,
-      *dist;
+nearestpehb(int *c, int *dist)
 {
    int   i,
          mindist,
@@ -1267,9 +1208,7 @@ int   *c,
 }
  
 /********************************************************************/
-coldist2ehb(a,b)   /* the 'distance' between two colors */
-int   *a,
-      *b;
+coldist2ehb(int *a, int *b)  /* the 'distance' between two colors */
 {
    int   k,
          r,
@@ -1286,9 +1225,7 @@ int   *a,
    return(r);
 }
 /********************************************************************/
-coldist2behb(a,b)   /* the 'distance' between two colors */
-int   *a,
-      *b;
+coldist2behb(int *a, int *b)  /* the 'distance' between two colors */
 {
    int   k,
          r,
@@ -1305,9 +1242,7 @@ int   *a,
    return(r);
 }
 /********************************************************************/
-ehb(i,j,brite)
-int      i,j;
-double   brite[3];
+ehb(int i, int j, double *brite)
 {
    int   k,
          pix[3];
@@ -1329,7 +1264,7 @@ double   brite[3];
    return(0);
 }
 /********************************************************************/
-DoPreview()
+DoPreview(void)
 {
    int      j,
             si,   sj,
@@ -1463,11 +1398,7 @@ DoPreview()
    return(0);
 }
 /********************************************************************/
-DrawSphere(sph,scale,offx,offy)
-struct sphere  *sph;
-double         scale;
-int            offx,
-               offy;
+DrawSphere(struct sphere *sph, double scale, int offx, int offy)
 {
    int      x,y,r,
             pen,
@@ -1531,8 +1462,7 @@ int            offx,
 /*
    Index sort the spheres on Z
 */
-IndexSpheres(indx)
-int *indx;
+IndexSpheres(int *indx)
 {
    float *z;
    int   j;

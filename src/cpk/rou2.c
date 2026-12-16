@@ -77,9 +77,7 @@ static void LxTrim(char *s)              /* less trailing spaces          */
 /*
    Reads a file of commands
 */
-ReadFile(file,ados)
-char *file;
-int  ados;
+ReadFile(char *file, int ados)
 {
    int      retval = 0;
 
@@ -115,10 +113,7 @@ int  ados;
 /*
    Actually interpret commands from AmigaDOS or Level2 file
 */
-Interpret(fh,fp,init)
-struct   FileHandle *fh;
-FILE     *fp;
-int      init;
+Interpret(struct FileHandle *fh, FILE *fp, int init)
 {
    int      temp,
             j,
@@ -387,8 +382,7 @@ top:  switch(parse(buffer,NCOMM,keywords,floatparam,strparam))
 /*
    Loads a PDB file into the World sphere array
 */
-DoLoadPDB(file)
-char *file;
+DoLoadPDB(char *file)
 {
    int            natom,
                   i;
@@ -506,8 +500,7 @@ char *file;
 /*
    Loads a MOG file into the World sphere array
 */
-DoLoadMOG(file)
-char *file;
+DoLoadMOG(char *file)
 {
    struct FileHandle *fh = NULL;
    int               natom,
@@ -678,7 +671,7 @@ char *file;
 /*
    Apply the rotation matrix and transfer coords to the World structure
 */
-MolToWorld()
+MolToWorld(void)
 {
    int   i,j;
    COOR  mean  = {0.0,0.0,0.0};
@@ -746,9 +739,7 @@ MolToWorld()
    This function sets up anything not set elsewhere and adjusts the
    exposure.
 */
-SetUp(o,w)
-struct   observer *o;
-struct   world    *w;
+SetUp(struct observer *o, struct world *w)
 {
    double   alt,
             az,
@@ -869,10 +860,7 @@ struct   world    *w;
 /*
    Set colours based on a residue zone 
 */
-SetZoneColour(res1,res2,col)
-int   res1,
-      res2,
-      col;
+SetZoneColour(int res1, int res2, int col)
 {
    int   j,
          k;
@@ -906,9 +894,7 @@ int   res1,
 /*
    Set colours based on a residue name
 */
-SetResColour(res,col)
-char  *res;
-int   col;
+SetResColour(char *res, int col)
 {
    int   j,
          k;
@@ -936,9 +922,7 @@ int   col;
 /*
    Set colours based on an atom name
 */
-SetAtomColour(atm,col)
-char  *atm;
-int   col;
+SetAtomColour(char *atm, int col)
 {
    int   j,
          k,
@@ -982,10 +966,7 @@ int   col;
 /*
    Checks a value is within range and sets to an extreme if not
 */
-RangeCheck(value,minval,maxval)
-double   *value,
-         minval,
-         maxval;
+RangeCheck(double *value, double minval, double maxval)
 {
    if(*value < minval)
    {
@@ -1003,8 +984,7 @@ double   *value,
 /*
    Set any remaining spheres to default colour
 */
-InsertDefColour(defcol)
-int defcol;
+InsertDefColour(int defcol)
 {
    int j;
    
@@ -1026,7 +1006,7 @@ int defcol;
 /*
    Refresh messages in the control Window
 */
-RefreshMessages()
+RefreshMessages(void)
 {
    struct RastPort *rp;
    int basex,

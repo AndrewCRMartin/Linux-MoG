@@ -39,7 +39,7 @@ struct GfxBase *GfxBase;
 struct IntuitionBase *IntuitionBase;
 
 
-VOID main()
+VOID main(void)
 {
 	IntuitionBase = (struct IntuitionBase *)
 			OpenLibrary("intuition.library", 0);

@@ -177,8 +177,7 @@ struct Menu Menu1 = {
 #define MenuList1 Menu1
 
 
-void HandleEvent(object)
-APTR object;
+void HandleEvent(APTR object)
 {
   if (object == (APTR)&MenuItem1) { SaveIt(object); return; }
   if (object == (APTR)&MenuItem2) { SaveAs(object); return; }

@@ -203,7 +203,7 @@ myputs(struct FileHandle *file,
 #ifdef DEMO
 #include <stdio.h>
 
-main()
+main(void)
 {
    char string[80];
    struct FileHandle *in,*out;

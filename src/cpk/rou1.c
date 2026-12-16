@@ -59,8 +59,7 @@
 /*
    Opens and reads a file of commands and executes them
 */
-OpenFile(object)
-APTR object;
+OpenFile(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
@@ -100,8 +99,7 @@ APTR object;
 /*
    Change screen mode to HAM
 */
-SetHAM(object)
-APTR object;
+SetHAM(APTR object)
 {
    ScreenMode = 0;
    RefreshMessages();
@@ -112,8 +110,7 @@ APTR object;
 /*
    Change screen mode to EHB
 */
-SetEHB(object)
-APTR object;
+SetEHB(APTR object)
 {
    ScreenMode = 1;
    RefreshMessages();
@@ -124,8 +121,7 @@ APTR object;
 /*
    Sets the size scaling factor
 */
-SetFullSize(object)
-APTR object;
+SetFullSize(APTR object)
 {
    Size = 1;
    RefreshMessages();
@@ -136,8 +132,7 @@ APTR object;
 /*
    Sets the size scaling factor
 */
-SetHalfSize(object)
-APTR object;
+SetHalfSize(APTR object)
 {
    Size = 2;
    RefreshMessages();
@@ -148,8 +143,7 @@ APTR object;
 /*
    Sets the size scaling factor
 */
-SetQuarterSize(object)
-APTR object;
+SetQuarterSize(APTR object)
 {
    Size = 4;
    RefreshMessages();
@@ -160,8 +154,7 @@ APTR object;
 /*
    Sets the size scaling factor
 */
-SetEighthSize(object)
-APTR object;
+SetEighthSize(APTR object)
 {
    Size = 8;
    RefreshMessages();
@@ -172,8 +165,7 @@ APTR object;
 /*
    Set rendering mode to Ray Trace
 */
-SetRT(object)
-APTR object;
+SetRT(APTR object)
 {
    ColourMode = 0;
    RefreshMessages();
@@ -184,8 +176,7 @@ APTR object;
 /*
    Set rendering mode to constant shading
 */
-SetShade(object)
-APTR object;
+SetShade(APTR object)
 {
    ColourMode = 1;
    RefreshMessages();
@@ -196,8 +187,7 @@ APTR object;
 /*
    Put up requester to load a PDB file
 */
-LoadPDB(object)
-APTR object;
+LoadPDB(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
@@ -232,8 +222,7 @@ APTR object;
 /*
    Put up requester to load a MOG file
 */
-LoadMOG(object)
-APTR object;
+LoadMOG(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
@@ -273,8 +262,7 @@ APTR object;
    Set up observer and world parameters,
    Do the actual rendering.
 */
-Render(object)
-APTR object;
+Render(APTR object)
 {
    /* Variables for IDCMP handling */
    struct   IntuiMessage *message;
@@ -344,8 +332,7 @@ APTR object;
    Set up observer and world parameters,
    Do the actual preview.
 */
-Preview(object)
-APTR object;
+Preview(APTR object)
 {
    /* Variables for IDCMP handling */
    struct   IntuiMessage *message;
@@ -398,8 +385,7 @@ APTR object;
 /*
    Writes the screen as an IFF file
 */
-SaveIFF(object)
-APTR object;
+SaveIFF(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
@@ -435,8 +421,7 @@ APTR object;
 /**************************************************************************/
 /* GTK: Project > Export > IFF, PNG or JPEG Picture (format 0, 1, 2)
 */
-ExportImage(format)
-int format;
+ExportImage(int format)
 {
    static char *titles[3] = {"Export IFF Picture","Export PNG Picture",
                              "Export JPEG Picture"},
@@ -484,8 +469,7 @@ extern UBYTE               SetViewSetView3_1SIBuff[20];
 extern UBYTE               SetViewSetView3_2SIBuff[20];
 extern UBYTE               SetViewSetView3_3SIBuff[20];
 
-ApplyMatrix(object)
-APTR  object;
+ApplyMatrix(APTR object)
 {
 #ifndef DEBUG
    int  counter;
@@ -577,8 +561,7 @@ extern UBYTE            ColourColourAtColSIBuff[2];
 extern UBYTE            ColourColourTyColSIBuff[2];
 extern UBYTE            ColourColourZoColSIBuff[2];
 extern UBYTE            ColourColourDefColSIBuff[4];
-DoColouring(object)
-APTR object;
+DoColouring(APTR object)
 {
    struct IntuiMessage *message;
    ULONG Signals;
@@ -710,7 +693,7 @@ APTR object;
    return(0);
 }
 
-ResetColourReq()
+ResetColourReq(void)
 {
    /* Blank the strings */
    ColourColourRes1SIBuff[0] = '\0';
@@ -728,8 +711,7 @@ ResetColourReq()
 /*
    Put up colouring requester and set colours
 */
-RemoveImage(object)
-APTR object;
+RemoveImage(APTR object)
 {
 #ifdef __linux__
    lx_image_close();
@@ -751,8 +733,7 @@ APTR object;
    Put up the About requester
 */
 extern struct  Requester   AboutRequesterStructure1;
-About(object)
-APTR object;
+About(APTR object)
 {
 #ifndef DEBUG
    int  counter;
@@ -788,8 +769,7 @@ extern struct Gadget BackgroundCANCEL;
 extern UBYTE BackgroundBackgroundTopRSIBuff[8];
 extern UBYTE BackgroundBackgroundTopGSIBuff[8];
 extern UBYTE BackgroundBackgroundTopBSIBuff[8];
-SetBackground(object)
-APTR object;
+SetBackground(APTR object)
 {
 #ifndef DEBUG
    int counter;
@@ -858,8 +838,7 @@ extern UBYTE  AmbientAmbientAmbRSIBuff[8];
 extern UBYTE  AmbientAmbientAmbGSIBuff[8];
 extern UBYTE  AmbientAmbientAmbBSIBuff[8];
 
-SetAmbient(object)
-APTR object;
+SetAmbient(APTR object)
 {
 #ifndef DEBUG
    int counter;
@@ -918,8 +897,7 @@ APTR object;
 /*
    Set surface type
 */
-SetSurfaceShiny(object)
-APTR object;
+SetSurfaceShiny(APTR object)
 {
    surface = BRIGHT;
    RefreshMessages();
@@ -930,8 +908,7 @@ APTR object;
 /*
    Set surface type
 */
-SetSurfaceMatt(object)
-APTR object;
+SetSurfaceMatt(APTR object)
 {
    surface = DULL;
    RefreshMessages();
@@ -958,8 +935,7 @@ extern UBYTE  LightLightPosYSIBuff[8];
 extern UBYTE  LightLightPosZSIBuff[8];
 extern UBYTE  LightLightCurrentSIBuff[2];
 
-SetLights(object)
-APTR object;
+SetLights(APTR object)
 {
    APTR     MIAddress;
    struct   IntuiMessage *message;

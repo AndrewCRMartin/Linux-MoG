@@ -119,8 +119,7 @@ USHORT SavePalette[32];
 /* === These Routines Open, Render, and Close the Color Window =========== */
 /* ======================================================================= */
 
-VOID InitColorSizes(depth)
-SHORT depth;
+VOID InitColorSizes(int depth)
 /* This routine adjusts the row and column variables based on the number
  * of colors supported by the ColorWindow's screen.
  */
@@ -134,9 +133,7 @@ SHORT depth;
 
 
 
-VOID DrawBox(rp, left, top, right, bottom)
-struct RastPort *rp;
-SHORT left, top, right, bottom;
+VOID DrawBox(struct RastPort *rp, int left, int top, int right, int bottom)
 /* A quick utility routine */
 {
 	SHORT savepen;
@@ -157,8 +154,7 @@ SHORT left, top, right, bottom;
 
 
 	 
-VOID ColorRectFill(pen)
-SHORT pen;
+VOID ColorRectFill(int pen)
 /* This routine sets the pen in the RastPort as the current pen selected
  * by the user, and then fills the color box with that pen color.
  */
@@ -171,7 +167,7 @@ SHORT pen;
 
 
 
-VOID DrawColorWindow()
+VOID DrawColorWindow(void)
 /* This routine fills in all the graphic details of the ColorWindow */
 {
 	SHORT col, row, colstart, colend, rowstart;
@@ -210,9 +206,7 @@ VOID DrawColorWindow()
 
 
 										
-struct Window *OpenColorWindow(screen, firstpen)
-struct Screen *screen;
-SHORT firstpen;
+struct Window *OpenColorWindow(struct Screen *screen, int firstpen)
 {
 	SHORT i;
 
@@ -239,8 +233,7 @@ SHORT firstpen;
 
 
 
-VOID CloseColorWindow(accept)
-BOOL accept;
+VOID CloseColorWindow(int accept)
 {
 	if (ColorWindow == NULL) return;
 
@@ -257,8 +250,7 @@ BOOL accept;
 /* === These Routines Manage the User Interaction ======================== */
 /* ======================================================================= */
 
-BOOL ColorGadgetGotten(gadget)
-struct Gadget *gadget;
+BOOL ColorGadgetGotten(struct Gadget *gadget)
 /* This routine manages the user's gadget selection.  If one of the 
  * end gadgets, such as OK or CANCEL, was selected then this routine
  * returns FALSE, else it returns TRUE.
@@ -289,8 +281,7 @@ struct Gadget *gadget;
 
 
 
-VOID ColorRange(first, last)
-SHORT first, last;
+VOID ColorRange(int first, int last)
 /* Create the color range from first to last */
 {
 	SHORT i;
@@ -354,8 +345,7 @@ SHORT first, last;
 
 
 
-VOID ColorWindowHit(x, y)
-SHORT x, y;
+VOID ColorWindowHit(int x, int y)
 /* The color boxes at the bottom-right of the ColorWindow are not gadgets.
  * Instead, it's just graphics and this routine is used to detect whether
  * the user has selected one of the color boxes.
@@ -400,8 +390,7 @@ SHORT x, y;
 
 
 
-VOID SetPropValueGrunt(value, y)
-SHORT value, y;
+VOID SetPropValueGrunt(int value, int y)
 {
 	UBYTE text[16];
 
@@ -418,8 +407,7 @@ SHORT value, y;
 
 
 
-VOID SetPropValues(red, green, blue)
-SHORT red, green, blue;
+VOID SetPropValues(int red, int green, int blue)
 /* Sets the text to the right of the prop gadgets */
 {
 	SHORT savepen;
@@ -438,7 +426,7 @@ SHORT red, green, blue;
 
 
 
-VOID ModifyRGBColors()
+VOID ModifyRGBColors(void)
 {
 	USHORT newred, newgreen, newblue;
 
@@ -453,7 +441,7 @@ VOID ModifyRGBColors()
 
 
 
-VOID ModifyHSLColors()
+VOID ModifyHSLColors(void)
 {
 	USHORT rgb;
 
@@ -469,7 +457,7 @@ VOID ModifyHSLColors()
 
 
 
-VOID ModifyColors()
+VOID ModifyColors(void)
 /* This routine reacts to the user playing with one of the prop gadgets */
 {
 	if (ColorTemplateGadgets[COLOR_HSL_RGB].Flags & SELECTED)
@@ -480,8 +468,7 @@ VOID ModifyColors()
 
 
 
-VOID SetRGBProps(rgb)
-USHORT rgb;
+VOID SetRGBProps(int rgb)
 {
 	USHORT red, green, blue;
 
@@ -501,8 +488,7 @@ USHORT rgb;
 
 
 
-VOID SetHSLProps(rgb)
-USHORT rgb;
+VOID SetHSLProps(int rgb)
 {
 	RGBToHSL(rgb,
 			&ColorPropsInfos[0].HorizPot,
@@ -514,7 +500,7 @@ USHORT rgb;
 
 
 
-VOID ResetColorProps()
+VOID ResetColorProps(void)
 /* This routine resets the proportional gadgets according to the current
  * pen number and the interaction technique
  */
@@ -634,10 +620,8 @@ VOID ResetColorProps()
  * 
  * 
  */
-BOOL DoColorWindow(screen, left, top, firstpen, usergb)
-struct Screen *screen;
-SHORT left, top, firstpen;
-BOOL usergb;
+BOOL DoColorWindow(struct Screen *screen, int left, int top, int firstpen,
+                   int usergb)
 {
 	struct IntuiMessage *message;
 	ULONG class;

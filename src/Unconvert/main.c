@@ -215,7 +215,7 @@ main(int argc,
 /**************************************************************************/
 /* Open the Amiga libraries
 */
-OpenLibraries()
+OpenLibraries(void)
 {
 #ifdef __linux__
    /* The GTK version uses no Amiga libraries */
@@ -244,7 +244,7 @@ struct Screen *MoGScreen = NULL;
 #ifdef __linux__
 
 /* GTK: just open the display; LxConvertWindow() is the window */
-OpenDisplay()
+OpenDisplay(void)
 {
    lx_set_program("unconvert");
    lx_init();
@@ -253,7 +253,7 @@ OpenDisplay()
 }
 #else
 
-OpenDisplay()
+OpenDisplay(void)
 {
 
    struct NewWindow NewWindowStructure1 = {
@@ -334,7 +334,7 @@ OpenDisplay()
 /**************************************************************************/
 /* Unhighlight all file types
 */
-ClearTypes()
+ClearTypes(void)
 {
    Unhighlight(&PDB);
    Unhighlight(&CSSR);   
@@ -347,8 +347,7 @@ ClearTypes()
 
    Input:   char     *string     Error message
 */
-Die(string)
-char *string;
+Die(char *string)
 {
 
    /* Doesn't matter if Window is null: will go to Workbench */
@@ -365,8 +364,7 @@ char *string;
 
    Input:   APTR  object      Ignored!
 */
-void QuitProgram(object)
-APTR object;
+void QuitProgram(APTR object)
 {
 #ifndef __linux__
    if(Window)        CloseWindow(Window);
@@ -387,8 +385,7 @@ APTR object;
 
    Input:   APTR  object      Address of gadget selected.
 */
-HandleGadget(object)
-APTR object;
+HandleGadget(APTR object)
 {
    if (object == (APTR)&PDB)     { TypePDB(object);         return(0); }
    if (object == (APTR)&CSSR)    { TypeCSSR(object);        return(0); }

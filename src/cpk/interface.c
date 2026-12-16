@@ -3022,8 +3022,7 @@ struct Requester LightRequesterStructure7 = {
 };
 
 
-void HandleEvent(object)
-APTR object;
+void HandleEvent(APTR object)
 {
   if (object == (APTR)&MenuItem12) { OpenFile(object); return; }
   if (object == (APTR)&MenuItem13) { Preview(object); return; }

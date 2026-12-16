@@ -275,7 +275,7 @@ void Interpret(char *buffer)
 /* Main program
 */
 
-main()
+main(void)
 {
    OpenLibraries();
    SetupParser();
