@@ -312,6 +312,16 @@ insertion code and then its chain, both optional (a space when blank):
     (ctest convert_gtk_roundtrip: HIS 216 made 215A, through Convert
     and UnConvert; mog_gtk: chains and insertion codes, each there or
     not, read and saved by MoG.)
+  - Atom labels: an atom's label (clicked on, or Display > Labels > All
+    Atoms; on the screen and in the PostScript, HPGL and PDF plots),
+    and Show Coordinates' "Atom:" message, give its residue with the
+    chain and insertion code when it has either, as a PDB residue
+    specification: "HIS L215A-CA" (the message: "CA  HIS L215A"); a
+    numeric chain has a '.' after it: "HIS 1.214A-CA". With
+    neither, they are as before ("HIS  215-CA"). A version 1 file's
+    chain "0" is how version 1 writes a blank chain, so MoG reads it
+    as blank. (linux/mog/atomlabel.c, from rou2a.c's DisplayLabels()
+    and PickAtom() and rou2b.c's plots; ctest mog_gtk.)
 
 All in #ifdef __linux__ blocks (src/MoG/mog.h, FileIO.c and rou2b.c,
 src/Convert/main.c and rou2.c, src/Unconvert/rou2.c, src/cpk/rou2.c), with

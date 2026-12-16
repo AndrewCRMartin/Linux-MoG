@@ -97,6 +97,12 @@ extern int LxShowH,
 int LxIsWater(char *resnam);
 #define LX_HIDE(j) ((!LxShowH && mol[(j)].atnam[0] == 'H') || \
                     (!LxShowWater && LxIsWater(mol[(j)].resnam)))
+/* Linux: an atom's label with its chain and insertion code, if it has
+   either: "HIS L215A-CA" (linux/mog/atomlabel.c)
+*/
+int  LxHasChainOrInsert(int j);
+void LxResidueSpec(int j, char *buf, int size);
+void LxAtomLabel(int j, char *buf, int size);
 #endif
 
 /*------------------------------------------------------------------------*/

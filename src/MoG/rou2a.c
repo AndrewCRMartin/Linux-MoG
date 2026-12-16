@@ -906,11 +906,15 @@ DisplayLabels(void)
       if(mol[j].label)
 #endif
       {
+#ifdef __linux__
+         LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
+#else
          p=string;
          p=stpcpy(p,mol[j].resnam);
          sprintf(p,"%5d-",mol[j].resnum);
          p+=6;
          p=stpcpy(p,mol[j].atnam);
+#endif
          
          Move(rp1,mol[j].dispx+3,mol[j].dispy-3);
          Text(rp1,string,strlen(string));
@@ -947,6 +951,22 @@ PickAtom(int mousex,
 
          if(showcoords)
          {  /* Show coords in requester */
+#ifdef __linux__
+            /* With the chain and insertion code, if it has either */
+            if(LxHasChainOrInsert(j))
+            {
+               char lxres[24];
+               LxResidueSpec(j,lxres,sizeof(lxres));
+               sprintf(buffer,"Atom:%7.3lf %7.3lf %7.3lf %4s %4s %s",
+                       mol[j].truex,
+                       mol[j].truey,
+                       mol[j].truez,
+                       mol[j].atnam,
+                       mol[j].resnam,
+                       lxres);
+            }
+            else
+#endif
             sprintf(buffer,"Atom:%7.3lf %7.3lf %7.3lf %4s %4s%5d",
                     mol[j].truex,
                     mol[j].truey,

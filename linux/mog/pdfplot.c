@@ -88,7 +88,7 @@ static void ps_square(void)
 static void colour_plot(char *FName)
 {
    int    j, linknum, offset, x1i, y1i, x2i, y2i;
-   char   string[20], *p;
+   char   string[24];
 
    PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
    ScaleForPlot();
@@ -145,11 +145,7 @@ static void colour_plot(char *FName)
    {
       if(mol[j].label && !LX_HIDE(j))
       {
-         p = string;
-         p = stpcpy(p, mol[j].resnam);
-         sprintf(p, "%5d-", mol[j].resnum);
-         p += 6;
-         p = stpcpy(p, mol[j].atnam);
+         LxAtomLabel(j, string, sizeof(string));
          if(mol[j].PSx > 0.0 && mol[j].PSx < 1.0 &&
             mol[j].PSy > 0.0 && mol[j].PSy < 1.0)
             PSLText(mol[j].PSx, mol[j].PSy, string);

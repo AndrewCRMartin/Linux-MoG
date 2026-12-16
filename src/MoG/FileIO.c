@@ -268,6 +268,10 @@ ReadCoord(struct FileHandle *fp,
 #ifndef __linux__
              mol[j].link[4] = 0;   /* Not used in current file format */
 #endif
+#ifdef __linux__
+      /* Version 1 writes a blank chain as "0" */
+      if(lxnlink != 8 && !strcmp(mol[j].chain,"0")) mol[j].chain[0] = '\0';
+#endif
              
          /* Set default colour for all links */
          count2=0;

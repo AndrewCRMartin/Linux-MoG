@@ -1,0 +1,56 @@
+/*************************************************************************
+
+   atomlabel.c: an atom's label, as a click on it shows it (the GTK
+   build only; linux/README).
+
+   MoG labels an atom with its residue name, residue number and atom
+   name ("HIS  215-CA"): on the screen (DisplayLabels(), rou2a.c), in
+   the PostScript, HPGL and PDF plots, and, with Show Coordinates on,
+   in the "Atom:" message (PickAtom(), rou2a.c). When the atom has a
+   chain or an insertion code (ENTRY's chain and insert), the residue
+   is given as a PDB-style residue specification instead, chain then
+   number then insertion code ("HIS L215A-CA"); a numeric chain is
+   followed by a '.', to keep it apart from the number ("HIS 1.214A-CA").
+   With neither, the label is the original one.
+
+*************************************************************************/
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#include "includes.h"
+#include "mog.h"
+
+/* Has atom j a chain or an insertion code? */
+int LxHasChainOrInsert(int j)
+{
+   return((mol[j].chain[0]  && mol[j].chain[0]  != ' ') ||
+          (mol[j].insert[0] && mol[j].insert[0] != ' '));
+}
+
+/* Atom j's residue: chain, number and insertion code ("L215A"); a
+   numeric chain with a '.' after it ("1.214A") */
+void LxResidueSpec(int j, char *buf, int size)
+{
+   int chain = (mol[j].chain[0] && mol[j].chain[0] != ' ');
+   snprintf(buf, (size_t)size, "%s%s%d%s",
+            chain ? mol[j].chain : "",
+            chain && isdigit((unsigned char)mol[j].chain[0]) ? "." : "",
+            mol[j].resnum,
+            mol[j].insert[0] == ' ' ? "" : mol[j].insert);
+}
+
+/* Atom j's label: "HIS  215-CA", or with a chain or insertion code
+   "HIS L215A-CA" */
+void LxAtomLabel(int j, char *buf, int size)
+{
+   char res[24];
+   if(!LxHasChainOrInsert(j))
+   {
+      snprintf(buf, (size_t)size, "%s%5d-%s",
+               mol[j].resnam, mol[j].resnum, mol[j].atnam);
+      return;
+   }
+   LxResidueSpec(j, res, sizeof(res));
+   snprintf(buf, (size_t)size, "%s %s-%s", mol[j].resnam, res, mol[j].atnam);
+}

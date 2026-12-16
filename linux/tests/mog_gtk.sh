@@ -277,6 +277,30 @@ prun ins.txt > /dev/null
    fail "insertion codes and chains not kept: $(tail -4 ins2.mog)"
 rm -f ins.mog ins2.mog ins.txt
 
+# A clicked atom's label (and Show Coordinates' message) has its chain
+# and insertion code, if it has either: "HIS L215A-CA", a numeric chain
+# with a '.' ("ALA 1.214A-CA"); with neither, as before. The plots'
+# labels are the same
+cat > lab.mog <<'EOS'
+VERSION 2.0
+    4
+  -1.200   1.200   0.000   0.000   0.000   0.000
+  -1.200   0.000   0.000    1    0    0    0    0    0    0    0 CA   GLY   215   L
+   0.000   0.000   0.000    1    0    0    0    0    0    0    0 CA   HIS   215 A L
+   1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
+   0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
+EOS
+printf 'file lab.mog\nmenu Project/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 140 79\nclick 252 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu Project/Plot/PostScript\nquit 0\n' > lab.txt
+prun lab.txt > lab.out
+grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
+   fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
+grep -qx 'MESSAGE: Atom:  1.200   0.000   0.000   CA  SER  216 -> OK' lab.out ||
+   fail "clicked atom with neither: not as before"
+[ "$(grep ') show$' lab.ps | tr '\n' '|')" = \
+  "(GLY L215-CA) show|(HIS L215A-CA) show|(SER  216-CA) show|(ALA 1.214A-CA) show|" ] ||
+   fail "plot labels: $(grep ') show$' lab.ps | tr '\n' ' ')"
+rm -f lab.mog lab.txt lab.out lab.ps
+
 # Project > Plot > PDF: the PostScript plot in the screen's colours,
 # made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (Project > Paper, or here
 # a defaults file), the page is cropped to the picture

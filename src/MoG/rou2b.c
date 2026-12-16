@@ -865,11 +865,15 @@ doPSPlot(char *FName)
       if(mol[j].label)
 #endif
       {
+#ifdef __linux__
+         LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
+#else
          p=string;
          p=stpcpy(p,mol[j].resnam);
          sprintf(p,"%5d-",mol[j].resnum);
          p+=6;
          p=stpcpy(p,mol[j].atnam);
+#endif
          
          if((mol[j].PSx > 0.0) && (mol[j].PSx < 1.0) &&
             (mol[j].PSy > 0.0) && (mol[j].PSy < 1.0))
@@ -1126,11 +1130,15 @@ doHPGLPlot(void)
       if(mol[j].label)
 #endif
       {
+#ifdef __linux__
+         LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
+#else
          p=string;
          p=stpcpy(p,mol[j].resnam);
          sprintf(p,"%5d-",mol[j].resnum);
          p+=6;
          p=stpcpy(p,mol[j].atnam);
+#endif
          
          if((mol[j].PSx > 0.0) && (mol[j].PSx < 1.0) &&
             (mol[j].PSy > 0.0) && (mol[j].PSy < 1.0))
