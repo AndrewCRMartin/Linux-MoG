@@ -180,7 +180,8 @@ int              lx_dialog_file(LxDialog *d, const char *label, void *buf,
                                 int size, const char *title);
 /* A value shown, not edited */
 void             lx_dialog_value(LxDialog *d, const char *label, void *buf);
-/* Another button, before the others: lx_dialog_run returns id */
+/* Another button, before the others: lx_dialog_run returns id (LX_APPLY:
+ * an Apply placed before Close, which Enter presses) */
 void             lx_dialog_button(LxDialog *d, const char *label, int id);
 /* Run it: buttons are Cancel, apply_label if not NULL and ok_label;
  * with no ok_label, Cancel is called Close */

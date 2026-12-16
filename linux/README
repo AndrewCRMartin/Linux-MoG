@@ -35,6 +35,13 @@ Zoom) where the Amiga had its control window; GTK dialogs for the
 requesters, the GTK file chooser for files, message dialogs for MoG's
 messages, and a status bar ("Click on an atom") when MoG waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel).
+The Amiga's logo (logo_graphics.h) is under the panel, its lettering in
+the panel's own background colour (the GTK theme's) on black, whatever
+the palette (lx_panel_logo(); on the Amiga its pens' colours, which
+mog.def makes pale blue on black). Its bottom is level with the
+display's, on the status bar (the panel has no margin below).
+To the display's left are 10 pixels of the window's background (the
+panel's and status bar's colour).
 
   - Menus are MoG's own (interface.c), read when the window opens: the
     same items, tick marks (Depth Cue, Show Coordinates, Torsion, Move
@@ -330,6 +337,10 @@ insertion code and then its chain, both optional (a space when blank):
     palette: a bug fix in the original code, src/MoG/main.c (both
     OpenDisplay()s), so also for the Amiga and .sdl builds. (ctest
     mog_gtk: Run CPK's colours and Write Defaults' pens.)
+  - Colour > Set Colours (Set Colouring): its buttons are Reset, Apply
+    (the Amiga's Do It!; Enter presses it) and Close. Reset makes every
+    atom and bond colour 1. (rou1.c's SetColours(), #ifdef __linux__;
+    ctest mog_gtk.)
   - Colour > Set Colours' Zone: Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),
     L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is

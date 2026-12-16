@@ -1249,6 +1249,9 @@ SetColours(APTR object)
    int   col;
 #ifdef __linux__
    LxDialog *d;
+   int       lxr,
+             lxj,
+             lxk;
 #endif
 
    /* Pause to ensure menu activity over */
@@ -1273,17 +1276,31 @@ SetColours(APTR object)
            *link[3] = {ColourColourAtm1SIBuff,   ColourColourAtm2SIBuff,
                        ColourColourLiColSIBuff};
       d = lx_dialog_new("Set Colouring",
-                        "Enter the data, then click \xe2\x80\x98" "Do It!"
+                        "Enter the data, then click \xe2\x80\x98" "Apply"
                         "\xe2\x80\x99 to make the changes.");
       /* As on the Amiga: names up to 7 characters, a colour 1 digit */
       lx_dialog_entries(d,"Atom:",2,atom,size2,atnames);
       lx_dialog_entries(d,"Type:",2,type,size2,tynames);
       lx_dialog_entries(d,"Zone:",3,zone,size3,zonames);
       lx_dialog_entries(d,"Link:",3,link,size3,linames);
+      /* Buttons Reset, Apply (the Amiga's Do It!) and Close */
+      lx_dialog_button(d,"_Reset",LX_USER);
+      lx_dialog_button(d,"_Apply",LX_APPLY);
    }
-   /* Each `Do It!' applies the entries; Close ends */
-   while(lx_dialog_run(d,NULL,"_Do It!") == LX_APPLY)
+   /* Each Apply applies the entries; Reset makes every atom and bond
+      colour 1; Close ends */
+   while((lxr = lx_dialog_run(d,NULL,NULL)) != LX_CANCEL)
    {
+      if(lxr == LX_USER)
+      {
+         for(lxj=0; lxj<NAtom; lxj++)
+         {
+            mol[lxj].atcol = 1;
+            for(lxk=0; lxk<MAXLINK; lxk++) mol[lxj].colour[lxk] = 1;
+         }
+         RefreshDisplay(0);
+         continue;
+      }
       MIAddress = (APTR)&ColourDoIt;
 #else
    Request(&ColourRequesterStructure7,DWindow);

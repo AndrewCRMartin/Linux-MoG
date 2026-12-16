@@ -958,13 +958,18 @@ void lx_open_display(const char *title, int width, int height,
                     NULL);
    g_signal_connect(area, "button-release-event",
                     G_CALLBACK(on_area_release), NULL);
+   /* 10 pixels of the window's background (the panel's and status
+      bar's) to the display's left */
+   gtk_widget_set_margin_start(area, 10);
    gtk_box_pack_start(GTK_BOX(hbox), area, TRUE, TRUE, 0);
 
    panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
    gtk_widget_set_margin_start(panel, 8);
    gtk_widget_set_margin_end(panel, 8);
    gtk_widget_set_margin_top(panel, 8);
-   gtk_widget_set_margin_bottom(panel, 8);
+   /* No margin below: the logo (the panel's last) ends level with the
+      display, on the status bar */
+   gtk_widget_set_margin_bottom(panel, 0);
    scroll = gtk_scrolled_window_new(NULL, NULL);
    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
@@ -1123,10 +1128,28 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
    if(++panel_col == 2) { panel_col = 0; panel_row++; }
 }
 
+/* The logo's colours: black ground; its lettering the panel's own
+   background (the theme's theme_bg_color; Adwaita's if it has none) */
+#define LOGO_BACKGROUND 0xFF000000u
+#define LOGO_INK        0xFFF6F5F4u
+#define LOGO_SHADOW     0xFF646464u
+static guint32 logo_ink(void)
+{
+   GdkRGBA rgba;
+   if(panel && gtk_style_context_lookup_color(
+                  gtk_widget_get_style_context(panel), "theme_bg_color", &rgba))
+      return(0xFF000000u |
+             (guint32)(rgba.red   * 255 + 0.5) << 16 |
+             (guint32)(rgba.green * 255 + 0.5) << 8  |
+             (guint32)(rgba.blue  * 255 + 0.5));
+   return(LOGO_INK);
+}
+
 void lx_panel_logo(const unsigned short *data, int width, int height,
                    int depth)
 {
    int        wpr = (width + 15) / 16, x, y, p;
+   guint32    ink = logo_ink();
    GdkPixbuf *pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, width,
                                   height);
    guchar    *px = gdk_pixbuf_get_pixels(pb);
@@ -1141,7 +1164,13 @@ void lx_panel_logo(const unsigned short *data, int width, int height,
             if(data[((size_t)p * height + y) * wpr + x / 16] &
                (0x8000 >> (x & 15)))
                pen |= 1 << p;
-         c = argb(pen);
+         /* Fixed colours, not the palette's (mog.def makes pen 15 pale
+            blue): lettering (pen 15) the panel's background colour on
+            black (pen 0), the edge's shadow (pen 14) dark grey */
+         if(pen == 0)       c = LOGO_BACKGROUND;
+         else if(pen == 15) c = ink;
+         else if(pen == 14) c = LOGO_SHADOW;
+         else               c = argb(pen);
          px[y * rs + x * 3]     = (guchar)(c >> 16);
          px[y * rs + x * 3 + 1] = (guchar)(c >> 8);
          px[y * rs + x * 3 + 2] = (guchar)c;
@@ -2042,9 +2071,13 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label, LX_APPLY);
       if(ok_label)
          gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label, GTK_RESPONSE_OK);
+      /* Enter: Apply, whether lx_dialog_run's or a button of the
+         dialog's own (lx_dialog_button(d, label, LX_APPLY)), else OK */
+      k = GTK_RESPONSE_OK;
+      for(i = 0; i < d->nbutton; i++)
+         if(d->button_id[i] == LX_APPLY) k = LX_APPLY;
       gtk_dialog_set_default_response(GTK_DIALOG(d->dlg),
-                                      apply_label ? LX_APPLY
-                                                  : GTK_RESPONSE_OK);
+                                      apply_label ? LX_APPLY : k);
       lx_dialog_reload(d);
       gtk_widget_show_all(d->dlg);
       lx_dialog_reload(d);                   /* greys after show_all */

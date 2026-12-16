@@ -17,6 +17,20 @@ export MOG_GTK_PREFS=$WORK/config/mog/preferences
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)
+# GTK's broadway backend draws through files in /dev/shm (bdw-*, 3 MB
+# each) that it unlinks only when a window is freed, which a run ended
+# by exit() or a timeout never does: at the end, those made since the
+# start that nothing has open are removed (else /dev/shm fills, and
+# every broadway program then dies of SIGBUS)
+shm_start=$PWD/shm.start
+touch "$shm_start"
+shm_tidy() {
+   kill $bw 2>/dev/null
+   wait $bw 2>/dev/null
+   find /dev/shm -maxdepth 1 -type f -name 'bdw-*' -user "$(id -un)" \
+        -newer "$shm_start" 2>/dev/null |
+      while read -r f; do fuser -s "$f" 2>/dev/null || rm -f "$f"; done
+}
 bw=
 for n in $(seq 41 79); do
    broadwayd ":$n" >/dev/null 2>&1 &
@@ -26,7 +40,7 @@ for n in $(seq 41 79); do
    bw=
 done
 [ -n "$bw" ] || { echo "cannot start broadwayd"; exit 1; }
-trap 'kill $bw 2>/dev/null' EXIT
+trap shm_tidy EXIT
 
 fail() { echo "FAIL: $*"; cat err.txt; exit 1; }
 # run NAME PROG ARGS...: with script NAME.txt, output in NAME.out

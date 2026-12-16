@@ -18,6 +18,20 @@ export MOG_GTK_PREFS=$WORK/config/mog/preferences
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)
+# GTK's broadway backend draws through files in /dev/shm (bdw-*, 3 MB
+# each) that it unlinks only when a window is freed, which a run ended
+# by exit() or a timeout never does: at the end, those made since the
+# start that nothing has open are removed (else /dev/shm fills, and
+# every broadway program then dies of SIGBUS)
+shm_start=$PWD/shm.start
+touch "$shm_start"
+shm_tidy() {
+   kill $bw 2>/dev/null
+   wait $bw 2>/dev/null
+   find /dev/shm -maxdepth 1 -type f -name 'bdw-*' -user "$(id -un)" \
+        -newer "$shm_start" 2>/dev/null |
+      while read -r f; do fuser -s "$f" 2>/dev/null || rm -f "$f"; done
+}
 bw=
 for n in $(seq 41 79); do
    broadwayd ":$n" >/dev/null 2>&1 &
@@ -27,18 +41,19 @@ for n in $(seq 41 79); do
    bw=
 done
 [ -n "$bw" ] || { echo "cannot start broadwayd"; exit 1; }
-trap 'kill $bw 2>/dev/null' EXIT
+trap shm_tidy EXIT
 
-# Hydrogens of naphthalene as first drawn: (28,52) and (28,82), in a
-# 280 x 158 display (broadway has no screen size, so GTK makes the
-# window as small as it can)
+# Hydrogens of naphthalene as first drawn: (23,52) and (23,82), in a
+# 270 x 158 display (broadway has no screen size, so GTK makes the
+# window as small as it can: as wide as the menu bar, less the panel
+# and the 10 pixels left of the display)
 cat > script.txt <<'EOF'
 file mol.mog
 menu Project/Open/MoG File
 png start.png
 menu Calculate/Distance
-click 28 52
-click 28 82
+click 23 52
+click 23 82
 menu Calculate/Distance
 menu Display/Labels/All Atoms
 png labels.png
@@ -57,7 +72,7 @@ dialog apply
 menu Colour/Set Colours
 png colour.png
 menu Display/Labels/Show Coordinates
-click 28 52
+click 23 52
 file out.ps
 menu Project/Plot/PostScript
 file out.png
@@ -151,10 +166,10 @@ cat > torsion.txt <<'EOF'
 file butane.mog
 menu Project/Open/MoG File
 menu Modify/Torsion
-click 119 31
-click 118 63
-click 161 94
-click 156 128
+click 114 31
+click 113 63
+click 156 94
+click 151 128
 png tor0.png
 drag right+shift 0 -150
 png tor1.png
@@ -290,7 +305,7 @@ VERSION 2.0
    1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
    0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
 EOS
-printf 'file lab.mog\nmenu Project/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 140 79\nclick 252 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu Project/Plot/PostScript\nquit 0\n' > lab.txt
+printf 'file lab.mog\nmenu Project/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu Project/Plot/PostScript\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
 grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
    fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
@@ -347,6 +362,15 @@ rm -f w.txt w.def
 [ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
 [ "$(zone L24 H25)"   = "" ] && grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' zone.out ||
    fail "zone L24-H25: not refused"
+# Set Colouring's buttons: Reset, Apply (was Do It!), Close. Reset
+# makes every atom colour 1 (pen 1: orange), after a zone made red
+printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 4\ndialog apply\ndialog 10\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+[ "$(grep '^DIALOG: Set Colouring' zone.out | tr '\n' '|')" = \
+  "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> Cancel|" ] ||
+   fail "Set Colouring: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
+[ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 11 ] ||
+   fail "Set Colouring Reset: not every atom colour 1"
 rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
 
 # Project > Quit and Ctrl-Q quit at once; only the window's close
@@ -416,28 +440,28 @@ cat > measure.txt <<'EOF'
 file butane.mog
 menu Project/Open/MoG File
 menu Calculate/Distance
-click 119 31
-click 118 63
-click 118 63
-click 161 94
-click 119 31
-click 119 31
-click 161 94
+click 114 31
+click 113 63
+click 113 63
+click 156 94
+click 114 31
+click 114 31
+click 156 94
 menu Calculate/Angle
-click 119 31
-click 118 63
-click 161 94
+click 114 31
+click 113 63
+click 156 94
 menu Calculate/Torsion
-click 119 31
-click 118 63
-click 161 94
-click 156 128
+click 114 31
+click 113 63
+click 156 94
+click 151 128
 menus
 menu Calculate/Torsion
-click 119 31
-click 118 63
-click 161 94
-click 156 128
+click 114 31
+click 113 63
+click 156 94
+click 151 128
 menus
 quit 0
 EOF
@@ -502,13 +526,13 @@ png lab_off.png
 menu Display/Labels/Off
 png h_off.png
 menu Display/Labels/Show Coordinates
-click 28 52
+click 23 52
 file off.ps
 menu Project/Plot/PostScript
 menus
 menu Display/Atom Selection/Hydrogens
 png h_back.png
-click 28 52
+click 23 52
 file on.ps
 menu Project/Plot/PostScript
 quit 0
@@ -564,4 +588,45 @@ for wa in 3840x2100 1920x1055 1024x600; do
    { [ $((h + eh)) = 600 ] || [ $((h + eh + 48)) = "$H" ]; } ||
       fail "window smaller than need be for $wa"
 done
+# The logo under the panel: lettering the panel's background colour on
+# black, whatever the palette (mog.def's pens make pen 15, its
+# lettering, pale blue). Found by its edge's dark grey (pen 14: its
+# bottom row and right column; its own last row is pen 0, below that).
+# Its bottom is level with the display's (the top of the status bar).
+# To the display's left: 10 pixels of the panel's colour
+mkdir -p logo/amiga
+grep '^PEN' "$(dirname "$0")/../../src/MoG/mog.def" > logo/mog.def
+printf 'shot %s/logo/win.png\nquit 0\n' "$PWD" > logo/s.txt
+(cd logo && AMIGA_ROOT=$PWD/amiga MOG_GTK_WORKAREA=800x700 \
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=s.txt \
+   timeout 30 "$PROG" > out.txt 2>&1) || fail "logo run"
+python3 -I - logo/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
+import sys, collections
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+edge = [(x, y) for y in range(h) for x in range(w) if rows[y][x] == b'\x64\x64\x64']
+if not edge:
+    print('logo: not found'); sys.exit(1)
+right, bottom = max(x for x, y in edge), max(y for x, y in edge)
+panel = rows[bottom][right + 3]
+logo = collections.Counter(p for r in rows[bottom - 101:bottom + 1]
+                           for p in r[right - 76:right + 1])
+y = 100                               # the display's last row
+while rows[y + 1][100] == b'\0\0\0':
+    y += 1
+x = 100                               # the display's first column
+while rows[300][x - 1] == b'\0\0\0':
+    x -= 1
+left = 0
+while rows[300][x - 1 - left] == panel:
+    left += 1
+print('logo: panel %s, black %d, panel colour %d, pale blue %d; '
+      'bottom %d, display bottom %d; left of the display %d' %
+      (panel.hex(), logo[b'\0\0\0'], logo[panel], logo[b'\x88\xbb\xff'],
+       bottom + 1, y, left))
+sys.exit(0 if logo[b'\0\0\0'] > 5000 and logo[panel] > 500 and
+         not logo[b'\x88\xbb\xff'] and bottom + 1 == y and left == 10
+         else 1)
+EOS
+   fail "logo not in the panel's colour on black, level with the display; or not 10 pixels left of the display"
 echo "mog-gtk: all checks passed"
