@@ -1048,18 +1048,64 @@ for wa in 3840x2100 1920x1055 1024x600; do
    { [ $((h + eh)) = 600 ] || [ $((h + eh + 48)) = "$H" ]; } ||
       fail "window smaller than need be for $wa"
 done
-# The logo under the panel: lettering the panel's background colour on
-# black, whatever the palette (mog.def's pens make pen 15, its
+# The logo under the panel: MoG's icon (here linux/icons', the user's
+# installed one hidden by XDG_DATA_HOME) in black and white: greys,
+# about 96 pixels square, its foot a few pixels above the display's
+mkdir -p logoi/data
+printf 'shot %s/logoi/win.png\nquit 0\n' "$PWD" > logoi/s.txt
+(cd logoi && XDG_DATA_HOME=$PWD/data MOG_GTK_WORKAREA=800x700 \
+   MOG_GTK_DEBUG=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n \
+   MOG_GTK_SCRIPT=s.txt timeout 30 "$PROG" > out.txt 2>&1) ||
+   fail "icon logo run"
+grep -q '^MoG logo: the icon, in black and white$' logoi/out.txt ||
+   fail "logo: not the icon: $(grep '^MoG' logoi/out.txt | tr '\n' '/')"
+python3 -I - logoi/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
+import sys, collections
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+y = 100                               # the display's last row
+while rows[y + 1][100] == b'\0\0\0':
+    y += 1
+x = 100                               # the display's last column
+while rows[300][x + 1] == b'\0\0\0':
+    x += 1
+# (from 3 columns right of it: the display's frame is the first)
+area = [(i, j) for j in range(y - 110, y + 1) for i in range(x + 3, min(w, x + 121))]
+panel = collections.Counter(rows[j][i] for i, j in area).most_common(1)[0][0]
+# (not the window's edge: a column not the panel's colour in the status bar)
+area = [(i, j) for i, j in area if rows[y + 20][i] == panel]
+logo = [(i, j) for i, j in area if rows[j][i] != panel]
+grey = lambda p: max(p) - min(p) <= 12
+colour = [p for p in (rows[j][i] for i, j in logo) if not grey(p)]
+lw = max(i for i, j in logo) - min(i for i, j in logo) + 1
+lh = max(j for i, j in logo) - min(j for i, j in logo) + 1
+foot = y - max(j for i, j in logo)
+dark = sum(1 for i, j in logo if rows[j][i][0] < 80)
+light = sum(1 for i, j in logo if rows[j][i][0] > 200)
+print('icon logo: %d pixels, %d in colour, %dx%d, foot %d above the '
+      'display\'s, dark %d, light %d' % (len(logo), len(colour), lw, lh,
+                                         foot, dark, light))
+sys.exit(0 if len(logo) > 6000 and not colour and 88 <= lw <= 100 and
+         88 <= lh <= 100 and 0 <= foot <= 8 and dark > 200 and light > 200
+         else 1)
+EOS
+   fail "logo not MoG's icon in black and white, at the foot of the panel"
+# Without MoG's icon (a copy of mog-gtk with no linux/icons beside it,
+# none installed): the Amiga's logo under the panel, lettering the
+# panel's background colour on black, whatever the palette (mog.def's pens make pen 15, its
 # lettering, pale blue). Found by its edge's dark grey (pen 14: its
 # bottom row and right column; its own last row is pen 0, below that).
 # Its bottom is level with the display's (the top of the status bar).
 # To the display's left: 10 pixels of the panel's colour
-mkdir -p logo/amiga
+mkdir -p logo/amiga logo/data logo/bin
+cp "$PROG" logo/bin/mog-gtk
 grep '^PEN' "$(dirname "$0")/../../src/MoG/mog.def" > logo/mog.def
 printf 'shot %s/logo/win.png\nquit 0\n' "$PWD" > logo/s.txt
-(cd logo && AMIGA_ROOT=$PWD/amiga MOG_GTK_WORKAREA=800x700 \
+(cd logo && XDG_DATA_HOME=$PWD/data AMIGA_ROOT=$PWD/amiga \
+   MOG_GTK_WORKAREA=800x700 MOG_GTK_DEBUG=1 \
    GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=s.txt \
-   timeout 30 "$PROG" > out.txt 2>&1) || fail "logo run"
+   timeout 30 ./bin/mog-gtk > out.txt 2>&1) || fail "logo run"
+grep -q '^MoG logo: the icon' logo/out.txt && fail "logo: an icon found for a lone mog-gtk"
 python3 -I - logo/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys, collections
 exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])

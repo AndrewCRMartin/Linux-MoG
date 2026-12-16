@@ -63,7 +63,8 @@ void             lx_panel_button(const char *section, struct Gadget *gadget,
                                  const char *tooltip);
 /* A panel button active (on) or greyed out (off) */
 void             lx_panel_sensitive(struct Gadget *gadget, int on);
-/* The MoG logo (planar UWORD data, as ILBM2C wrote it) under the panel */
+/* The logo under the panel: MoG's icon in black and white; the Amiga's
+ * MoG logo (planar UWORD data, as ILBM2C wrote it) if there is no icon */
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);
 /* The display at most *w x *h, smaller if the window would not fit on

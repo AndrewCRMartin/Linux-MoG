@@ -82,8 +82,9 @@ static const char *app_name = "MoG";
 
 /* MoG's icon (the cat, linux/icons) for every window: from the icon
    theme if it is installed (linux/icons/install.sh), else the PNGs next
-   to the build (bin/../linux/icons/hicolor), else a stock one. The
-   largest found is kept for the About box. */
+   to the build (bin/../linux/icons/hicolor, or linux/build/../icons/
+   hicolor for the build's own mog-gtk), else a stock one. The largest
+   found (up to 128) is kept for the About box and the panel's logo. */
 static GdkPixbuf *mog_logo = NULL;
 
 static void set_icons(const char *exe)
@@ -102,14 +103,19 @@ static void set_icons(const char *exe)
    }
    if(exe)
    {
+      static const char *const dirs[] = { "../linux/icons", "../icons" };
       char *bin = g_path_get_dirname(exe);
       for(i = 0; i < (int)G_N_ELEMENTS(sizes); i++)
       {
-         char      *f = g_strdup_printf("%s/../linux/icons/hicolor/%dx%d/"
-                                        "apps/mog.png", bin, sizes[i],
-                                        sizes[i]);
-         GdkPixbuf *p = gdk_pixbuf_new_from_file(f, NULL);
-         g_free(f);
+         GdkPixbuf *p = NULL;
+         int        d;
+         for(d = 0; !p && d < (int)G_N_ELEMENTS(dirs); d++)
+         {
+            char *f = g_strdup_printf("%s/%s/hicolor/%dx%d/apps/mog.png",
+                                      bin, dirs[d], sizes[i], sizes[i]);
+            p = gdk_pixbuf_new_from_file(f, NULL);
+            g_free(f);
+         }
          if(!p) continue;
          list = g_list_append(list, p);
          if(sizes[i] <= 128)
@@ -1224,16 +1230,44 @@ static guint32 logo_ink(void)
    return(LOGO_INK);
 }
 
+/* The panel's logo: MoG's icon (the desktop's, as set_icons() found
+   it), LOGO_SIZE pixels square, in black and white (greys) */
+#define LOGO_SIZE 96
+static GdkPixbuf *icon_logo(void)
+{
+   GdkPixbuf *pb = NULL;
+   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mog"))
+      pb = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), "mog",
+                                    LOGO_SIZE, GTK_ICON_LOOKUP_FORCE_SIZE,
+                                    NULL);
+   if(!pb && mog_logo)
+      pb = gdk_pixbuf_scale_simple(mog_logo, LOGO_SIZE, LOGO_SIZE,
+                                   GDK_INTERP_HYPER);
+   if(pb) gdk_pixbuf_saturate_and_pixelate(pb, pb, 0.0, FALSE);
+   return(pb);
+}
+
+/* Under the panel: MoG's icon in black and white; without one (no icon
+   found), the Amiga's logo, data (planar UWORD data, as ILBM2C wrote
+   it) */
 void lx_panel_logo(const unsigned short *data, int width, int height,
                    int depth)
 {
    int        wpr = (width + 15) / 16, x, y, p;
    guint32    ink = logo_ink();
-   GdkPixbuf *pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, width,
-                                  height);
-   guchar    *px = gdk_pixbuf_get_pixels(pb);
-   int        rs = gdk_pixbuf_get_rowstride(pb);
+   GdkPixbuf *pb = icon_logo();
+   guchar    *px;
+   int        rs;
    GtkWidget *im;
+   if(pb)
+   {
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoG logo: the icon, in black and white\n");
+      goto show;
+   }
+   pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, width, height);
+   px = gdk_pixbuf_get_pixels(pb);
+   rs = gdk_pixbuf_get_rowstride(pb);
    for(y = 0; y < height; y++)
       for(x = 0; x < width; x++)
       {
@@ -1254,6 +1288,7 @@ void lx_panel_logo(const unsigned short *data, int width, int height,
          px[y * rs + x * 3 + 1] = (guchar)(c >> 8);
          px[y * rs + x * 3 + 2] = (guchar)c;
       }
+show:
    im = gtk_image_new_from_pixbuf(pb);
    g_object_unref(pb);
    gtk_widget_set_valign(im, GTK_ALIGN_END);

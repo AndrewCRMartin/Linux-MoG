@@ -363,12 +363,17 @@ BUGFIX change all K&R style function definitions to ANSI
 
 commit and push
 
-=============================================================================
-CURRENT
-
 Add a 'Display > Recentre' menu item that centres on the centre of geometry of the structure
 
 commit and push
+
+=============================================================================
+CURRENT
+
+Replace the logo in the right-hand panel with the one used for the Linux icon, but in black and white.
+
+commit and push
+
 
 
 =============================================================================
@@ -376,10 +381,6 @@ TODO
 
 
 
-
-Replace the logo in the right-hand panel with the one used for the Linux icon, but in black and white.
-
-commit and push
 
 
 

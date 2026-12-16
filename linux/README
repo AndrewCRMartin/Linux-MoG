@@ -35,11 +35,16 @@ Zoom) where the Amiga had its control window; GTK dialogs for the
 requesters, the GTK file chooser for files, message dialogs for MoG's
 messages, and a status bar ("Click on an atom") when MoG waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel).
-The Amiga's logo (logo_graphics.h) is under the panel, its lettering in
-the panel's own background colour (the GTK theme's) on black, whatever
-the palette (lx_panel_logo(); on the Amiga its pens' colours, which
-mog.def makes pale blue on black). Its bottom is level with the
-display's, on the status bar (the panel has no margin below).
+Under the panel is MoG's icon (the cat of linux/icons, as the desktop
+shows it), 96 pixels square, in black and white (greys), its bottom
+level with the display's, on the status bar (the panel has no margin
+below): lx_panel_logo(), from the icon theme if installed, else
+linux/icons/hicolor beside the program (bin/../linux/icons, or
+linux/build/../icons for the build's own mog-gtk). Without an icon it
+is the Amiga's logo (logo_graphics.h), its lettering in the panel's
+own background colour (the GTK theme's) on black, whatever the palette
+(on the Amiga its pens' colours, which mog.def makes pale blue on
+black). (ctest mog_gtk, both.)
 To the display's left are 10 pixels of the window's background (the
 panel's and status bar's colour).
 
