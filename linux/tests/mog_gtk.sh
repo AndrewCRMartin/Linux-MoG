@@ -222,6 +222,42 @@ grep -qx 'fps=30' xdg/mog/preferences || fail "~/.config/mog's changed"
 grep -qx 'MoG animation: 20 fps' hold.out || fail "MOG_DATA's not read first"
 rm -r xdg data
 
+# Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
+# EHB are Amiga screen modes), and a Run button that takes the settings
+# as OK does, then runs CPK as Space Fill > Run CPK does. mog:cpk is a
+# stand-in here that keeps the control file it is given
+mkdir -p fakecpk
+cat > fakecpk/cpk <<'EOS'
+#!/bin/sh
+d=$(dirname "$0")
+cp "$1" "$d/got.cpk" && echo ran >> "$d/runs"
+EOS
+chmod +x fakecpk/cpk
+cpkrun() {
+   printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\n%b' "$1" > cpk.txt
+   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun cpk.txt
+}
+runs() { [ -e fakecpk/runs ] && wc -l < fakecpk/runs || echo 0; }
+# OK: settings only (Surface is the 2nd choice: Matt)
+cpkrun 'choice 1 1\ndialog ok\nmenu Space Fill/CPK Setup\nquit 0\n' |
+   grep -qx 'DIALOG: CPK Setup -> OK' || fail "CPK Setup OK"
+[ "$(runs)" = 0 ] || fail "CPK Setup OK ran CPK"
+# Run: the settings (Shade, Matt, 1/2), then CPK with them
+cpkrun 'choice 0 1\nchoice 1 1\nchoice 2 1\ndialog 10\nmenu Space Fill/CPK Setup\nquit 0\n' |
+   grep -qx 'DIALOG: CPK Setup -> Run' || fail "CPK Setup Run"
+[ "$(runs)" = 1 ] || fail "CPK Setup Run did not run CPK"
+grep -qx 'MATT' fakecpk/got.cpk && grep -qx 'SIZE 2' fakecpk/got.cpk &&
+   grep -qx 'RENDER SHADE' fakecpk/got.cpk || fail "Run: not the settings"
+grep -q '^SPHERE [1-9]' fakecpk/got.cpk || fail "Run: no spheres"
+# Cancel: nothing
+cpkrun 'choice 1 1\ndialog cancel\nmenu Space Fill/CPK Setup\nquit 0\n' |
+   grep -qx 'DIALOG: CPK Setup -> Cancel' || fail "CPK Setup Cancel"
+[ "$(runs)" = 1 ] || fail "CPK Setup Cancel ran CPK"
+# Space Fill > Run CPK is still there
+cpkrun 'menu Space Fill/Run CPK\nquit 0\n' > /dev/null
+[ "$(runs)" = 2 ] || fail "Space Fill > Run CPK did not run CPK"
+rm -r fakecpk ./*-[0-9][0-9][0-9][0-9].cpk
+
 # Calculate > Distance, Angle and Torsion: ticks, one at a time, that
 # stay on (a measurement after every 2, 3 or 4 atoms) until chosen again.
 # Butane's C1-C4 as first drawn (as above); the values from its file

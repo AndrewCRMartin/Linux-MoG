@@ -2026,6 +2026,9 @@ CPKSetup(APTR object)
    ULONG    Signals;
    ULONG    MIClass;
    APTR     MIAddress;
+#ifdef __linux__
+   int      lxrun = FALSE;            /* Run pressed: settings, then CPK */
+#endif
 
    saveMode    = CPKMode;
    saveDisplay = CPKDisplay;
@@ -2094,9 +2097,12 @@ CPKSetup(APTR object)
    }
 
 #ifdef __linux__
+   /* No Display (HAM or EHB: the Amiga's screen modes, which CPK on
+      Linux does not use; CPKDisplay is kept as it is). Run takes the
+      settings as OK does, then runs CPK, as Space Fill > Run CPK does
+   */
    {
       static const char *const modes[3]    = {"Preview","Shade","Ray Trace"};
-      static const char *const displays[2] = {"HAM","EHB"};
       static const char *const surfaces[2] = {"Shiny","Matt"};
       static const char *const sizes[4]    = {"Full","1/2","1/4","1/8"};
       static const char *const rgb[3]      = {"R","G","B"};
@@ -2107,16 +2113,19 @@ CPKSetup(APTR object)
       void *back[3] = {CPKCPKBackRSIBuff,CPKCPKBackGSIBuff,CPKCPKBackBSIBuff},
            *amb[3]  = {CPKCPKAmbRSIBuff, CPKCPKAmbGSIBuff, CPKCPKAmbBSIBuff};
       LxDialog *d = lx_dialog_new("CPK Setup",NULL);
+      int       r;
       if(CPKSize!=1 && CPKSize!=2 && CPKSize!=4 && CPKSize!=8) CPKSize = 1;
       lx_dialog_choice(d,"Mode:",&CPKMode,3,modes,modev);
-      lx_dialog_choice(d,"Display:",&CPKDisplay,2,displays,twov);
       lx_dialog_choice(d,"Surface:",&CPKSurface,2,surfaces,twov);
       lx_dialog_choice(d,"Size:",&CPKSize,4,sizes,sizev);
       lx_dialog_heading(d,"Lighting (use values between 0.0 and 1.0)");
       lx_dialog_entries(d,"Background:",3,back,size8,rgb);
       lx_dialog_entries(d,"Ambient Light:",3,amb,size8,rgb);
       lx_dialog_entry(d,"Screen Y-Offset:",CPKCPKYOffSIBuff,8,NULL);
-      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&CPKCANCEL;
+      lx_dialog_button(d,"_Run",LX_USER);
+      r = lx_dialog_run(d,"_OK",NULL);
+      MIAddress = r ? NULL : (APTR)&CPKCANCEL;
+      lxrun     = (r == LX_USER);
       lx_dialog_free(d);
    }
 #else
@@ -2259,6 +2268,9 @@ CPKSetup(APTR object)
       CPKYoff    = RANGECHECK(CPKYoff,   0,  190);
    }
    RefreshDisplay(0);
+#ifdef __linux__
+   if(lxrun) RunCPK(object);
+#endif
 
    return(0);
 }

@@ -222,22 +222,20 @@ As you did with ReadCSSR.c, Replace routines/WriteCSSR.c with bioplib/WrtCSSR.c 
 
 Change the header line in the .mog version 2 format files to be 'VERSION 2.0'
 
+Modify the .mog version 2 format to have additional columns for bval, occ, element and insert (all of which are read by the blReadPDB() function and stored in the PDB structure). Note that the chain field (currently the last field in .mog files) can be blank as can the insert field. When reading CSSR files or version 1 .mog files, none of these new fields will be populated. The equivalent changes will be needed in the data structures used within MoG.
+
+'Space Fill > CPK Setup' doesn't need the 'Display' radio buttons under Linux. Add a 'Run' button to the 'Space Fill > CPK Setup' Requester, so that the user can press this rather than 'OK' to do the settings and generate the spacefilling image from the one place. Retain the separate 'Space Fill > Run CPK' menu item as well.
+
 
 
 =============================================================================
 TODO
 
-Modify the .mog version 2 format to have additional columns for bval, occ, element and insert (all of which are read by the blReadPDB() function and stored in the PDB structure). Note that the chain field (currently the last field in .mog files) can be blank as can the insert field. When reading CSSR files or version 1 .mog files, none of these new fields will be populated. The equivalent changes will be needed in the data structures used within MoG.
-
-BUGFIX: Add support for the .mog version 2 format to the original Amiga code
-
-'Space Fill > Run CPK' is only working when 'Space Fill > CPK Setup' is set to 'Preview' mode.
-
-'Space Fill > CPK Setup' doesn't need the 'Display' radio buttons under Linux
-
 Add 'Project > Plot > PDF'
 
 Change the ENTRY structure so that it contains a 2-character 'insert' field which should be read from the PDB 'insert' field in the Convert code. When converting from 
+
+BUGFIX: Add support for the .mog version 2 format to the original Amiga code
 
 BUGFIX: Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
 

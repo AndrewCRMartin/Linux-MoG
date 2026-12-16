@@ -149,6 +149,10 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     ones), through the shim's system() (mog: and nil: are understood):
     unless AMIGA_ASSIGN_MOG is set, each GTK program takes mog: to be
     its own directory.
+  - Space Fill > CPK Setup has no Display choice (HAM or EHB: Amiga
+    screen modes, which CPK on Linux does not use), and a Run button
+    beside Cancel and OK: it keeps the settings, as OK does, then runs
+    CPK, as Space Fill > Run CPK (still there) does (ctest mog_gtk).
 
 The changes are in MoG's own sources, in #ifdef __linux__ blocks
 (src/MoG/includes.h, main.c, menudefs.h, rou1.c, rou2a.c, rou3.c,
