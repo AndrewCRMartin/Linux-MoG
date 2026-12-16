@@ -57,6 +57,21 @@
 #include "menudefs.h"
 
 #include "mylib:myio.h"
+#ifdef __linux__
+/* Version 2 of the MoG format is read in fixed columns (bioplib's
+   fsscanf()): x, y, z 1-24, 8 links 25-64, atom name 66-69, residue
+   name 71-74, residue number 75-79 (then the optional insertion code,
+   81, and chain, 83, which CPK does not use)
+*/
+int fsscanf(char *buffer, char *format, ...);
+#define LX_MOG2_FORMAT \
+   "%8f%8f%8f%5d%5d%5d%5d%5d%5d%5d%5d%1x%4s%1x%4s%5d"
+static void LxTrim(char *s)              /* less trailing spaces          */
+{
+   int n = strlen(s);
+   while(n > 0 && s[n-1] == ' ') s[--n] = '\0';
+}
+#endif
 
 /**************************************************************************/
 /*
@@ -576,13 +591,17 @@ char *file;
          
 #ifdef __linux__
          if(lxmog2)
-            sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d",
+         {
+            fsscanf(buffer,LX_MOG2_FORMAT,
                &temp1, &temp2, &temp3,
                &dummyi, &dummyi, &dummyi, &dummyi,   /* Links not needed */
                &dummyi, &dummyi, &dummyi, &dummyi,
                 World.sp[i].atnam,
                 World.sp[i].resnam,
                &World.sp[i].resnum);
+            LxTrim(World.sp[i].atnam);
+            LxTrim(World.sp[i].resnam);
+         }
          else
 #endif
          sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d",

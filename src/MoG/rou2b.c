@@ -1475,6 +1475,9 @@ CopyItem(ENTRY *molout,
    strcpy(molout->atnam,  molin.atnam);
    strcpy(molout->resnam, molin.resnam);
    strcpy(molout->chain,  molin.chain);
+#ifdef __linux__
+   strcpy(molout->insert, molin.insert);
+#endif
    
    return(0);
 }
@@ -1512,6 +1515,9 @@ BlankItem(ENTRY *molout)
    molout->atnam[0]  = '\0';
    molout->resnam[0] = '\0';
    molout->chain[0]  = '\0';
+#ifdef __linux__
+   molout->insert[0] = '\0';
+#endif
    
    return(0);
 }

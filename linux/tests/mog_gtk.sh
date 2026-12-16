@@ -258,6 +258,25 @@ cpkrun 'menu Space Fill/Run CPK\nquit 0\n' > /dev/null
 [ "$(runs)" = 2 ] || fail "Space Fill > Run CPK did not run CPK"
 rm -r fakecpk ./*-[0-9][0-9][0-9][0-9].cpk
 
+# Insertion codes and chains: version 2's columns 81 and 83, read in
+# fixed columns, each optional; kept in each atom's ENTRY and written
+# back by Save As. (A line may stop before a blank one.)
+cat > ins.mog <<'EOS'
+VERSION 2.0
+    4
+   0.000   3.600   0.000   0.000   0.000   0.000
+   0.000   0.000   0.000    1    0    0    0    0    0    0    0 CA   GLY   215   L
+   1.200   0.000   0.000    1    0    0    0    0    0    0    0 CA   HIS   215 A L
+   2.400   0.000   0.000    1    0    0    0    0    0    0    0 CA   SER   216 B
+   3.600   0.000   0.000    0    0    0    0    0    0    0    0 CA   THR   217
+EOS
+printf 'file ins.mog\nmenu Project/Open/MoG File\nwait\nfile ins2.mog\nmenu Project/Save As/MoG File\nquit 0\n' > ins.txt
+prun ins.txt > /dev/null
+[ "$(sed -n '4,7p' ins2.mog | cut -c66- | tr '\n' '|')" = \
+  "CA   GLY   215   L|CA   HIS   215 A L|CA   SER   216 B  |CA   THR   217    |" ] ||
+   fail "insertion codes and chains not kept: $(tail -4 ins2.mog)"
+rm -f ins.mog ins2.mog ins.txt
+
 # Project > Plot > PDF: the PostScript plot in the screen's colours,
 # made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (Project > Paper, or here
 # a defaults file), the page is cropped to the picture

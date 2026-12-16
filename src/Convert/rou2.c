@@ -187,6 +187,20 @@ static void LxMogLinks(FILE *fp, int *link)
    int i;
    for(i=0; i<LXMAXCON; i++) fprintf(fp,"%5d",link[i]);
 }
+
+/* The end of an atom's line, after the residue number (columns 75-79).
+   Version 2, read in fixed columns: the insertion code in column 81 and
+   the chain in column 83, each optional (a space when blank). Version
+   1: the chain, "0" when blank (the caller has made it so)
+*/
+#define LXBLANK(s) (((s) && (s)[0]) ? (s)[0] : ' ')
+static void LxMogEnd(FILE *fp, char *insert, char *chain)
+{
+   if(LxMogVersion == 1)
+      fprintf(fp," %1s\n",chain);
+   else
+      fprintf(fp," %c %c\n",LXBLANK(insert),LXBLANK(chain));
+}
 #else
 #define MAXCON    4        /* Maximum allowed connections   */
 #endif
@@ -365,13 +379,19 @@ WritePDBAsMOG(FILE *fp,
                   link = 0;
             }
             
+#ifdef __linux__
+            if(LxMogVersion == 1)    /* version 2: a blank chain is blank */
+#endif
             if(!strncmp(chain," ",1)) strcpy(chain,"0");
             
 #ifdef __linux__
             if(LxMogVersion != 1)
-               fprintf(fp,"%8.3f%8.3f%8.3f%5d    0    0    0    0    0    0    0 %-4s %-4s%5d %1s\n",
+            {
+               fprintf(fp,"%8.3f%8.3f%8.3f%5d    0    0    0    0    0    0    0 %-4s %-4s%5d",
                        p->x, p->y, p->z, link,
-                       p->atnam, p->resnam, p->resnum, chain);
+                       p->atnam, p->resnam, p->resnum);
+               LxMogEnd(fp,p->insert,chain);
+            }
             else
 #endif
             fprintf(fp,"%8.3f%8.3f%8.3f%5d    0    0    0 %-4s %-4s%5d %1s\n",
@@ -613,13 +633,17 @@ ProcessResidue(FILE  *fp,
    }
          
    /* Write out residue */
+#ifdef __linux__
+   if(LxMogVersion == 1)             /* version 2: a blank chain is blank */
+#endif
    if(!strncmp(chain," ",1)) strcpy(chain,"0");
    for(i=0; i<ninres; i++)
    {
 #ifdef __linux__
       fprintf(fp,"%8.3f%8.3f%8.3f",x[i],y[i],z[i]);
       LxMogLinks(fp,connect[i]);
-      fprintf(fp," %-4s %-4s%5d %1s\n",atnam[i],resnam,resnum,chain);
+      fprintf(fp," %-4s %-4s%5d",atnam[i],resnam,resnum);
+      LxMogEnd(fp,insert,chain);
 #else
       fprintf(fp,"%8.3f%8.3f%8.3f%5d%5d%5d%5d %-4s %-4s%5d %1s\n",
               x[i],
@@ -855,7 +879,8 @@ WriteCSSRAsMOG(FILE *fp,
 
       fprintf(fp,"%8.3f%8.3f%8.3f",p->x,p->y,p->z);
       LxMogLinks(fp,link);
-      fprintf(fp," %-4s ATM    1 0\n",p->atnam);
+      fprintf(fp," %-4s ATM    1",p->atnam);
+      LxMogEnd(fp," ",LxMogVersion == 1 ? "0" : " ");  /* none in CSSR */
       continue;
 #else
       link[0] = link[1] = link[2] = link[3] = 0;

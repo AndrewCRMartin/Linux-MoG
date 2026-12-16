@@ -80,6 +80,10 @@ typedef struct
    char  atnam[5],         /* Atom name                     */
          resnam[5],        /* Residue name                  */
          chain[2];         /* Chain name                    */
+#ifdef __linux__
+   char  insert[2];        /* Linux: insertion code ("" for none), from
+                              a version 2 MoG file's last column      */
+#endif
 } ENTRY;
 #ifdef __linux__
 /* Linux: Display > Atom Selection > Hydrogens and Display > Waters

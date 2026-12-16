@@ -50,6 +50,22 @@
 #include "mylib:chresize.h"
 #ifdef __linux__
 #include "atomsel.h"            /* Display > Atom Selection (linux/mog) */
+int fsscanf(char *buffer, char *format, ...);   /* bioplib              */
+
+/* Version 2 of the MoG format is read in fixed columns (bioplib's
+   fsscanf()): x, y, z 1-24, 8 links 25-64, atom name 66-69, residue
+   name 71-74, residue number 75-79, and the optional insertion code
+   (81) and chain (83)
+*/
+#define LX_MOG2_FORMAT \
+   "%8lf%8lf%8lf%5d%5d%5d%5d%5d%5d%5d%5d%1x%4s%1x%4s%5d%1x%c%1x%c"
+
+/* A fixed-width name less its trailing spaces */
+static void LxTrim(char *s)
+{
+   int n = strlen(s);
+   while(n > 0 && s[n-1] == ' ') s[--n] = '\0';
+}
 #endif
 
 /***************************************************************************/
@@ -73,6 +89,8 @@ ReadCoord(struct FileHandle *fp,
 #ifdef __linux__
    int      lxnlink = 4;     /* connection columns: 4, or 8 in mog2   */
    char     lxver[SMALLBUFF];
+   char     lxins,           /* version 2's insertion code and chain  */
+            lxchain;
 #endif
 
    if (fp)
@@ -203,8 +221,13 @@ ReadCoord(struct FileHandle *fp,
          TERMINATE(buffer);
 #ifdef __linux__
          for(count2=0; count2<MAXLINK; count2++) mol[j].link[count2] = 0;
+         mol[j].insert[0] = mol[j].insert[1] = '\0';
          if(lxnlink == 8)
-            sscanf(buffer,"%lf%lf%lf%d%d%d%d%d%d%d%d%s%s%d%s",
+         {
+            /* In fixed columns: the insertion code and chain are
+               optional (blank: "")
+            */
+            fsscanf(buffer,LX_MOG2_FORMAT,
                &(mol[j].truex),
                &(mol[j].truey),
                &(mol[j].truez),
@@ -219,7 +242,14 @@ ReadCoord(struct FileHandle *fp,
                 mol[j].atnam,
                 mol[j].resnam,
                &(mol[j].resnum),
-                mol[j].chain);
+               &lxins,
+               &lxchain);
+            LxTrim(mol[j].atnam);
+            LxTrim(mol[j].resnam);
+            mol[j].insert[0] = (lxins   == ' ') ? '\0' : lxins;
+            mol[j].chain[0]  = (lxchain == ' ') ? '\0' : lxchain;
+            mol[j].chain[1]  = '\0';
+         }
          else
 #endif
          sscanf(buffer,"%lf%lf%lf%d%d%d%d%s%s%d%s",
@@ -325,11 +355,15 @@ WriteCoords(struct FileHandle *fh)
    for(j=0;j<NAtom;j++)
    {
 #ifdef __linux__
-      sprintf(buffer,"%8.3lf%8.3lf%8.3lf%5d%5d%5d%5d%5d%5d%5d%5d %-4s %-4s%5d %1s\n",
+      /* In fixed columns: the optional insertion code (column 81) and
+         chain (83), each a space when blank */
+      sprintf(buffer,"%8.3lf%8.3lf%8.3lf%5d%5d%5d%5d%5d%5d%5d%5d %-4s %-4s%5d %c %c\n",
               mol[j].truex,mol[j].truey,mol[j].truez,
               mol[j].link[0],mol[j].link[1],mol[j].link[2],mol[j].link[3],
               mol[j].link[4],mol[j].link[5],mol[j].link[6],mol[j].link[7],
-              mol[j].atnam,mol[j].resnam,mol[j].resnum,mol[j].chain);
+              mol[j].atnam,mol[j].resnam,mol[j].resnum,
+              mol[j].insert[0] ? mol[j].insert[0] : ' ',
+              mol[j].chain[0]  ? mol[j].chain[0]  : ' ');
       myputs(fh,buffer);
       continue;
 #endif

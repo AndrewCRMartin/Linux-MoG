@@ -224,6 +224,17 @@ MOG2CSSR(char *filename)
    was first written; the number of atoms follows), or 0 for a version
    not known
 */
+int fsscanf(char *buffer, char *format, ...);   /* bioplib              */
+
+/* Version 2 of the MoG format is read in fixed columns (bioplib's
+   fsscanf()): x, y, z 1-24, 8 links 25-64, atom name 66-69, residue
+   name 71-74, residue number 75-79, and the optional insertion code
+   (81) and chain (83). fsscanf() is not this file's sscanf (see
+   moglib_scanf_double.h): the coordinates are doubles, so %lf
+*/
+#define LX_MOG2_FORMAT \
+   "%8lf%8lf%8lf%5d%5d%5d%5d%5d%5d%5d%5d%1x%4s%1x%4s%5d%1x%c%1x%c"
+
 static int LxMogColumns(FILE *fp)
 {
    char buffer[MAXBUFF],
@@ -291,11 +302,14 @@ ReadMOGAsCSSR(FILE *fp,
 #ifdef __linux__
       for(j=0; j<8; j++) link[j] = 0;
       if(lxn == 8)
-         sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d%s",
-                &p->x, &p->y, &p->z,
-                &link[0], &link[1], &link[2], &link[3],
-                &link[4], &link[5], &link[6], &link[7],
-                p->atnam, resnam, &resnum, chain);
+      {
+         char lxins, lxchain;           /* not in a CSSR file          */
+         fsscanf(buffer,LX_MOG2_FORMAT,
+                 &p->x, &p->y, &p->z,
+                 &link[0], &link[1], &link[2], &link[3],
+                 &link[4], &link[5], &link[6], &link[7],
+                 p->atnam, resnam, &resnum, &lxins, &lxchain);
+      }
       else
 #endif
       sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d%s",
@@ -520,10 +534,16 @@ ReadMOGAsPDB(FILE *fp,
 #ifdef __linux__
       CLEAR_PDB(p);                   /* bioplib's fields, all blank  */
       if(lxn == 8)
-         sscanf(buffer,"%f%f%f%d%d%d%d%d%d%d%d%s%s%d%s",
-                &p->x, &p->y, &p->z,
-                &link, &link, &link, &link, &link, &link, &link, &link,
-                p->atnam, p->resnam, &p->resnum, p->chain);
+      {
+         /* The insertion code and chain are optional (blank: " ") */
+         char lxins, lxchain;
+         fsscanf(buffer,LX_MOG2_FORMAT,
+                 &p->x, &p->y, &p->z,
+                 &link, &link, &link, &link, &link, &link, &link, &link,
+                 p->atnam, p->resnam, &p->resnum, &lxins, &lxchain);
+         p->insert[0] = lxins;   p->insert[1] = '\0';
+         p->chain[0]  = lxchain; p->chain[1]  = '\0';
+      }
       else
 #endif
       sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d%s",
@@ -548,6 +568,9 @@ ReadMOGAsPDB(FILE *fp,
       /* Fix these... */
       padterm(p->atnam,4);
       padterm(p->resnam,4);
+#ifdef __linux__
+      if(lxn != 8)             /* version 2: a blank chain is blank      */
+#endif
       if(!strncmp(p->chain,"0",1)) strcpy(p->chain," ");
       
       /* Set the other bits */
@@ -565,6 +588,9 @@ ReadMOGAsPDB(FILE *fp,
 #endif
       p->occ   = 1.0;
       p->bval  = 20.0;
+#ifdef __linux__
+      if(p->insert[0] == '\0' || p->insert[0] == ' ')  /* none in the file */
+#endif
       strcpy(p->insert," ");
 
       /* Allocate space for the next one */

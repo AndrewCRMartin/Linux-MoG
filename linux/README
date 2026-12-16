@@ -263,19 +263,33 @@ it used to warn at exactly 4, which fit.
 MoG files, version 2: in the Linux (GTK) builds a MoG file may start
 with a line "VERSION 2.0", and then each atom has 8 connection columns
 (5 characters each, after x, y and z) where version 1, the old format
-with no VERSION line, has 4:
+with no VERSION line, has 4. Its atom lines are read in fixed columns
+(bioplib's fsscanf(), as FORTRAN would), and end with the residue's
+insertion code and then its chain, both optional (a space when blank):
+
+    columns  1-24  x, y, z (8 each)       66-69  atom name
+            25-64  8 connections (5 each) 71-74  residue name
+                                          75-79  residue number
+                                             81  insertion code
+                                             83  chain
 
     VERSION 2.0
         7
       -1.560   1.560  -1.560   1.560  -1.560   1.560
-       0.000   0.000   0.000    1    2    3    4    5    6    0    0 S    SF6     1 A
-       1.560   0.000   0.000    0    0    0    0    0    0    0    0 F1   SF6     1 A
+       0.000   0.000   0.000    1    2    3    4    5    6    0    0 S    SF6     1   A
+       1.560   0.000   0.000    0    0    0    0    0    0    0    0 F1   SF6     1   A
     ...
+       1.200   0.000   0.000    1    0    0    0    0    0    0    0 CA   HIS   215 A L
+       2.400   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
+
+(Version 1 ends with the chain only, "0" when blank, read as words.)
 
   - MoG, UnConvert (and so MoG's Save As PDB or CSSR) and CPK read both
     versions; any other VERSION gives "Unknown MoG file version".
     Version 2 files written before the line was "VERSION 2.0" start
-    "VERSION mog2", and are read the same.
+    "VERSION mog2", and are read the same. (Version 2 files written
+    before the insertion code came in have the chain in column 81:
+    read now, it is taken for an insertion code. Convert them again.)
   - MoG writes version 2 always, and Convert by default: convert -o, or
     Write As "MoG 1" in its window, writes version 1, which the Amiga
     and .sdl builds (and makemog, which writes it too) read.
@@ -287,9 +301,20 @@ with no VERSION line, has 4:
     first 4, as before).
   - MoG keeps 8 bonds an atom (MAXLINK 8, was 5, of which a file held
     4: a 5th made with Make Bond was lost on saving).
+  - Insertion codes and chains: Convert writes a PDB file's insertion
+    code (PDB column 27, as in 52A) and chain to columns 81 and 83,
+    each a space when blank (a CSSR file has neither); version 1 has
+    no insertion code, and its blank chain is "0", as before. MoG
+    keeps them in each atom's ENTRY (insert[2] is new: "" for none; a
+    blank chain is "", "0" from version 1) and writes them back;
+    UnConvert (and so MoG's Save As PDB) puts them back in PDB columns
+    27 and 22. CPK reads the columns it uses in the same fixed way.
+    (ctest convert_gtk_roundtrip: HIS 216 made 215A, through Convert
+    and UnConvert; mog_gtk: chains and insertion codes, each there or
+    not, read and saved by MoG.)
 
-All in #ifdef __linux__ blocks (src/MoG/mog.h and FileIO.c, src/Convert/
-main.c and rou2.c, src/Unconvert/rou2.c, src/cpk/rou2.c), with
+All in #ifdef __linux__ blocks (src/MoG/mog.h, FileIO.c and rou2b.c,
+src/Convert/main.c and rou2.c, src/Unconvert/rou2.c, src/cpk/rou2.c), with
 linux/convert/mog_convert.c's check of a file before UnConvert reads
 it. (ctest companions_gtk: SF6, an atom with 9 neighbours, and a file
 with an unknown VERSION, through all four programs.)

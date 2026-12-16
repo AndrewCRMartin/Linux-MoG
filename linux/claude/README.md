@@ -226,20 +226,23 @@ Modify the .mog version 2 format to have additional columns for bval, occ, eleme
 
 'Space Fill > CPK Setup' doesn't need the 'Display' radio buttons under Linux. Add a 'Run' button to the 'Space Fill > CPK Setup' Requester, so that the user can press this rather than 'OK' to do the settings and generate the spacefilling image from the one place. Retain the separate 'Space Fill > Run CPK' menu item as well.
 
-Add an option to generate PDF output as 'Project > Plot > PDF'
+Add a menu item to generate PDF output as 'Project > Plot > PDF'
 
+Make the PDF follow the colour scheme used on-screen
 
+Change the ENTRY structure so that it contains a 2-character 'insert' field which should be read from the PDB 'insert' field in the Convert code.
+
+=============================================================================
+CURRENT
+Swap the insert and chain columns in the .mog file and note that both are optional
 
 =============================================================================
 TODO
 
-Change the ENTRY structure so that it contains a 2-character 'insert' field which should be read from the PDB 'insert' field in the Convert code. When converting from 
+When an atom is clicked, the label should include the chain and insert if present.
 
-BUGFIX: Add support for the .mog version 2 format to the original Amiga code
+Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
 
-BUGFIX: Change the 'Colour > Set Colours' requester so that Zone: specifications take chain names (stored as 'chain' in the 'ENTRY' structure) and insert codes (stored as 'insert' in the 'ENTRY' structure) such that residue specifications can be given as (for example) 'L24' or 'L24B'. These residue fields in the requester should be parsed using blParseRes() from ParseRes.c in bioplib.
-
-BUGFIX: When an atom is clicked, the label should include the chain and insert if present.
 
 Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
 
@@ -273,6 +276,8 @@ Create an OpenGL branch in which you change to OpenGL for the display, rotation,
 Add a 'slabbing' option
 
 Add a spacefilled display option
+
+Change MoG to read PDB files directly rather than writing a temporary .mog file
 
 Remove the ENTRY structure and array (mol) and use the PDB linked list for everything. The additional fields used in ENTRY can be accomodated useing the PDB.extras field that can point to an additional EXTRAS structure used to store any additional information. The macro CREATEPDBEXTRAS() (in pdb.h) will allocate an EXTRAS structure for each item in the PDB linked list while the macro FREEPDBEXTRAS() (in pdb.h) will free those structures. pdb.h also supplies a PDBEXTRASPTR() macro for accessing fields in the EXTRAS structure
 

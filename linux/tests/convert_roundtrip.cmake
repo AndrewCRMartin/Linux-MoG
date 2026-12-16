@@ -5,7 +5,8 @@
 # test.mog has the atom count and one record per atom.
 # With -DMOGVER=2 (the GTK build), test.mog must be version 2 of the
 # format, its first line "VERSION 2.0", and convert -o must write the
-# old format, version 1, which has no VERSION line.
+# old format, version 1, which has no VERSION line, and an insertion
+# code goes to a last column of version 2 and back.
 # Run with -DCONVERT=... -DUNCONVERT=... -DPDB=... -DWORK=... [-DMOGVER=2]
 if(NOT DEFINED MOGVER)
   set(MOGVER 1)
@@ -39,7 +40,9 @@ endif()
 
 if(MOGVER EQUAL 2)
   # convert -o: the old format, the same lines less the VERSION line and
-  # the last 4 of the 8 connection columns (here all 0)
+  # the last 4 of the 8 connection columns (here all 0), and ending with
+  # the chain ("0" for blank), not version 2's insertion code (column
+  # 81) and chain (83)
   file(MAKE_DIRECTORY ${WORK}/old)
   configure_file(${PDB} ${WORK}/old/test.pdb COPYONLY)
   execute_process(COMMAND ${CONVERT} -q -o -p test.pdb
@@ -51,8 +54,12 @@ if(MOGVER EQUAL 2)
     string(LENGTH "${l}" len)
     if(len GREATER 64)
       string(SUBSTRING "${l}" 0 44 a)
-      string(SUBSTRING "${l}" 64 -1 b)
-      set(l "${a}${b}")
+      string(SUBSTRING "${l}" 64 15 b)
+      string(SUBSTRING "${l}" 82 1 c)
+      if(c STREQUAL " ")
+        set(c "0")
+      endif()
+      set(l "${a}${b} ${c}")
     endif()
     list(APPEND cut "${l}")
   endforeach()
@@ -92,4 +99,46 @@ foreach(i RANGE 118)
   endif()
 endforeach()
 message(STATUS "round trip: 119 atoms identical")
+
+if(MOGVER EQUAL 2)
+  # Insertion codes: HIS 216 made 215A, so only its insertion code tells
+  # it from GLY 215. Version 2 has it in column 81 (a space for the
+  # rest; the chain, column 83, is blank here), and UnConvert gives it
+  # back
+  file(MAKE_DIRECTORY ${WORK}/ins/out)
+  file(STRINGS ${PDB} lines)
+  set(out "")
+  foreach(l IN LISTS lines)
+    if(l MATCHES "^(ATOM  |HETATM)")
+      string(SUBSTRING "${l}" 22 4 rn)
+      if(rn STREQUAL " 216")
+        string(SUBSTRING "${l}" 0 22 a)
+        string(SUBSTRING "${l}" 27 -1 b)
+        set(l "${a} 215A${b}")
+      endif()
+    endif()
+    string(APPEND out "${l}\n")
+  endforeach()
+  file(WRITE ${WORK}/ins/ins.pdb "${out}")
+  execute_process(COMMAND ${CONVERT} -q -p ins.pdb WORKING_DIRECTORY ${WORK}/ins
+                  RESULT_VARIABLE rc OUTPUT_QUIET ERROR_QUIET TIMEOUT 30)
+  file(STRINGS ${WORK}/ins/ins.mog withins REGEX "[0-9] A  $")
+  file(STRINGS ${WORK}/ins/ins.mog his215a REGEX " HIS   215 A  $")
+  list(LENGTH withins n1)
+  list(LENGTH his215a n2)
+  if(NOT rc EQUAL 0 OR NOT n1 EQUAL 10 OR NOT n2 EQUAL 10)
+    message(FATAL_ERROR "ins.mog: ${n1} lines with an insertion code, "
+                        "${n2} of HIS 215A, not 10 (${rc})")
+  endif()
+  configure_file(${WORK}/ins/ins.mog ${WORK}/ins/out/ins.mog COPYONLY)
+  execute_process(COMMAND ${UNCONVERT} -q -p ins.mog
+                  WORKING_DIRECTORY ${WORK}/ins/out
+                  RESULT_VARIABLE rc OUTPUT_QUIET ERROR_QUIET TIMEOUT 30)
+  atoms(${WORK}/ins/ins.pdb before)
+  atoms(${WORK}/ins/out/ins.pdb after)
+  if(NOT rc EQUAL 0 OR NOT before STREQUAL after)
+    message(FATAL_ERROR "insertion codes: not the same atoms back (${rc})")
+  endif()
+  message(STATUS "insertion codes: 215A there and back")
+endif()
 file(REMOVE_RECURSE ${WORK})
