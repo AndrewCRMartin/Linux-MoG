@@ -141,9 +141,18 @@ SetupParser(void)
    /* Colouring */
    MAKEKEY(keywords[16],"ATOM",        STRING,2);
    MAKEKEY(keywords[17],"TYPE",        STRING,2);
+#ifdef __linux__
+   /* Linux: residue specifications and colours (#RRGGBB) are words */
+   MAKEKEY(keywords[18],"ZONE",        STRING,3);
+#else
    MAKEKEY(keywords[18],"ZONE",        NUMBER,3);
+#endif
    MAKEKEY(keywords[19],"LINK",        STRING,3);
+#ifdef __linux__
+   MAKEKEY(keywords[20],"LABELPEN",    STRING,1);
+#else
    MAKEKEY(keywords[20],"LABELPEN",    NUMBER,1);
+#endif
    /* This lot are for the space filling */
    MAKEKEY(keywords[21],"PREVIEW",     NUMBER,0);
    MAKEKEY(keywords[22],"SHADE",       NUMBER,0);
@@ -165,6 +174,10 @@ SetupParser(void)
    MAKEKEY(keywords[37],"3DLOOK",      NUMBER,0);
    MAKEKEY(keywords[38],"NOLACE",      NUMBER,0);
    MAKEKEY(keywords[39],"MAXBOND",     NUMBER,1);
+#ifdef __linux__
+   /* Linux: the display's background colour (#RRGGBB, or 0-15) */
+   MAKEKEY(keywords[40],"BACKCOLOUR",  STRING,1);
+#endif
 
 /***********************
 >>>>>                                                             <<<<<
@@ -386,6 +399,49 @@ Interpret(struct FileHandle *fh,
                ScrHeight   = (int)floatparam[1];
             }
             break;
+#ifdef __linux__
+         /* Linux: a colour is #RRGGBB, or 0-15, a standard colour (the
+            PEN lines'), as before; ZONE's residues are residue
+            specifications (24, L24, 1.24A: linux/mog/colzone.c). Anything
+            else is an error in a parameter */
+         case 16: /* ATOM atnam colour */
+         case 17: /* TYPE resnam colour */
+         case 18: /* ZONE res1 res2 colour */
+         case 19: /* LINK atnam1 atnam2 colour */
+         case 20: /* LABELPEN colour */
+         case 40: /* BACKCOLOUR colour */
+            {
+               int ok;
+               ok = LxParseColour(strparam[key == 18 || key == 19 ? 2 :
+                                           key == 20 || key == 40 ? 0 : 1],
+                                  &colour);
+               if(ok)
+               {
+                  switch(key)
+                  {
+                     case 16: SetAtomColour(strparam[0],colour);  break;
+                     case 17: SetResColour(strparam[0],colour);   break;
+                     case 18: ok = !LxZoneColour(strparam[0],strparam[1],
+                                                 colour);
+                              break;
+                     case 19: SetLinkColour(strparam[0],strparam[1],colour);
+                              break;
+                     case 20: labelpen     = colour;              break;
+                     case 40: LxBackground = colour;
+                              /* erased in it (the Amiga's pen 0 changed
+                                 what was on the screen) */
+                              if(!setup) RefreshDisplay(TRUE);
+                              break;
+                  }
+               }
+               if(!ok && !setup)
+               {
+                  ReqMessage(DWindow,"Error in command file parameter",0);
+                  RefreshDisplay(0);
+               }
+            }
+            break;
+#else
          case 16: /* ATOM atnam colour */
             sscanf(strparam[1],"%d",&colour);
             if(colour < 0)  colour = 0;
@@ -415,6 +471,7 @@ Interpret(struct FileHandle *fh,
             if(labelpen < 0)  labelpen = 0;
             if(labelpen > 15) labelpen = 15;
             break;
+#endif
          case 21: /* PREVIEW */
             CPKMode = 1;
             break;

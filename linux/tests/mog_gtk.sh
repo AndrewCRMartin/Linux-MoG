@@ -371,6 +371,76 @@ AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    fail "Set Colouring: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 [ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 11 ] ||
    fail "Set Colouring Reset: not every atom colour 1"
+# No pens: colours are any of 16.7M (#RRGGBB; numbers 0-15 are the 16
+# standard colours). count FILE RRGGBB: pixels of that colour in a png
+count() {
+   python3 -I - "$1" "$(dirname "$0")/pngdiff.py" "$2" <<'EOS'
+import sys
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+c = bytes.fromhex(sys.argv[3])
+print(sum(p == c for r in rows for p in r))
+EOS
+}
+# Set Colours' colour buttons: a zone in #123456, as Run CPK and the
+# screen show it
+printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 #123456\ndialog apply\nmenu Colour/Set Colours\npng any.png\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+[ "$(grep -c ' 0.070588 0.203922 0.337255 ' fakecpk/got.cpk)" = 4 ] ||
+   fail "Set Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
+[ "$(count any.png 123456)" -gt 0 ] || fail "Set Colours #123456: not on the screen"
+# The Colour menu: no palette (Set, Save, Load Palette); the background's
+# and labels' colours
+printf 'menus\nquit 0\n' > cm.txt
+prun cm.txt | grep '^MENU: Colour/' | sed 's/^MENU: //' > colmenu.txt
+printf 'Colour/Set Colours\nColour/Read Colour File\nColour/Background Colour\nColour/Label Colour\n' |
+   cmp -s - colmenu.txt || fail "Colour menu: $(tr '\n' ' ' < colmenu.txt)"
+# Background Colour and Label Colour (the colour chooser: entry 0), and
+# Defaults > Write writes them as #RRGGBB
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 #203040\nmenu Colour/Background Colour\nentry 0 #C08040\nmenu Colour/Label Colour\nmenu Display/Labels/All Atoms\npng bl.png\nfile w.def\nmenu Project/Defaults/Write\nquit 0\n' > bl.txt
+prun bl.txt > bl.out
+grep -q '^DIALOG: Background Colour -> OK' bl.out &&
+grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
+[ "$(count bl.png 203040)" -gt 20000 ] || fail "Background Colour: not the background"
+[ "$(count bl.png 000000)" = 0 ] || fail "Background Colour: black left"
+[ "$(count bl.png C08040)" -gt 50 ] || fail "Label Colour: no labels in it"
+grep -qx 'LABELPEN #C08040' w.def && grep -qx 'BACKCOLOUR #203040' w.def ||
+   fail "Write Defaults: $(grep 'LABELPEN\|BACKCOLOUR' w.def | tr '\n' ' ')"
+# ... and read back (Defaults > Read), as mog.def would be
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile w.def\nmenu Project/Defaults/Read\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bl.txt
+prun bl.txt > bl.out
+[ "$(count bl2.png 203040)" -gt 20000 ] && [ "$(count bl2.png C08040)" -gt 50 ] ||
+   fail "Defaults > Read: BACKCOLOUR and LABELPEN not read"
+# A colour file (Colour > Read Colour File): #RRGGBB, or a standard
+# colour's number (2: green); a zone across chains is an error
+printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 2\nZONE L24 H25 #FFFFFF\n' > z.col
+printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nfile z.col\nmenu Colour/Read Colour File\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+[ "$(grep -c ' 0.000000 1.000000 0.501961 ' fakecpk/got.cpk)" = 4 ] &&
+[ "$(grep -c ' 0.000000 1.000000 0.000000 ' fakecpk/got.cpk)" = 2 ] &&
+[ "$(grep -c ' 1.000000 1.000000 1.000000 ' fakecpk/got.cpk)" = 0 ] ||
+   fail "colour file: $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
+grep -q '^MESSAGE: Error in command file parameter' zone.out ||
+   fail "colour file: ZONE L24 H25 not an error"
+# Depth cueing: a bond behind the centre in 2/3 of its colour (#C06030:
+# #804020), the one in front as it is
+cat > dc.mog <<'EOS'
+VERSION 2.0
+    4
+   0.000   0.000   0.000   0.000   0.000   0.000
+   0.000   0.000   5.000    1    0    0    0    0    0    0    0 CA   ALA     1    
+   3.000   0.000   5.000    0    0    0    0    0    0    0    0 CA   ALA     2    
+   0.000   3.000  -5.000    1    0    0    0    0    0    0    0 CA   ALA     3    
+   3.000   3.000  -5.000    0    0    0    0    0    0    0    0 CA   ALA     4    
+EOS
+printf 'file dc.mog\nmenu Project/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
+prun dc.txt > dc.out
+a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
+a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
+[ "$b0" = 0 ] && [ "$a1" -gt 0 ] && [ "$b1" -gt 0 ] && [ $((a1 + b1)) = "$a0" ] ||
+   fail "depth cue: off $a0 + $b0, on $a1 + $b1"
+rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png bl2.png w.def z.col \
+      dc.mog dc.txt dc.out dc0.png dc1.png
 rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
 
 # Project > Quit and Ctrl-Q quit at once; only the window's close

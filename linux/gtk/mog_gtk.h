@@ -150,6 +150,17 @@ void             lx_palette_dialog(void);
 void             lx_about(const char *name, const char *version,
                           const char *comments);
 
+/* Colours: LX_RGB | 0xRRGGBB, a colour itself (any of 16.7M); without
+ * LX_RGB, 0-15, one of the 16 standard colours (the Amiga palette's,
+ * which SetRGB4() and LoadRGB4() still set) */
+#define LX_RGB    0x01000000
+/* 0xRRGGBB of a colour, either kind */
+unsigned long    lx_rgb(int colour);
+/* The colour chooser, titled title, starting at *colour: TRUE, and
+ * *colour (LX_RGB | 0xRRGGBB) the colour chosen, unless cancelled. The
+ * script answers it as a dialog with one colour field, entry 0 */
+int              lx_choose_colour(const char *title, int *colour);
+
 /* Dialogs built field by field: the fields are copied back into the
  * buffers / ints given to them when the dialog ends with OK or Apply. */
 typedef struct LxDialog LxDialog;
@@ -166,6 +177,15 @@ int              lx_dialog_entry(LxDialog *d, const char *label, void *buf,
 void             lx_dialog_entries(LxDialog *d, const char *label, int n,
                                    void *const *bufs, const int *sizes,
                                    const char *const *names);
+/* The same, then cname and a colour button (the colour chooser) for
+ * *colour, which ends as LX_RGB | 0xRRGGBB. The button is numbered as
+ * an entry, after the text fields: the script sets it with #RRGGBB, or
+ * 0-15 for a standard colour */
+void             lx_dialog_entries_colour(LxDialog *d, const char *label,
+                                          int n, void *const *bufs,
+                                          const int *sizes,
+                                          const char *const *names,
+                                          const char *cname, int *colour);
 /* One of n choices (radio buttons) */
 void             lx_dialog_choice(LxDialog *d, const char *label,
                                   int *value, int n,
@@ -204,6 +224,9 @@ void             lx_menu_add(int menu, const char *before, const char *label,
 void             lx_submenu_add(int menu, const char *item,
                                 const char *before, const char *label,
                                 void (*fn)(void));
+/* Hide menu number menu's item labelled label (the Amiga's item
+ * numbers stay as they were) */
+void             lx_menu_remove(int menu, const char *label);
 void             lx_dialog_free(LxDialog *d);
 
 /* ---------------------------------------------------------------- */

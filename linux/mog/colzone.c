@@ -36,24 +36,19 @@ static int ResCompare(int j, int resnum, char insert)
    return(ins < insert ? -1 : 1);
 }
 
-/* Colour the zone spec1 to spec2. FALSE (and a message) if either is
-   not a residue specification, or they give different chains */
-int LxSetZoneColour(char *spec1, char *spec2, int colour)
+/* Colour the zone spec1 to spec2: 0, or 1 (nothing coloured) if either
+   is not a residue specification, 2 if they give different chains.
+   (mog.def's and colour files' ZONE: UserSource.c) */
+int LxZoneColour(char *spec1, char *spec2, int colour)
 {
    char chain1[64], chain2[64], ins1[8], ins2[8], *chain;
    int  res1, res2, j, k;
 
    if(!blParseResSpec(spec1, chain1, &res1, ins1) ||
       !blParseResSpec(spec2, chain2, &res2, ins2))
-   {
-      ReqMessage(DWindow, "Zone: not a residue (24, L24, 1.24, L24B)", 0);
-      return(FALSE);
-   }
+      return(1);
    if(chain1[0] != ' ' && chain2[0] != ' ' && strcmp(chain1, chain2))
-   {
-      ReqMessage(DWindow, "Zone: Res1 and Res2 are in different chains", 0);
-      return(FALSE);
-   }
+      return(2);
    chain = (chain1[0] != ' ') ? chain1 : chain2;   /* " ": every chain */
 
    for(j=0; j<NAtom; j++)
@@ -69,6 +64,21 @@ int LxSetZoneColour(char *spec1, char *spec2, int colour)
          mol[j].colour[k] = colour;
          k++;
       }
+   }
+   return(0);
+}
+
+/* The same, from Set Colours: FALSE, and a message, if not coloured */
+int LxSetZoneColour(char *spec1, char *spec2, int colour)
+{
+   switch(LxZoneColour(spec1, spec2, colour))
+   {
+   case 1:
+      ReqMessage(DWindow, "Zone: not a residue (24, L24, 1.24, L24B)", 0);
+      return(FALSE);
+   case 2:
+      ReqMessage(DWindow, "Zone: Res1 and Res2 are in different chains", 0);
+      return(FALSE);
    }
    return(TRUE);
 }

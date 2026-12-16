@@ -5,10 +5,10 @@
    The plot is Project > Plot > PostScript's (doPSPlot(), rou2b.c): the
    same picture, place and size on the page (Project > Paper), line
    widths and labels, but in the colours on the screen: the background
-   (pen 0) fills the picture, each bond and cross is drawn in the pen
-   DrawIt() (rou2a.c) draws it in, depth cueing's darker pens included,
-   and the labels and the outline in the label pen. The colours are the
-   screen's colour map as it is now (Colour > Set Colours, Depth Cue).
+   colour fills the picture, each bond and cross is drawn in the colour
+   DrawIt() (rou2a.c) draws it in, darker if depth cueing makes it so,
+   and the labels and the outline in the label colour (Colour > Set
+   Colours, Background Colour, Label Colour; linux/mog/colour.c).
 
    It is written, as PostScript, to a temporary file, which Ghostscript
    (gs, its pdfwrite device) makes the PDF file. With EPSF set in
@@ -33,43 +33,29 @@
 
 extern int ScaleForPlot(void);                   /* rou2b.c */
 
-/* The screen's pen for atom j's bond linknum (-1: the cross of an
-   unlinked atom), as DrawIt() chooses it */
-static int screen_pen(int j, int linknum)
+/* The screen's colour for atom j's bond linknum (-1: the cross of an
+   unlinked atom), as DrawIt() chooses it (linux/mog/colour.c) */
+static int screen_colour(int j, int linknum)
 {
-   int colour, offset;
-   int behind;
+   int offset;
    if(linknum < 0)
-   {
-      behind = (mol[j].z < 0.0);
-      /* DrawIt(): crosses are in the group's pen, unless depth cueing
-         without groups, when they are in the atom's */
-      colour = (DepthCueFlag && !(DoGroups || DoTorsion)) ? mol[j].atcol
-                                                          : mol[j].group;
-   }
-   else
-   {
-      offset = mol[j].link[linknum];
-      behind = (mol[j].z < 0.0 || mol[j+offset].z < 0.0);
-      colour = (DoGroups || DoTorsion) ? mol[j].group
-                                       : mol[j].colour[linknum];
-   }
-   if(DepthCueFlag)
-   {
-      if(behind) { if(colour > 0 && colour < 7) colour += 6; }
-      else       { if(colour > 6) colour -= 6; }
-   }
-   return(colour < 0 ? 0 : colour > 15 ? 15 : colour);
+      return((DoGroups || DoTorsion)
+             ? LxCue(LxGroupColour(mol[j].group), mol[j].z < 0.0)
+             : LxCue(mol[j].atcol, mol[j].z < 0.0));
+   offset = mol[j].link[linknum];
+   return(LxCue((DoGroups || DoTorsion) ? LxGroupColour(mol[j].group)
+                                        : mol[j].colour[linknum],
+                mol[j].z < 0.0 || mol[j+offset].z < 0.0));
 }
 
-/* setrgbcolor: the screen's pen */
-static void ps_pen(int pen)
+/* setrgbcolor: a colour (LX_RGB | 0xRRGGBB, or a standard colour) */
+static void ps_colour(int colour)
 {
-   char  buf[80];
-   ULONG c = GetRGB4(MyScreen->ViewPort.ColorMap, pen);
+   char          buf[80];
+   unsigned long c = lx_rgb(colour);
    snprintf(buf, sizeof(buf), "%.4f %.4f %.4f setrgbcolor\n",
-            ((c >> 8) & 0xF) / 15.0, ((c >> 4) & 0xF) / 15.0,
-            (c & 0xF) / 15.0);
+            ((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0,
+            (c & 0xFF) / 255.0);
    myputs(PSFile, buf);
 }
 
@@ -94,13 +80,13 @@ static void colour_plot(char *FName)
    ScaleForPlot();
 
    /* The background */
-   ps_pen(0);
+   ps_colour(LxBackground);
    ps_square();
    myputs(PSFile, "fill\n");
    if(boxit)
    {
       PSThick(1.0);
-      ps_pen(labelpen);
+      ps_colour(labelpen);
       ps_square();
       myputs(PSFile, "stroke\n");
    }
@@ -111,7 +97,7 @@ static void colour_plot(char *FName)
       {
          if(LX_HIDE(j)) continue;
          PSThick((DepthCueFlag && mol[j].z < 0.0) ? 0.5 : 1.0);
-         ps_pen(screen_pen(j, -1));
+         ps_colour(screen_colour(j, -1));
          myputs(PSFile, "newpath\n");
          PSCross(mol[j].PSx, mol[j].PSy, 4.0);
          continue;
@@ -130,7 +116,7 @@ static void colour_plot(char *FName)
             continue;
          PSThick((DepthCueFlag &&
                   (mol[j].z < 0.0 || mol[j+offset].z < 0.0)) ? 0.5 : 1.0);
-         ps_pen(screen_pen(j, linknum));
+         ps_colour(screen_colour(j, linknum));
          myputs(PSFile, "newpath\n");
          PSMove(x1i / 100000.0, y1i / 100000.0);
          PSDraw(x2i / 100000.0, y2i / 100000.0);
@@ -139,7 +125,7 @@ static void colour_plot(char *FName)
    }
 
    /* The labels, as doPSPlot() writes them */
-   ps_pen(labelpen);
+   ps_colour(labelpen);
    PSFont(labelfont, labelsize);
    for(j = 0; j < NAtom; j++)
    {

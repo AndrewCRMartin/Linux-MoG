@@ -281,10 +281,18 @@ ReadCoord(struct FileHandle *fp,
          while(mol[j].link[count2] && count2<4)
 #endif
          {
+#ifdef __linux__
+            mol[j].colour[count2]=LxColour(1);    /* standard colour 1 */
+#else
             mol[j].colour[count2]=1;
+#endif
             count2++;
          }
+#ifdef __linux__
+         mol[j].atcol = LxColour(1);
+#else
          mol[j].atcol = 1;
+#endif
          mol[j].label = 0;
          
          if(RenumFlag) mol[j].resnum += maxres;

@@ -170,7 +170,11 @@ MakeDispArray(void)
 */
 Erase(struct RastPort *ras_p)
 {
+#ifdef __linux__
+   SetAPen(ras_p,LxBackground);   /* Colour > Background Colour */
+#else
    SetAPen(ras_p,0);
+#endif
    RectFill(ras_p,0,0,ScrWidth-1,ScrHeight-1);
 
    return(0);
@@ -644,6 +648,11 @@ DrawIt(struct RastPort *ras_p)
          /* If unlinked draw a cross */
          if(mol[j].unlinked)
          {
+#ifdef __linux__
+            /* Linux: the group's colour, darker if behind (LxCue()) */
+            SetAPen(ras_p,LxCue(LxGroupColour(mol[j].group),
+                                mol[j].z < 0.0));
+#else
             if(DepthCueFlag)
             {
                /* If depth cueing, see if coord is behind 0.0 */
@@ -666,6 +675,7 @@ DrawIt(struct RastPort *ras_p)
             {
                SetAPen(ras_p,mol[j].group);
             }
+#endif
 
             /* Actually draw it */
             ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy-2,
@@ -689,6 +699,10 @@ DrawIt(struct RastPort *ras_p)
                   continue;
                }
 #endif
+#ifdef __linux__
+               SetAPen(ras_p,LxCue(LxGroupColour(mol[j].group),
+                                   mol[j].z < 0.0 || mol[j+offset].z < 0.0));
+#else
                if(DepthCueFlag)
                {
                   /* If we're depth cueing, see if either atom is behind 0.0 */
@@ -711,6 +725,7 @@ DrawIt(struct RastPort *ras_p)
                {
                   SetAPen(ras_p,mol[j].group);
                }
+#endif
             
                /* Actually draw it */
                ClipDraw(ras_p,mol[j].dispx,mol[j].dispy,
@@ -737,6 +752,11 @@ DrawIt(struct RastPort *ras_p)
          /* If unlinked draw a cross */
          if(mol[j].unlinked)
          {
+#ifdef __linux__
+            /* Linux: the atom's colour (the Amiga's took the group number
+               as a pen when not depth cueing), darker if behind */
+            SetAPen(ras_p,LxCue(mol[j].atcol,mol[j].z < 0.0));
+#else
             if(DepthCueFlag)
             {
                /* If depth cueing, see if coord is behind 0.0 */
@@ -759,6 +779,7 @@ DrawIt(struct RastPort *ras_p)
             {
                SetAPen(ras_p,mol[j].group);
             }
+#endif
 
             /* Actually draw it */
             ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy-2,
@@ -782,6 +803,11 @@ DrawIt(struct RastPort *ras_p)
                   continue;
                }
 #endif
+#ifdef __linux__
+               /* Linux: the bond's colour, darker if behind */
+               SetAPen(ras_p,LxCue(mol[j].colour[linknum],
+                                   mol[j].z < 0.0 || mol[j+offset].z < 0.0));
+#else
                if(DepthCueFlag)
                {
                   /* If we're depth cueing, see if either atom is behind 0.0 */
@@ -804,6 +830,7 @@ DrawIt(struct RastPort *ras_p)
                {
                   SetAPen(ras_p,mol[j].colour[linknum]);
                }
+#endif
             
                /* Actually draw it */
                ClipDraw(ras_p,mol[j].dispx,mol[j].dispy,
@@ -1111,6 +1138,10 @@ SetDCColours(struct Screen *Scrn)
    int j;
    struct ViewPort *VPort;
 
+#ifdef __linux__
+   /* Linux: no pens; DrawIt() darkens each colour itself (LxCue()) */
+   return(0);
+#endif
    VPort = &Scrn->ViewPort;
 
    /* Save the current colour map */
@@ -1142,6 +1173,10 @@ ResetDCColours(struct Screen *Scrn)
    int j;
    struct ViewPort *VPort;
 
+#ifdef __linux__
+   /* Linux: no pens (SetDCColours() changed none) */
+   return(0);
+#endif
    VPort = &Scrn->ViewPort;
 
    /* Reset colours from the Pen array */

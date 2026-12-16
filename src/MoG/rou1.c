@@ -1263,45 +1263,80 @@ SetColours(APTR object)
    ResetColourReq();
 #ifdef __linux__
    {
-      static const char *const atnames[2]   = {"Atom Type","Colour"};
-      static const char *const tynames[2]   = {"Residue Type","Colour"};
-      static const char *const zonames[3]   = {"Res1","Res2","Colour"};
-      static const char *const linames[3]   = {"Atm1","Atm2","Colour"};
-      static const int   size2[2] = {8,2},
-                         size3[3] = {8,8,2};
-      void *atom[2] = {ColourColourAtTypeSIBuff, ColourColourAtColSIBuff},
-           *type[2] = {ColourColourResTypeSIBuff,ColourColourTyColSIBuff},
-           *zone[3] = {ColourColourRes1SIBuff,   ColourColourRes2SIBuff,
-                       ColourColourZoColSIBuff},
-           *link[3] = {ColourColourAtm1SIBuff,   ColourColourAtm2SIBuff,
-                       ColourColourLiColSIBuff};
+      /* Linux: no pens. A colour button for each (the colour chooser:
+         any of 16.7M colours), kept from one Set Colours to the next.
+         The entries are numbered as before (a script's entry 1, 3, 6 and
+         9 are the colours) */
+      static int lxcol[4],
+                 lxset = FALSE;
+      static const char *const atnames[1] = {"Atom Type"};
+      static const char *const tynames[1] = {"Residue Type"};
+      static const char *const zonames[2] = {"Res1","Res2"};
+      static const char *const linames[2] = {"Atm1","Atm2"};
+      static const int   size1[1] = {8},
+                         size2[2] = {8,8};
+      void *atom[1] = {ColourColourAtTypeSIBuff},
+           *type[1] = {ColourColourResTypeSIBuff},
+           *zone[2] = {ColourColourRes1SIBuff, ColourColourRes2SIBuff},
+           *link[2] = {ColourColourAtm1SIBuff, ColourColourAtm2SIBuff};
+      if(!lxset)
+      {
+         for(lxj=0; lxj<4; lxj++) lxcol[lxj] = LxColour(1);
+         lxset = TRUE;
+      }
       d = lx_dialog_new("Set Colouring",
-                        "Enter the data, then click \xe2\x80\x98" "Apply"
-                        "\xe2\x80\x99 to make the changes.");
-      /* As on the Amiga: names up to 7 characters, a colour 1 digit */
-      lx_dialog_entries(d,"Atom:",2,atom,size2,atnames);
-      lx_dialog_entries(d,"Type:",2,type,size2,tynames);
-      lx_dialog_entries(d,"Zone:",3,zone,size3,zonames);
-      lx_dialog_entries(d,"Link:",3,link,size3,linames);
+                        "Enter the data and choose the colours, then click "
+                        "\xe2\x80\x98" "Apply" "\xe2\x80\x99 to make the "
+                        "changes.");
+      lx_dialog_entries_colour(d,"Atom:",1,atom,size1,atnames,"Colour",
+                               &lxcol[0]);
+      lx_dialog_entries_colour(d,"Type:",1,type,size1,tynames,"Colour",
+                               &lxcol[1]);
+      lx_dialog_entries_colour(d,"Zone:",2,zone,size2,zonames,"Colour",
+                               &lxcol[2]);
+      lx_dialog_entries_colour(d,"Link:",2,link,size2,linames,"Colour",
+                               &lxcol[3]);
       /* Buttons Reset, Apply (the Amiga's Do It!) and Close */
       lx_dialog_button(d,"_Reset",LX_USER);
       lx_dialog_button(d,"_Apply",LX_APPLY);
-   }
-   /* Each Apply applies the entries; Reset makes every atom and bond
-      colour 1; Close ends */
-   while((lxr = lx_dialog_run(d,NULL,NULL)) != LX_CANCEL)
-   {
-      if(lxr == LX_USER)
+
+      /* Each Apply colours what the entries give, in the order the
+         Amiga's Do It! did (zone, residue type, atom type, link); Reset
+         makes every atom and bond colour 1; Close ends */
+      while((lxr = lx_dialog_run(d,NULL,NULL)) != LX_CANCEL)
       {
-         for(lxj=0; lxj<NAtom; lxj++)
+         if(lxr == LX_USER)
          {
-            mol[lxj].atcol = 1;
-            for(lxk=0; lxk<MAXLINK; lxk++) mol[lxj].colour[lxk] = 1;
+            for(lxj=0; lxj<NAtom; lxj++)
+            {
+               mol[lxj].atcol = LxColour(1);
+               for(lxk=0; lxk<MAXLINK; lxk++)
+                  mol[lxj].colour[lxk] = LxColour(1);
+            }
+         }
+         else
+         {
+            /* Zones by residue specification, with chains and insertion
+               codes (linux/mog/colzone.c) */
+            if(strlen(ColourColourRes1SIBuff) &&
+               strlen(ColourColourRes2SIBuff))
+               LxSetZoneColour(ColourColourRes1SIBuff,
+                               ColourColourRes2SIBuff,lxcol[2]);
+            if(strlen(ColourColourResTypeSIBuff))
+               SetResColour(ColourColourResTypeSIBuff,lxcol[1]);
+            if(strlen(ColourColourAtTypeSIBuff))
+               SetAtomColour(ColourColourAtTypeSIBuff,lxcol[0]);
+            if(strlen(ColourColourAtm1SIBuff) &&
+               strlen(ColourColourAtm2SIBuff))
+               SetLinkColour(ColourColourAtm1SIBuff,ColourColourAtm2SIBuff,
+                             lxcol[3]);
+            ResetColourReq();
+            lx_dialog_reload(d);
          }
          RefreshDisplay(0);
-         continue;
       }
-      MIAddress = (APTR)&ColourDoIt;
+      lx_dialog_free(d);
+   }
 #else
    Request(&ColourRequesterStructure7,DWindow);
    if(Style3D) Make3D(&ColourRequesterStructure7,1,1,15,0);
@@ -1322,26 +1357,12 @@ SetColours(APTR object)
             MIAddress = message->IAddress;
          ReplyMsg((struct Message *)message);
       }
-#endif
       
       if (MIAddress == (APTR) &ColourDoIt)
       {
          /* Zone first */
          if(strlen(ColourColourRes1SIBuff) &&
             strlen(ColourColourRes2SIBuff))
-#ifdef __linux__
-         {
-            /* Residue specifications, with chains and insertion codes
-               (linux/mog/colzone.c) */
-            if(strlen(ColourColourZoColSIBuff))
-            {
-               sscanf(ColourColourZoColSIBuff,"%d",&col);
-               col = RANGECHECK(col,0,15);
-               LxSetZoneColour(ColourColourRes1SIBuff,
-                               ColourColourRes2SIBuff,col);
-            }
-         }
-#else
          {
             int res1, res2;
             sscanf(ColourColourRes1SIBuff,"%d",&res1);
@@ -1353,7 +1374,6 @@ SetColours(APTR object)
                SetZoneColour(res1,res2,col);
             }
          }
-#endif
          /* Residue type */
          if(strlen(ColourColourResTypeSIBuff))
          {
@@ -1387,17 +1407,9 @@ SetColours(APTR object)
          }
          RefreshDisplay(0);
          ResetColourReq();
-#ifdef __linux__
-         lx_dialog_reload(d);
-#else
          RefreshGadgets(&ColourGadgetList,DWindow,&ColourRequesterStructure7);
-#endif
 
       }
-#ifdef __linux__
-   }
-   lx_dialog_free(d);
-#else
    } while (MIClass != REQCLEAR);
 #endif
    RefreshDisplay(0);
@@ -2424,11 +2436,18 @@ RunCPK(APTR object)
          mol[j].dispy > 0 && mol[j].dispy < ScrHeight)
       {
          PenNum = mol[j].atcol;
+#ifdef __linux__
+         /* Linux: the atom's colour itself (LX_RGB | 0xRRGGBB) */
+         R   = (REAL)((lx_rgb(PenNum) >> 16) & 0xFF)/255.0;
+         G   = (REAL)((lx_rgb(PenNum) >>  8) & 0xFF)/255.0;
+         B   = (REAL)((lx_rgb(PenNum) >>  0) & 0xFF)/255.0;
+#else
          PenNum = RANGECHECK(PenNum,0,15);
          
          R   = (REAL)((Pen[PenNum] >> 8) & 0xF)/15.0;
          G   = (REAL)((Pen[PenNum] >> 4) & 0xF)/15.0;
          B   = (REAL)((Pen[PenNum] >> 0) & 0xF)/15.0;
+#endif
          switch(mol[j].atnam[0])
          {
             case 'C':   rad = 1.7;

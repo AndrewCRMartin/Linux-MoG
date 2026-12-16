@@ -134,7 +134,11 @@ extern COOR * fit_true;
 
 extern COOR * fit_disp;
 
+#ifdef __linux__
+extern KeyWd keywords[NCOMM];   /* Linux: 41, with BACKCOLOUR */
+#else
 extern KeyWd keywords[40];
+#endif
 
 extern char * strparam[5];
 

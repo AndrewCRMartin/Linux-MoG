@@ -251,10 +251,6 @@ Rename the 'Do It!' button in the 'Set Colouring' requester to 'Apply' and swap 
 
 commit and push
 
-
-=============================================================================
-CURRENT
-
 Change the MoG logo to be in Black and the background grey rather than the current pale blue.
 
 Swap the colours in the new logo, but make the grey paler so it is the same colour as the background of the right-hand panel
@@ -263,10 +259,16 @@ move the logo downwards so it aligns with the top of the status bar / bottom of 
 
 Add a background region (the colour of the status bar and background of the right-hand panel) to the left of the drawing window. This should be 10 pixels wide.
 
+commit and push
+
+=============================================================================
+CURRENT
+
+Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
+
 =============================================================================
 TODO
 
-Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
 
 Add the following items to the 'Colour' menu:
 - 'Colour > Colour By > Chain' to set each chain to a different Pen colour

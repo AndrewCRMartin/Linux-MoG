@@ -36,9 +36,12 @@ static int held = 0;               /* a control button is held down     */
 static int waiting = 0;            /* lx_wait_click() is waiting        */
 static int click_x, click_y;
 
-/* The double buffer: pens at device resolution */
-typedef struct { int w, h; guint8 *pix; } Buf;
+/* The double buffer at device resolution: each pixel a colour, as
+ * SetAPen() gives it: LX_RGB | 0xRRGGBB, or a standard colour 0-15 (the
+ * Amiga palette's, still SetRGB4()'s), looked up when painted */
+typedef struct { int w, h; guint32 *pix; } Buf;
 static Buf              buf[2];
+static guint32          fg[2];              /* each buffer's SetAPen() */
 static struct RastPort  rport[2];
 static int              lw, lh, sc = 1;    /* logical size, device scale */
 static int              shown = 0, next_view = 0;
@@ -204,7 +207,7 @@ static void alloc_buffers(int w, int h, int s)
       g_free(buf[i].pix);
       buf[i].w = w * s;
       buf[i].h = h * s;
-      buf[i].pix = g_malloc0((gsize)buf[i].w * buf[i].h);
+      buf[i].pix = g_malloc0((gsize)buf[i].w * buf[i].h * sizeof(guint32));
    }
    lw = w; lh = h; sc = s;
    if(img) { cairo_surface_destroy(img); img = NULL; }
@@ -230,9 +233,13 @@ struct RastPort *lx_rastport(int n)
    return(&rport[n == 2 ? 1 : 0]);
 }
 
+/* pen: LX_RGB | 0xRRGGBB, or a standard colour 0-15 (RastPort's FgPen,
+   a byte, keeps only the latter) */
 void lx_set_pen(struct RastPort *rp, int pen)
 {
    rp->FgPen = (BYTE)(pen & 15);
+   fg[bix(rp)] = (pen & LX_RGB) ? (guint32)pen & (LX_RGB | 0xFFFFFFu)
+                                : (guint32)(pen & 15);
 }
 
 void lx_move(struct RastPort *rp, int x, int y)
@@ -242,7 +249,7 @@ void lx_move(struct RastPort *rp, int x, int y)
 }
 
 /* A line between device pixels, clipped to [cx0,cx1] x [cy0,cy1] */
-static void line(int b, int x0, int y0, int x1, int y1, int pen,
+static void line(int b, int x0, int y0, int x1, int y1, guint32 pen,
                  int cx0, int cy0, int cx1, int cy1)
 {
    Buf *B = &buf[b];
@@ -257,7 +264,7 @@ static void line(int b, int x0, int y0, int x1, int y1, int pen,
    for(;;)
    {
       if(x0 >= cx0 && x0 <= cx1 && y0 >= cy0 && y0 <= cy1)
-         B->pix[(size_t)y0 * B->w + x0] = (guint8)pen;
+         B->pix[(size_t)y0 * B->w + x0] = pen;
       if(x0 == x1 && y0 == y1) break;
       e2 = 2 * err;
       if(e2 >= dy) { err += dy; x0 += sx; }
@@ -269,7 +276,7 @@ static void line(int b, int x0, int y0, int x1, int y1, int pen,
 void lx_draw(struct RastPort *rp, int x, int y)
 {
    int b = bix(rp);
-   line(b, dev(rp->cp_x), dev(rp->cp_y), dev(x), dev(y), rp->FgPen,
+   line(b, dev(rp->cp_x), dev(rp->cp_y), dev(x), dev(y), fg[b],
         0, 0, buf[b].w - 1, buf[b].h - 1);
    lx_move(rp, x, y);
 }
@@ -277,14 +284,14 @@ void lx_draw(struct RastPort *rp, int x, int y)
 void lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1, int y1,
                   int left, int top, int right, int bottom)
 {
-   line(bix(rp), dev(x0), dev(y0), dev(x1), dev(y1), rp->FgPen,
+   line(bix(rp), dev(x0), dev(y0), dev(x1), dev(y1), fg[bix(rp)],
         left * sc, top * sc, (right + 1) * sc - 1, (bottom + 1) * sc - 1);
    lx_move(rp, x1, y1);
 }
 
 void lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1, int y1)
 {
-   int  b = bix(rp), y;
+   int  b = bix(rp), x, y;
    Buf *B = &buf[b];
    if(x0 > x1) { int t = x0; x0 = x1; x1 = t; }
    if(y0 > y1) { int t = y0; y0 = y1; y1 = t; }
@@ -295,8 +302,7 @@ void lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1, int y1)
    if(y1 >= B->h) y1 = B->h - 1;
    if(!B->pix || x0 > x1) return;
    for(y = y0; y <= y1; y++)
-      memset(B->pix + (size_t)y * B->w + x0, rp->FgPen & 15,
-             (size_t)(x1 - x0 + 1));
+      for(x = x0; x <= x1; x++) B->pix[(size_t)y * B->w + x] = fg[b];
    mark(b);
 }
 
@@ -351,7 +357,7 @@ void lx_text(struct RastPort *rp, const char *s, int n)
             int X = X0 + i, Y = Y0 + j;
             if(data[j * stride + i] >= 128 && X >= 0 && Y >= 0 &&
                X < B->w && Y < B->h)
-               B->pix[(size_t)Y * B->w + X] = (guint8)(rp->FgPen & 15);
+               B->pix[(size_t)Y * B->w + X] = fg[b];
          }
    cairo_surface_destroy(mask);
    rp->cp_x = (WORD)(rp->cp_x + (int)ceil(te.x_advance / sc));
@@ -388,7 +394,45 @@ static guint32 argb(int pen)
           ((guint32)((c >> 4) & 15) * 0x11u) << 8 | (guint32)(c & 15) * 0x11u);
 }
 
-/* buf[b] through the palette into a device-size image */
+unsigned long lx_rgb(int colour)
+{
+   return((colour & LX_RGB) ? (unsigned long)colour & 0xFFFFFFul
+                            : (unsigned long)(argb(colour) & 0xFFFFFFu));
+}
+
+static void rgba_of(int colour, GdkRGBA *c)
+{
+   unsigned long v = lx_rgb(colour);
+   c->red   = ((v >> 16) & 0xFF) / 255.0;
+   c->green = ((v >> 8) & 0xFF) / 255.0;
+   c->blue  = (v & 0xFF) / 255.0;
+   c->alpha = 1.0;
+}
+
+static int colour_of(const GdkRGBA *c)
+{
+   return(LX_RGB | (int)((guint32)(c->red   * 255 + 0.5) << 16 |
+                         (guint32)(c->green * 255 + 0.5) << 8  |
+                         (guint32)(c->blue  * 255 + 0.5)));
+}
+
+/* A script's colour: #RRGGBB, or 0-15 for a standard colour; -1 if
+   neither */
+static int script_colour(const char *t)
+{
+   char *end;
+   long  v;
+   if(*t == '#')
+   {
+      v = strtol(t + 1, &end, 16);
+      return(end == t + 7 && !*end ? LX_RGB | (int)v : -1);
+   }
+   v = strtol(t, &end, 10);
+   return(end != t && !*end && v >= 0 && v <= 15 ? LX_RGB | (int)lx_rgb((int)v)
+                                                 : -1);
+}
+
+/* buf[b] into a device-size image (standard colours through the palette) */
 static cairo_surface_t *picture(int b, cairo_surface_t *s)
 {
    Buf     *B = &buf[b];
@@ -402,9 +446,11 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
    stride = cairo_image_surface_get_stride(s);
    for(y = 0; y < B->h; y++)
    {
-      guint32      *row = (guint32 *)(data + (size_t)y * stride);
-      const guint8 *p   = B->pix + (size_t)y * B->w;
-      for(x = 0; x < B->w; x++) row[x] = lut[p[x] & 15];
+      guint32       *row = (guint32 *)(data + (size_t)y * stride);
+      const guint32 *p   = B->pix + (size_t)y * B->w;
+      for(x = 0; x < B->w; x++)
+         row[x] = (p[x] & LX_RGB) ? 0xFF000000u | (p[x] & 0xFFFFFFu)
+                                  : lut[p[x] & 15];
    }
    cairo_surface_mark_dirty(s);
    return(s);
@@ -660,6 +706,19 @@ void lx_submenu_add(int menu, const char *item, const char *before,
                    item);
    sub = it ? gtk_menu_item_get_submenu(GTK_MENU_ITEM(it)) : NULL;
    if(sub) menu_insert(sub, before, label, fn);
+}
+
+void lx_menu_remove(int menu, const char *label)
+{
+   GtkWidget *it;
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   it = find_item(gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu])),
+                  label);
+   if(it)
+   {
+      gtk_widget_set_no_show_all(it, TRUE);
+      gtk_widget_hide(it);
+   }
 }
 
 void lx_menu_enable(unsigned num, int on)
@@ -1744,7 +1803,7 @@ void lx_about(const char *name, const char *version, const char *comments)
 /* ================================================================ */
 /* Dialogs built field by field                                      */
 /* ================================================================ */
-enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE, F_SCALE };
+enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE, F_SCALE, F_COLOUR };
 typedef struct {
    int         kind;
    GtkWidget  *w;              /* entry, check button              */
@@ -1867,6 +1926,40 @@ void lx_dialog_entries(LxDialog *d, const char *label, int n,
    gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
 }
 
+void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
+                              void *const *bufs, const int *sizes,
+                              const char *const *names, const char *cname,
+                              int *colour)
+{
+   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+   GtkWidget *cb;
+   Field     *f;
+   GdkRGBA    c;
+   int        i;
+   if(label) row_label(d, label);
+   for(i = 0; i < n; i++)
+   {
+      if(names && names[i])
+         gtk_box_pack_start(GTK_BOX(box), gtk_label_new(names[i]),
+                            FALSE, FALSE, 0);
+      gtk_box_pack_start(GTK_BOX(box),
+                         new_entry(d, bufs[i], sizes[i], sizes[i] > 2 ? 8 : 3),
+                         FALSE, FALSE, 0);
+   }
+   if(cname)
+      gtk_box_pack_start(GTK_BOX(box), gtk_label_new(cname), FALSE, FALSE, 0);
+   rgba_of(*colour, &c);
+   cb = gtk_color_button_new_with_rgba(&c);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(cb), FALSE);
+   gtk_color_button_set_title(GTK_COLOR_BUTTON(cb),
+                              cname ? cname : "Colour");
+   gtk_box_pack_start(GTK_BOX(box), cb, FALSE, FALSE, 0);
+   f = &d->f[d->nf++];
+   f->kind = F_COLOUR; f->w = cb; f->value = colour;
+   if(d->nentry < 64) d->entry[d->nentry++] = cb;
+   gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
+}
+
 void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
                       const char *const *names, const int *values)
 {
@@ -1981,6 +2074,13 @@ void lx_dialog_reload(LxDialog *d)
       case F_SCALE:
          gtk_range_set_value(GTK_RANGE(f->w), *f->value);
          break;
+      case F_COLOUR:
+         {
+            GdkRGBA c;
+            rgba_of(*f->value, &c);
+            gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(f->w), &c);
+         }
+         break;
       }
    }
 }
@@ -2022,6 +2122,18 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          if(*t == ' ') t++;
          if(n >= 0 && n < d->nentry && GTK_IS_RANGE(d->entry[n]))
             gtk_range_set_value(GTK_RANGE(d->entry[n]), atof(t));
+         else if(n >= 0 && n < d->nentry && GTK_IS_COLOR_BUTTON(d->entry[n]))
+         {
+            GdkRGBA c;
+            int     v = script_colour(t);
+            if(v < 0)
+               printf("DIALOG: not a colour: %s\n", t);
+            else
+            {
+               rgba_of(v, &c);
+               gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(d->entry[n]), &c);
+            }
+         }
          else if(n >= 0 && n < d->nentry)
             gtk_entry_set_text(GTK_ENTRY(d->entry[n]), t);
          g_free(e);
@@ -2106,9 +2218,46 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
       case F_SCALE:
          *f->value = (int)(gtk_range_get_value(GTK_RANGE(f->w)) + 0.5);
          break;
+      case F_COLOUR:
+         {
+            GdkRGBA c;
+            gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(f->w), &c);
+            *f->value = colour_of(&c);
+         }
+         break;
       }
    }
    return(r == LX_APPLY || r >= LX_USER ? r : LX_OK);
+}
+
+int lx_choose_colour(const char *title, int *colour)
+{
+   GtkWidget *dlg;
+   GdkRGBA    c;
+   int        ok;
+   if(scripted)
+   {
+      /* as a dialog with one colour field, entry 0 */
+      LxDialog *d = lx_dialog_new(title, NULL);
+      int       v = *colour;
+      lx_dialog_entries_colour(d, "Colour:", 0, NULL, NULL, NULL, NULL, &v);
+      ok = lx_dialog_run(d, "_Select", NULL) == LX_OK;
+      lx_dialog_free(d);
+      if(ok) *colour = v;
+      return(ok);
+   }
+   dlg = gtk_color_chooser_dialog_new(title, win ? GTK_WINDOW(win) : NULL);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(dlg), FALSE);
+   rgba_of(*colour, &c);
+   gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(dlg), &c);
+   ok = gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_OK;
+   if(ok)
+   {
+      gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(dlg), &c);
+      *colour = colour_of(&c);
+   }
+   gtk_widget_destroy(dlg);
+   return(ok);
 }
 
 /* A text field with a Browse button that opens the file chooser */
@@ -2573,7 +2722,8 @@ static GtkWidget *find_item(GtkWidget *shell, const char *name)
    GList     *l, *kids = gtk_container_get_children(GTK_CONTAINER(shell));
    GtkWidget *found = NULL;
    for(l = kids; l && !found; l = l->next)
-      if(GTK_IS_MENU_ITEM(l->data))
+      if(GTK_IS_MENU_ITEM(l->data) &&
+         !gtk_widget_get_no_show_all(l->data))       /* lx_menu_remove() */
       {
          const char *t = gtk_menu_item_get_label(GTK_MENU_ITEM(l->data));
          if(t && !g_ascii_strcasecmp(t, name)) found = l->data;
@@ -2586,7 +2736,8 @@ static void print_menus(GtkWidget *shell, const char *prefix)
 {
    GList *l, *kids = gtk_container_get_children(GTK_CONTAINER(shell));
    for(l = kids; l; l = l->next)
-      if(GTK_IS_MENU_ITEM(l->data))
+      if(GTK_IS_MENU_ITEM(l->data) &&
+         !gtk_widget_get_no_show_all(l->data))       /* lx_menu_remove() */
       {
          GtkWidget  *sub  = gtk_menu_item_get_submenu(GTK_MENU_ITEM(l->data));
          const char *t    = gtk_menu_item_get_label(GTK_MENU_ITEM(l->data));

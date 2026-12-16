@@ -391,7 +391,11 @@ DoMake(int atom1,
    if (j < MAXLINK && mol[atom1].link[j] == 0)
    {
       mol[atom1].link[j]   = offset;
+#ifdef __linux__
+      mol[atom1].colour[j] = LxColour(1);   /* standard colour 1 */
+#else
       mol[atom1].colour[j] = 1;
+#endif
    }
    else     /* That link array WAS full, so make the link the other way */
    {
@@ -401,7 +405,11 @@ DoMake(int atom1,
       if (j < MAXLINK && mol[atom2].link[j] == 0)
       {
          mol[atom2].link[j]   = -offset;
+#ifdef __linux__
+         mol[atom2].colour[j] = LxColour(1);
+#else
          mol[atom2].colour[j] = 1;
+#endif
       }
       else
       {
@@ -1227,8 +1235,16 @@ doWriteDef(struct FileHandle *fh)
 
 
    /* LABELPEN colour */
+#ifdef __linux__
+   /* Linux: colours as #RRGGBB; and the display's background */
+   sprintf(buffer,"LABELPEN #%06lX\n",lx_rgb(labelpen));
+   myputs(fh,buffer);
+   sprintf(buffer,"BACKCOLOUR #%06lX\n",lx_rgb(LxBackground));
+   myputs(fh,buffer);
+#else
    sprintf(buffer,"LABELPEN %d\n",labelpen);
    myputs(fh,buffer);
+#endif
 
    /* CPK display mode */
    switch(CPKMode)

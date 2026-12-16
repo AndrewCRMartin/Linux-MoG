@@ -801,6 +801,13 @@ OpenDisplay(void)
    lx_menu_add(0,"Quit","Preferences",lx_preferences);
    /* Project > Plot > PDF, after PostScript (linux/mog/pdfplot.c) */
    lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
+   /* Colour: no pens, so no palette (Set, Save and Load Palette); the
+      background's and labels' colours instead (linux/mog/colour.c) */
+   lx_menu_remove(4,"Set Palette");
+   lx_menu_remove(4,"Save Palette");
+   lx_menu_remove(4,"Load Palette");
+   lx_menu_add(4,NULL,"Background Colour",LxBackgroundColour);
+   lx_menu_add(4,NULL,"Label Colour",LxLabelColour);
    lx_show();
    return(0);
 }

@@ -103,9 +103,36 @@ panel's and status bar's colour).
     The molecule stays centred. (MOG_GTK_DEBUG=1 prints the sizes;
     MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests.)
   - Lines and labels are drawn at the screen's full resolution (HiDPI
-    too), in MoG's 16 pens: depth cueing and Colour > Set Palette (16
-    colour buttons, changed live; Cancel puts them back) recolour the
-    picture at once.
+    too), each in its own colour: there are no pens (below).
+  - Colours without pens (linux/mog/colour.c): on the Amiga every
+    colour was one of 16 pens, each set through the palette. Here an
+    atom's, a bond's, the labels' and the background's colour is the
+    colour itself, any of 16.7M (LX_RGB | 0xRRGGBB, mog_gtk.h; the
+    display's buffers hold it for each pixel).
+      Colour > Set Colours has a colour button for each of Atom, Type,
+    Zone and Link (GTK's colour chooser), in place of the 1-digit pen.
+      Colour > Background Colour and Label Colour (the colour chooser)
+    take the place of Set, Save and Load Palette, which are not in the
+    menu. Defaults > Write writes them as LABELPEN #RRGGBB and
+    BACKCOLOUR #RRGGBB (a new command).
+      mog.def's and colour files' ATOM, TYPE, ZONE, LINK, LABELPEN and
+    BACKCOLOUR take #RRGGBB, or a number 0-15 as before, one of the 16
+    standard colours: the Amiga palette's, which PEN lines still set
+    (PEN 0, until BACKCOLOUR or Background Colour, is the background).
+    A number is taken as the colour it is then: a later PEN line does
+    not change what was coloured with it. Anything else is an "Error in
+    command file parameter".
+      Depth cueing draws a bond or atom behind the centre at 2/3 of its
+    own colour, whatever the colour (on the Amiga, pens 1-6 had darker
+    copies in pens 7-12, and other pens did not change).
+      Groups and Torsion colour each group by its number, as the Amiga
+    did: the standard colour (number & 15). An unbonded atom's cross is
+    in the atom's colour (on the Amiga, without depth cueing, it took
+    its group number as a pen: usually 0, the background).
+      Run CPK and Project > Plot > PDF use the colours as they are.
+    New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
+    standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
+    UserSource.c, main.c, #ifdef __linux__; ctest mog_gtk.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),
@@ -339,8 +366,10 @@ insertion code and then its chain, both optional (a space when blank):
     mog_gtk: Run CPK's colours and Write Defaults' pens.)
   - Colour > Set Colours (Set Colouring): its buttons are Reset, Apply
     (the Amiga's Do It!; Enter presses it) and Close. Reset makes every
-    atom and bond colour 1. (rou1.c's SetColours(), #ifdef __linux__;
-    ctest mog_gtk.)
+    atom and bond colour 1. Its colours are colour buttons (below),
+    which keep their colours from one Set Colours to the next; a
+    script's entries 1, 3, 6 and 9, as the 1-digit fields were.
+    (rou1.c's SetColours(), #ifdef __linux__; ctest mog_gtk.)
   - Colour > Set Colours' Zone: Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),
     L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is
@@ -349,8 +378,9 @@ insertion code and then its chain, both optional (a space when blank):
     orders them, in the chain given, or in every chain if neither
     gives one (as two numbers did before; but now 30A is after 30, so
     not in a zone that ends at 30). Two different chains are refused
-    with a message. A colour file's or mog.def's ZONE is two numbers,
-    as before. (linux/mog/colzone.c, from rou1.c's SetColours();
+    with a message. A colour file's or mog.def's ZONE takes the same
+    residue specifications (24 30 is as before), and a colour (above).
+    (linux/mog/colzone.c, from rou1.c's SetColours() and UserSource.c;
     ctest mog_gtk.)
   - Atom labels: an atom's label (clicked on, or Display > Labels > All
     Atoms; on the screen and in the PostScript, HPGL and PDF plots),
@@ -427,10 +457,9 @@ MOG_DATA=dir names one directory for MoG's own files, in place of
 Other assigns (PLTDATA:, T:, ...) are unchanged. The tests run with
 MOG_DATA unset.
 
-Without mog.def MoG starts with its built-in display, but its pen table
-(Pen[]), which only mog.def's PEN lines (or depth cueing, or the palette
-tools) fill, stays at 0: Space Fill (Amiga-F) then writes every atom to
-the .cpk file as black (0 0 0), exactly as MoG would on the Amiga.
+Without mog.def MoG starts with its built-in display and palette
+(Palette[] in main.c). (Until the Pen[] bug fix above, Space Fill then
+wrote every atom to the .cpk file as black, as MoG did on the Amiga.)
 current/mog.def also sets DISPLAY 640 200, DEPTHCUE, and "dispose"
 (delete the .cpk file once CPK has run).
 

@@ -49,7 +49,11 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
+#ifdef __linux__
+#define NCOMM 41        /* Linux: BACKCOLOUR */
+#else
 #define NCOMM 40
+#endif
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -107,6 +111,23 @@ void LxAtomLabel(int j, char *buf, int size);
    to spec2 ("24", "L24", "1.24A"; linux/mog/colzone.c)
 */
 int  LxSetZoneColour(char *spec1, char *spec2, int colour);
+/* The same without a message: 0, or 1 if either is not a residue
+   specification, 2 if they give different chains */
+int  LxZoneColour(char *spec1, char *spec2, int colour);
+/* Linux: no pens (linux/mog/colour.c). A colour is LX_RGB | 0xRRGGBB
+   (mog_gtk.h), any of 16.7M; numbers 0-15, where read (mog.def, colour
+   files), are the 16 standard colours (PEN lines), taken as LxColour()
+   gives them */
+extern int LxBackground;       /* the display's background: Colour >
+                                  Background Colour, BACKCOLOUR; at first
+                                  standard colour 0 (PEN 0) */
+int  LxColour(int colour);     /* a number 0-15 as LX_RGB | 0xRRGGBB    */
+int  LxGroupColour(int group); /* Groups and Torsion: group's colour    */
+int  LxCue(int colour, int behind);  /* darker, if depth cueing and
+                                        behind                          */
+int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
+void LxBackgroundColour(void); /* Colour > Background Colour             */
+void LxLabelColour(void);      /* Colour > Label Colour                  */
 #endif
 
 /*------------------------------------------------------------------------*/
