@@ -325,6 +325,30 @@ done
 [ -f lfa.png ] && [ -f lfb.png ] && [ "$(diff lfa.png lfb.png)" -gt 20 ] ||
    fail "atom label not drawn while turning"
 rm -f lf.txt lfa.png lfb.png
+# Display > Recentre, after Centre on atom: on the centre of geometry,
+# however far the molecule was moved first (so the same picture), and
+# a second time moves it no further
+for v in a b; do
+   { echo "file butane.mog"; echo "menu Project/Open/MoG File"
+     [ $v = b ] && { echo "button 8 4"; echo "button 11 3"; echo "button 13 3"; }
+     echo "menu Display/Recentre"; echo "png r$v.png"
+     echo "menu Display/Recentre"; echo "quit 0"; } > r.txt
+   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=r.txt \
+      timeout 60 "$PROG" > r$v.out 2>&1 || fail "Recentre run"
+done
+[ "$(grep -c '^RECENTRE: ' rb.out)" = 2 ] || fail "Recentre: $(cat rb.out)"
+grep -m1 '^RECENTRE: ' rb.out | grep -q '^RECENTRE: [-0. ]*$' &&
+   fail "Recentre: the moved molecule not moved back: $(grep RECENTRE rb.out)"
+grep '^RECENTRE: ' rb.out | tail -1 | grep -qx 'RECENTRE: -\?0.000 -\?0.000 -\?0.000' ||
+   fail "Recentre twice moved it again: $(grep RECENTRE rb.out)"
+[ -f ra.png ] && [ -f rb.png ] && [ "$(diff ra.png rb.png)" -le 20 ] ||
+   fail "Recentre: not the same picture after a move ($(diff ra.png rb.png) pixels)"
+printf 'menus\nquit 0\n' > r.txt
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=r.txt \
+   timeout 60 "$PROG" 2>&1 | grep -A2 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
+   grep -q 'MENU: Display/Recentre MENU: Display/Atom Selection' ||
+   fail "no Display/Recentre after Centre on atom"
+rm -f r.txt ra.out rb.out ra.png rb.png
 
 # Project > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50

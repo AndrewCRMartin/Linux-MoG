@@ -149,6 +149,7 @@ void LxLabelColour(void);      /* Colour > Label Colour                  */
 void LxColourByChain(void);    /* Colour > Colour By > Chain             */
 void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
 void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
+void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
 #endif
 
 /*------------------------------------------------------------------------*/

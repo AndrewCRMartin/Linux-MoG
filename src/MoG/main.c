@@ -867,6 +867,9 @@ OpenDisplay(void)
    lx_submenu_add(4,"Colour By",NULL,"Atom Type",LxColourByAtomType);
    lx_menu_add(4,NULL,"Background Colour",LxBackgroundColour);
    lx_menu_add(4,NULL,"Label Colour",LxLabelColour);
+   /* Display > Recentre: on the centre of geometry, after Centre on
+      atom (linux/mog/recentre.c) */
+   lx_menu_add(1,"Atom Selection","Recentre",LxRecentre);
    lx_show();
    return(0);
 }

@@ -206,6 +206,13 @@ panel's and status bar's colour).
     rou2a.c, #ifdef __linux__; LxDisplayLabels(),
     linux/mog/atomlabel.c). On the Amiga they went until the movement
     ended, for speed. (ctest mog_gtk.)
+  - Display > Recentre, after Centre on atom: moves the molecule so
+    that the centre of geometry of the atoms shown (the mean of their
+    coordinates) is at the middle of the display, which is also where
+    it turns about; the view's orientation and zoom are kept, as Centre
+    on atom does for an atom clicked. (linux/mog/recentre.c, added to
+    the menu from main.c's #ifdef __linux__ OpenDisplay(); ctest
+    mog_gtk: moved and recentred, the same picture as recentred alone.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

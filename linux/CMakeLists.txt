@@ -395,10 +395,12 @@ if(MOG_BUILD_APP AND GTK3_FOUND)
   # mog/atomsel.c: Display > Atom Selection, mog/pdfplot.c: Project >
   # Plot > PDF, mog/atomlabel.c: atom labels with chain and insertion
   # code, mog/colzone.c: Set Colours' zones by residue specification,
-  # and mog/colour.c: colours without pens, hooked from #ifdef __linux__
+  # mog/colour.c: colours without pens, and mog/recentre.c: Display >
+  # Recentre, hooked from #ifdef __linux__
   # blocks in FileIO.c, rou1.c, rou2a.c, rou2b.c, UserSource.c and main.c
   add_executable(mog-gtk ${MOG_SOURCES} mog/atomsel.c mog/pdfplot.c
-                 mog/atomlabel.c mog/colzone.c mog/colour.c)
+                 mog/atomlabel.c mog/colzone.c mog/colour.c
+                 mog/recentre.c)
   target_include_directories(mog-gtk PRIVATE mog ${MOG_SRC_DIR})
   # The Linux MoG: bin/mog
   set_target_properties(mog-gtk PROPERTIES

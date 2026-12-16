@@ -359,12 +359,14 @@ Remove the core file from the repository rewriting history
 
 commit and push
 
+BUGFIX change all K&R style function definitions to ANSI
 
+commit and push
 
 =============================================================================
 CURRENT
 
-BUGFIX change all K&R style function definitions to ANSI
+Add a 'Display > Recentre' menu item that centres on the centre of geometry of the structure
 
 commit and push
 
@@ -372,10 +374,6 @@ commit and push
 =============================================================================
 TODO
 
-
-Add a 'Display > Recentre' menu item that centres on the centre of geometry of the structure
-
-commit and push
 
 
 
@@ -392,9 +390,7 @@ commit and push
 Change the 'Display > Atom Selection' menu item to 'Display > Display As'
 Add menu item 'Display > Display As > Ball and Stick' option
 Add menu item 'Display > Display As > Wireframe' option
-
-Add spacefilling / CPK option
-
+Add menu item 'Display > Display As > CPK' option
 
 commit and push
 
@@ -402,7 +398,11 @@ BUGFIX Swap to using full version of BiopLib
 
 commit and push
 
-Add a new 'Display > Set Style' menu item that creates a requester similar to the 'Colours > Set Colours' on, but, instead of colours allows you to specify wireframe, ball-and-stick, CA-backbone for specified regions (zones). This would not allow changes to residue or atom types.
+Add a new 'Display > Set Style' menu item that creates a requester similar to the 'Colours > Set Colours' on, but, instead of colours allows you to specify wireframe, ball-and-stick, CPK, CA-backbone, N/CA/C, N/CA/C/O for specified regions (zones). This would not allow changes to residue or atom types. Rather than the slider for dimming, provide a slider for line thickness that would affect wireframe, CA-backbone, N/CA/C, N/CA/C/O
+
+
+
+
 Modify the 'Colour > Set Colours' requester to allow line thickness to be specified.
 
 Add to the 'Display' menu, the following mutually exclusive sub-menu options:
