@@ -389,7 +389,11 @@ Create an OpenGL branch in which you change to OpenGL for the display, rotation,
 
 commit and push
 
+Change the 'Display > Atom Selection' menu item to 'Display > Display As'
+Add menu item 'Display > Display As > Ball and Stick' option
+Add menu item 'Display > Display As > Wireframe' option
 
+Add spacefilling / CPK option
 
 
 commit and push
