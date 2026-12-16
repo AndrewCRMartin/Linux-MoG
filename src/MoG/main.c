@@ -154,6 +154,7 @@ int LoadDemoStruc(char *filename, int atoms, REAL firstx, REAL firsty,
 #ifdef __linux__
 /* GTK: what the main window's menus, buttons and display call */
 #include "atomsel.h"                     /* linux/mog */
+#include "pdfplot.h"                     /* linux/mog */
 void HandleEvent(APTR object);           /* interface.c */
 int OpenFile(APTR object);               /* rou1.c */
 int Save(APTR object);
@@ -780,6 +781,8 @@ OpenDisplay(void)
    HalfScrHeight = ScrHeight/2.0;
    /* Project > Preferences, before Quit */
    lx_menu_add(0,"Quit","Preferences",lx_preferences);
+   /* Project > Plot > PDF, after PostScript (linux/mog/pdfplot.c) */
+   lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
    lx_show();
    return(0);
 }

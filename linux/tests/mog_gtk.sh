@@ -258,6 +258,56 @@ cpkrun 'menu Space Fill/Run CPK\nquit 0\n' > /dev/null
 [ "$(runs)" = 2 ] || fail "Space Fill > Run CPK did not run CPK"
 rm -r fakecpk ./*-[0-9][0-9][0-9][0-9].cpk
 
+# Project > Plot > PDF: the PostScript plot in the screen's colours,
+# made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (Project > Paper, or here
+# a defaults file), the page is cropped to the picture
+printf 'menus\nquit 0\n' > pm.txt
+prun pm.txt | grep '^MENU: Project/Plot/' | sed 's/^MENU: //' > plotmenu.txt
+printf 'Project/Plot/PNG Picture\nProject/Plot/PostScript\nProject/Plot/PDF\nProject/Plot/HPGL\n' |
+   cmp -s - plotmenu.txt || fail "Project > Plot: $(tr '\n' ' ' < plotmenu.txt)"
+if command -v gs >/dev/null; then
+   echo EPSF > ep.def
+   printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Colour/Set Colours\nfile pl.pdf\nmenu Project/Plot/PDF\nfile ep.def\nmenu Project/Defaults/Read\nfile ep.pdf\nmenu Project/Plot/PDF\nquit 0\n' > pdf.txt
+   prun pdf.txt > /dev/null
+   for f in pl ep; do
+      head -c 5 $f.pdf | grep -q '^%PDF-' || fail "Plot > PDF: $f.pdf is no PDF"
+      [ "$(gs -q -dNODISPLAY -dNOSAFER -c "($f.pdf) (r) file runpdfbegin pdfpagecount = quit" 2>/dev/null)" = 1 ] ||
+         fail "Plot > PDF: $f.pdf is not one page"
+   done
+   box() { gs -q -dNODISPLAY -dNOSAFER -c "($1) (r) file runpdfbegin 1 pdfgetpage /MediaBox pget pop == quit" 2>/dev/null; }
+   [ "$(box pl.pdf)" != "$(box ep.pdf)" ] || fail "Plot > PDF: EPSF did not crop ($(box ep.pdf))"
+   ls "${TMPDIR:-/tmp}"/mog-*.ps 2>/dev/null | grep -q . && fail "Plot > PDF left its .ps"
+   # The screen's colours: the background (pen 0, black), the bonds
+   # (pen 1, orange), C1's (red, by Set Colours) and the outline (the
+   # label pen, 13)
+   gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 -sOutputFile=pl.ppm pl.pdf
+   python3 - pl.ppm <<'EOS' || fail "Plot > PDF: not the screen's colours"
+import sys
+d = open(sys.argv[1], 'rb').read()
+head, n = [], 0                       # P6 width height maxval, # comments
+while len(head) < 4:
+   e = d.index(b'\n', n)
+   line = d[n:e]; n = e + 1
+   if not line.startswith(b'#'): head += line.split()
+w, h = int(head[1]), int(head[2])
+px = d[n:n + w * h * 3]
+seen = {bytes(px[i:i + 3]) for i in range(0, len(px), 3)}
+want = [b'\x00\x00\x00', b'\xff\x99\x00', b'\xff\x00\x00', b'\x33\xdd\xff']
+missing = [c.hex() for c in want if c not in seen]
+print('missing colours:', missing) if missing else None
+sys.exit(1 if missing else 0)
+EOS
+   rm -f pl.pdf pl.ppm ep.pdf ep.def
+fi
+# No Ghostscript: a message, no PDF and no .ps left
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile ng.pdf\nmenu Project/Plot/PDF\nquit 0\n' > pdf.txt
+GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
+   MOG_GTK_SCRIPT=pdf.txt timeout 60 env PATH=/nonexistent "$PROG" 2>&1 |
+   grep -qx 'MESSAGE: PDF needs Ghostscript (gs), which is not installed -> OK' ||
+   fail "Plot > PDF with no gs: no message"
+[ ! -e ng.pdf ] || fail "Plot > PDF with no gs made ng.pdf"
+rm -f pm.txt plotmenu.txt pdf.txt
+
 # Calculate > Distance, Angle and Torsion: ticks, one at a time, that
 # stay on (a measurement after every 2, 3 or 4 atoms) until chosen again.
 # Butane's C1-C4 as first drawn (as above); the values from its file

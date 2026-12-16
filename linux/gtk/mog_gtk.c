@@ -618,14 +618,12 @@ static void on_extra_item(GtkMenuItem *mi, gpointer data)
    busy--;
 }
 
-void lx_menu_add(int menu, const char *before, const char *label,
-                 void (*fn)(void))
+static void menu_insert(GtkWidget *shell, const char *before,
+                        const char *label, void (*fn)(void))
 {
-   GtkWidget *shell, *mi;
+   GtkWidget *mi;
    GList     *kids, *l;
    int        pos = -1, i;
-   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
-   shell = gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu]));
    kids  = gtk_container_get_children(GTK_CONTAINER(shell));
    for(l = kids, i = 0; l; l = l->next, i++)
       if(before && !strcmp(gtk_menu_item_get_label(l->data) ?
@@ -636,6 +634,26 @@ void lx_menu_add(int menu, const char *before, const char *label,
    g_signal_connect(mi, "activate", G_CALLBACK(on_extra_item), (gpointer)fn);
    gtk_menu_shell_insert(GTK_MENU_SHELL(shell), mi, pos);
    gtk_widget_show(mi);
+}
+
+void lx_menu_add(int menu, const char *before, const char *label,
+                 void (*fn)(void))
+{
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   menu_insert(gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu])),
+               before, label, fn);
+}
+
+static GtkWidget *find_item(GtkWidget *shell, const char *name);
+void lx_submenu_add(int menu, const char *item, const char *before,
+                    const char *label, void (*fn)(void))
+{
+   GtkWidget *it, *sub;
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   it  = find_item(gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu])),
+                   item);
+   sub = it ? gtk_menu_item_get_submenu(GTK_MENU_ITEM(it)) : NULL;
+   if(sub) menu_insert(sub, before, label, fn);
 }
 
 void lx_menu_enable(unsigned num, int on)

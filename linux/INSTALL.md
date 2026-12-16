@@ -20,14 +20,16 @@ One CMake build makes both. The build directory is `linux/build`.
 - `broadwayd` (part of GTK3), for the GTK tests. They run on GTK's
   in-memory Broadway backend, so no window opens on your desktop. Without
   it those tests are skipped.
+- Ghostscript (`gs`), for MoG's Project > Plot > PDF; only when it is
+  used. It is also used by its test, which skips that part without it.
 
 Fedora:
 
-    sudo dnf install gcc cmake SDL2-devel gtk3-devel pkgconf-pkg-config python3
+    sudo dnf install gcc cmake SDL2-devel gtk3-devel pkgconf-pkg-config python3 ghostscript
 
 Debian and Ubuntu:
 
-    sudo apt install gcc cmake libsdl2-dev libgtk-3-dev pkg-config python3 libgtk-3-bin
+    sudo apt install gcc cmake libsdl2-dev libgtk-3-dev pkg-config python3 libgtk-3-bin ghostscript
 
 (`libgtk-3-bin` provides `broadwayd`.)
 

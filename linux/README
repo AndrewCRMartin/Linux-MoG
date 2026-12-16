@@ -41,6 +41,17 @@ It is built when GTK3 is found (Fedora: gtk3-devel).
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
     To Back minimises the window ("Minimise Window").
+  - Project > Plot > PDF (GTK only; linux/mog/pdfplot.c), after
+    PostScript: the PostScript plot (Project > Paper's settings: the
+    same picture, place, size, line widths and labels) in the colours
+    on the screen: the background fills the picture, each bond is in
+    the colour it is drawn in on the screen (depth cueing's darker
+    colours too), and the labels and outline are in the label colour.
+    It is made a PDF by Ghostscript (gs, which must be installed: if it
+    is not, MoG says so). With EPSF set, the page is cropped to the picture, as
+    an EPS file's bounding box would crop it (gs -dEPSCrop). The
+    PostScript goes through a temporary file, which is removed.
+    (ctest mog_gtk.)
   - Hold a Rotate/Translate/Zoom button down to keep going, as on the
     Amiga; a click (or Space on a focused button) is one step. Held,
     the buttons go at the animation speed (10 frames a second at

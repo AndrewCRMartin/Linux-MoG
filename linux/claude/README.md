@@ -226,12 +226,12 @@ Modify the .mog version 2 format to have additional columns for bval, occ, eleme
 
 'Space Fill > CPK Setup' doesn't need the 'Display' radio buttons under Linux. Add a 'Run' button to the 'Space Fill > CPK Setup' Requester, so that the user can press this rather than 'OK' to do the settings and generate the spacefilling image from the one place. Retain the separate 'Space Fill > Run CPK' menu item as well.
 
+Add an option to generate PDF output as 'Project > Plot > PDF'
+
 
 
 =============================================================================
 TODO
-
-Add 'Project > Plot > PDF'
 
 Change the ENTRY structure so that it contains a 2-character 'insert' field which should be read from the PDB 'insert' field in the Convert code. When converting from 
 

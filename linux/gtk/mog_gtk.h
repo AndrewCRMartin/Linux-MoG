@@ -196,6 +196,10 @@ void             lx_preferences(void);
  * (NULL: at the end); the Amiga menus' item numbers stay as they were */
 void             lx_menu_add(int menu, const char *before, const char *label,
                              void (*fn)(void));
+/* The same in the sub-menu of menu number menu's item whose text is item */
+void             lx_submenu_add(int menu, const char *item,
+                                const char *before, const char *label,
+                                void (*fn)(void));
 void             lx_dialog_free(LxDialog *d);
 
 /* ---------------------------------------------------------------- */
