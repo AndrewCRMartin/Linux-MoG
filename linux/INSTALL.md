@@ -1,35 +1,32 @@
 # Building and installing MoG on Linux
 
-MoG builds two ways from the same sources:
-
-- **GTK3** (`bin/mog`, `bin/convert`, `bin/unconvert`, `bin/cpk`): the Linux
-  desktop versions.
-- **SDL2** (`bin/mog.sdl`, `bin/convert.sdl`, `bin/unconvert.sdl`,
-  `bin/cpk.sdl`): the original Amiga programs, unchanged, running on an
-  AmigaOS compatibility layer.
-
-One CMake build makes both. The build directory is `linux/build`.
+MoG and its companion programs are built as GTK3 desktop programs:
+`bin/mog`, `bin/convert`, `bin/unconvert` and `bin/cpk`. The 1991-94 code
+still makes some AmigaOS calls (files, memory, messages); a small
+compatibility layer in `linux/shim` does them on Linux. The build
+directory is `linux/build`.
 
 ## Requirements
 
 - A C compiler (GCC; tested with GCC 13) and CMake 3.18 or later.
-- SDL2 development files, including SDL2's test library (`libSDL2_test`).
-- GTK3 development files and `pkg-config`. Without GTK3 only the SDL2
-  programs are built.
+- GTK3 development files, libepoxy (for the OpenGL display; GTK3's
+  development files bring it) and `pkg-config`.
 - Python 3, for some of the tests.
 - `broadwayd` (part of GTK3), for the GTK tests. They run on GTK's
   in-memory Broadway backend, so no window opens on your desktop. Without
   it those tests are skipped.
+- `Xvnc` (TigerVNC), for the OpenGL display's test, which runs on a
+  headless X server with Mesa's OpenGL. Without it that test is skipped.
 - Ghostscript (`gs`), for MoG's Project > Plot > PDF; only when it is
   used. It is also used by its test, which skips that part without it.
 
 Fedora:
 
-    sudo dnf install gcc cmake SDL2-devel gtk3-devel pkgconf-pkg-config python3 ghostscript
+    sudo dnf install gcc cmake gtk3-devel pkgconf-pkg-config python3 ghostscript tigervnc-server-minimal
 
 Debian and Ubuntu:
 
-    sudo apt install gcc cmake libsdl2-dev libgtk-3-dev pkg-config python3 libgtk-3-bin ghostscript
+    sudo apt install gcc cmake libgtk-3-dev libepoxy-dev pkg-config python3 libgtk-3-bin ghostscript tigervnc-standalone-server
 
 (`libgtk-3-bin` provides `broadwayd`.)
 
@@ -42,16 +39,12 @@ From the top-level directory of the checkout:
 
 The programs are written to the top-level `bin/` directory:
 
-| GTK3 | SDL2 (Amiga) | What it is |
-|---|---|---|
-| `bin/mog` | `bin/mog.sdl` | MoG, the molecular graphics program |
-| `bin/convert` | `bin/convert.sdl` | PDB or CSSR file to MoG file |
-| `bin/unconvert` | `bin/unconvert.sdl` | MoG file to PDB or CSSR file |
-| `bin/cpk` | `bin/cpk.sdl` | CPK, the space-filling renderer |
-
-Two more programs stay in the build directory: `linux/build/makemog`, the
-command-line converter SciTech distributed as example source, and
-`linux/build/cf`, the PLT: font compiler.
+| Program | What it is |
+|---|---|
+| `bin/mog` | MoG, the molecular graphics program |
+| `bin/convert` | PDB or CSSR file to MoG file |
+| `bin/unconvert` | MoG file to PDB or CSSR file |
+| `bin/cpk` | CPK, the space-filling renderer |
 
 Everything else the build makes stays in `linux/build`. It is ignored by
 git, and deleting it removes the build:
@@ -62,7 +55,7 @@ git, and deleting it removes the build:
 
     ctest --test-dir linux/build
 
-All 21 tests should pass. They open no windows on your desktop.
+All 9 tests should pass. They open no windows on your desktop.
 
 ## Running
 
@@ -81,7 +74,7 @@ in one directory of your choice instead, set `MOG_DATA`:
     export MOG_DATA=~/mog-data
 
 `MOG_DATA` is then checked after the current directory and before the
-`~/.config` directories, and the GTK MoG saves its preferences there.
+`~/.config` directories, and MoG saves its preferences there.
 
 ## Desktop launcher
 
@@ -98,7 +91,8 @@ checkout where it is.
 
 | Directory | Contents |
 |---|---|
-| `src/` | The original sources that are built: `MoG`, `Convert`, `Unconvert`, `cpk`, `routines` (the support library), `bioplib` (BiopLib, used for PDB and CSSR files by the GTK versions) and `ff185` (the IFF headers) |
-| `linux/` | The Linux port: the AmigaOS compatibility layer, the GTK and SDL2 code, the build (`CMakeLists.txt`) and the tests |
-| `amiga/` | The Amiga programs and distribution, and the code that is not built; the tests use some of its data (`amiga/Distribution/FragLib`, `amiga/PLT`) |
+| `src/` | The sources: `MoG`, `Convert`, `Unconvert`, `cpk`, `routines` (the support library) and `bioplib` (BiopLib, for PDB and CSSR files) |
+| `linux/` | The Linux code: the GTK interface, the AmigaOS compatibility layer, MoG's Linux additions, the build (`CMakeLists.txt`) and the tests |
+| `data/` | Sample molecules: `FragLib` (the fragment library, used by the tests) and `Examples` |
+| `amiga/` | The original Amiga programs, distribution and sources, kept as an archive; nothing in it is built |
 | `bin/` | The built programs |

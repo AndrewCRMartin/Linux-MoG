@@ -44,11 +44,6 @@
 #define TYPE_PDB     0
 #define TYPE_CSSR    1
 
-/************* FPU include ****************/
-#ifdef FPU
-#include <m68881.h>
-#endif
-
 /************* Structure definitions **************/
 
 /*------------------------------------------------------------------------*/
@@ -58,10 +53,6 @@
 #ifdef MAIN
 /* System globals */
 struct Window        *Window        = NULL;
-struct GfxBase       *GfxBase       = NULL;
-struct IntuitionBase *IntuitionBase = NULL;
-struct Library       *AslBase       = NULL;
-struct RastPort      *rp1           = NULL;
 
 /* Other globals */
 int filetype   = TYPE_PDB,
@@ -73,10 +64,6 @@ int filetype   = TYPE_PDB,
 #else
 /* System globals */
 extern struct Window        *Window;
-extern struct GfxBase       *GfxBase;
-extern struct IntuitionBase *IntuitionBase;
-extern struct Library       *AslBase;
-extern struct RastPort      *rp1;
 
 /* Other globals */
 extern int filetype,

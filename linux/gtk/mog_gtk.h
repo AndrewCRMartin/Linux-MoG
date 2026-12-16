@@ -1,13 +1,11 @@
 /* The GTK3 user interface of the Linux MoG, Convert, UnConvert and CPK
  * (linux/gtk/mog_gtk.c).
  *
- * Their sources include this from includes.h under #ifdef __linux__
- * (CPK defining LX_CPK first: its drawing calls go to the picture
- * window). The
- * functions below are what their #ifdef __linux__ blocks call; the
- * macros at the end send the Amiga user-interface calls MoG makes all
- * over (requesters, pointers, menu on/off, pens, lines and text) to
- * them, so most call sites need no change.
+ * Their sources include this from includes.h (CPK defining LX_CPK
+ * first: its drawing calls go to the picture window). The functions
+ * below are what their Linux code calls; the macros at the end send the
+ * Amiga user-interface calls MoG makes all over (requesters, pointers,
+ * menu on/off, pens, lines and text) to them.
  *
  * The window: a GTK menu bar built from MoG's own Intuition menus
  * (interface.c), the molecule in a drawing area, the rotation /
@@ -86,7 +84,6 @@ void             lx_image_close(void);
 void             lx_image_rgb(int x, int y, const double *brite);  /* 0-1 */
 void             lx_image_rgb4(int n, int r, int g, int b); /* palette   */
 void             lx_image_pen(int pen);
-void             lx_image_plot(int x, int y);
 void             lx_image_circle(int x, int y, int r);
 int              lx_image_poll(void);  /* show; TRUE: user asks to stop */
 void             lx_image_show(void);
@@ -106,7 +103,6 @@ struct Window   *lx_window(void);
 struct RastPort *lx_rastport(int n);
 void             lx_set_pen(struct RastPort *rp, int pen);
 void             lx_move(struct RastPort *rp, int x, int y);
-void             lx_draw(struct RastPort *rp, int x, int y);
 void             lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1,
                               int y1, int left, int top, int right,
                               int bottom);
@@ -267,7 +263,6 @@ void             lx_dialog_free(LxDialog *d);
 #ifdef LX_CPK
 /* CPK draws in its picture window */
 #define SetAPen(rp, pen)          lx_image_pen((int)(pen))
-#define WritePixel(rp, x, y)      lx_image_plot((int)(x), (int)(y))
 #undef  AreaCircle
 #define AreaCircle(rp, x, y, r)   lx_image_circle((int)(x), (int)(y), (int)(r))
 #define AreaEnd(rp)               ((void)0)
@@ -278,7 +273,6 @@ void             lx_dialog_free(LxDialog *d);
 #define SetAPen(rp, pen)          lx_set_pen((rp), (int)(pen))
 #define SetDrMd(rp, mode)         ((void)0)
 #define Move(rp, x, y)            lx_move((rp), (int)(x), (int)(y))
-#define Draw(rp, x, y)            lx_draw((rp), (int)(x), (int)(y))
 #define RectFill(rp, a, b, c, d)  lx_rect_fill((rp), (int)(a), (int)(b), \
                                                (int)(c), (int)(d))
 #define Text(rp, s, n)            lx_text((rp), (const char *)(s), (int)(n))

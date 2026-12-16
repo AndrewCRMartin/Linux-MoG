@@ -40,25 +40,6 @@
 
 extern struct TextAttr TOPAZ80;
 
-SHORT SpinBorderVectors1[] = {
-   0,0,
-   26,0,
-   26,26,
-   0,26,
-   0,0
-};
-struct Border SpinBorder1 = {
-   -1,-1,   /* XY origin relative to container TopLeft */
-   3,0,JAM1,   /* front pen, back pen and drawmode */
-   5,   /* number of XY vectors */
-   SpinBorderVectors1,   /* pointer to XY vectors */
-   NULL   /* next border in list */
-};
-
-/* To put the borders back in change the gadget border line to:
-   (APTR)&SpinBorder1,
-*/
-
 struct Gadget ReduceGadget = {
    NULL,   /* next gadget */
    49,254,   /* origin XY of hit box relative to window TopLeft */

@@ -42,11 +42,6 @@
 
 ***************************************************************************/
 
-/************* FPU include ****************/
-#ifdef FPU
-#include <m68881.h>
-#endif
-
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <stdio.h>
@@ -56,7 +51,6 @@
 #include "mylib:macros.h"
 #include "mylib:pdb.h"
 #include "protos.h"
-#ifdef __linux__
 
 /* The GTK3 version: the headers its files include after this one, then
    the GTK interface (linux/gtk/mog_gtk.h), which turns the Amiga
@@ -68,5 +62,4 @@
 #include <graphics/gfxmacros.h>
 #include "mylib:myio.h"
 #include "mog_gtk.h"
-#endif
 

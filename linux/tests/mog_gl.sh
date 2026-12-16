@@ -1,5 +1,5 @@
 #!/bin/bash
-# mog-gtk's OpenGL display (gtk/mog_gl.c, mog/glview.c) against its own
+# MoG's OpenGL display (gtk/mog_gl.c, mog/glview.c) against its own
 # drawing (MOG_GL=0), driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on a
 # headless X server (Xvnc with no port: nothing appears on the desktop,
 # and nothing can connect to it) with OpenGL (Mesa's, in software):
@@ -7,7 +7,7 @@
 # puts them, the pictures must match but for the odd pixel of a line,
 # and picking, labels, depth cue, torsion, Move Group and saving must
 # work as before.
-#   mog_gl.sh path/to/mog-gtk butane.mog workdir
+#   mog_gl.sh path/to/mog butane.mog workdir
 # Exit 77 (skipped) if Xvnc is not installed, or its X server has no
 # OpenGL for GTK.
 set -u

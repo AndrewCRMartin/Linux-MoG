@@ -100,9 +100,6 @@
 #include <math.h>
 #include <stdlib.h>
 
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <ctype.h>
 

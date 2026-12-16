@@ -43,7 +43,6 @@
 #include "mylib:macros.h"
 #include "protos.h"
 #include "unconvert.h"
-#ifdef __linux__
 
 /* The GTK3 version: the headers its files include after this one, then
    the GTK interface (linux/gtk/mog_gtk.h), which turns the Amiga
@@ -52,4 +51,3 @@
 #include <proto/all.h>
 #include <intuition/intuitionbase.h>
 #include "mog_gtk.h"
-#endif

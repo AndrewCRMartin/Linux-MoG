@@ -119,9 +119,6 @@ typedef struct {
 struct Window        *DWindow       = NULL,
                      *CWindow       = NULL;
 struct Screen        *MyScreen      = NULL;
-struct GfxBase       *GfxBase       = NULL;
-struct IntuitionBase *IntuitionBase = NULL;
-struct Library       *AslBase       = NULL;
 struct RastPort      *rp            = NULL;
 struct ViewPort      *viewport      = NULL;
 
@@ -186,9 +183,6 @@ float floatparam[MAXFLOATPARAM];                /* Numeric parameters         */
 extern struct Window        *DWindow,
                             *CWindow;
 extern struct Screen        *MyScreen;
-extern struct GfxBase       *GfxBase;
-extern struct IntuitionBase *IntuitionBase;
-extern struct Library       *AslBase;
 extern struct RastPort      *rp;
 extern struct ViewPort      *viewport;
 

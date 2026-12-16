@@ -8,7 +8,7 @@
  *             (ReadEClock, UNIT_ECLOCK, UNIT_WAITECLOCK) counts the same
  *             time at 709379 Hz, a PAL Amiga's.
  * Waiting     TR_ADDREQUEST through DoIO() sleeps in the calling thread
- *             with SDL_Delay(), as dos Delay() does. Through SendIO() it
+ *             with nanosleep(), as dos Delay() does. Through SendIO() it
  *             goes to a timer thread, which replies to the request's port
  *             when it is due (in order of due time); AbortIO() replies at
  *             once with IOERR_ABORTED. UNIT_MICROHZ and UNIT_VBLANK both
@@ -23,10 +23,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <SDL.h>
 #include <proto/exec.h>
 #include <proto/timer.h>
 #include "shim_device.h"
+
+/* Sleep ms milliseconds, through signals */
+static void sleep_ms(unsigned long ms)
+{
+   struct timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+   while(nanosleep(&ts, &ts) == -1 && errno == EINTR)
+      ;
+}
 
 #define ECLOCK_HZ 709379u
 
@@ -235,7 +242,7 @@ static void timer_begin(struct IORequest *io)
       if(io->io_Flags & IOF_QUICK)            /* DoIO: wait here */
       {
          while((now = mono_us()) < due)
-            SDL_Delay((Uint32)((due - now + 999) / 1000));
+            sleep_ms((unsigned long)((due - now + 999) / 1000));
          break;
       }
       {

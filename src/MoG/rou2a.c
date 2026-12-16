@@ -42,9 +42,6 @@
 ****************************************************************************/
 /* C includes
 */
-#ifdef FPU
-#include <m68881.h>
-#endif
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
@@ -136,20 +133,16 @@ Display(int init)
    }
 
    if(!init) Erase(rp);    /* Erase the display on this rp     */
-#ifdef __linux__
    /* Linux: with OpenGL, OpenGL finds the pixels as it draws (the atom
       labels' too: LxGLProject()); the atoms' own (dispx, dispy) are
       made once the turn, move or zoom ends (LxGLBake()) */
    if(!LxGL)
-#endif
    MakeDispArray();        /* Create the integer display array */
    DrawIt(rp);             /* Do the actual drawing            */
-#ifdef __linux__
    /* Linux: the atom labels in each frame too, so that they stay on
       while the molecule turns or moves (only EndDisplay() and
       RefreshDisplay() put them up: linux/mog/atomlabel.c) */
    LxDisplayLabels(rp);
-#endif
    SwapView(MyScreen);     /* Swap the display buffers         */
    
    return(0);
@@ -182,11 +175,7 @@ MakeDispArray(void)
 */
 Erase(struct RastPort *ras_p)
 {
-#ifdef __linux__
    SetAPen(ras_p,LxBackground);   /* Colour > Background Colour */
-#else
-   SetAPen(ras_p,0);
-#endif
    RectFill(ras_p,0,0,ScrWidth-1,ScrHeight-1);
 
    return(0);
@@ -201,11 +190,9 @@ Erase(struct RastPort *ras_p)
 */
 EndDisplay(void)
 {
-#ifdef __linux__
    /* Linux: with OpenGL, the turn, move or zoom is over: the atoms are
       given the view (linux/mog/glview.c) */
    LxGLBake();
-#endif
    if(rp != rp1)  /* If the current drawing is not to the Intuition rastport */
    {
       /* Swap to the Intuition rastport */
@@ -240,9 +227,7 @@ RefreshDisplay(int flag)
    printf("Entered RefreshDisplay()...\n");
 #endif
 
-#ifdef __linux__
    LxGLBake();            /* OpenGL: the atoms given the view */
-#endif
    if(flag) Erase(rp1);
    if(NAtom)
    {
@@ -269,10 +254,8 @@ xrotate1(void)
 {
    REAL tempy,tempz;
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
    if(LxGLRotate('x',sinxrot,cosxrot)) return(0);
-#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -294,10 +277,8 @@ xrotate2(void)
 {
    REAL tempy,tempz;
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
    if(LxGLRotate('x',-sinxrot,cosxrot)) return(0);
-#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -319,10 +300,8 @@ yrotate1(void)
 {
    REAL tempx,tempz;
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
    if(LxGLRotate('y',sinyrot,cosyrot)) return(0);
-#endif
 
 
    for (counter=0; counter<NAtom; counter++)
@@ -345,10 +324,8 @@ yrotate2(void)
 {
    REAL tempx,tempz;
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
    if(LxGLRotate('y',-sinyrot,cosyrot)) return(0);
-#endif
 
 
    for (counter=0; counter<NAtom; counter++)
@@ -372,10 +349,8 @@ zrotate1(void)
 {
    REAL tempx,tempy;
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
    if(LxGLRotate('z',sinzrot,coszrot)) return(0);
-#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -397,10 +372,8 @@ zrotate2(void)
 {
    REAL tempx,tempy;
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
    if(LxGLRotate('z',-sinzrot,coszrot)) return(0);
-#endif
 
    for (counter=0; counter<NAtom; counter++)
    {
@@ -423,11 +396,9 @@ translate(int x,
           int z)
 {
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view moves (linux/mog/glview.c) */
    if(LxGLTranslate((REAL)x * transstep,(REAL)y * transstep,
                     (REAL)z * transstep)) return(0);
-#endif
    
    for (counter=0; counter<NAtom; counter++)
    {
@@ -446,10 +417,8 @@ translate(int x,
 magnify(void)
 {
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view is zoomed (linux/mog/glview.c) */
    if(LxGLZoom(magstep)) return(0);
-#endif
    
    for (counter=0; counter<NAtom; counter++)
    {
@@ -467,10 +436,8 @@ magnify(void)
 reduce(void)
 {
    int counter;
-#ifdef __linux__
    /* Linux: with OpenGL, only the view is zoomed (linux/mog/glview.c) */
    if(LxGLZoom(1.0/magstep)) return(0);
-#endif
    
    for (counter=0; counter<NAtom; counter++)
    {
@@ -688,14 +655,11 @@ translateb(int x,
 DrawIt(struct RastPort *ras_p)
 {
    int   linknum,
-         colour,
          offset,
          j;
-#ifdef __linux__
    /* Linux: with OpenGL, the bonds and crosses are handed to OpenGL,
       which draws them in the view (linux/mog/glview.c) */
    if(LxGLDraw(ras_p)) return(0);
-#endif
 
    if(DoGroups||DoTorsion) /* We do colouring based on group number */
    {
@@ -704,40 +668,13 @@ DrawIt(struct RastPort *ras_p)
       {
          linknum = 0;
          
-#ifdef __linux__
          if(mol[j].unlinked && LX_HIDE(j)) continue;
-#endif
          /* If unlinked draw a cross */
          if(mol[j].unlinked)
          {
-#ifdef __linux__
             /* Linux: the group's colour, darker if behind (LxCue()) */
             SetAPen(ras_p,LxCue(LxGroupColour(mol[j].group),
                                 mol[j].z < 0.0));
-#else
-            if(DepthCueFlag)
-            {
-               /* If depth cueing, see if coord is behind 0.0 */
-               if(mol[j].z < 0.0)
-               {
-                  /* If so use colour 6 higher */
-                  colour = mol[j].group;
-                  if((colour > 0) && (colour < 7)) colour += 6;
-                  SetAPen(ras_p,colour);
-               }
-               else
-               {
-                  /* Choose the standard colour */
-                  colour = mol[j].group;
-                  if(colour > 6) colour -= 6;
-                  SetAPen(ras_p,colour);
-               }
-            }
-            else  /* Not depth cueing */
-            {
-               SetAPen(ras_p,mol[j].group);
-            }
-#endif
 
             /* Actually draw it */
             ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy-2,
@@ -754,43 +691,16 @@ DrawIt(struct RastPort *ras_p)
             {
                /* Get the link offset */
                offset = mol[j].link[linknum];
-#ifdef __linux__
                if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
                {
                   linknum++;
                   continue;
                }
-#endif
-#ifdef __linux__
                /* Linux: in halves, each its atom's group's colour, darker
                   if that atom is behind (linux/mog/colour.c) */
                LxDrawBond(ras_p,j,offset,TRUE);
                linknum++;
                continue;
-#else
-               if(DepthCueFlag)
-               {
-                  /* If we're depth cueing, see if either atom is behind 0.0 */
-                  if((mol[j].z < 0.0) || (mol[j+offset].z) < 0.0)
-                  {
-                     /* If so, choose a colour 6 higher */
-                     colour = mol[j].group;
-                     if((colour > 0) && (colour < 7)) colour += 6;
-                     SetAPen(ras_p,colour);
-                  }
-                  else
-                  {
-                     /* Choose the standard colour */
-                     colour = mol[j].group;
-                     if(colour > 6) colour -= 6;
-                     SetAPen(ras_p,colour);
-                  }
-               }
-               else  /* Not depth cueing */
-               {
-                  SetAPen(ras_p,mol[j].group);
-               }
-#endif
             
                /* Actually draw it */
                ClipDraw(ras_p,mol[j].dispx,mol[j].dispy,
@@ -811,40 +721,13 @@ DrawIt(struct RastPort *ras_p)
       {
          linknum = 0;
          
-#ifdef __linux__
          if(mol[j].unlinked && LX_HIDE(j)) continue;
-#endif
          /* If unlinked draw a cross */
          if(mol[j].unlinked)
          {
-#ifdef __linux__
             /* Linux: the atom's colour (the Amiga's took the group number
                as a pen when not depth cueing), darker if behind */
             SetAPen(ras_p,LxCue(mol[j].atcol,mol[j].z < 0.0));
-#else
-            if(DepthCueFlag)
-            {
-               /* If depth cueing, see if coord is behind 0.0 */
-               if(mol[j].z < 0.0)
-               {
-                  /* If so use colour 6 higher */
-                  colour = mol[j].atcol;
-                  if((colour > 0) && (colour < 7)) colour += 6;
-                  SetAPen(ras_p,colour);
-               }
-               else
-               {
-                  /* Choose the standard colour */
-                  colour = mol[j].atcol;
-                  if(colour > 6) colour -= 6;
-                  SetAPen(ras_p,colour);
-               }
-            }
-            else  /* Not depth cueing */
-            {
-               SetAPen(ras_p,mol[j].group);
-            }
-#endif
 
             /* Actually draw it */
             ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy-2,
@@ -861,43 +744,16 @@ DrawIt(struct RastPort *ras_p)
             {
                /* Get the link offset */
                offset = mol[j].link[linknum];
-#ifdef __linux__
                if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
                {
                   linknum++;
                   continue;
                }
-#endif
-#ifdef __linux__
                /* Linux: in halves, each the colour of its nearer atom,
                   darker if that atom is behind (linux/mog/colour.c) */
                LxDrawBond(ras_p,j,offset,FALSE);
                linknum++;
                continue;
-#else
-               if(DepthCueFlag)
-               {
-                  /* If we're depth cueing, see if either atom is behind 0.0 */
-                  if((mol[j].z < 0.0) || (mol[j+offset].z) < 0.0)
-                  {
-                     /* If so, choose a colour 6 higher */
-                     colour = mol[j].colour[linknum];
-                     if((colour > 0) && (colour < 7)) colour += 6;
-                     SetAPen(ras_p,colour);
-                  }
-                  else
-                  {
-                     /* Choose the standard colour */
-                     colour = mol[j].colour[linknum];
-                     if(colour > 6) colour -= 6;
-                     SetAPen(ras_p,colour);
-                  }
-               }
-               else  /* Not depth cueing */
-               {
-                  SetAPen(ras_p,mol[j].colour[linknum]);
-               }
-#endif
             
                /* Actually draw it */
                ClipDraw(ras_p,mol[j].dispx,mol[j].dispy,
@@ -987,28 +843,15 @@ ApplyMatrix(REAL matrix[3][3])
 DisplayLabels(void)
 {
    int j;
-   char string[20],
-        *p;
+   char string[20];
 
    SetAPen(rp,labelpen);
    
    for(j=0;j<NAtom;j++)
    {
-#ifdef __linux__
       if(mol[j].label && !LX_HIDE(j))
-#else
-      if(mol[j].label)
-#endif
       {
-#ifdef __linux__
          LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
-#else
-         p=string;
-         p=stpcpy(p,mol[j].resnam);
-         sprintf(p,"%5d-",mol[j].resnum);
-         p+=6;
-         p=stpcpy(p,mol[j].atnam);
-#endif
          
          Move(rp1,mol[j].dispx+3,mol[j].dispy-3);
          Text(rp1,string,strlen(string));
@@ -1032,9 +875,7 @@ PickAtom(int mousex,
    
    for(j=0;j<NAtom;j++)
    {
-#ifdef __linux__
       if(LX_HIDE(j)) continue;            /* hidden (H, water) */
-#endif
       if((mol[j].dispx > mousex-6) &&
          (mol[j].dispx < mousex+6) &&
          (mol[j].dispy > mousey-6) &&
@@ -1045,7 +886,6 @@ PickAtom(int mousex,
 
          if(showcoords)
          {  /* Show coords in requester */
-#ifdef __linux__
             /* With the chain and insertion code, if it has either */
             if(LxHasChainOrInsert(j))
             {
@@ -1060,7 +900,6 @@ PickAtom(int mousex,
                        lxres);
             }
             else
-#endif
             sprintf(buffer,"Atom:%7.3lf %7.3lf %7.3lf %4s %4s%5d",
                     mol[j].truex,
                     mol[j].truey,
@@ -1091,10 +930,6 @@ WaitAndFindAtom(REAL *x,
    int      j=NAtom,
             mousex,
             mousey;
-   ULONG    Signals,
-            MIClass;
-   USHORT   MICode;
-   struct   IntuiMessage *message;
 
 
    OffMenu(DWindow,MenuNumProject);
@@ -1104,7 +939,6 @@ WaitAndFindAtom(REAL *x,
    OffMenu(DWindow,MenuNumColour);
    OffMenu(DWindow,MenuNumSpaceFill);
 
-#ifdef __linux__
    /* GTK: wait for clicks in the display until one is on an atom */
    do
    {
@@ -1112,9 +946,7 @@ WaitAndFindAtom(REAL *x,
       lx_wait_click(&mousex, &mousey);
       for(j=0;j<NAtom;j++)
       {
-#ifdef __linux__
          if(LX_HIDE(j)) continue;            /* hidden (H, water) */
-#endif
          if((mol[j].dispx > mousex-6) &&
             (mol[j].dispx < mousex+6) &&
             (mol[j].dispy > mousey-6) &&
@@ -1130,53 +962,6 @@ WaitAndFindAtom(REAL *x,
          }
       }
    } while(j == NAtom);
-#else
-   do
-   {
-      j = NAtom; /* This is so that the routine will repeat if the
-                    menu button is chosen */
-   
-      Signals = Wait(1<<DWindow->UserPort->mp_SigBit);
-      while(message=(struct IntuiMessage *)GetMsg(DWindow->UserPort))
-      {
-         MIClass = message->Class;
-         MICode  = message->Code;
-         mousex  = message->MouseX;
-         mousey  = message->MouseY;
-         ReplyMsg((struct Message *)message);
-   
-         if((MIClass == MOUSEBUTTONS) && (MICode == SELECTDOWN))
-         {
-            for(j=0;j<NAtom;j++)
-            {
-               if((mol[j].dispx > mousex-6) &&
-                  (mol[j].dispx < mousex+6) &&
-                  (mol[j].dispy > mousey-6) &&
-                  (mol[j].dispy < mousey+6))
-               {  /* We've found an atom, so set the coords */
-                  mol[j].label = 1;
-                  DisplayLabels();
-         
-                  *x = mol[j].truex;
-                  *y = mol[j].truey;
-                  *z = mol[j].truez;
-                  break;                  /* Break out of loop */
-               }
-            }
-         }
-      }
-      
-      if((MIClass == MOUSEBUTTONS) && (MICode == SELECTDOWN))
-      {
-         /* Eat messages from the SELECTUP */
-      
-         Signals = Wait(1<<DWindow->UserPort->mp_SigBit);
-         while(message=(struct IntuiMessage *)GetMsg(DWindow->UserPort))
-            ReplyMsg((struct Message *)message);
-      }
-
-   } while(j == NAtom);
-#endif
 
    OnMenu(DWindow,MenuNumProject);
    OnMenu(DWindow,MenuNumDisplay);
@@ -1189,7 +974,6 @@ WaitAndFindAtom(REAL *x,
 }
 
 
-
 /***************************************************************************/
 /*>SetDCColours(struct Screen *Scrn)
    ---------------------------------
@@ -1200,29 +984,8 @@ WaitAndFindAtom(REAL *x,
 */
 SetDCColours(struct Screen *Scrn)
 {
-   USHORT R,G,B;
-   UWORD  colour;
-   int j;
-   struct ViewPort *VPort;
 
-#ifdef __linux__
    /* Linux: no pens; DrawIt() darkens each colour itself (LxCue()) */
-   return(0);
-#endif
-   VPort = &Scrn->ViewPort;
-
-   /* Save the current colour map */
-   for(j=0; j<16; j++) Pen[j] = GetRGB4(VPort->ColorMap,j);
-
-   /* Reset colours for depth cueing */
-   for(j=1; j<7; j++)
-   {
-      colour = GetRGB4(VPort->ColorMap,j);
-      R = (USHORT)(((colour >> 8) & 0xF)*2)/3;
-      G = (USHORT)(((colour >> 4) & 0xF)*2)/3;
-      B = (USHORT)(((colour >> 0) & 0xF)*2)/3;
-      SetRGB4(VPort,j+6,R,G,B);
-   }
    return(0);
 }
 
@@ -1236,28 +999,10 @@ SetDCColours(struct Screen *Scrn)
 */
 ResetDCColours(struct Screen *Scrn)
 {
-   USHORT R,G,B;
-   int j;
-   struct ViewPort *VPort;
 
-#ifdef __linux__
    /* Linux: no pens (SetDCColours() changed none) */
    return(0);
-#endif
-   VPort = &Scrn->ViewPort;
-
-   /* Reset colours from the Pen array */
-   for(j=0; j<16; j++)
-   {
-      R = (USHORT)((Pen[j] >> 8) & 0xF);
-      G = (USHORT)((Pen[j] >> 4) & 0xF);
-      B = (USHORT)((Pen[j] >> 0) & 0xF);
-
-      SetRGB4(VPort,j,R,G,B);
-   }
-   return(0);
 }
-
 
 
 /***************************************************************************/
@@ -1350,92 +1095,6 @@ SetResColour(char *resnam,
       }
    }
 
-   return(0);
-}
-/***************************************************************************/
-/*>SetZoneColour(int resnum1, int resnum2, int colour)
-   ---------------------------------------------------
-   Sets colours of atoms within residue range resnum1--resnum2 to specified
-   colour
-   19.05.92 ANSIed and documented
-*/
-SetZoneColour(int resnum1,
-              int resnum2,
-              int colour)
-{
-   int   j,
-         k;
-       
-   for(j=0; j<NAtom; j++)
-   {
-      if((mol[j].resnum >= resnum1) && (mol[j].resnum <= resnum2))
-      {
-         mol[j].atcol = colour;
-         k=0;
-         while(mol[j].link[k] && k<MAXLINK)
-         {
-            mol[j].colour[k]=colour;
-            k++;
-         }
-      }
-   }
-   
-   return(0);
-}
-/***************************************************************************/
-/*>SetLinkColour(char *atnam1, char *atnam2, int colour)
-   -----------------------------------------------------
-   Sets colours of links between atom type `atnam1' and `atnam2' to 
-   specified colour.
-   19.05.92 ANSIed and documented
-*/
-SetLinkColour(char *atnam1,
-              char *atnam2,
-              int  colour)
-{
-   int   j,
-         k,
-         offset;
-   char  temp[SMALLBUFF];
-   
-   StringToUpper(atnam1,temp);
-   strcpy(atnam1,temp);   
-   StringToUpper(atnam2,temp);
-   strcpy(atnam2,temp);   
-
-   for(j=0; j<NAtom; j++)
-   {
-      /* Check links in the direction specified */
-      if(!strncmp(mol[j].atnam,atnam1,3))
-      {
-         k=0;
-         while((offset=mol[j].link[k]) && k<MAXLINK)
-         {
-            if(!strncmp(mol[j+offset].atnam,atnam2,3))
-            {
-               mol[j].atcol        = colour;
-               mol[j+offset].atcol = colour;
-               mol[j].colour[k]    = colour;
-            }
-            k++;
-         }
-      }
-      /* Check links in the opposite direction */
-      if(!strncmp(mol[j].atnam,atnam2,3))
-      {
-         k=0;
-         while((offset=mol[j].link[k]) && k<MAXLINK)
-         {
-            if(!strncmp(mol[j+offset].atnam,atnam1,3))
-            {
-               mol[j].atcol        = colour;
-               mol[j+offset].atcol = colour;
-               mol[j].colour[k]    = colour;
-            }
-            k++;
-         }
-      }
-   }
    return(0);
 }
 /***************************************************************************/

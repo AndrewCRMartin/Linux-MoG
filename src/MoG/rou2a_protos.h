@@ -66,7 +66,6 @@ int SetResColour(char * , int );
 
 int SetZoneColour(int , int , int );
 
-int SetLinkColour(char * , char * , int );
 
 int MakeGroups(void);
 

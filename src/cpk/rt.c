@@ -41,9 +41,6 @@
    First full working version
 
 ***************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -151,9 +148,7 @@ DoRayTrace(void)
       }
    }
 
-#ifdef __linux__
    lx_image_show();
-#endif
    if(RemoveWindow)                 /* If we have aborted */
    {
       WBenchToFront();
@@ -184,56 +179,11 @@ DoRayTrace(void)
 CheckIDCMP(void)
 {
    /* Variables for IDCMP handling */
-   struct   IntuiMessage *message;
-   ULONG    MIClass;
-   USHORT   MICode;
-   APTR     MIAddress;
-   int      retval = 0,
-            done = FALSE;
-#ifdef __linux__
+   int      retval = 0;
 
    /* GTK: a click or Escape in the picture, or closing it, interrupts */
    if(lx_image_poll())
       retval = ReqMessage3(CWindow,"Rendering Interrupted"," ","Abort?",1);
-   return(retval);
-#endif
-
-   /* Handle messages from the display window */
-   while (message = (struct IntuiMessage *)
-      GetMsg(DWindow->UserPort))
-   {
-      MIClass   = message->Class;
-      MICode    = message->Code;
-      MIAddress = message->IAddress;
-      
-      ReplyMsg(message);
-      if(!done)
-      {
-         if(MIClass==MENUPICK)
-         {
-            if(CWindow)
-            {
-               WBenchToFront();
-               if(ReqMessage3(CWindow,"Rendering Interrupted"," ","Abort?",1))
-               {
-                  retval = TRUE;
-                  ActivateWindow(CWindow);
-               }
-               else
-               {
-                  ScreenToFront(MyScreen);
-               }
-            }
-            else
-            {
-               if(ReqMessage3(DWindow,"Rendering Interrupted"," ","Abort?",1))
-                  retval = TRUE;
-            }
-            done = TRUE;
-         }
-      }
-   }
-
    return(retval);
 }
 
@@ -645,23 +595,9 @@ veczero(double *v)
 */
 ham(int i, int j, double *brite)
 {
-   int   k,
-         pix[3];
-#ifdef __linux__
 
    /* GTK: the pixel in full colour, not HAM's or EHB's 4096 */
    lx_image_rgb(i,j,brite);
-   return(0);
-#endif
-
-   for(k=0; k<3; ++k)
-   {
-      pix[k] = 16.0 * brite[k] + 0.5;
-      if(pix[k] < 0)    pix[k] = 0;
-      if(pix[k] > 15)   pix[k] = 15;
-   }
-   ham2(i,j,pix);
-
    return(0);
 }
 /********************************************************************/
@@ -709,39 +645,7 @@ extern struct Menu MenuRender1;
 InitHAMScreen(int width, int height)
 {
    int      i;
-   static   UWORD pointer[] = {0,0,0,0,0,0};
-   struct NewScreen newscreen = 
-   {
-      0,0,         /* Leftedge, topedge */
-      320,200,     /* Width, height */
-      6,           /* Depth */
-      0,0,         /* pens */
-      HAM,         /* ViewModes */
-      CUSTOMSCREEN,
-      NULL,        /* Font */
-      NULL,        /* title */
-      NULL,        /* gadgets */
-      NULL         /* bitmap */
-   };
-   struct NewWindow newwindow = 
-   {
-      0,0,              /* LeftEdge, TopEdge   */
-      320,200,          /* Width, Height       */
-      0,1,              /* DetailPen, BlockPen */
-      MENUPICK,         /* IDCMPFlags          */
-      BORDERLESS | ACTIVATE,
-                        /* Flags               */
-      NULL,             /* FirstGadget         */
-      NULL,             /* CheckMark           */
-      NULL,             /* Title               */
-      NULL,             /* Screen              */
-      NULL,             /* BitMap              */
-      0,0,              /* MinWidth, MinHeight */
-      0,0,              /* MaxWidth, MaxHeight */
-      CUSTOMSCREEN      /* Type                */
-   };
  
-#ifdef __linux__
    /* GTK: a picture window; the Amiga palette for the preview */
    {
       char title[SMALLBUFF+8];
@@ -756,191 +660,13 @@ InitHAMScreen(int width, int height)
    SetRGB4(viewport,1,15,15,15);
    nallocr = 2;
    return(0);
-#endif
-   newscreen.Width  = (ScrWidth > 400) ? ScrWidth/2 : ScrWidth;
-   newscreen.Height = ScrHeight;
-   newscreen.TopEdge = yscreenpos;
-   if(AslBase)
-   {
-      if(newscreen.Width < 362)
-         newscreen.LeftEdge = (362 - newscreen.Width)/2;
-   }
-
-   if(DWindow)  CloseWindow(DWindow);
-   if(MyScreen) CloseScreen(MyScreen);
- 
-   MyScreen = OpenScreen(&newscreen);
-   if(!MyScreen) Die("in opening display screen");
-
-   newwindow.Screen=MyScreen;
-   newwindow.Width=width;
-   newwindow.MinWidth=width;
-   newwindow.MaxWidth=width;
-   newwindow.Height=height;
-   newwindow.MinHeight=height;
-   newwindow.MaxHeight=height;
-
-   DWindow = OpenWindow(&newwindow);
-   if(!DWindow) Die("in opening display window");
-
-   rp = DWindow->RPort;
- 
-   viewport = &(MyScreen->ViewPort);
-
-   for(i=0; i<32; ++i)
-      SetRGB4(viewport,i,0,0,0);
-
-   SetRGB4(viewport,1,15,15,15);
-   
-   SetPointer(DWindow,pointer,1,8,0,0);
-
-   nallocr = 2;   /* Reset number of allocated colour registers */
-
-   return(0);
-}
-/********************************************************************/
-ham2(int i, int j, int *pix)
-{
-   int      k;
-   static   int   prevpix[3],
-                  map[3] = {0x20,0x30,0x10};
-   int      dif,dif2,
-            id,
-            maxdif,
-            pen,
-            regist = FALSE;
-   /* If the first pixel on a line, use a register */
-   if(!i)
-   {
-      pen = nearestp(pix,&dif2);
-reg:
-      for(k=0; k<3; ++k)
-         prevpix[k] = creg[pen][k];
-      regist = TRUE;
-   }
-   else
-   {  /* what change from last pixel? */
-      dif = coldist(pix,prevpix);
-      if(dif)
-      {
-         /* which register is nearest */
-         pen = nearestp(pix,&dif2);
-         if(dif2 < dif)
-            goto reg;
-         else
-            regist = FALSE;
-      }
-      else   /* My new bit */
-      {
-         /* See if last pixel was a register */
-         if(regist)
-         {
-            pen = nearestp(pix,&dif2);
-            goto reg;
-         }
-      }
-
-      id = maxdif = 0;
-      for(k=0; k<3; ++k)
-      {
-         dif = pix[k] - prevpix[k];
-         if(dif < 0) dif=-dif;
-         if(dif > maxdif)
-         {
-            maxdif=dif;
-            id=k;
-         }
-      }
-
-      pen = map[id]+pix[id];
-      prevpix[id] = pix[id];      /* use HAM */
-   }
-   SetAPen(rp,pen);
-   WritePixel(rp,i,j);
-
-   return(0);
 }
  
  
-/********************************************************************/
-/*
-  Return the pen nearest to the color c.
-  Allocate a new register if necessary and possible.
-*/
-nearestp(int *c, int *dist)
-{
-   int   i,
-         mindist,
-         nearest,
-         d;
- 
-   mindist=32000;
- 
-   for(i=0; i<nallocr; ++i)
-   {
-      d=coldist2(c,creg[i]);
-      if(d < mindist)
-      {
-         mindist=d;
-         nearest=i;
-      }
-   }
-   if(mindist > threshhold && nallocr < 16)
-   {
-      for(i=0; i<3; ++i)
-         creg[nallocr][i]=c[i];
-      SetRGB4(viewport,nallocr, c[0],c[1],c[2]);
-      nearest = nallocr++;
-      mindist = 0;
-   }
-   *dist = mindist;
-
-   return(nearest);
-}
  
  
-/********************************************************************/
-/*
-   The 'distance' between two colours.
-   After we correct the worst colour.
-*/
-coldist(int *a, int *b)
-{
-   int   k,
-         r,
-         d,
-         m;
- 
-   for(r=k=m=0; k<3; ++k)
-   {
-      d = a[k]-b[k];
-      if(d < 0) d = -d;
-
-      r += d;
-      if(d > m) m = d;
-   }
-   
-   return(r-m);
-}
  
  
-/********************************************************************/
-coldist2(int *a, int *b)  /* the 'distance' between two colors */
-{
-   int   k,
-         r,
-         d;
- 
-   for(r=k=0; k<3; ++k)
-   {
-      d = a[k]-b[k];
-      if(d < 0) d=-d;
-
-      r += d;
-   }
-
-   return(r);
-}
 /********************************************************************/
 
 cshade(double *line, struct world *w, double *brite)
@@ -1059,39 +785,7 @@ spec = 0.0;
 InitEHBScreen(int width, int height)
 {
    int      i;
-   static   UWORD pointer[] = {0,0,0,0,0,0};
-   struct NewScreen newscreen = 
-   {
-      0,0,         /* Leftedge, topedge */
-      320,200,     /* Width, height */
-      6,           /* Depth */
-      0,0,         /* pens */
-      EXTRA_HALFBRITE,         /* ViewModes */
-      CUSTOMSCREEN,
-      NULL,        /* Font */
-      NULL,        /* title */
-      NULL,        /* gadgets */
-      NULL         /* bitmap */
-   };
-   struct NewWindow newwindow = 
-   {
-      0,0,              /* LeftEdge, TopEdge   */
-      320,200,          /* Width, Height       */
-      0,1,              /* DetailPen, BlockPen */
-      MENUPICK,         /* IDCMPFlags          */
-      BORDERLESS | ACTIVATE,
-                        /* Flags               */
-      NULL,             /* FirstGadget         */
-      NULL,             /* CheckMark           */
-      NULL,             /* Title               */
-      NULL,             /* Screen              */
-      NULL,             /* BitMap              */
-      0,0,              /* MinWidth, MinHeight */
-      0,0,              /* MaxWidth, MaxHeight */
-      CUSTOMSCREEN      /* Type                */
-   };
  
-#ifdef __linux__
    /* GTK: a picture window; the Amiga palette for the preview */
    {
       char title[SMALLBUFF+8];
@@ -1105,61 +799,6 @@ InitEHBScreen(int width, int height)
       SetRGB4(viewport,i,0,0,0);
    SetRGB4(viewport,1,15,15,15);
    nallocr = 2;
-   return(0);
-#endif
-   newscreen.Width  = (ScrWidth > 400) ? ScrWidth/2 : ScrWidth;
-   newscreen.Height = ScrHeight;
-   newscreen.TopEdge = yscreenpos;
- 
-   if(AslBase)
-   {
-      if(newscreen.Width < 362)
-         newscreen.LeftEdge = (362 - newscreen.Width)/2;
-   }
-
-   if(DWindow)  CloseWindow(DWindow);
-   if(MyScreen) CloseScreen(MyScreen);
- 
-   MyScreen = OpenScreen(&newscreen);
-   if(!MyScreen) Die("in opening display screen");
-
-   newwindow.Screen=MyScreen;
-   newwindow.Width=width;
-   newwindow.MinWidth=width;
-   newwindow.MaxWidth=width;
-   newwindow.Height=height;
-   newwindow.MinHeight=height;
-   newwindow.MaxHeight=height;
-
-   DWindow = OpenWindow(&newwindow);
-   if(!DWindow) Die("in opening display window");
-
-   rp = DWindow->RPort;
- 
-   viewport = &(MyScreen->ViewPort);
-
-   for(i=0; i<32; ++i)
-      SetRGB4(viewport,i,0,0,0);
-
-   SetRGB4(viewport,1,15,15,15);
-   
-   SetPointer(DWindow,pointer,1,8,0,0);
-
-   nallocr = 2;   /* Reset number of allocated colour registers */
-
-   return(0);
-}
-/********************************************************************/
-ehb2(int x, int y, int *rgb)
-{
-   int pen,
-       diff;
-       
-   pen = nearestpehb(rgb,&diff);
-   
-   SetAPen(rp,pen);
-   WritePixel(rp,x,y);
-   
    return(0);
 }
 /********************************************************************/
@@ -1244,23 +883,9 @@ coldist2behb(int *a, int *b)  /* the 'distance' between two colors */
 /********************************************************************/
 ehb(int i, int j, double *brite)
 {
-   int   k,
-         pix[3];
-#ifdef __linux__
 
    /* GTK: the pixel in full colour, not HAM's or EHB's 4096 */
    lx_image_rgb(i,j,brite);
-   return(0);
-#endif
-
-   for(k=0; k<3; ++k)
-   {
-      pix[k] = 16.0 * brite[k] + 0.5;
-      if(pix[k] < 0)    pix[k] = 0;
-      if(pix[k] > 15)   pix[k] = 15;
-   }
-   ehb2(i,j,pix);
-
    return(0);
 }
 /********************************************************************/
@@ -1368,13 +993,6 @@ DoPreview(void)
    size   *= 1.3725;    /* Fudge to same scale as raytrace (was 1.83) */
    scale  = (double)numpix / size;
 
-#ifndef __linux__
-   /* Init the area fill buffer large enough for biggest sphere (5A) */
-   if((TBuf = (PLANEPTR)AllocRaster(si,sj)) == NULL)
-      Die("allocating memory for area fills");
-   rp->TmpRas =
-      (struct TmpRas *)InitTmpRas(&TRas,TBuf,RASSIZE(si,sj));
-#endif
    
    /* Sort the sphere list on Z */
    IndexSpheres(indx);
@@ -1385,15 +1003,9 @@ DoPreview(void)
       DrawSphere(&World.sp[indx[j]],scale,(int)(si/2),(int)(sj/2));
    }
 
-#ifndef __linux__
-   /* Free up the temp area fill memory */
-   FreeRaster(TBuf,si,sj);
-#endif
    
    free(indx);
-#ifdef __linux__
    lx_image_show();
-#endif
 
    return(0);
 }

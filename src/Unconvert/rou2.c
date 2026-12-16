@@ -68,7 +68,6 @@ MOG2PDB(char *filename)
    else
    {
       if(Window) WaitPointer(Window);
-#ifdef __linux__
       if(ReadMOGAsPDB(fpin,pdb) < 0)        /* a version not known      */
       {
          fclose(fpin);
@@ -76,9 +75,6 @@ MOG2PDB(char *filename)
          free(pdb);
          return(0);
       }
-#else
-      ReadMOGAsPDB(fpin,pdb);
-#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -92,11 +88,7 @@ MOG2PDB(char *filename)
       }
       else
       {
-#ifdef __linux__
          blWritePDB(fpout,pdb);
-#else
-         WritePDB(fpout,pdb);
-#endif
 
          /* Apparent bug means this is commented out....
 //         fclose(fpout);
@@ -167,7 +159,6 @@ MOG2CSSR(char *filename)
    {
       if(Window) WaitPointer(Window);
 
-#ifdef __linux__
       if(ReadMOGAsCSSR(fpin,cssr,&natom) < 0)   /* a version not known  */
       {
          fclose(fpin);
@@ -175,9 +166,6 @@ MOG2CSSR(char *filename)
          free(cssr);
          return(0);
       }
-#else
-      ReadMOGAsCSSR(fpin,cssr,&natom);
-#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -192,11 +180,7 @@ MOG2CSSR(char *filename)
       }
       else
       {
-#ifdef __linux__
          blWriteCSSR(fpout,cssr,"MOGFILE","CSSR structure created from MoG");
-#else
-         WriteCSSR(fpout,cssr,"MOGFILE","CSSR structure created from MoG");
-#endif
 
          /* Apparent bug means this is commented out....
 //         fclose(fpout);
@@ -216,7 +200,6 @@ MOG2CSSR(char *filename)
             CSSR  *cssr    Pointer to start of CSSR linked list
 */
 #define MAXBUFF 160
-#ifdef __linux__
 
 /* Linux: reads record 1 of a MoG file, and returns the number of its
    connection columns: 4 for version 1 (record 1 is the number of atoms),
@@ -248,7 +231,6 @@ static int LxMogColumns(FILE *fp)
    fgets(buffer,MAXBUFF,fp);
    return(8);
 }
-#endif
 
 ReadMOGAsCSSR(FILE *fp,
               CSSR *cssr)
@@ -259,12 +241,8 @@ ReadMOGAsCSSR(FILE *fp,
    int   ch,
          atnum,
          resnum,
-#ifdef __linux__
          link[8],
          lxn,
-#else
-         link[4],
-#endif
          j,
          k,
          gotit;
@@ -273,15 +251,11 @@ ReadMOGAsCSSR(FILE *fp,
          chain[8];
 
    /*** Record 1, number of atoms (ignored) ***/
-#ifdef __linux__
    if(!(lxn = LxMogColumns(fp)))
    {
       ReqMessage(Window,"Unknown MoG file version",0);
       return(-1);
    }
-#else
-   fgets(buffer,MAXBUFF,fp);
-#endif
 
    /*** Record 2, min & max dimensions (ignored) ***/
    fgets(buffer,MAXBUFF,fp);
@@ -299,7 +273,6 @@ ReadMOGAsCSSR(FILE *fp,
       fgets(buffer,MAXBUFF,fp);
       terminate(buffer);
       
-#ifdef __linux__
       for(j=0; j<8; j++) link[j] = 0;
       if(lxn == 8)
       {
@@ -311,7 +284,6 @@ ReadMOGAsCSSR(FILE *fp,
                  p->atnam, resnam, &resnum, &lxins, &lxchain);
       }
       else
-#endif
       sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d%s",
              &p->x,
              &p->y,
@@ -341,11 +313,7 @@ ReadMOGAsCSSR(FILE *fp,
       for(j=0; j<8; j++) p->link[j] = 0;
       
       /* Set the links */
-#ifdef __linux__
       for(j=0; j<lxn; j++)
-#else
-      for(j=0; j<4; j++)
-#endif
       {
          if(!link[j]) break;     /* Break out if we've run out of links */
          p->link[j] = atnum + link[j];
@@ -500,20 +468,14 @@ ReadMOGAsPDB(FILE *fp,
          atnum,
          link;
    char  buffer[MAXBUFF];
-#ifdef __linux__
    int   lxn;
-#endif
 
    /*** Record 1, number of atoms (ignored) ***/
-#ifdef __linux__
    if(!(lxn = LxMogColumns(fp)))
    {
       ReqMessage(Window,"Unknown MoG file version",0);
       return(-1);
    }
-#else
-   fgets(buffer,MAXBUFF,fp);
-#endif
 
    /*** Record 2, min & max dimensions (ignored) ***/
    fgets(buffer,MAXBUFF,fp);
@@ -531,7 +493,6 @@ ReadMOGAsPDB(FILE *fp,
       fgets(buffer,MAXBUFF,fp);
       terminate(buffer);
       
-#ifdef __linux__
       CLEAR_PDB(p);                   /* bioplib's fields, all blank  */
       if(lxn == 8)
       {
@@ -545,7 +506,6 @@ ReadMOGAsPDB(FILE *fp,
          p->chain[0]  = lxchain; p->chain[1]  = '\0';
       }
       else
-#endif
       sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d%s",
              &p->x,
              &p->y,
@@ -568,14 +528,11 @@ ReadMOGAsPDB(FILE *fp,
       /* Fix these... */
       padterm(p->atnam,4);
       padterm(p->resnam,4);
-#ifdef __linux__
       if(lxn != 8)             /* version 2: a blank chain is blank      */
-#endif
       if(!strncmp(p->chain,"0",1)) strcpy(p->chain," ");
       
       /* Set the other bits */
       p->atnum = atnum++;
-#ifdef __linux__
       /* bioplib writes the record type and the atom name as it is in a
          PDB file: a name of up to 3 characters starts in column 14 */
       strcpy(p->record_type,"ATOM  ");
@@ -583,14 +540,9 @@ ReadMOGAsPDB(FILE *fp,
          sprintf(p->atnam_raw," %.3s",p->atnam);
       else
          strcpy(p->atnam_raw,p->atnam);
-#else
-      strcpy(p->junk,"ATOM  ");
-#endif
       p->occ   = 1.0;
       p->bval  = 20.0;
-#ifdef __linux__
       if(p->insert[0] == '\0' || p->insert[0] == ' ')  /* none in the file */
-#endif
       strcpy(p->insert," ");
 
       /* Allocate space for the next one */

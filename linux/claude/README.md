@@ -372,20 +372,23 @@ Replace the logo in the right-hand panel with the one used for the Linux icon, b
 
 commit and push
 
-
-=============================================================================
-CURRENT
-
 Now for a big one. Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
 
 commit and push
 
+=============================================================================
+CURRENT
+
+Remove all the old SDL and Amiga-Intuition code and expand all the __linux__ blocks so that this is now a Linux-only version.
+
+commit and push
 
 =============================================================================
 TODO
 
-Remove all the old SDL and Amiga-Intuition code and expand all the __linux__ blocks so that this is now a Linux-only version.
+For 'Colour > Set Colouring; Zone, add a checkbox that allows CPK colouring (as used earlier in 'Colour > Colour By > Atom Type'
 
+Change the 'Project' menu to be called 'File'
 
 Change the 'Display > Atom Selection' menu item to 'Display > Display As'
 Add menu item 'Display > Display As > Ball and Stick' option

@@ -36,9 +36,6 @@
    V1.2  17.07.93 Compiles cleanly under SAS/C V6.3
 
 ****************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -46,7 +43,6 @@
 
 #include "includes.h"
 #include "mog.h"
-#ifdef __linux__
 
 /* GTK: each transformation repeats until the control button is let go,
    which lx_control_poll() reports in place of the GADGETUP message
@@ -55,7 +51,6 @@
 #undef  ReplyMsg
 #define GetMsg(port)  lx_control_poll()
 #define ReplyMsg(msg) ((void)0)
-#endif
 
 /***************************************************************************/
 /*>DoXRot1(APTR object)
@@ -434,13 +429,9 @@ DoZTrans1(APTR object)
 #ifdef TRACE
    printf("Entered DoZTrans1()\n");
 #endif
-#ifdef __linux__
    /* Linux: Z+ moves the structure, in Torsion mode too: the panel's
       Torsion buttons spin the torsion (main.c's LxTorsion()) */
    if(FALSE)
-#else
-   if(DoTorsion)
-#endif
    {
       int count = 0;
       do
@@ -488,12 +479,8 @@ DoZTrans2(APTR object)
 #ifdef TRACE
    printf("Entered DoZTrans2()\n");
 #endif
-#ifdef __linux__
    /* Linux: Z- moves the structure, in Torsion mode too (as Z+) */
    if(FALSE)
-#else
-   if(DoTorsion)
-#endif
    {
       int count = 0;
       do

@@ -69,12 +69,8 @@ PDB2MOG(char *filename)
    else
    {
       if(Window) WaitPointer(Window);
-#ifdef __linux__
       free(pdb);                        /* bioplib allocates the list   */
       pdb = blReadPDB(fpin,&natom);
-#else
-      ReadPDB(fpin,pdb,&natom);
-#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -166,7 +162,6 @@ CreateMOGName(char *filename,
             int      natom       Number of atoms
             int      select      The atom selection code
 */
-#ifdef __linux__
 /* Linux: a MoG file is written in version 2 of the format, its first
    line "VERSION 2.0" and 8 connection columns, unless LxMogVersion is 1:
    the old format, with no VERSION line and 4 columns. LXMAXCON is the
@@ -201,9 +196,6 @@ static void LxMogEnd(FILE *fp, char *insert, char *chain)
    else
       fprintf(fp," %c %c\n",LXBLANK(insert),LXBLANK(chain));
 }
-#else
-#define MAXCON    4        /* Maximum allowed connections   */
-#endif
 #define MAXATOM   48       /* Max atoms in a residue        */
 #define CUTSQ     3.61     /* Cutoff^2 for bonds (1.9A)     */
 #define CUTHSQ    1.5      /* Cutoff^2 for bonds to H       */
@@ -334,9 +326,7 @@ WritePDBAsMOG(FILE *fp,
          if(!strncmp(p->atnam,"CA  ",3)) natom++;
          
       /* Write out the number of atoms and the mins and maxes */
-#ifdef __linux__
       LxMogHeader(fp);
-#endif
       fprintf(fp,"%5d\n",natom);
       fprintf(fp,"%8.3f%8.3f%8.3f%8.3f%8.3f%8.3f\n",xmin,xmax,ymin,ymax,zmin,zmax);
 
@@ -379,12 +369,9 @@ WritePDBAsMOG(FILE *fp,
                   link = 0;
             }
             
-#ifdef __linux__
             if(LxMogVersion == 1)    /* version 2: a blank chain is blank */
-#endif
             if(!strncmp(chain," ",1)) strcpy(chain,"0");
             
-#ifdef __linux__
             if(LxMogVersion != 1)
             {
                fprintf(fp,"%8.3f%8.3f%8.3f%5d    0    0    0    0    0    0    0 %-4s %-4s%5d",
@@ -393,7 +380,6 @@ WritePDBAsMOG(FILE *fp,
                LxMogEnd(fp,p->insert,chain);
             }
             else
-#endif
             fprintf(fp,"%8.3f%8.3f%8.3f%5d    0    0    0 %-4s %-4s%5d %1s\n",
                     p->x,
                     p->y,
@@ -428,9 +414,7 @@ WritePDBAsMOG(FILE *fp,
       }
 
       /* Write out the number of atoms and the mins and maxes */
-#ifdef __linux__
       LxMogHeader(fp);
-#endif
       fprintf(fp,"%5d\n",natom);
       fprintf(fp,"%8.3f%8.3f%8.3f%8.3f%8.3f%8.3f\n",xmin,xmax,ymin,ymax,zmin,zmax);
 
@@ -564,16 +548,11 @@ ProcessResidue(FILE  *fp,
                 atnam[i][0] != 'H' && atnam[i][0] != 'h') ||
                 distsq <= CUTHSQ)
             {
-#ifdef __linux__
                /* (one past the limit is kept, unwritten, as on the Amiga;
                   any more are dropped rather than overrun the array) */
                if(nconnect < MAXCON) connect[i][nconnect] = j-i;
                nconnect++;
                if(nconnect > LXMAXCON)
-#else
-               connect[i][nconnect++] = j-i;
-               if(nconnect > MAXCON)
-#endif
                {
                   ReqMessage(Window,"Too many connections!",0);
                }
@@ -592,13 +571,8 @@ ProcessResidue(FILE  *fp,
             (z[c_posn] - q->z)*(z[c_posn] - q->z) <= CUTSQ)
          {
             nconnect = 0;
-#ifdef __linux__
             while(connect[c_posn][nconnect] && nconnect < LXMAXCON) nconnect++;
             if(nconnect >= LXMAXCON)
-#else
-            while(connect[c_posn][nconnect] && nconnect < MAXCON) nconnect++;
-            if(nconnect >= MAXCON)
-#endif
             {
                ReqMessage(Window,"Too many connections!",0);
             }
@@ -617,13 +591,8 @@ ProcessResidue(FILE  *fp,
             (z[o3_posn] - q->z)*(z[o3_posn] - q->z) <= CUTSQ)
          {
             nconnect = 0;
-#ifdef __linux__
             while(connect[o3_posn][nconnect] && nconnect < LXMAXCON) nconnect++;
             if(nconnect >= LXMAXCON)
-#else
-            while(connect[o3_posn][nconnect] && nconnect < MAXCON) nconnect++;
-            if(nconnect >= MAXCON)
-#endif
             {
                ReqMessage(Window,"Too many connections!",0);
             }
@@ -633,31 +602,14 @@ ProcessResidue(FILE  *fp,
    }
          
    /* Write out residue */
-#ifdef __linux__
    if(LxMogVersion == 1)             /* version 2: a blank chain is blank */
-#endif
    if(!strncmp(chain," ",1)) strcpy(chain,"0");
    for(i=0; i<ninres; i++)
    {
-#ifdef __linux__
       fprintf(fp,"%8.3f%8.3f%8.3f",x[i],y[i],z[i]);
       LxMogLinks(fp,connect[i]);
       fprintf(fp," %-4s %-4s%5d",atnam[i],resnam,resnum);
       LxMogEnd(fp,insert,chain);
-#else
-      fprintf(fp,"%8.3f%8.3f%8.3f%5d%5d%5d%5d %-4s %-4s%5d %1s\n",
-              x[i],
-              y[i],
-              z[i],
-              connect[i][0],
-              connect[i][1],
-              connect[i][2],
-              connect[i][3],
-              atnam[i],
-              resnam,
-              resnum,
-              chain);
-#endif
    }
          
    return(0);
@@ -687,12 +639,8 @@ CSSR2MOG(char *filename)
    else
    {
       if(Window) WaitPointer(Window);
-#ifdef __linux__
       free(cssr);                       /* bioplib allocates the list   */
       cssr = blReadCSSR(fpin,&natom,name,title);
-#else
-      ReadCSSR(fpin,cssr,&natom,name,title);
-#endif
       
       /* Apparent bug means this is commented out....
 //      fclose(fpin);
@@ -741,11 +689,7 @@ WriteCSSRAsMOG(FILE *fp,
          ymin,ymax,
          zmin,zmax;
    int   offset,
-#ifdef __linux__
          link[8],
-#else
-         link[4],
-#endif
          i, j,
          ok,
          nlink;
@@ -813,9 +757,7 @@ WriteCSSRAsMOG(FILE *fp,
    
 
    /* Write out the number of atoms and the mins and maxes */
-#ifdef __linux__
    LxMogHeader(fp);
-#endif
    fprintf(fp,"%5d\n",natom);
    fprintf(fp,"%8.3f%8.3f%8.3f%8.3f%8.3f%8.3f\n",xmin,xmax,ymin,ymax,zmin,zmax);
 
@@ -870,7 +812,6 @@ WriteCSSRAsMOG(FILE *fp,
    for(p=cssr; p; NEXT(p))
    {
       /* Make our local link list */
-#ifdef __linux__
       for(i=0; i<8; i++) link[i] = 0;
       for(i=0, nlink=0; i<8 && nlink<LXMAXCON; i++)
       {
@@ -882,13 +823,6 @@ WriteCSSRAsMOG(FILE *fp,
       fprintf(fp," %-4s ATM    1",p->atnam);
       LxMogEnd(fp," ",LxMogVersion == 1 ? "0" : " ");  /* none in CSSR */
       continue;
-#else
-      link[0] = link[1] = link[2] = link[3] = 0;
-      for(i=0, nlink=0; i<8 && nlink<4; i++)
-      {
-         if(p->link[i]) link[nlink++] = p->link[i];
-      }
-#endif
 
       /* Actually write it out */
       fprintf(fp,"%8.3f%8.3f%8.3f%5d%5d%5d%5d %-4s ATM    1 0\n",

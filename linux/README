@@ -1,31 +1,24 @@
 MoG for Linux
 =============
 
-Builds the original MoG sources (../src/MoG, ../src/routines; unchanged
-but for the #ifdef __linux__ blocks of the GTK versions, below) on 64-bit
-Linux against an AmigaOS compatibility shim (shim/) and an SDL2 backend,
-together with MoG's file utilities: Convert (../src/Convert) and
-UnConvert (../src/Unconvert), which share the shim and moglib, makemog
-(../src/Convert/small), which needs only the shim, and CPK (../src/cpk),
-the space-filling molecule renderer. PDB and CSSR files are read and
-written with BiopLib (../src/bioplib) in the GTK versions. The Amiga
-programs, the code not built and the Amiga distribution are in ../amiga.
+MoG (../src/MoG), the molecular graphics program, and its companions
+Convert (../src/Convert) and UnConvert (../src/Unconvert), MoG's file
+converters, and CPK (../src/cpk), the space-filling molecule renderer,
+as GTK3 desktop programs for 64-bit Linux. They were written for the
+Amiga (1991-94); the Amiga user interface has been replaced by GTK
+(gtk/), and the AmigaOS calls the code still makes for files, memory,
+messages and the timer are done on Linux by a small compatibility layer
+(shim/). The support routines are ../src/routines (moglib); PDB and CSSR
+files are read and written with BiopLib (../src/bioplib). The original
+Amiga programs, sources and distribution are kept, unbuilt, in
+../amiga; the sample molecules are in ../data.
 
 See INSTALL.md for what to install and how to build. In short, from the
 top-level directory (linux/build is the build directory):
 
     cmake -S linux -B linux/build && cmake --build linux/build
     ctest --test-dir linux/build
-    bin/mog      bin/convert      bin/unconvert      bin/cpk      (GTK3)
-    bin/mog.sdl  bin/convert.sdl  bin/unconvert.sdl  bin/cpk.sdl  (SDL2)
-    linux/build/makemog      linux/build/cf
-
-MoG, Convert, UnConvert and CPK are each built twice, into the top-level
-bin directory: bin/mog, bin/convert, bin/unconvert and bin/cpk (CMake
-targets mog-gtk, convert-gtk, unconvert-gtk, cpk-gtk, below) have a GTK3
-user interface, the Linux versions; the .sdl programs (targets mog,
-convert, unconvert, cpk) are the Amiga programs as they were, their
-screens, windows, menus and requesters drawn by the shim.
+    bin/mog      bin/convert      bin/unconvert      bin/cpk
 
 MoG with GTK3: bin/mog
 ----------------------
@@ -41,7 +34,7 @@ shows it), 96 pixels square, in black and white (greys), its bottom
 level with the display's, on the status bar (the panel has no margin
 below): lx_panel_logo(), from the icon theme if installed, else
 linux/icons/hicolor beside the program (bin/../linux/icons, or
-linux/build/../icons for the build's own mog-gtk). Without an icon it
+linux/build/../icons). Without an icon it
 is the Amiga's logo (logo_graphics.h), its lettering in the panel's
 own background colour (the GTK theme's) on black, whatever the palette
 (on the Amiga its pens' colours, which mog.def makes pale blue on
@@ -73,7 +66,7 @@ panel's and status bar's colour).
   - Quitting: Project > Quit, or its shortcut Ctrl-Q, quits at once,
     in MoG and CPK; only the window's close button asks "Quit-Are you
     sure?" (on the Amiga both ask). QuitProgram() in src/MoG/main.c
-    and src/cpk/main.c, in #ifdef __linux__ blocks. (ctest mog_gtk and
+    and src/cpk/main.c. (ctest mog_gtk and
     companions_gtk; scripts press a shortcut with "key <Control>q".)
   - Project > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the animation
@@ -115,7 +108,7 @@ panel's and status bar's colour).
     status bar shows the torsion angle ("Torsion angle: -176.07°"), as
     it changes; it goes when Torsion mode ends (rou2b.c's
     ShowTorAngle(), which also still writes it in the display). (main.c's LxTorsion();
-    rou3.c's Z buttons and rou1.c's Torsion, #ifdef __linux__; ctest
+    rou3.c's Z buttons and rou1.c's Torsion; ctest
     mog_gtk.) A script's panel buttons are numbered: Rotate 0-5,
     Torsion 6-7, Translate 8-13, Zoom 14-15.
   - The window can be resized: it opens 800 x 600 (menus, display,
@@ -199,17 +192,16 @@ panel's and status bar's colour).
       Run CPK and Project > Plot > PDF use the colours as they are.
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
-    UserSource.c, main.c, #ifdef __linux__; ctest mog_gtk.)
+    UserSource.c, main.c; ctest mog_gtk.)
   - Modify > Kill Unlinked no longer corrupts the heap: removing an
     atom, it blanked a row past the end of its list of bonds (row NAtom
     of NAtom), which could end MoG later with "corrupted size vs.
     prev_size" and a core dump; it blanks the last row: a bug fix in
-    the original code, src/MoG/rou1.c's KillUnlinked(), so also for the
-    Amiga and .sdl builds. (ctest mog_gtk: a lone atom first or last killed, under
+    src/MoG/rou1.c's KillUnlinked(). (ctest mog_gtk: a lone atom first or last killed, under
     valgrind where there is one.)
   - Atom labels stay on while the molecule turns or moves (a held
     button, a drag, a torsion spin): each frame has them (Display(),
-    rou2a.c, #ifdef __linux__; LxDisplayLabels(),
+    rou2a.c; LxDisplayLabels(),
     linux/mog/atomlabel.c). On the Amiga they went until the movement
     ended, for speed. (ctest mog_gtk.)
   - Display > Recentre, after Centre on atom: moves the molecule so
@@ -217,7 +209,7 @@ panel's and status bar's colour).
     coordinates) is at the middle of the display, which is also where
     it turns about; the view's orientation and zoom are kept, as Centre
     on atom does for an atom clicked. (linux/mog/recentre.c, added to
-    the menu from main.c's #ifdef __linux__ OpenDisplay(); ctest
+    the menu from main.c's OpenDisplay(); ctest
     mog_gtk: moved and recentred, the same picture as recentred alone.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
@@ -235,7 +227,7 @@ panel's and status bar's colour).
     Change Label) are greyed while fewer are shown. If the molecule has
     been changed since (with all atoms shown), the reduced versions are
     made again when next chosen. Plots and Run CPK draw what is shown.
-    In linux/mog/atomsel.c, hooked from #ifdef __linux__ blocks in
+    In linux/mog/atomsel.c, hooked from
     FileIO.c (ReadCoord, WriteCoords), rou1.c and main.c (ctest
     companions_gtk).
   - Display > Atom Selection > Hydrogens, a tick of its own below the
@@ -244,8 +236,8 @@ panel's and status bar's colour).
     their bonds drawn, on the screen or in the PostScript and HPGL
     plots. Only the drawing changes (an H has just one bond), not the
     molecule: files are written as ever. LX_HIDE() (mog.h) in DrawIt(),
-    DisplayLabels(), PickAtom(), WaitAndFindAtom() and the plots, all
-    in #ifdef __linux__ blocks (ctest mog_gtk).
+    DisplayLabels(), PickAtom(), WaitAndFindAtom() and the plots
+    (ctest mog_gtk).
   - Display > Waters, a tick at the end of Display, on at first: off,
     waters (any atom of a residue HOH, OH2, OHH, DOD, OD2, ODD or WAT)
     are not drawn, labelled, picked or plotted, nor their bonds drawn,
@@ -263,9 +255,8 @@ panel's and status bar's colour).
   - mog FILE reads FILE at the start, as Project > Open would: a MoG
     (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, as its extension
     says (in any case). An unknown extension or a file that cannot be
-    read gives a message, and MoG starts empty. mog --help says so;
-    main() takes argc and argv only in the __linux__ build (the Amiga
-    MoG's main(void) is as it was). The launcher passes a file too
+    read gives a message, and MoG starts empty. mog --help says so.
+    The launcher passes a file too
     (Open With > MoG), and offers MoG for PDB files.
     It is read as busy, as a menu's Open is (lx_busy() around it in
     main.c): reading lets GTK run (the busy pointer), and a resize of
@@ -283,8 +274,8 @@ panel's and status bar's colour).
     those convert and unconvert make (ctest companions_gtk checks this).
     With no molecule loaded, every Save and Save As says "No structure
     to save." (Save and Save As MoG File used to crash, reading atom 0
-    of none in WriteCoords(): a bug fix in the original code, rou1.c's
-    SaveAs() and Save(), so also for the Amiga and .sdl builds.)
+    of none in WriteCoords(): a bug fix in rou1.c's SaveAs() and
+    Save().)
     Set Convert and Convert are still there.
   - Run CPK and Convert run the cpk and convert built beside it (the GTK
     ones), through the shim's system() (mog: and nil: are understood):
@@ -295,31 +286,37 @@ panel's and status bar's colour).
     beside Cancel and OK: it keeps the settings, as OK does, then runs
     CPK, as Space Fill > Run CPK (still there) does (ctest mog_gtk).
 
-The changes are in MoG's own sources, in #ifdef __linux__ blocks
-(src/MoG/includes.h, main.c, menudefs.h, rou1.c, rou2a.c, rou3.c,
-UserSource.c);
-with __linux__ undefined each file is exactly the original. mog.sdl is
-compiled with -U__linux__, so it leaves them all out. includes.h brings
-in gtk/mog_gtk.h, which sends the Amiga drawing, requester, pointer and
+How it fits together: MoG's sources (src/MoG) include gtk/mog_gtk.h
+(from includes.h), which sends the Amiga drawing, requester, pointer and
 menu calls MoG makes everywhere (SetAPen, Draw, ReqMessage, GetAFile,
-OnMenu, ...) to the GTK layer, gtk/mog_gtk.c; the blocks replace what
-cannot be mapped call for call: the event loop (gtk_main), opening the
-display, the requesters (each a GTK dialog filling the same string
-buffers, so MoG's own code reads the answers), waiting for a click on an
-atom, and the button loops (a button's release ends them). mog-gtk links
-the shim for exec, dos and system() only: ctest mog_gtk_no_amiga_ui
-checks no Intuition, graphics or SDL window code is in it.
+OnMenu, ...) to the GTK layer, gtk/mog_gtk.c. What could not be mapped
+call for call is Linux code in the sources themselves: the event loop
+(gtk_main), opening the display, the requesters (each a GTK dialog
+filling the same string buffers, so MoG's own code reads the answers),
+waiting for a click on an atom, and the button loops (a button's
+release ends them). The menus and panel buttons are still MoG's own
+Intuition structures (interface.c, gadgets.c), which the GTK layer
+reads to build its own. MoG's further Linux additions are in linux/mog.
 
-Every function definition in the original code is ANSI, with its
-parameters' types in the parentheses: a bug fix in the original code
-(src and the unbuilt copies in amiga), so for the Amiga and .sdl builds
-too. The K&R definitions (the names, then their types on the lines
-after) were changed as they stood, foo() becoming foo(void). A K&R
-SHORT, USHORT, BOOL, WORD or UBYTE parameter arrives as an int, so where
-callers have no prototype, or one with int (src/routines/ColReq/color.c
-and hsl.c, ILBM/ilbmw.c, and their copies), the ANSI parameter is int;
-CreateIText keeps SHORT, as its prototypes have it. (A build with
--Wold-style-definition finds none, and no other warnings are new.)
+This is a Linux-only version. Until it, the same sources also built the
+Amiga programs, with the Linux code in #ifdef __linux__ blocks, and
+those Amiga programs ran on Linux on an SDL2 version of the shim
+(bin/*.sdl). Those are gone: the #ifdef __linux__ blocks are now plain
+code, the Amiga-only code beside them (the Intuition event loops,
+screens, windows and requesters, the palette and pen handling, the
+68881 and demo builds) is removed, as is the code only the Amiga
+programs used: the shim's Intuition, graphics, menus, gadgets, ASL file
+requester and SDL2 display; src/routines' Intuition helpers (ColReq,
+GetAFile, gadgmenu, handlemenu, Border3D, STSAutoRequest, WaitForReq,
+pointer, text, disptype, Make3D, ClipDraw), its IFF writer (iff.c, ILBM/,
+the Fish disk 185 headers) and its own PDB and CSSR readers (BiopLib
+does that); makemog (src/Convert/small) and PLT:'s font compiler (cf).
+The Amiga programs and sources are all still in ../amiga, and in git's
+history.
+
+Every function definition is ANSI, with its parameters' types in the
+parentheses (a bug fix: they were K&R, the names, then their types on
+the lines after; changed as they stood, foo() becoming foo(void)).
 
 The display with OpenGL (linux/gtk/mog_gl.c, linux/mog/glview.c): only
 the molecule display is OpenGL (a GtkGLArea, GTK's own OpenGL widget;
@@ -327,7 +324,7 @@ GLFW, which makes windows of its own, cannot go inside a GTK window),
 the menus, panel and status bar as they were. Turning, moving and
 zooming the molecule (the Rotate, Translate and Zoom buttons, drags and
 the wheel: rou2a.c's xrotate1() ... zrotate2(), translate(), magnify()
-and reduce(), #ifdef __linux__) change only a view matrix and a zoom
+and reduce()) change only a view matrix and a zoom
 (glview.c); OpenGL turns each atom and bond by them as it draws
 (a vertex shader), not MoG's own arithmetic on every atom each frame.
 When the movement ends (EndDisplay(), RefreshDisplay(); and before a
@@ -401,18 +398,16 @@ Their conversion code is shared with MoG: src/Convert/rou2.c and
 src/Unconvert/rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB,
 ...) are built once, into the library mogconvert, which the GTK convert,
 unconvert and mog all link, with convert/mog_convert.[ch]: the
-file-to-file interface MoG calls (mc_to_mog, mc_from_mog). The .sdl
-programs still compile those files themselves.
+file-to-file interface MoG calls (mc_to_mog, mc_from_mog).
 
 Atoms with an x, y or z over 9998.0 (9999.000 is how a PDB file marks
 an atom with no position) are left out of every conversion, both ways,
 as if they were not in the file: in WritePDBAsMOG and WriteCSSRAsMOG
 (src/Convert/rou2.c, with DropFarPDB and DropFarCSSR), ReadMOGAsPDB and
-ReadMOGAsCSSR (src/Unconvert/rou2.c); FARCOORD in each file. A bug fix, it
-is in the original code itself (no #ifdef), so the Amiga and .sdl
-builds have it too, as do the copies (src/Convert/small/makemog.c, and the
-unbuilt amiga/src/Convert/new/rou2.c and amiga/exe/Distribution/MakeMoG/makemog.c); convert, unconvert and MoG's Open and Save all do
-it. A CSSR file written from MoG is renumbered to match, without the
+ReadMOGAsCSSR (src/Unconvert/rou2.c); FARCOORD in each file. A bug fix
+(also made in the Amiga copies, amiga/src/Convert/new/rou2.c and
+amiga/exe/Distribution/MakeMoG/makemog.c); convert, unconvert and MoG's
+Open and Save all do it. A CSSR file written from MoG is renumbered to match, without the
 links to the atoms left out. With "no hydrogens", leading H's of a CSSR
 list are now passed over, not freed (freeing them left the caller's
 list pointing at freed memory). (mog_convert.h's MC_FAR is the same
@@ -422,29 +417,24 @@ A MoG file's atom count (its first line, after any VERSION line) is
 the number of atoms written. Convert gave all the file's atoms there for
 -h (if it had H's), -b and -m from a PDB file, and -h from a CSSR file,
 fewer being written (MoG read such files anyway, stopping at the last
-atom): a bug fix in the original code, so for the Amiga and .sdl builds
-too, in src/Convert/rou2.c and its copies amiga/src/Convert/new/rou2.c and the two
-makemog.c (ctest companions_gtk checks every selection).
+atom): a bug fix in src/Convert/rou2.c (and its Amiga copies) (ctest
+companions_gtk checks every selection).
 
 Convert bonds two atoms up to 1.9A apart (CUTSQ 3.61; it was 3.305,
 1.818A), within a residue and for the peptide C-N and nucleic acid
 O3*-P links between residues (bonds to H are still 1.225A, CUTHSQ):
-changed in the original code, so for the Amiga and .sdl builds too, in
-src/Convert/rou2.c and its copies amiga/src/Convert/new/rou2.c and the two makemog.c
-(ctest companions_gtk: 1.85A bonded, 1.95A not).
+changed in src/Convert/rou2.c (and its Amiga copies) (ctest companions_gtk: 1.85A bonded, 1.95A not).
 
 With C-alphas only (-c), Convert bonds each CA to the next residue's in
 the same chain only if they are at most 5A apart (CACUTSQ 25.0; there
-was no limit, so a chain break was drawn as a long bond): also in the
-original code and its copies (ctest companions_gtk: 3.8A bonded, 6A
+was no limit, so a chain break was drawn as a long bond) (ctest companions_gtk: 3.8A bonded, 6A
 not). MoG's Display > Atom Selection > CA atoms uses this code.
 
 src/Convert/rou2.c warns "Too many connections!" only when an atom has more
-than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON,
-changed in the original code too, so also for the Amiga and .sdl builds);
+than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON);
 it used to warn at exactly 4, which fit.
 
-MoG files, version 2: in the Linux (GTK) builds a MoG file may start
+MoG files, version 2: a MoG file may start
 with a line "VERSION 2.0", and then each atom has 8 connection columns
 (5 characters each, after x, y and z) where version 1, the old format
 with no VERSION line, has 4. Its atom lines are read in fixed columns
@@ -476,7 +466,7 @@ insertion code and then its chain, both optional (a space when blank):
     read now, it is taken for an insertion code. Convert them again.)
   - MoG writes version 2 always, and Convert by default: convert -o, or
     Write As "MoG 1" in its window, writes version 1, which the Amiga
-    and .sdl builds (and makemog, which writes it too) read.
+    programs (and makemog, which writes it too) read.
   - Convert warns "Too many connections!" beyond 8 bonds to later atoms
     in a residue for version 2 (beyond 4 for version 1, as before). It
     keeps one more, unwritten, as it did; any further ones are dropped
@@ -493,7 +483,7 @@ insertion code and then its chain, both optional (a space when blank):
     blank chain is "", "0" from version 1) and writes them back;
     UnConvert (and so MoG's Save As PDB) puts them back in PDB columns
     27 and 22. CPK reads the columns it uses in the same fixed way.
-    (ctest convert_gtk_roundtrip: HIS 216 made 215A, through Convert
+    (ctest convert_roundtrip: HIS 216 made 215A, through Convert
     and UnConvert; mog_gtk: chains and insertion codes, each there or
     not, read and saved by MoG.)
   - Space Fill > Run CPK gave every atom black, and Project > Defaults
@@ -501,8 +491,7 @@ insertion code and then its chain, both optional (a space when blank):
     Display > Depth Cue had been used: both read Pen[], the pens'
     colours, which nothing set when MoG started (only PEN commands in
     mog.def, for their pens). OpenDisplay() now sets it from the
-    palette: a bug fix in the original code, src/MoG/main.c (both
-    OpenDisplay()s), so also for the Amiga and .sdl builds. (ctest
+    palette: a bug fix in src/MoG/main.c's OpenDisplay(). (ctest
     mog_gtk: Run CPK's colours and Write Defaults' pens.)
   - Colour > Set Colours (Set Colouring): its buttons are Reset, Apply
     (the Amiga's Do It!; Enter presses it), Cancel and OK. OK applies,
@@ -529,7 +518,7 @@ insertion code and then its chain, both optional (a space when blank):
     and Apply or OK sets it (LxDimming, linux/mog/colour.c; the PDF plot
     too). mog.def (and Defaults > Read) sets it with DIMMING percent (a
     new command; beyond 0-100, kept to it), which Defaults > Write
-    writes. (rou1.c's SetColours(), #ifdef __linux__;
+    writes. (rou1.c's SetColours();
     LxSetChainColour(), linux/mog/colzone.c; ctest mog_gtk.)
   - Colour > Set Colours' Zone: Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),
@@ -554,16 +543,15 @@ insertion code and then its chain, both optional (a space when blank):
     as blank. (linux/mog/atomlabel.c, from rou2a.c's DisplayLabels()
     and PickAtom() and rou2b.c's plots; ctest mog_gtk.)
 
-All in #ifdef __linux__ blocks (src/MoG/mog.h, FileIO.c and rou2b.c,
-src/Convert/main.c and rou2.c, src/Unconvert/rou2.c, src/cpk/rou2.c), with
+In src/MoG/mog.h, FileIO.c and rou2b.c, src/Convert/main.c and rou2.c,
+src/Unconvert/rou2.c and src/cpk/rou2.c, with
 linux/convert/mog_convert.c's check of a file before UnConvert reads
 it. (ctest companions_gtk: SF6, an atom with 9 neighbours, and a file
 with an unknown VERSION, through all four programs.)
 
-The same GTK layer, through the same kind of #ifdef __linux__ blocks
-(src/Convert/ and src/Unconvert/ includes.h and main.c; src/cpk/ includes.h,
-main.c, rou1.c, rou2.c and rt.c), each file exactly the original with
-__linux__ undefined. The .sdl versions are compiled with -U__linux__.
+Convert, UnConvert and CPK use the same GTK layer, the same way
+(src/Convert/ and src/Unconvert/ includes.h and main.c; src/cpk/
+includes.h, main.c, rou1.c, rou2.c and rt.c).
 
   - convert and unconvert are a dialog: the file (typed, or Browse for
     the GTK file chooser), the file type and, for convert, the atom
@@ -571,7 +559,7 @@ __linux__ undefined. The .sdl versions are compiled with -U__linux__.
     Convert converts and leaves the dialog open; OK converts
     too if anything has changed since (or nothing has been converted),
     then quits; Cancel quits. With -q there is no window at all, as
-    before (ctest convert_gtk_roundtrip), and messages go to stderr.
+    before (ctest convert_roundtrip), and messages go to stderr.
   - cpk has a window of CPK's menus (the Amiga's, with their ticks and
     greying) and a table of its settings: structure, mode, size, screen,
     background, ambient light, lights, surface. Its requesters (Set View,
@@ -610,7 +598,7 @@ MOG_DATA=dir names one directory for MoG's own files, in place of
     in $MOG_DATA. AMIGA_ASSIGN_S or AMIGA_ASSIGN_MOG, if set, still
     decide on their own (the GTK programs set AMIGA_ASSIGN_MOG to their
     own directory, for mog:convert and mog:cpk).
-  - The GTK MoG's preferences are read from $MOG_DATA/preferences if it
+  - MoG's preferences are read from $MOG_DATA/preferences if it
     exists, else ~/.config/mog/preferences, and saved in
     $MOG_DATA/preferences (made if need be).
   - The file requester lists $MOG_DATA among its places.
@@ -624,63 +612,15 @@ wrote every atom to the .cpk file as black, as MoG did on the Amiga.)
 current/mog.def also sets DISPLAY 640 200, DEPTHCUE, and "dispose"
 (delete the .cpk file once CPK has run).
 
-Screen size
------------
-"DISPLAY width height" in mog.def sets MoG's screen; the drawing area is
-width - 100 wide, the control panel the rest. Without it MoG sizes the
-screen from the Workbench's (AMIGA_WBSIZE, default 640x256: 640x512
-interlaced). Heights count display lines once: interlaced (the default)
-"DISPLAY 640 200" is a 640x400 screen; NOLACE keeps it 640x200.
-
-MoG limits DISPLAY to what a 1992 Amiga could show (width 565-724,
-height 400-566 interlaced, 200-283 not). Here larger values are taken as
-the size of the window (sdl/mog_display.c, linked with --wrap=Interpret;
-MoG's source is unchanged). MoG draws its buttons, menus and requesters
-in screen pixels with an 8-pixel font, so rather than give it a huge
-screen with tiny text, it gets a screen k times smaller shown k times
-larger, k being the largest whole number that keeps the screen at least
-MoG's minimum (565x400; 565x200 with NOLACE):
-
-    DISPLAY 1920 1080    a 960x540 screen, shown at 2x
-    DISPLAY 2560 1440    853x480 at 3x
-    DISPLAY 3840 2160    768x432 at 5x
-
-AMIGA_SCALE=k chooses k instead; AMIGA_SCALE=1 gives the full size, with
-the molecule at full resolution but Amiga-sized text. Values within the
-Amiga's range, and the minimums, behave as on the Amiga.
-
-Lines stay fine at any scale of 2 or more: each line MoG draws (the
-molecule's bonds, and anything else drawn with Draw()) is drawn a second
-time, as a thin line at the window's resolution between the centres of
-the same end pixels, and that is what the window shows there. Text,
-buttons, filled areas and images are shown scaled up as before. The
-screen's own pixels are unchanged, so whatever MoG reads back is as on
-the Amiga; menus and requesters put the fine lines back when they
-close. Positions still follow the screen's pixels,
-so at 2x a slope steps every 2 window pixels rather than every one.
-AMIGA_FINE=n sets the lines' width in window pixels (default 1, 2 from
-4x up); AMIGA_FINE=0 shows them scaled up like the rest. Not for HAM
-screens (ctest gfx_test, intuition_test).
-
-A window larger than the desktop opens shrunk to fit, same shape; any
-window can be resized, and the picture scales with it: sharp at whole
-multiples, smoothly in between (ctest mog_display).
-
-Convert and UnConvert
----------------------
-convert turns a PDB or CSSR file into a MoG file (name.mog); unconvert
-turns a MoG file back into PDB or CSSR (bin/convert.sdl and
-bin/unconvert.sdl; bin/convert and bin/unconvert are the GTK versions,
-above, with the same options). Without -q each opens its window
-(on MoG's public screen if MoG is running, else on a Workbench screen):
-pick the type, Select File (the asl.library requester), CONVERT, OK.
-With -q there is no window:
+Convert and UnConvert from the command line
+-------------------------------------------
+With -q, convert and unconvert open no window:
 
     convert -q [-p|-s] [-a|-h|-c|-b|-m] [-r] [-o] file
         -p PDB (default), -s CSSR; atoms: -a all (default), -h no H,
         -c C-alpha, -b N,CA,C, -m N,CA,C,O (output name.mog, or with
         -h -c -b -m name_NoH.mog, name_CA.mog, ...; -r: always name.mog)
-        -o: the old MoG format, version 1 (the GTK build; see above)
+        -o: the old MoG format, version 1 (see above)
     unconvert -q [-p|-s] file.mog
         -p to PDB (default), -s to CSSR
 
@@ -688,98 +628,51 @@ The output goes next to the input. A PDB file taken through convert and
 unconvert comes back with the same atoms, residues and coordinates
 (ctest convert_roundtrip). UnConvert was written when the library's PDB
 and CSSR coordinates were float; they are double now, so its "%f" reads
-go through moglib_sscanf_double (linux/moglib/README). amiga/src/Convert/new
-(a copy of Convert with a different library list) is not built.
+go through moglib_sscanf_double (linux/moglib/README).
 
-makemog is the command-line converter SciTech distributed as example
-source (amiga/exe/Distribution/MakeMoG is the same code): Convert's -q mode as
-a program of its own, with its own 1991 PDB/CSSR readers.
-
-    makemog [-p|-s] [-a|-h|-c|-b|-m] [-r] file     (no arguments: usage)
-
-A file without the .pdb/.cssr extension brings up a requester ("Select
-it anyway?") on a Workbench screen. makemog writes the same file as
-convert for both test files (ctest makemog_same). Built with
-proto/all.h forced in (it includes no prototypes, so OpenLibrary() would
-have returned a truncated pointer) and with SAS/C's PI for readcssr.c.
-
-Status
-------
+The AmigaOS compatibility layer: shim/
+--------------------------------------
 exec.library   real (POSIX threads): libraries, memory, lists, tasks,
                signals, message ports. OpenLibrary() logs every call
                ("LIB: ..." on stderr); libraries the shim does not provide
-               (e.g. diskfont.library) give NULL, as on the Amiga;
-               versions above 40 are faked. Devices: OpenDevice,
-               CloseDevice, DoIO, SendIO, CheckIO, WaitIO, AbortIO,
-               CreateIORequest (and amiga.lib's BeginIO, CreateExtIO,
-               CreateStdIO, CreatePort), for timer.device only; other
-               devices fail to open (IOERR_OPENFAIL).
+               give NULL, as on the Amiga; versions above 40 are faked.
+               Devices: OpenDevice, CloseDevice, DoIO, SendIO, CheckIO,
+               WaitIO, AbortIO, CreateIORequest (and amiga.lib's BeginIO,
+               CreateExtIO, CreateStdIO, CreatePort), for timer.device
+               only; other devices fail to open (IOERR_OPENFAIL)
+               (ctest exec_test).
 timer.device   real: TR_ADDREQUEST on every unit (MICROHZ, VBLANK,
                ECLOCK, WAITUNTIL, WAITECLOCK), TR_GETSYSTIME,
                TR_SETSYSTIME, GetSysTime, ReadEClock (709379 Hz),
                AddTime/SubTime/CmpTime. The system time is
                clock_gettime(CLOCK_MONOTONIC), counting from boot: good
                for measuring time, not for dates. DoIO waits with
-               SDL_Delay; SendIO's requests are replied by a timer thread
-               when due. <devices/timer.h> renames the Amiga's struct
-               timeval (tv_secs, tv_micro), so POSIX calls taking one
-               cannot be used in the same file (ctest timer_test).
+               nanosleep(); SendIO's requests are replied by a timer
+               thread when due. <devices/timer.h> renames the Amiga's
+               struct timeval (tv_secs, tv_micro), so POSIX calls taking
+               one cannot be used in the same file (ctest timer_test).
 dos.library    real (POSIX file descriptors): Open/Close/Read/Write/Seek,
                IoErr, Lock/UnLock/DupLock, Examine/ExNext, CurrentDir,
-               DeleteFile, Rename, Delay (SDL_Delay), Execute,
-               Input/Output
-SAS/C extras   real: getcd(), system() (takes AmigaDOS command lines)
-graphics       real, on planar bitmaps laid out as on the Amiga: pens,
-               JAM1/JAM2/COMPLEMENT/INVERSVID, rp->Mask, Move/Draw, Text
-               (built-in 8x8 font standing in for Topaz 8), RectFill,
-               SetRast, WritePixel/ReadPixel, BltBitMap and
-               BltBitMapRastPort with minterms; palettes of 8 bits per
-               gun as in V39 (SetRGB4/LoadRGB4/GetRGB4 and
-               SetRGB32/LoadRGB32/GetRGB32).
-intuition      real, drawn into the screen bitmap 2.0-style with the
-               screen's SA_Pens: screens (one SDL window each, showing
-               the ViewPort's RasInfo bitmap, so double buffering works),
-               OpenScreenTags, OpenWindowTags (WA_ tags, inner sizes,
-               public screens), windows with layers that keep what they
-               cover, drag bars
-               and close gadgets, IDCMP messages, boolean/string/
-               proportional gadgets, requesters (ENDGADGET, REQSET,
-               REQCLEAR), menus with sub-items, checkmarks and Amiga-key
-               shortcuts, AutoRequest, SetPointer, AllocRemember.
-               Not provided: window depth/size gadgets, menu multi-select,
-               GIMMEZEROZERO and custom bitmaps (MoG uses none of them).
-asl.library    real: the file requester (AllocAslRequest, AslRequest,
-               FreeAslRequest, the V36 RequestFile/AllocFileRequest, and
-               the Tags forms; V36 ASL_ and V38 ASLFR_ tags). Drawers
-               listed first, click a drawer to enter it, double-click a
-               file or press Return for OK; Parent, Volumes (Linux root,
-               home, current directory, AmigaDOS assigns); cursor keys and
-               the mouse wheel scroll. Patterns know #?, *, ? and #c.
-               Not provided: font and screen-mode requesters,
-               multi-select, hook functions.
-               Since asl.library opens, MoG takes it as AmigaOS 2.0 and
-               allows a mog.def DISPLAY wider than 640 or taller than
-               512 (overscan), as it did on a 2.0 Amiga (and beyond
-               that, see "Screen size" below).
-GetAFile       (MoG's file requester, linux/moglib) as the original: the
-               asl.library requester, or if that cannot be had, the
-               Heath/Aegis Intuition requester (src/routines/GetAFile/
-               getfile.c, compiled unchanged).
+               DeleteFile, Rename, Delay, Execute, Input/Output (ctest
+               dos_test).
+SAS/C extras   real: getcd(), system() (takes AmigaDOS command lines).
+
+The Amiga's headers (shim/include) are kept for the types MoG's code
+still uses (Menu, Gadget, RastPort, IntuiText, ...); its user interface
+calls are macros in gtk/mog_gtk.h, so none of them is a real Intuition
+or graphics.library function any more.
 
 CPK
 ---
-CPK (../src/cpk, built as bin/cpk.sdl; bin/cpk is the GTK version,
-above) draws molecules as space-filling
-spheres: ray traced or shaded, on a 320x200 HAM (4096 colours) or
-Extra-Halfbrite (64) screen, which the SDL backend decodes. Run it
-with no arguments for its control window, or give it a command file,
-e.g. ../src/cpk/test/test.cpk:
+CPK (../src/cpk) draws molecules as space-filling spheres, ray traced or
+shaded. Run it with no arguments for its control window, or give it a
+command file, e.g. ../src/cpk/test/test.cpk:
 
     cpk test.cpk           (draws, then waits for a click on the picture)
 
-It reads cpk.def from the current directory, else S:cpk.def. Like MoG it
-is compiled unchanged; rt/rt_compat.h is forced into each of its files
-for the few things that differ (each explained there):
+It reads cpk.def from the current directory, else S:cpk.def.
+rt/rt_compat.h is forced into each of its files for the few things that
+differ (each explained there):
 
   - its K&R prototypes name structs before cpk.h defines them;
   - "(int)fgets(...) > 0" would cut a 64-bit pointer;
@@ -787,9 +680,6 @@ for the few things that differ (each explained there):
     shared src/routines/parse.c now fills doubles, so rt/rt_parse.c adapts;
   - likewise it sorts float depths with indexf(), now double in
     src/routines/indexf.c: rt/rt_indexf.c compiles that file with floats.
-
-Spheres are drawn with the graphics area fills (AreaCircle, AreaEnd),
-which the shim implements, solid and even-odd.
 
 ../src/cpk/test/test.com is in an older format (no sphere count, an "end"
 line) and gives "Error in command file", as it would on the Amiga.
@@ -811,87 +701,6 @@ written to it goes where AMIGA_PLT says:
 
 Where the plot went is reported on stderr. PLT: cannot be read.
 
-cf, PLT:'s font compiler (../amiga/PLT/cf.c), is built unchanged (through
-plt/plt_cf.c): "cf ascii" reads ascii.fnt and writes PLTDATA:ascii
-(AMIGA_ASSIGN_PLTDATA=dir, else $AMIGA_ROOT/PLTDATA). The files are for
-the Amiga handler, so they are written as there: big-endian, 32-bit
-longs; ascii and math-greek come out identical to ../amiga/PLT's (ctest
-plt_cf). On Linux PLT: does not use them.
-
-Display and input
------------------
-Each screen is an SDL window with its own renderer and a streaming
-32-bit texture. Every frame the bitplanes the screen shows are turned
-into pixels through the screen's palette as it is at that moment, so
-palette changes and buffer swaps show exactly as on the Amiga
-(up to 8 planes, 256 colours; 6-plane Extra-Halfbrite and HAM screens
-are decoded as the Amiga's display did). Windows are
-layers drawn into their screen, not separate SDL windows.
-The picture keeps the Amiga's proportions: a hires pixel is half as wide
-as a lores one, a non-interlaced line twice as high as an interlaced one.
-The window can be resized. The right mouse button shows the menus;
-Amiga-key shortcuts are typed with the Super (Windows) key or Alt held.
-Closing the window sends CLOSEWINDOW to the active window, or if it does
-not take it to the frontmost window that does; only if no window takes
-CLOSEWINDOW does it end the program.
-
-SDL events are read whenever the program waits (Wait/WaitPort on a
-window's UserPort) or polls an empty port with GetMsg, and become
-IntuiMessages on the active window's port: MOUSEBUTTONS, MOUSEMOVE (with
-REPORTMOUSE), RAWKEY (key down and up), VANILLAKEY (printable keys, when
-asked for), CLOSEWINDOW, INTUITICKS (every 100 ms), the mouse wheel
-as RAWKEY 0x7A (up) and 0x7B (down) as with the NewMouse driver, plus the
-gadget,
-menu and requester classes. ReplyMsg returns them to Intuition, which
-frees them. Whatever was drawn is presented as soon as the program
-starts to wait. Both the 1.3 names (RAWKEY) and the V36 ones
-(IDCMP_RAWKEY) are defined.
-
-  AMIGA_SCALE=n        initial window size multiplier, 1-16 (default 1,
-                       or MoG's choice for a large mog.def DISPLAY; the
-                       window still opens no bigger than the desktop)
-  AMIGA_FINE=n         at a scale of 2 or more, lines drawn with Draw()
-                       are shown n window pixels wide (default 1, 2 from
-                       4x); 0 = scaled up like everything else
-  AMIGA_FPS=n          display buffer swaps per second, which paces
-                       MoG's continuous rotation (default 50; 0 = as fast
-                       as the machine goes)
-  AMIGA_PLT=...        where HP-GL written to PLT: goes (see PLT: above)
-  AMIGA_WBSIZE=WxH     size reported for the Workbench screen, from which
-                       MoG sizes its own (default 640x256, 640x200 NTSC)
-  SDL_VIDEODRIVER=dummy  run with no visible window (used by ctest)
-
-Scripted input, for testing: AMIGA_EVENT_SCRIPT=file runs one command per
-line (screen pixel coordinates; '#' comments), each after the previous:
-
-  idle                 wait until the program waits for input
-  wait <ms>            let time pass
-  move <x> <y>         move the pointer
-  down|up|rdown|rup <x> <y>   left / right button
-  click <x> <y>        left click
-  menu <x1> <y1> <x2> <y2>    right button down at 1, up at 2 (press over
-                       the menu's title; 2 is the item)
-  type <text>          type text;  key <name>: return, escape, backspace,
-                       delete, tab, up, down, left, right, amiga-<c>
-  dump <file.ppm>      save the screen as seen
-  dumpfine <file.ppm>  save it as the window shows it: at the window's
-                       scale, with fine lines
-  quit [status]        exit
-
-For example, with MoG (screen 640x400, interlaced):
-
-  idle
-  # Project > Open; the path is then read from stdin
-  menu 10 5 20 15
-  idle
-  # hold the X rotation gadget for 0.7 s
-  down 570 31
-  wait 700
-  up 570 31
-  idle
-  dump /tmp/mog.ppm
-  quit
-
 64-bit safety
 -------------
 ctest runs tools/check64.py, which recompiles every source in the build
@@ -899,8 +708,7 @@ and fails on any pointer/integer cast of a different size, any narrowing
 of a 64-bit value (long, BPTR, size_t, ...), and any function that
 returns or takes a pointer or BPTR but is declared elsewhere, or called
 undeclared, as int. All BPTRs the shim hands out (file handles, locks)
-are small numbers below 0x7FFF, so the original code may keep them in a
-LONG, as src/routines/iff.c does.
+are small numbers below 0x7FFF, so MoG's code may keep them in a LONG.
 
 AmigaDOS names
 --------------
@@ -933,6 +741,3 @@ exists reuses "foo"; Rename() can change just the case.
 
 Lock 0 means the directory the program was started in. CurrentDir()
 changes the process's working directory.
-
-Other settings: AMIGA_DISPLAY=NTSC makes graphics.library report an NTSC
-display (default PAL).

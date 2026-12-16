@@ -41,9 +41,6 @@
    MakeTrue() commented out as no longer needed.
 
 ****************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <math.h>
 #include <string.h>
@@ -391,11 +388,7 @@ DoMake(int atom1,
    if (j < MAXLINK && mol[atom1].link[j] == 0)
    {
       mol[atom1].link[j]   = offset;
-#ifdef __linux__
       mol[atom1].colour[j] = LxColour(1);   /* standard colour 1 */
-#else
-      mol[atom1].colour[j] = 1;
-#endif
    }
    else     /* That link array WAS full, so make the link the other way */
    {
@@ -405,11 +398,7 @@ DoMake(int atom1,
       if (j < MAXLINK && mol[atom2].link[j] == 0)
       {
          mol[atom2].link[j]   = -offset;
-#ifdef __linux__
          mol[atom2].colour[j] = LxColour(1);
-#else
-         mol[atom2].colour[j] = 1;
-#endif
       }
       else
       {
@@ -666,8 +655,7 @@ doPSPlot(char *FName)
          lasty = 99999.9,
          x1,   y1,
          x2,   y2;
-   char  string[20],
-         *p;
+   char  string[20];
 
    PSInit(FName,"MoG, Copyright SciTech Software, 1991",
           (REAL)0.0,(REAL)0.0);
@@ -689,9 +677,7 @@ doPSPlot(char *FName)
    {
       linknum = 0;
 
-#ifdef __linux__
       if(mol[j].unlinked && LX_HIDE(j)) continue;
-#endif
       /* If unlinked draw a cross */
       if(mol[j].unlinked)
       {
@@ -744,13 +730,11 @@ doPSPlot(char *FName)
          {
             /* Get the link offset */
             offset = mol[j].link[linknum];
-#ifdef __linux__
             if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
             {
                linknum++;
                continue;
             }
-#endif
             if(DepthCueFlag)
             {
                /* If we're depth cueing, see if either atom is behind 0.0     */
@@ -867,21 +851,9 @@ doPSPlot(char *FName)
 
    for(j=0;j<NAtom;j++)
    {
-#ifdef __linux__
       if(mol[j].label && !LX_HIDE(j))
-#else
-      if(mol[j].label)
-#endif
       {
-#ifdef __linux__
          LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
-#else
-         p=string;
-         p=stpcpy(p,mol[j].resnam);
-         sprintf(p,"%5d-",mol[j].resnum);
-         p+=6;
-         p=stpcpy(p,mol[j].atnam);
-#endif
          
          if((mol[j].PSx > 0.0) && (mol[j].PSx < 1.0) &&
             (mol[j].PSy > 0.0) && (mol[j].PSy < 1.0))
@@ -956,8 +928,7 @@ doHPGLPlot(void)
          lasty = 99999.9,
          x1,   y1,
          x2,   y2;
-   char  string[20],
-         *p;
+   char  string[20];
 
    HPGLInit();
    HPGLPen(1);
@@ -977,9 +948,7 @@ doHPGLPlot(void)
       linknum = 0;
 
 
-#ifdef __linux__
       if(mol[j].unlinked && LX_HIDE(j)) continue;
-#endif
       /* If unlinked draw a cross */
       if(mol[j].unlinked)
       {
@@ -1019,13 +988,11 @@ doHPGLPlot(void)
          {
             /* Get the link offset */
             offset = mol[j].link[linknum];
-#ifdef __linux__
             if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
             {
                linknum++;
                continue;
             }
-#endif
             if(DepthCueFlag)
             {
                /* If we're depth cueing, see if either atom is behind 0.0 */
@@ -1132,21 +1099,9 @@ doHPGLPlot(void)
 
    for(j=0;j<NAtom;j++)
    {
-#ifdef __linux__
       if(mol[j].label && !LX_HIDE(j))
-#else
-      if(mol[j].label)
-#endif
       {
-#ifdef __linux__
          LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
-#else
-         p=string;
-         p=stpcpy(p,mol[j].resnam);
-         sprintf(p,"%5d-",mol[j].resnum);
-         p+=6;
-         p=stpcpy(p,mol[j].atnam);
-#endif
          
          if((mol[j].PSx > 0.0) && (mol[j].PSx < 1.0) &&
             (mol[j].PSy > 0.0) && (mol[j].PSy < 1.0))
@@ -1235,7 +1190,6 @@ doWriteDef(struct FileHandle *fh)
 
 
    /* LABELPEN colour */
-#ifdef __linux__
    /* Linux: colours as #RRGGBB; and the display's background */
    sprintf(buffer,"LABELPEN #%06lX\n",lx_rgb(labelpen));
    myputs(fh,buffer);
@@ -1244,10 +1198,6 @@ doWriteDef(struct FileHandle *fh)
    /* and depth cueing's dimming (Set Colours' Dimming:) */
    sprintf(buffer,"DIMMING %d\n",LxDimming);
    myputs(fh,buffer);
-#else
-   sprintf(buffer,"LABELPEN %d\n",labelpen);
-   myputs(fh,buffer);
-#endif
 
    /* CPK display mode */
    switch(CPKMode)
@@ -1372,14 +1322,12 @@ ShowTorAngle(struct RastPort *ras_p)
    tor *= 180.0;
    tor /= PI;
    sprintf(string,"Tor: %7.2lf",tor);
-#ifdef __linux__
    /* Linux: in the status bar too, as it changes */
    {
       char status[64];
       sprintf(status,"Torsion angle: %.2f\xc2\xb0",(double)tor);
       lx_status(status);
    }
-#endif
 
    SetAPen(ras_p,labelpen);
 
@@ -1458,18 +1406,6 @@ GroupMenusOn(int flag)
       break;
    }
 
-#ifdef DEMO_VERSION
-
-   /* Disable certain menuitems */
-   OffMenu(DWindow,MenuNumOpen);
-   OffMenu(DWindow,MenuNumAddFrag);
-   OffMenu(DWindow,MenuNumSave);
-   OffMenu(DWindow,MenuNumSaveAs);
-   OffMenu(DWindow,MenuNumSetConvert);
-   OffMenu(DWindow,MenuNumConvert);
-   OffMenu(DWindow,MenuNumRunCPK);
-
-#endif
 
    return(0);
 }
@@ -1510,9 +1446,7 @@ CopyItem(ENTRY *molout,
    strcpy(molout->atnam,  molin.atnam);
    strcpy(molout->resnam, molin.resnam);
    strcpy(molout->chain,  molin.chain);
-#ifdef __linux__
    strcpy(molout->insert, molin.insert);
-#endif
    
    return(0);
 }
@@ -1550,9 +1484,7 @@ BlankItem(ENTRY *molout)
    molout->atnam[0]  = '\0';
    molout->resnam[0] = '\0';
    molout->chain[0]  = '\0';
-#ifdef __linux__
    molout->insert[0] = '\0';
-#endif
    
    return(0);
 }

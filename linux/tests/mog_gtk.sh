@@ -1,8 +1,8 @@
 #!/bin/bash
-# mog-gtk end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on
+# MoG end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on
 # GTK's broadway backend: broadwayd keeps the windows in memory (only a
 # web browser could show them), so nothing appears on the desktop.
-#   mog_gtk.sh path/to/mog-gtk sample.mog workdir
+#   mog_gtk.sh path/to/mog sample.mog workdir
 # Exit 77 (skipped) if broadwayd is not installed.
 set -u
 PROG=$1 SAMPLE=$2 WORK=$3
@@ -1135,4 +1135,4 @@ sys.exit(0 if logo[b'\0\0\0'] > 5000 and logo[panel] > 500 and
          else 1)
 EOS
    fail "logo not in the panel's colour on black, level with the display; or not 10 pixels left of the display"
-echo "mog-gtk: all checks passed"
+echo "mog: all checks passed"

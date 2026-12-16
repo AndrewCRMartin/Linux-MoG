@@ -67,9 +67,6 @@
 #include <math.h>
 #include <stdio.h>
 
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include "mylib:fit.h"
 #include "mylib:macros.h"

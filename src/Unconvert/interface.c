@@ -181,39 +181,5 @@ struct Gadget OK = {
 
 #define GadgetList1 OK
 
-struct IntuiText IText8 = {
-	1,0,JAM1,	/* front and back text pens, drawmode and fill byte */
-	202,35,	/* XY origin relative to container TopLeft */
-	NULL,	/* font pointer or NULL for default */
-	"Convert File",	/* pointer to text */
-	NULL	/* next IntuiText structure */
-};
-
-struct IntuiText IText7 = {
-	1,0,JAM1,	/* front and back text pens, drawmode and fill byte */
-	28,35,	/* XY origin relative to container TopLeft */
-	&TOPAZ80,	/* font pointer or NULL for default */
-	"Create File Type",	/* pointer to text */
-	&IText8	/* next IntuiText structure */
-};
-
-#define IntuiTextList1 IText7
-
-struct NewWindow NewWindowStructure1 = {
-	0,0,	/* window XY origin relative to TopLeft of screen */
-	369,148,	/* window width and height */
-	0,1,	/* detail and block pens */
-	CLOSEWINDOW,	/* IDCMP flags */
-	WINDOWDRAG+ACTIVATE+NOCAREREFRESH,	/* other window flags */
-	&OK,	/* first gadget in gadget list */
-	NULL,	/* custom CHECKMARK imagery */
-	"PDB/CSSR File Creation Utility",	/* window title */
-	NULL,	/* custom screen pointer */
-	NULL,	/* custom bitmap */
-	5,5,	/* minimum width and height */
-	-1,-1,	/* maximum width and height */
-	WBENCHSCREEN	/* destination screen type */
-};
-
 
 /* end of PowerWindows source generation */

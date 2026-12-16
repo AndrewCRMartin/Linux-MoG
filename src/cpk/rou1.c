@@ -43,9 +43,6 @@
    Fixed path for SaveIFF.
 
 ***************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -80,14 +77,6 @@ OpenFile(APTR object)
          if(ReadFile(file,1) > -1)
          {
             /* Wait for a mouse click to get out */
-#ifndef __linux__
-            if(DWindow && MyScreen)
-            {
-               Wait(1<<DWindow->UserPort->mp_SigBit);
-               WBenchToFront();
-               if(CWindow)ActivateWindow(CWindow);
-            }
-#endif
          }
    }
    RefreshMessages();
@@ -265,11 +254,6 @@ LoadMOG(APTR object)
 Render(APTR object)
 {
    /* Variables for IDCMP handling */
-   struct   IntuiMessage *message;
-   ULONG    MIClass;
-   USHORT   MICode;
-   APTR     MIAddress;
-   int      done = FALSE;
 
    if(object)
    {
@@ -287,28 +271,6 @@ Render(APTR object)
 
    if(object && DWindow && MyScreen)
    {
-#ifndef __linux__
-      /* Wait for a menu click to remove the image */
-      Wait(1<<DWindow->UserPort->mp_SigBit|1<<CWindow->UserPort->mp_SigBit);
-      while (message = (struct IntuiMessage *)
-         GetMsg(DWindow->UserPort))
-      {
-         MIClass   = message->Class;
-         MICode    = message->Code;
-         MIAddress = message->IAddress;
-         
-         ReplyMsg(message);
-         if(!done)
-         {
-            if(MIClass==MENUPICK)
-            {
-               WBenchToFront();
-               if(CWindow)ActivateWindow(CWindow);
-               done = TRUE;
-            }
-         }
-      }
-#endif
 
       OnMenu(CWindow,MenuNumProject);
       OnMenu(CWindow,MenuNumStructure);
@@ -335,11 +297,6 @@ Render(APTR object)
 Preview(APTR object)
 {
    /* Variables for IDCMP handling */
-   struct   IntuiMessage *message;
-   ULONG    MIClass;
-   USHORT   MICode;
-   APTR     MIAddress;
-   int      done = FALSE;
    MolToWorld();
 
    SetUp(&Observer,&World);   
@@ -348,28 +305,6 @@ Preview(APTR object)
 
    if(object && DWindow && MyScreen)
    {
-#ifndef __linux__
-      /* Wait for a menu click to remove the image */
-      Wait(1<<DWindow->UserPort->mp_SigBit|1<<CWindow->UserPort->mp_SigBit);
-      while (message = (struct IntuiMessage *)
-         GetMsg(DWindow->UserPort))
-      {
-         MIClass   = message->Class;
-         MICode    = message->Code;
-         MIAddress = message->IAddress;
-         
-         ReplyMsg(message);
-         if(!done)
-         {
-            if(MIClass==MENUPICK)
-            {
-               WBenchToFront();
-               if(CWindow)ActivateWindow(CWindow);
-               done = TRUE;
-            }
-         }
-      }
-#endif
    
       if(DWindow && MyScreen)
       {
@@ -400,12 +335,8 @@ SaveIFF(APTR object)
       file[0]     = '\0';
    }
    
-#ifdef __linux__
    /* GTK: the picture is written as a PNG */
    if(GetAFile(AslBase,CWindow,NULL,"Write PNG Picture",fname,fdir,file))
-#else
-   if(GetAFile(AslBase,CWindow,NULL,"Write IFF File",fname,fdir,file))
-#endif
    {
       WaitPointer(CWindow);
       WaitPointer(DWindow);
@@ -416,7 +347,6 @@ SaveIFF(APTR object)
 
    return(0);
 }
-#ifdef __linux__
 
 /**************************************************************************/
 /* GTK: Project > Export > IFF, PNG or JPEG Picture (format 0, 1, 2)
@@ -451,13 +381,11 @@ ExportImage(int format)
    }
    return(0);
 }
-#endif
 
 /**************************************************************************/
 /*
    Sets the current rotation matrix
 */
-extern struct  Requester   SetViewRequesterStructure2;
 extern struct  Gadget      SetViewCANCEL;
 extern UBYTE               SetViewSetView1_1SIBuff[20];
 extern UBYTE               SetViewSetView1_2SIBuff[20];
@@ -497,7 +425,6 @@ ApplyMatrix(APTR object)
    sprintf(SetViewSetView3_3SIBuff,"%-9.4g",matrix[2][2]);
 
    /* Do requester */
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("Set View",
                      "Enter the rotation matrix for the view you require.");
@@ -514,11 +441,6 @@ ApplyMatrix(APTR object)
       MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetViewCANCEL;
       lx_dialog_free(d);
    }
-#else
-   Request(&SetViewRequesterStructure2,CWindow);
-   if(Style3D) Make3D(&SetViewRequesterStructure2,1,0,0,0);
-   MIAddress = WaitForReq(CWindow);
-#endif
    if(MIAddress != (APTR) &SetViewCANCEL)
    {
       float temp;
@@ -550,9 +472,7 @@ ApplyMatrix(APTR object)
 /*
    Put up colouring requester and set colours
 */
-extern struct Requester ColourRequesterStructure3;
 extern struct Gadget    ColourDoIt;
-extern struct Gadget    ColourGadgetList;
 extern UBYTE            ColourColourRes1SIBuff[8];
 extern UBYTE            ColourColourRes2SIBuff[8];
 extern UBYTE            ColourColourAtTypeSIBuff[8];
@@ -563,16 +483,11 @@ extern UBYTE            ColourColourZoColSIBuff[2];
 extern UBYTE            ColourColourDefColSIBuff[4];
 DoColouring(APTR object)
 {
-   struct IntuiMessage *message;
-   ULONG Signals;
-   ULONG MIClass;
    APTR  MIAddress;
    int   col,
          j;
    static int firstcall = TRUE;
-#ifdef __linux__
    LxDialog *d;
-#endif
 
 #ifdef TRACE
    printf("Entered DoColouring()\n");
@@ -591,7 +506,6 @@ DoColouring(APTR object)
 
    /* Do the requester */
    ResetColourReq();
-#ifdef __linux__
    {
       static const char *const atnames[2] = {"Atom Type","Colour"};
       static const char *const tynames[2] = {"Residue Type","Colour"};
@@ -616,28 +530,6 @@ DoColouring(APTR object)
    while(lx_dialog_run(d,NULL,"_Do It!") == LX_APPLY)
    {
       MIAddress = (APTR)&ColourDoIt;
-#else
-   Request(&ColourRequesterStructure3,CWindow);
-   if(Style3D) Make3D(&ColourRequesterStructure3,1,0,0,0);
-   /* Wait till the user has satisfied the Requester */
-   do
-   {
-      Signals = Wait(1<<CWindow->UserPort->mp_SigBit);
-      while(message=(struct IntuiMessage *)
-            GetMsg(CWindow->UserPort))
-      {
-         /* On responding to the string gadget, or selecting the Cancel
-            gadget, 2 messages are sent. The first is GADGETUP (why not
-            down????) and the second is REQCLEAR. We need the address
-            associated with the GADGETUP to check whether or not the
-            Cancel gadget was selected.
-         */
-         if((MIClass = message->Class) == GADGETUP)
-            MIAddress = message->IAddress;
-         ReplyMsg(message);
-      }
-      
-#endif
       if (MIAddress == (APTR) &ColourDoIt)
       {
          /* Zone first */
@@ -663,19 +555,11 @@ DoColouring(APTR object)
             SetAtomColour(ColourColourAtTypeSIBuff,col);
          }
          ResetColourReq();
-#ifdef __linux__
          lx_dialog_reload(d);
-#else
-         RefreshGadgets(&ColourGadgetList,CWindow,&ColourRequesterStructure3);
-#endif
 
       }
-#ifdef __linux__
    }
    lx_dialog_free(d);
-#else
-   } while (MIClass != REQCLEAR);
-#endif
 
    /* Set any remaining atoms to default colour */
    sscanf(ColourColourDefColSIBuff,"%d",&col);
@@ -713,12 +597,7 @@ ResetColourReq(void)
 */
 RemoveImage(APTR object)
 {
-#ifdef __linux__
    lx_image_close();
-#else
-   if(DWindow)  CloseWindow(DWindow);
-   if(MyScreen) CloseScreen(MyScreen);
-#endif
 
    DWindow  = NULL;
    MyScreen = NULL;
@@ -732,13 +611,11 @@ RemoveImage(APTR object)
 /*
    Put up the About requester
 */
-extern struct  Requester   AboutRequesterStructure1;
 About(APTR object)
 {
 #ifndef DEBUG
    int  counter;
 #endif
-   APTR MIAddress;
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -750,13 +627,7 @@ About(APTR object)
 #endif
 
    /* Do requester */
-#ifdef __linux__
    lx_about("CPK","V2.0","Space Filling Molecules\n(for the Amiga, now for Linux)");
-#else
-   Request(&AboutRequesterStructure1,CWindow);
-   if(Style3D) Make3D(&AboutRequesterStructure1,1,0,0,0);
-   MIAddress = WaitForReq(CWindow);
-#endif
 
    return(0);
 }
@@ -764,7 +635,6 @@ About(APTR object)
 /*
    Set background colours
 */
-extern struct Requester BackgroundRequesterStructure5;
 extern struct Gadget BackgroundCANCEL;
 extern UBYTE BackgroundBackgroundTopRSIBuff[8];
 extern UBYTE BackgroundBackgroundTopGSIBuff[8];
@@ -791,7 +661,6 @@ SetBackground(APTR object)
    sprintf(BackgroundBackgroundTopGSIBuff,"%-5.2f",World.skyzen[1]);
    sprintf(BackgroundBackgroundTopBSIBuff,"%-5.2f",World.skyzen[2]);
 
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("Set Background Colour",
                      "Enter values between 0.0 and 1.0 for Red, Green and Blue.");
@@ -801,11 +670,6 @@ SetBackground(APTR object)
       MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&BackgroundCANCEL;
       lx_dialog_free(d);
    }
-#else
-   Request(&BackgroundRequesterStructure5,CWindow);
-   if(Style3D) Make3D(&BackgroundRequesterStructure5,1,0,0,0);
-   MIAddress = WaitForReq(CWindow);
-#endif
    if(MIAddress != (APTR)&BackgroundCANCEL)
    {
       float temp;
@@ -832,7 +696,6 @@ SetBackground(APTR object)
 /*
    Set ambient light level and colour
 */
-extern struct Requester AmbientRequesterStructure6;
 extern struct Gadget    AmbientCANCEL;
 extern UBYTE  AmbientAmbientAmbRSIBuff[8];
 extern UBYTE  AmbientAmbientAmbGSIBuff[8];
@@ -860,7 +723,6 @@ SetAmbient(APTR object)
    sprintf(AmbientAmbientAmbGSIBuff,"%-5.2f",World.illum[1]);
    sprintf(AmbientAmbientAmbBSIBuff,"%-5.2f",World.illum[2]);
 
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("Set Ambient Light",
                      "Set the Red, Green and Blue levels for the ambient (background) light. Use values between 0.0 and 1.0.");
@@ -870,11 +732,6 @@ SetAmbient(APTR object)
       MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&AmbientCANCEL;
       lx_dialog_free(d);
    }
-#else
-   Request(&AmbientRequesterStructure6,CWindow);
-   if(Style3D) Make3D(&AmbientRequesterStructure6,1,0,0,0);
-   MIAddress = WaitForReq(CWindow);
-#endif
    if(MIAddress != (APTR)&AmbientCANCEL)
    {
       float temp;
@@ -919,13 +776,10 @@ SetSurfaceMatt(APTR object)
 /*
    Add new lights for ray-tracing
 */
-extern struct Requester LightRequesterStructure7;
 extern struct Gadget    LightCANCEL;
 extern struct Gadget    LightNext;
 extern struct Gadget    LightPrev;
 extern struct Gadget    LightKill;
-extern struct Gadget    LightPosX;
-extern struct Gadget    LightGadgetList;
 extern UBYTE  LightLightRadSIBuff[8];
 extern UBYTE  LightLightRSIBuff[8];
 extern UBYTE  LightLightGSIBuff[8];
@@ -938,16 +792,11 @@ extern UBYTE  LightLightCurrentSIBuff[2];
 SetLights(APTR object)
 {
    APTR     MIAddress;
-   struct   IntuiMessage *message;
-   ULONG    Signals;
-   ULONG    MIClass;
    LAMP     *p;
    int      j;
    float    temp;
-#ifdef __linux__
    LxDialog *d;
    int      r;
-#endif
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -966,7 +815,6 @@ SetLights(APTR object)
    sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
    
    /* Do the requester */
-#ifdef __linux__
    {
       static const char *const xyz[3]  = {"X","Y","Z"};
       static const char *const rgb[3]  = {"R","G","B"};
@@ -991,35 +839,6 @@ SetLights(APTR object)
    {
       MIAddress = r == LX_USER   ? (APTR)&LightPrev :
                   r == LX_USER+1 ? (APTR)&LightNext : (APTR)&LightKill;
-#else
-   Request(&LightRequesterStructure7,CWindow);
-   if(Style3D) Make3D(&LightRequesterStructure7,1,0,0,0);
-#ifndef DEBUG
-   for(j=0;j<5000;j++);
-#endif
-   ActivateGadget(&LightPosX,CWindow,&LightRequesterStructure7);
-
-
-
-
-   /* Wait till the user has satisfied the Requester */
-   do
-   {
-      Signals = Wait(1<<CWindow->UserPort->mp_SigBit);
-      while(message=(struct IntuiMessage *)
-            GetMsg(CWindow->UserPort))
-      {
-         /* On responding to the string gadget, or selecting the Cancel
-            gadget, 2 messages are sent. The first is GADGETUP (why not
-            down????) and the second is REQCLEAR. We need the address
-            associated with the GADGETUP to check whether or not the
-            Cancel gadget was selected.
-         */
-         if((MIClass = message->Class) == GADGETUP)
-            MIAddress = message->IAddress;
-         ReplyMsg(message);
-      }
-#endif
       if(MIAddress == (APTR) &LightNext)
       {
          /* Put the values from the buffers into the current lamp */
@@ -1066,11 +885,7 @@ SetLights(APTR object)
          sprintf(LightLightPosZSIBuff, "%-6.1f",p->pos[0]);
          sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
          
-#ifdef __linux__
          lx_dialog_reload(d);
-#else
-         RefreshGadgets(&LightGadgetList,CWindow,&LightRequesterStructure7);
-#endif
       }
       else if(MIAddress == (APTR) &LightPrev)
       {
@@ -1098,11 +913,7 @@ SetLights(APTR object)
          sprintf(LightLightPosZSIBuff, "%-6.1f",p->pos[0]);
          sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
          
-#ifdef __linux__
          lx_dialog_reload(d);
-#else
-         RefreshGadgets(&LightGadgetList,CWindow,&LightRequesterStructure7);
-#endif
       }
       else if(MIAddress == (APTR) &LightKill)
       {
@@ -1146,19 +957,11 @@ SetLights(APTR object)
             sprintf(LightLightPosZSIBuff, "%-6.1f",p->pos[0]);
             sprintf(LightLightCurrentSIBuff, "%-d",currentlamp+1);
          
-#ifdef __linux__
             lx_dialog_reload(d);
-#else
-            RefreshGadgets(&LightGadgetList,CWindow,&LightRequesterStructure7);
-#endif
          }
       }
-#ifdef __linux__
    }
    lx_dialog_free(d);
-#else
-   } while (MIClass != REQCLEAR);
-#endif
 
    /* Put the values from the buffers into the current lamp */
    sscanf(LightLightRadSIBuff,  "%f",&temp); p->radius=(double)temp;

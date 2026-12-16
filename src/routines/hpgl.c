@@ -44,9 +44,6 @@ Added PSMark for MoG
 ***************************************************************************/
 #define HPGL_MAIN 1
 
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <string.h>
 #include <stdio.h>

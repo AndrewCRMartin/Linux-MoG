@@ -34,9 +34,6 @@
    V1.1  13.07.93 Clean compile under SAS/C V6.3
 
 ****************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,7 +45,6 @@
 #include "mylib:AmigaSupp.h"
 #include "mylib:MyIO.h"
 #include "mylib:chresize.h"
-#ifdef __linux__
 #include "atomsel.h"            /* Display > Atom Selection (linux/mog) */
 int fsscanf(char *buffer, char *format, ...);   /* bioplib              */
 
@@ -66,7 +62,6 @@ static void LxTrim(char *s)
    int n = strlen(s);
    while(n > 0 && s[n-1] == ' ') s[--n] = '\0';
 }
-#endif
 
 /***************************************************************************/
 /*>ReadCoord(struct FileHandle *fp, int addcoords)
@@ -86,20 +81,16 @@ ReadCoord(struct FileHandle *fp,
             oldsize;
    char     buffer[SMALLBUFF];
    IOBUFF   iobuff;
-#ifdef __linux__
    int      lxnlink = 4;     /* connection columns: 4, or 8 in mog2   */
    char     lxver[SMALLBUFF];
    char     lxins,           /* version 2's insertion code and chain  */
             lxchain;
-#endif
 
    if (fp)
    {
       WaitPointer(DWindow);
-#ifdef __linux__
       /* Linux: back to all the atoms, if fewer are shown */
       lx_sel_load_start(addcoords);
-#endif
       
       /* If mol has already been allocated (i.e. this is a second call)
          free up the used memory if addcoords not set
@@ -119,7 +110,6 @@ ReadCoord(struct FileHandle *fp,
       oldsize = NAtom;
       mygetsbuff(fp,buffer,SMALLBUFF,&iobuff);
       TERMINATE(buffer);
-#ifdef __linux__
       /* Linux: version 2 of the format starts with a line "VERSION 2.0"
          ("VERSION mog2" in files written before it was named so), and
          has 8 connection columns where version 1 (no VERSION line) has 4
@@ -139,7 +129,6 @@ ReadCoord(struct FileHandle *fp,
          mygetsbuff(fp,buffer,SMALLBUFF,&iobuff);
          TERMINATE(buffer);
       }
-#endif
       sscanf(buffer,"%d",&NAtom);
 
       if(!mol)
@@ -219,7 +208,6 @@ ReadCoord(struct FileHandle *fp,
          }
          if(strlen(buffer) < 10) break;
          TERMINATE(buffer);
-#ifdef __linux__
          for(count2=0; count2<MAXLINK; count2++) mol[j].link[count2] = 0;
          mol[j].insert[0] = mol[j].insert[1] = '\0';
          if(lxnlink == 8)
@@ -251,7 +239,6 @@ ReadCoord(struct FileHandle *fp,
             mol[j].chain[1]  = '\0';
          }
          else
-#endif
          sscanf(buffer,"%lf%lf%lf%d%d%d%d%s%s%d%s",
             &(mol[j].truex),
             &(mol[j].truey),
@@ -265,34 +252,17 @@ ReadCoord(struct FileHandle *fp,
             &(mol[j].resnum),
              mol[j].chain);
              
-#ifndef __linux__
-             mol[j].link[4] = 0;   /* Not used in current file format */
-#endif
-#ifdef __linux__
       /* Version 1 writes a blank chain as "0" */
       if(lxnlink != 8 && !strcmp(mol[j].chain,"0")) mol[j].chain[0] = '\0';
-#endif
              
          /* Set default colour for all links */
          count2=0;
-#ifdef __linux__
          while(count2<MAXLINK && mol[j].link[count2])
-#else
-         while(mol[j].link[count2] && count2<4)
-#endif
          {
-#ifdef __linux__
             mol[j].colour[count2]=LxColour(1);    /* standard colour 1 */
-#else
-            mol[j].colour[count2]=1;
-#endif
             count2++;
          }
-#ifdef __linux__
          mol[j].atcol = LxColour(1);
-#else
-         mol[j].atcol = 1;
-#endif
          mol[j].label = 0;
          
          if(RenumFlag) mol[j].resnum += maxres;
@@ -311,10 +281,8 @@ ReadCoord(struct FileHandle *fp,
       
       if(DoGroups) MakeGroups();
 
-#ifdef __linux__
       /* Linux: make the versions with fewer atoms (Atom Selection) */
       lx_sel_load_end();
-#endif
       ClearPointerV2(DWindow);
    }
    else
@@ -336,12 +304,10 @@ WriteCoords(struct FileHandle *fh)
 {
    int j;
    char buffer[SMALLBUFF];
-#ifdef __linux__
    /* Linux: always all the atoms, whichever Atom Selection is shown */
    ENTRY *lxmol   = mol;
    int    lxnatom = NAtom;
    lx_sel_full(&mol,&NAtom);
-#endif
 
    /* Find min's and max's */
    xmin = xmax = mol[0].truex;
@@ -357,16 +323,13 @@ WriteCoords(struct FileHandle *fh)
       zmin = MIN(zmin,mol[j].truez);
       zmax = MAX(zmax,mol[j].truez);
    }
-#ifdef __linux__
    /* Linux: version 2 of the format (see ReadCoord()) */
    myputs(fh,"VERSION 2.0\n");
-#endif
    sprintf(buffer,"%5d\n",NAtom); myputs(fh,buffer);
    sprintf(buffer,"%8.3lf%8.3lf%8.3lf%8.3lf%8.3lf%8.3lf\n",
            xmin,xmax,ymin,ymax,zmin,zmax); myputs(fh,buffer);
    for(j=0;j<NAtom;j++)
    {
-#ifdef __linux__
       /* In fixed columns: the optional insertion code (column 81) and
          chain (83), each a space when blank */
       sprintf(buffer,"%8.3lf%8.3lf%8.3lf%5d%5d%5d%5d%5d%5d%5d%5d %-4s %-4s%5d %c %c\n",
@@ -378,7 +341,6 @@ WriteCoords(struct FileHandle *fh)
               mol[j].chain[0]  ? mol[j].chain[0]  : ' ');
       myputs(fh,buffer);
       continue;
-#endif
       sprintf(buffer,"%8.3lf%8.3lf%8.3lf%5d%5d%5d%5d %-4s %-4s%5d %1s\n",
               mol[j].truex,mol[j].truey,mol[j].truez,
               mol[j].link[0],mol[j].link[1],mol[j].link[2],mol[j].link[3],
@@ -386,9 +348,7 @@ WriteCoords(struct FileHandle *fh)
       myputs(fh,buffer);
    }
 
-#ifdef __linux__
    mol   = lxmol;
    NAtom = lxnatom;
-#endif
    return(0);
 }

@@ -41,7 +41,6 @@
 #include "mylib:macros.h"
 #include "mylib:fit.h"
 #include "mylib:hpgl.h"
-#ifdef __linux__
 
 /* The GTK3 version: the library headers MoG's files include after this
    one, then the GTK interface (linux/gtk/mog_gtk.h), which turns the
@@ -54,4 +53,3 @@
 #include <intuition/intuitionbase.h>
 #include <graphics/display.h>
 #include "mog_gtk.h"
-#endif

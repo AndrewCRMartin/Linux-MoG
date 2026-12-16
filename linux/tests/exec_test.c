@@ -3,7 +3,6 @@
 #include <proto/all.h>
 #include <graphics/gfxbase.h>
 #include <intuition/intuitionbase.h>
-#include "shim_backend.h"
 
 static int failures = 0, checks = 0;
 
@@ -211,30 +210,6 @@ static void test_ports(void)
    DeleteMsgPort(server_port);
 }
 
-/* ---------------------------------------------------------------- */
-/* The backend wait hook: Wait() calls it until a message arrives.   */
-static struct MsgPort *hook_port;
-static struct Message  hook_msg;
-static int             hook_calls = 0;
-
-static void test_hook(void)
-{
-   hook_calls++;
-   if(hook_calls == 3) PutMsg(hook_port, &hook_msg);    /* "an event" */
-}
-
-static void test_wait_hook(void)
-{
-   hook_port = CreateMsgPort();
-   memset(&hook_msg, 0, sizeof(hook_msg));
-   shim_exec_set_wait_hook(test_hook, NULL);
-   Wait(1UL << hook_port->mp_SigBit);
-   shim_exec_set_wait_hook(NULL, NULL);
-   CHECK(hook_calls == 3, "hook called %d times", hook_calls);
-   CHECK(GetMsg(hook_port) == &hook_msg, "hook's message arrived");
-   DeleteMsgPort(hook_port);
-}
-
 int main(void)
 {
    test_libraries();
@@ -242,7 +217,6 @@ int main(void)
    test_lists();
    test_signals();
    test_ports();
-   test_wait_hook();
    printf("exec_test: %d checks, %d failed\n", checks, failures);
    return(failures != 0);
 }

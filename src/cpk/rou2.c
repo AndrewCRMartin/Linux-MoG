@@ -44,9 +44,6 @@
    Changed calls to mygets() to mygetsbuff().
 
 ***************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -57,7 +54,6 @@
 #include "menudefs.h"
 
 #include "mylib:myio.h"
-#ifdef __linux__
 /* Version 2 of the MoG format is read in fixed columns (bioplib's
    fsscanf()): x, y, z 1-24, 8 links 25-64, atom name 66-69, residue
    name 71-74, residue number 75-79 (then the optional insertion code,
@@ -71,7 +67,6 @@ static void LxTrim(char *s)              /* less trailing spaces          */
    int n = strlen(s);
    while(n > 0 && s[n-1] == ' ') s[--n] = '\0';
 }
-#endif
 
 /**************************************************************************/
 /*
@@ -404,12 +399,7 @@ DoLoadPDB(char *file)
    else
    {
       /* Read PDB file */
-#ifdef __linux__
       pdb = blReadPDB(fp,&natom);       /* bioplib allocates the list   */
-#else
-      init_pdb(pdb);
-      ReadPDB(fp,pdb,&natom);
-#endif
       
       /* Transfer the linked list into the sphere list */
       World.numsp = natom;
@@ -507,10 +497,8 @@ DoLoadMOG(char *file)
                      i;
    char              buffer[SMALLBUFF];
    IOBUFF            iobuff;                    /* V1.1 */
-#ifdef __linux__
    int               lxmog2 = FALSE;            /* 8 connection columns */
    char              lxver[SMALLBUFF];
-#endif
    
    /* Initilaise i/o buffer */
    iobuff.firstcall = TRUE;                     /* V1.1 */
@@ -529,7 +517,6 @@ DoLoadMOG(char *file)
       */
       mygetsbuff(fh,buffer,SMALLBUFF-1,&iobuff);      /* V1.1 */
       terminate(buffer);
-#ifdef __linux__
       /* Linux: version 2 of the format starts "VERSION 2.0" (or "VERSION
          mog2", as it was first written), and has 8 connection columns,
          not 4
@@ -548,7 +535,6 @@ DoLoadMOG(char *file)
          mygetsbuff(fh,buffer,SMALLBUFF-1,&iobuff);
          terminate(buffer);
       }
-#endif
       sscanf(buffer,"%d",&natom);
       World.numsp = natom;
       if(World.sp)
@@ -582,7 +568,6 @@ DoLoadMOG(char *file)
          terminate(buffer);
          if(strlen(buffer) < 10) break;
          
-#ifdef __linux__
          if(lxmog2)
          {
             fsscanf(buffer,LX_MOG2_FORMAT,
@@ -596,7 +581,6 @@ DoLoadMOG(char *file)
             LxTrim(World.sp[i].resnam);
          }
          else
-#endif
          sscanf(buffer,"%f%f%f%d%d%d%d%s%s%d",
             &temp1,
             &temp2,
@@ -775,12 +759,8 @@ SetUp(struct observer *o, struct world *w)
    
    o->nx = (ScrWidth > 400) ? ScrWidth/2 : ScrWidth;
    o->ny = ScrHeight;
-#ifdef __linux__
    /* GTK: square pixels; the height of the view as before */
    o->px = 1.0/o->ny;
-#else
-   o->px = 1.0/o->nx;
-#endif
    o->py = aspect/o->ny;
    
 #ifdef DEBUG
@@ -1015,7 +995,6 @@ RefreshMessages(void)
    
    /* Return if we haven't got a control window */
    if(!CWindow) return(0);
-#ifdef __linux__
 
    /* GTK: the settings as a table in the control window */
    lx_info(0,"Structure:",*structfile ? structfile : "(none)");
@@ -1042,7 +1021,6 @@ RefreshMessages(void)
    lx_info(6,"Number of lights:",buffer);
    lx_info(7,"Surface:",surface == BRIGHT ? "Shiny" : "Matt");
    return(0);
-#endif
    
    rp = CWindow->RPort;
    

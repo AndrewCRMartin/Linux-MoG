@@ -8,11 +8,8 @@ extern struct Window * CWindow;
 
 extern struct Screen * MyScreen;
 
-extern struct GfxBase * GfxBase;
 
-extern struct IntuitionBase * IntuitionBase;
 
-extern struct Library * AslBase;
 
 extern struct RastPort * rp1;
 
@@ -134,30 +131,17 @@ extern COOR * fit_true;
 
 extern COOR * fit_disp;
 
-#ifdef __linux__
 extern KeyWd keywords[NCOMM];   /* Linux: 43, with BACKCOLOUR, CHAIN,
                                    DIMMING */
-#else
-extern KeyWd keywords[40];
-#endif
 
 extern char * strparam[5];
 
 extern REAL floatparam[10];
 
-extern UWORD gadgets_iff_data[4][282][6];
-
-extern UWORD nl_gadgets_iff_data[4][182][6];
-
 extern UWORD logo_iff_data[4][102][5];
 
-extern UBYTE * vers;
 
-#ifdef __linux__
 int main(int argc, char **argv);
-#else
-int main(void);
-#endif
 
 extern USHORT Palette[16];
 

@@ -37,23 +37,15 @@
 #define SMALLBUFF 101
 #define LARGEBUFF 255
 #define MAXGROUPS 40
-#ifdef __linux__
 /* Linux: 8 bonds an atom, as a version 2 MoG file holds (FileIO.c) */
 #define MAXLINK   8
-#else
-#define MAXLINK   5
-#endif
 
 #define GRAPHICS_REV 29
 #define INTUITION_REV 29
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#ifdef __linux__
 #define NCOMM 43        /* Linux: BACKCOLOUR, CHAIN, DIMMING */
-#else
-#define NCOMM 40
-#endif
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -84,12 +76,9 @@ typedef struct
    char  atnam[5],         /* Atom name                     */
          resnam[5],        /* Residue name                  */
          chain[2];         /* Chain name                    */
-#ifdef __linux__
    char  insert[2];        /* Linux: insertion code ("" for none), from
                               a version 2 MoG file's last column      */
-#endif
 } ENTRY;
-#ifdef __linux__
 /* Linux: Display > Atom Selection > Hydrogens and Display > Waters
    (linux/mog/atomsel.c). When off, hydrogens (an atom name starting H,
    as Convert's -h tells them), or waters (residue HOH, OH2, OHH, DOD,
@@ -167,7 +156,6 @@ void LxGLProject(int j, int *x, int *y);
 struct RastPort;
 int  LxGLDraw(struct RastPort *ras_p);
 void LxGLReport(void);
-#endif
 
 /*------------------------------------------------------------------------*/
 /* Externals from interface.c */
@@ -179,9 +167,6 @@ extern struct Menu Menu1;
 struct Window        *DWindow       = NULL,
                      *CWindow       = NULL;
 struct Screen        *MyScreen      = NULL;
-struct GfxBase       *GfxBase       = NULL;
-struct IntuitionBase *IntuitionBase = NULL;
-struct Library       *AslBase       = NULL;
 struct RastPort      *rp1           = NULL,
                      *rp2           = NULL,
                      *rp            = NULL;
@@ -246,9 +231,6 @@ REAL  floatparam[MAXFLOATPARAM];                /* Numeric parameters         */
 extern struct Window        *DWindow,
                             *CWindow;
 extern struct Screen        *MyScreen;
-extern struct GfxBase       *GfxBase;
-extern struct IntuitionBase *IntuitionBase;
-extern struct Library       *AslBase;
 extern struct RastPort      *rp1,
                             *rp2,
                             *rp;

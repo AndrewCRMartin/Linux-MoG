@@ -42,13 +42,11 @@
 #define MenuDepthCue       MenuItem20
 #define MenuGroup          MenuItem9
 #define MenuTorsion        MenuItem8
-#define ColourGadgetList   ColourOK
 
 extern struct MenuItem     MenuShowCoords;
 extern struct MenuItem     MenuDepthCue;
 extern struct MenuItem     MenuGroup;
 extern struct MenuItem     MenuTorsion;
-extern struct Gadget       ColourGadgetList;
 
 /* Top-level menus */
 #define MenuNumProject     0x0000|(NOITEM<<5)
@@ -68,7 +66,6 @@ extern struct Gadget       ColourGadgetList;
 #define MenuNumSetConvert  0x00C0            /* 0000000011000000  */
 #define MenuNumConvert     0x00E0            /* 0000000011100000  */
 #define MenuNumRunCPK      0x0025            /* 0000000000100101  */
-#ifdef __linux__
 /* GTK (main.c): Open, Save and Save As have sub-menus (MoG, PDB,
    CSSR), enabled and disabled as a whole */
 #undef  MenuNumOpen
@@ -77,7 +74,6 @@ extern struct Gadget       ColourGadgetList;
 #define MenuNumOpen        (0x0000|(NOSUB<<11))
 #define MenuNumSave        (0x0040|(NOSUB<<11))
 #define MenuNumSaveAs      (0x0060|(NOSUB<<11))
-#endif
 #define MenuNumTorsion     0x0003            /* 0000000000000011  */
 #define MenuNumMoveGroup   0x0023            /* 0000000000100011  */
 #define MenuNumMakeBond    0x0043            /* 0000000001000011  */

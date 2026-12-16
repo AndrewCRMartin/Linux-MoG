@@ -39,10 +39,6 @@
    Dummy routine to perform and user-specific initialisation. Is called
    by main() immediately prior to the IDCMP loop.
    
-   OpenLibraries(void)
-   -------------------
-   Opens any required libraries.
-   
    User(APTR object)
    -----------------
    Called when the Main/Project menu item is selected. Is thus the main
@@ -68,9 +64,6 @@
 ****************************************************************************/
 /* C includes
 */
-#ifdef FPU
-#include <m68881.h>
-#endif
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
@@ -141,18 +134,10 @@ SetupParser(void)
    /* Colouring */
    MAKEKEY(keywords[16],"ATOM",        STRING,2);
    MAKEKEY(keywords[17],"TYPE",        STRING,2);
-#ifdef __linux__
    /* Linux: residue specifications and colours (#RRGGBB) are words */
    MAKEKEY(keywords[18],"ZONE",        STRING,3);
-#else
-   MAKEKEY(keywords[18],"ZONE",        NUMBER,3);
-#endif
    MAKEKEY(keywords[19],"LINK",        STRING,3);
-#ifdef __linux__
    MAKEKEY(keywords[20],"LABELPEN",    STRING,1);
-#else
-   MAKEKEY(keywords[20],"LABELPEN",    NUMBER,1);
-#endif
    /* This lot are for the space filling */
    MAKEKEY(keywords[21],"PREVIEW",     NUMBER,0);
    MAKEKEY(keywords[22],"SHADE",       NUMBER,0);
@@ -174,14 +159,12 @@ SetupParser(void)
    MAKEKEY(keywords[37],"3DLOOK",      NUMBER,0);
    MAKEKEY(keywords[38],"NOLACE",      NUMBER,0);
    MAKEKEY(keywords[39],"MAXBOND",     NUMBER,1);
-#ifdef __linux__
    /* Linux: the display's background colour (#RRGGBB, or 0-15) */
    MAKEKEY(keywords[40],"BACKCOLOUR",  STRING,1);
    /* Linux: a whole chain's colour (as Set Colours' Chain:) */
    MAKEKEY(keywords[41],"CHAIN",       STRING,2);
    /* Linux: depth cueing's dimming, 0-100% (Set Colours' Dimming:) */
    MAKEKEY(keywords[42],"DIMMING",     NUMBER,1);
-#endif
 
 /***********************
 >>>>>                                                             <<<<<
@@ -203,31 +186,6 @@ UserInit(void)
    return(0);
 }
 
-/**************************************************************************/
-/*>OpenLibraries(void)
-   -------------------
-   Opens the Intuition, Graphics and ASL libraries
-   19.05.92 ANSIed and documented
-*/
-OpenLibraries(void)
-{
-#ifdef __linux__
-   /* The GTK version uses no Amiga libraries */
-   return(0);
-#endif
-   if ((IntuitionBase=(struct IntuitionBase *)
-               OpenLibrary("intuition.library",INTUITION_REV)) == NULL)
-               Die("Unable to open Intuition library");
-
-   if ((GfxBase=(struct GfxBase *)
-               OpenLibrary("graphics.library",GRAPHICS_REV)) == NULL)
-               Die("Unable to open Graphics library");
-
-   AslBase=(struct Library *)OpenLibrary("asl.library",ASL_REV);
-   /* We don't make any checks as AslBase isn't essential */
-
-   return(0);
-}
 
 /***************************************************************************/
 /*>UserCleanup(void)
@@ -386,24 +344,14 @@ Interpret(struct FileHandle *fh,
             {
                DispOverride = TRUE;
                ScreenWidth = (int)floatparam[0];
-#ifdef __linux__
                /* A window: any size, as long as there's room to draw */
                if(ScreenWidth < 300) ScreenWidth = 300;
-#else
-               /* Set min size */
-               if(ScreenWidth < 565) ScreenWidth = 565;
-               /* Set max size */
-               if(ScreenWidth > 724) ScreenWidth = 724;
-               /* Don't overscan if < V2.0 */
-               if(!AslBase && ScreenWidth > 640) ScreenWidth = 640;
-#endif
                ScrWidth    = ScreenWidth - 100;
                HalfScrWidth= ScrWidth/2.0;
 
                ScrHeight   = (int)floatparam[1];
             }
             break;
-#ifdef __linux__
          /* Linux: a colour is #RRGGBB, or 0-15, a standard colour (the
             PEN lines'), as before; ZONE's residues are residue
             specifications (24, L24, 1.24A: linux/mog/colzone.c). Anything
@@ -460,37 +408,6 @@ Interpret(struct FileHandle *fh,
             if(LxDimming < 0)   LxDimming = 0;
             if(LxDimming > 100) LxDimming = 100;
             break;
-#else
-         case 16: /* ATOM atnam colour */
-            sscanf(strparam[1],"%d",&colour);
-            if(colour < 0)  colour = 0;
-            if(colour > 15) colour = 15;
-            SetAtomColour(strparam[0],colour);
-            break;
-         case 17: /* TYPE resnam colour */
-            sscanf(strparam[1],"%d",&colour);
-            if(colour < 0)  colour = 0;
-            if(colour > 15) colour = 15;
-            SetResColour(strparam[0],colour);
-            break;
-         case 18: /* ZONE resnum1 resnum2 colour */
-            colour = (int)floatparam[2];
-            if(colour < 0)  colour = 0;
-            if(colour > 15) colour = 15;
-            SetZoneColour((int)floatparam[0],(int)floatparam[1],colour);
-            break;
-         case 19: /* LINK atnam1 atnam2 colour */
-            sscanf(strparam[2],"%d",&colour);
-            if(colour < 0)  colour = 0;
-            if(colour > 15) colour = 15;
-            SetLinkColour(strparam[0],strparam[1],colour);
-            break;
-         case 20: /* LABELPEN colour */
-            labelpen = (int)floatparam[0];
-            if(labelpen < 0)  labelpen = 0;
-            if(labelpen > 15) labelpen = 15;
-            break;
-#endif
          case 21: /* PREVIEW */
             CPKMode = 1;
             break;
@@ -594,42 +511,10 @@ Interpret(struct FileHandle *fh,
    */
    if(setup && DispOverride)           
    {
-#ifdef __linux__
       /* A window has square pixels, whatever LACE says, and no limit
          but a sensible minimum
       */
       if(ScrHeight < 200) ScrHeight = 200;
-#else
-      USHORT pal,
-             genlock;
-                      
-      if(Lace)
-      {
-         /* Set min size */
-         if(ScrHeight < 400) ScrHeight = 400;
-         /* Set max size */
-         if(ScrHeight > 566) ScrHeight = 566;
-         /* Don't overscan if < V2.0 */
-         if(!AslBase && ScrHeight > 512) ScrHeight = 512;
-         /* Check for NTSC */
-         disptype(GfxBase,&pal,&genlock);
-         if(!pal && ScrHeight > 400) ScrHeight -= 112;
-      }
-      else
-      {
-         /* Set min size */
-         if(ScrHeight < 200) ScrHeight = 200;
-         /* Set max size */
-         if(ScrHeight > 283) ScrHeight = 283;
-         /* Don't overscan if < V2.0 */
-         if(!AslBase && ScrHeight > 256) ScrHeight = 256;
-         /* Check for NTSC */
-         disptype(GfxBase,&pal,&genlock);
-         if(!pal && ScrHeight > 200) ScrHeight -= 56;
-         
-         Aspect /= 2.0;
-      }
-#endif
       HalfScrHeight = ScrHeight/2.0;
    }
 

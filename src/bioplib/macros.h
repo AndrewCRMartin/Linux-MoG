@@ -594,11 +594,9 @@ do {  char *_chp;                                                      \
 #  define PROMPT(in,x) do{if(isatty((in)->_file)) \
                       printf("%s",(x));}while(0)
 #endif
-#ifdef __linux__
 #  undef PROMPT
 #  define PROMPT(in,x) do{if(isatty((in)->_fileno)) \
                       printf("%s",(x));}while(0)
-#endif
 
 #endif /* _MACROS_H                                                     */
 

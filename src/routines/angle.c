@@ -87,9 +87,6 @@
 ***************************************************************************/
 #include <math.h>
 
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include "mylib:biop.h"
 #include "mylib:macros.h"

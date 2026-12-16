@@ -27,89 +27,37 @@ import collections, glob, json, os, re, shlex, subprocess, sys, tempfile
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 
 # (kind, function, file containing the declaration or call)
-ALLOWED = {
-    ('RETURN', 'Open', 'src/routines/iff.c'):
-        'iff.c calls Open() unprototyped and keeps the BPTR in a LONG; safe '
-        'because shim BPTRs are below 0x7FFF (asserted in shim_dos.c)',
-}
+ALLOWED = {}
 
-# Single warnings in original files, by (file, line), with the reason.
-# Lines are numbered as in the original, without the GTK versions'
-# #ifdef __linux__ blocks (see original_line), so they stay valid.
-_GF = 'src/routines/GetAFile/getfile.c'
+# Single warnings, by (file, the line's text without its indent and
+# trailing spaces), with the reason: every line of that file with that
+# text is accepted, wherever it moves to.
 ALLOWED_LINES = {
-    (_GF, 250): 'centring offset of the prompt: a short text, under 320',
-    (_GF, 337): 'pdir holds a BPTR as struct FileLock *, as on the Amiga: '
-                'pointer and BPTR are both 64 bits, so it round-trips',
-    (_GF, 359): 'pdir: BPTR kept in a struct FileLock * (see line 337)',
-    (_GF, 379): 'pdir: BPTR kept in a struct FileLock * (see line 337)',
-    (_GF, 383): 'end-of-buffer test on pointers cast to ULONG: both sides '
-                'lose the same high bits, so the worst case (buffer across '
-                'a 4 GB boundary) is an early "Directory Truncated!", '
-                'never an overrun',
-    (_GF, 384): 'second half of the test at line 383',
-    (_GF, 414): '(char *)(more = (long)NL): always NULL',
-    (_GF, 463): 'y coordinate of a list row, under 120',
-    (_GF, 467): 'y coordinate of a list row, under 120',
-    (_GF, 468): 'y coordinate of a list row, under 120',
-    (_GF, 473): 'RectFill coordinates within the 320x120 requester',
-    (_GF, 507): 'AutoRequest width: a short message plus 50',
-    # CPK (rt/current), with rt/rt_compat.h forced in
-    ('src/cpk/rou2.c', 123): '(int)fgets(): fgets is rt_fgets, which '
-                                'returns NULL or (char *)1',
-    ('src/cpk/rou2.c', 303): '(int)fgets(): see rou2.c:123',
-    ('src/cpk/rou2.c', 356): '(int)fgets(): see rou2.c:123',
-    ('src/cpk/rou2.c', 84):  'Close() of a BPTR kept in a struct '
-                                'FileHandle *: both 64 bits, round-trips',
-    ('src/cpk/main.c', 358): 'Close() of a BPTR kept in a struct '
-                                'FileHandle * (see rou2.c:84)',
-    ('src/cpk/main.c', 425): 'Close() of a BPTR kept in a struct '
-                                'FileHandle * (see rou2.c:84)',
-    # BiopLib (bioplib), the GTK programs' PDB and CSSR reader/writer
-    ('src/bioplib/stringcat.c', 102): 'blStrncat(): the size of the output '
-                                  'buffer, from a sizeof() or a constant, '
-                                  'is far below 2^31',
+    # CPK (src/cpk), with rt/rt_compat.h forced in
+    ('src/cpk/rou2.c', 'getok = (int)fgets(buffer,LARGEBUFF-1,fp);'):
+        '(int)fgets(): fgets is rt_fgets, which returns NULL or (char *)1',
+    ('src/cpk/rou2.c', 'Close(comfile); comfile = NULL;'):
+        'Close() of a BPTR kept in a struct FileHandle *: both 64 bits, '
+        'round-trips',
+    ('src/cpk/main.c', 'if(comfile) Close(comfile);'):
+        'Close() of a BPTR kept in a struct FileHandle * (see rou2.c)',
+    ('src/cpk/main.c', 'if(fh) Close(fh);'):
+        'Close() of a BPTR kept in a struct FileHandle * (see rou2.c)',
+    # BiopLib (bioplib), the PDB and CSSR reader/writer
+    ('src/bioplib/stringcat.c', 'cpLen  = len - lenOut;'):
+        'blStrncat(): the size of the output buffer, from a sizeof() or a '
+        'constant, is far below 2^31',
 }
 
-_LINEMAPS = {}
 
-
-def original_line(path, n):
-    """Line n of path as numbered in the original file: the file with its
-    #ifdef/#ifndef __linux__ blocks taken out as if __linux__ were
-    undefined. None for a line that is not in the original."""
-    if path not in _LINEMAPS:
-        try:
-            with open(path, encoding='latin-1') as f:
-                lines = f.read().split('\n')
-        except OSError:
-            lines = []
-        out, stack, keep = {}, [], True
-        for i, l in enumerate(lines, 1):
-            m = re.match(r'\s*#\s*(ifdef|ifndef|if|else|endif|elif)\b\s*(\S*)', l)
-            if m:
-                d, arg = m.groups()
-                if d in ('ifdef', 'ifndef', 'if'):
-                    if arg == '__linux__' and d != 'if':
-                        branch = d == 'ifndef'
-                        stack.append((True, branch, keep))
-                        keep = keep and branch
-                        continue
-                    stack.append((False, None, keep))
-                elif d == 'else' and stack and stack[-1][0]:
-                    _, b, pk = stack[-1]
-                    stack[-1] = (True, not b, pk)
-                    keep = pk and not b
-                    continue
-                elif d == 'endif' and stack:
-                    lin, _, pk = stack.pop()
-                    if lin:
-                        keep = pk
-                        continue
-            if keep:
-                out[i] = len(out) + 1
-        _LINEMAPS[path] = out
-    return _LINEMAPS[path].get(n)
+def line_text(path, n):
+    """Line n of path, without its indent and trailing spaces"""
+    try:
+        with open(path, encoding='latin-1') as f:
+            lines = f.read().split('\n')
+        return lines[n - 1].strip()
+    except (OSError, IndexError):
+        return None
 
 
 EXTRA = ['-fsyntax-only', '-Wpointer-to-int-cast', '-Wint-to-pointer-cast',
@@ -271,9 +219,10 @@ def main():
             continue
         text = w[0]
         m = re.match(r'([^:]+):(\d+):', text)
-        orig = m and original_line(os.path.join(ROOT, rel(m.group(1))),
-                                   int(m.group(2)))
-        why = orig and ALLOWED_LINES.get((rel(m.group(1)), orig))
+        orig = m and int(m.group(2))
+        why = orig and ALLOWED_LINES.get(
+            (rel(m.group(1)),
+             line_text(os.path.join(ROOT, rel(m.group(1))), orig)))
         if why:
             allowed_lines.add('%s:%s (%s)' % (rel(m.group(1)), orig, why))
             continue

@@ -14,8 +14,7 @@
  * Lists       The real Amiga algorithms (head/tail dummy nodes).
  * Tasks       Every POSIX thread is a Task, created on first use. Signal
  *             state is guarded by one mutex; Wait() sleeps on a condition
- *             variable, or calls the backend's wait hook (so the thread
- *             that owns the SDL window can pump events while it waits).
+ *             variable.
  * Ports       PutMsg/GetMsg/ReplyMsg/WaitPort with PA_SIGNAL semantics.
  * Devices     OpenDevice/DoIO/SendIO/CheckIO/WaitIO/AbortIO as on the
  *             Amiga, for the devices the shim has (timer.device:
@@ -30,7 +29,6 @@
 #include <proto/exec.h>
 #include <graphics/gfxbase.h>
 #include <intuition/intuitionbase.h>
-#include "shim_backend.h"
 #include "shim_device.h"
 
 #define SHIM_LIB_VERSION   40
@@ -201,19 +199,11 @@ static pthread_once_t  task_once = PTHREAD_ONCE_INIT;
 static pthread_t       main_thread;
 static int             main_thread_known = 0;
 
-/* Backend wait hook (see shim_backend.h) */
-static void          (*wait_hook)(void) = NULL;
-static void          (*wake_hook)(void) = NULL;
-static struct Task    *hook_task = NULL;
-static void          (*poll_hook)(void) = NULL;
-
 static void task_destroy(void *p)
 {
    struct Task *t = p;
    pthread_mutex_lock(&exec_lock);
    Remove(&t->tc_Node);
-   if(hook_task == t)
-      hook_task = NULL, wait_hook = NULL, wake_hook = NULL, poll_hook = NULL;
    pthread_mutex_unlock(&exec_lock);
    free(t->tc_Node.ln_Name);
    free(t);
@@ -328,10 +318,7 @@ static void signal_locked(struct Task *task, ULONG signalSet)
 {
    task->tc_SigRecvd |= signalSet;
    if(task->tc_State == TS_WAIT && (task->tc_SigRecvd & task->tc_SigWait))
-   {
       pthread_cond_broadcast(&exec_cond);
-      if(task == hook_task && wake_hook) wake_hook();
-   }
 }
 
 void Signal(struct Task *task, ULONG signalSet)
@@ -354,40 +341,13 @@ ULONG Wait(ULONG signalSet)
    t->tc_SigWait = signalSet;
    t->tc_State   = TS_WAIT;
    while(!(t->tc_SigRecvd & signalSet))
-   {
-      if(wait_hook && t == hook_task)
-      {
-         void (*hook)(void) = wait_hook;
-         pthread_mutex_unlock(&exec_lock);
-         hook();                     /* e.g. pump SDL events briefly */
-         pthread_mutex_lock(&exec_lock);
-      }
-      else
-         pthread_cond_wait(&exec_cond, &exec_lock);
-   }
+      pthread_cond_wait(&exec_cond, &exec_lock);
    got = t->tc_SigRecvd & signalSet;
    t->tc_SigRecvd &= ~got;
    t->tc_SigWait   = 0;
    t->tc_State     = TS_RUN;
    pthread_mutex_unlock(&exec_lock);
    return(got);
-}
-
-void shim_exec_set_wait_hook(void (*hook)(void), void (*wake)(void))
-{
-   struct Task *t = FindTask(NULL);
-   pthread_mutex_lock(&exec_lock);
-   wait_hook = hook;
-   wake_hook = wake;
-   hook_task = hook ? t : NULL;
-   pthread_mutex_unlock(&exec_lock);
-}
-
-void shim_exec_set_poll_hook(void (*hook)(void))
-{
-   pthread_mutex_lock(&exec_lock);
-   poll_hook = hook;
-   pthread_mutex_unlock(&exec_lock);
 }
 
 /* ================================================================ */
@@ -440,19 +400,9 @@ void PutMsg(struct MsgPort *port, struct Message *message)
 struct Message *GetMsg(struct MsgPort *port)
 {
    struct Message *message;
-   void (*hook)(void) = NULL;
    pthread_mutex_lock(&exec_lock);
    message = (struct Message *)RemHead(&port->mp_MsgList);
-   if(!message && poll_hook && hook_task && this_task == hook_task)
-      hook = poll_hook;
    pthread_mutex_unlock(&exec_lock);
-   if(hook)                  /* a program polling: let input arrive */
-   {
-      hook();
-      pthread_mutex_lock(&exec_lock);
-      message = (struct Message *)RemHead(&port->mp_MsgList);
-      pthread_mutex_unlock(&exec_lock);
-   }
    return(message);
 }
 

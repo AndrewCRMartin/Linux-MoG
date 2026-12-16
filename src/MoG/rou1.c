@@ -55,9 +55,6 @@
    Compiles cleanly under SAS/C V6.3
 
 ****************************************************************************/
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>
@@ -77,16 +74,9 @@
 /*>OpenFile(APTR object)
    ---------------------
    Puts up a file requester, reads a file, does initial scaling and display
-   of the structure. NULL routine if DEMO_VERSION defined.
+   of the structure.
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-
-OpenFile(APTR object)
-{
-   return(0);
-}
-#else
 
 OpenFile(APTR object)
 {
@@ -145,22 +135,14 @@ OpenFile(APTR object)
    }
    return(0); 
 }
-#endif
 
 /***************************************************************************/
 /*>AddFile(APTR object)
    --------------------
    Puts up a file requester, reads a file, does initial scaling and display
    of the structure. As OpenFile(), but adds this structure to the last.
-   NULL routine if DEMO_VERSION defined
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-AddFile(APTR object)
-{
-   return(0);
-}
-#else
 
 AddFile(APTR object)
 {
@@ -219,25 +201,16 @@ AddFile(APTR object)
    }
    return(0); 
 }
-#endif
 
 /***************************************************************************/
 /*>SetConvert(APTR object)
    -----------------------
    Puts up a requester which prompts for the file conversion command to be
-   used. NULL routine if DEMO_VERSION defined.
+   used.
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-SetConvert(APTR object)
-{
-   return(0);
-}
-#else
 
-extern struct  Requester   SetConvertRequesterStructure2;
 extern struct  Gadget      SetConvertCANCEL;
-extern struct  Gadget      SetConvertStr;
 extern UBYTE               SetConvertSetConvertStrSIBuff[80];
 
 SetConvert(APTR object)
@@ -254,7 +227,6 @@ SetConvert(APTR object)
 
    /* Do requester */
    strcpy(SetConvertSetConvertStrSIBuff,ConvertCommand);
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("Set Conversion Command",
                      "Enter the command to convert to MoG format:");
@@ -263,15 +235,6 @@ SetConvert(APTR object)
                                               : (APTR)&SetConvertCANCEL;
       lx_dialog_free(d);
    }
-#else
-   Request(&SetConvertRequesterStructure2,DWindow);
-   if(Style3D) Make3D(&SetConvertRequesterStructure2,1,1,15,0);
-#ifndef DEBUG
-   for(counter = 0; counter < 50000; counter++);
-#endif
-   ActivateGadget(&SetConvertStr,DWindow,&SetConvertRequesterStructure2);
-   MIAddress = WaitForReq(DWindow);
-#endif
    if(MIAddress != (APTR) &SetConvertCANCEL)
    {
       strcpy(ConvertCommand,SetConvertSetConvertStrSIBuff);
@@ -280,7 +243,6 @@ SetConvert(APTR object)
 
    return(0);
 }
-#endif
 
 /***************************************************************************/
 /*>Convert(APTR object)
@@ -289,12 +251,6 @@ SetConvert(APTR object)
    the specified command.
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-Convert(APTR object)
-{
-   return(0);
-}
-#else
 
 Convert(APTR object)
 {
@@ -331,7 +287,6 @@ Convert(APTR object)
 
    return(0); 
 }
-#endif
 
 /***************************************************************************/
 /*>About(APTR object)
@@ -339,13 +294,11 @@ Convert(APTR object)
    Displays the About Requester
    19.05.92 ANSIed
 */
-extern struct  Requester   AboutRequesterStructure3;
 About(APTR object)
 {
 #ifndef DEBUG
    int  counter;
 #endif
-   APTR MIAddress;
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -353,14 +306,8 @@ About(APTR object)
 #endif
 
    /* Do requester */
-#ifdef __linux__
    lx_about("MoG","V2.0",
             "Molecular Graphics\n(for the Amiga, now for Linux)");
-#else
-   Request(&AboutRequesterStructure3,DWindow);
-   if(Style3D) Make3D(&AboutRequesterStructure3,1,1,15,0);
-   MIAddress = WaitForReq(DWindow);
-#endif
 
    RefreshDisplay(0);
 
@@ -373,7 +320,6 @@ About(APTR object)
    Display requester to get the step sizes for the transformations
    19.05.92 ANSIed
 */
-extern struct  Requester   SetStepRequesterStructure4;
 extern struct  Gadget      SetStepCANCEL;
 extern UBYTE               SetStepSetStepRotateSIBuff[20];
 extern UBYTE               SetStepSetStepTranslateSIBuff[20];
@@ -396,7 +342,6 @@ SetStepSize(APTR object)
    sprintf(SetStepSetStepTranslateSIBuff,"%-6.2lg",transstep);
    sprintf(SetStepSetStepMagnifySIBuff,"%-6.2lg",magstep);
    /* Do requester */
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("Set Step Sizes",
                                   "Enter step sizes for transformations");
@@ -407,11 +352,6 @@ SetStepSize(APTR object)
       MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetStepCANCEL;
       lx_dialog_free(d);
    }
-#else
-   Request(&SetStepRequesterStructure4,DWindow);
-   if(Style3D) Make3D(&SetStepRequesterStructure4,1,1,15,0);
-   MIAddress = WaitForReq(DWindow);
-#endif
    if(MIAddress != (APTR) &SetStepCANCEL)
    {
       sscanf(SetStepSetStepRotateSIBuff,"%lf",&rotstep);
@@ -433,7 +373,6 @@ SetStepSize(APTR object)
    Displays requester to set the current view from a rotation matrix
    19.05.92 ANSIed
 */
-extern struct  Requester   SetViewRequesterStructure5;
 extern struct  Gadget      SetViewCANCEL;
 extern UBYTE               SetViewSetView1_1SIBuff[20];
 extern UBYTE               SetViewSetView1_2SIBuff[20];
@@ -470,7 +409,6 @@ SetView(APTR object)
    sprintf(SetViewSetView3_3SIBuff,"%-9.4lg",matrix[2][2]);
 
    /* Do requester */
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("Set View",
                      "Enter the rotation matrix for the view you require.");
@@ -487,11 +425,6 @@ SetView(APTR object)
       MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetViewCANCEL;
       lx_dialog_free(d);
    }
-#else
-   Request(&SetViewRequesterStructure5,DWindow);
-   if(Style3D) Make3D(&SetViewRequesterStructure5,1,1,15,0);
-   MIAddress = WaitForReq(DWindow);
-#endif
    if(MIAddress != (APTR) &SetViewCANCEL)
    {
       sscanf(SetViewSetView1_1SIBuff,"%lg",&matrix[0][0]);
@@ -799,12 +732,8 @@ IFFPlot(APTR object)
       file[0]     = '\0';
    }
    
-#ifdef __linux__
    /* GTK: the picture is written as a PNG */
    if(GetAFile(AslBase,DWindow,MyScreen,"Write PNG Picture",fname,fdir,file))
-#else
-   if(GetAFile(AslBase,DWindow,MyScreen,"Write IFF File",fname,fdir,file))
-#endif
    {
       WaitPointer(DWindow);
       RefreshDisplay(0);
@@ -858,9 +787,7 @@ ToBackScreen(APTR object)
    19.05.92 ANSIed
    08.12.92 Changed to use TOGGLE() macro
 */
-extern struct  Requester   PaperRequesterStructure6;
 extern struct  Gadget      PaperCANCEL;
-extern struct  Gadget      PaperEPSF;
 extern struct  Gadget      PaperOutline;
 extern struct  Gadget      PaperXOffset;
 extern struct  Gadget      PaperYOffset;
@@ -876,9 +803,6 @@ SetPaper(APTR object)
 
    int saveEPSF,
        saveOUTL;
-   struct IntuiMessage *message;
-   ULONG Signals;
-   ULONG MIClass;
    APTR  MIAddress;
 
    saveEPSF = EPSF;
@@ -895,7 +819,6 @@ SetPaper(APTR object)
    sprintf(PaperPaperXOffsetSIBuff,"%6.3lf\0",PSxoffset);
    sprintf(PaperPaperYOffsetSIBuff,"%6.3lf\0",PSyoffset);
    
-#ifdef __linux__
    {
       LxDialog *d = lx_dialog_new("PostScript Paper",NULL);
       int      xoff, yoff;
@@ -911,71 +834,6 @@ SetPaper(APTR object)
       MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&PaperCANCEL;
       lx_dialog_free(d);
    }
-#else
-   if(EPSF)
-      Select(&PaperEPSF);
-   else
-      Unselect(&PaperEPSF);
-      
-   if(boxit)
-      Select(&PaperOutline);
-   else
-      Unselect(&PaperOutline);
-
-   /* Do the requester */
-   Request(&PaperRequesterStructure6,DWindow);
-   if(Style3D) Make3D(&PaperRequesterStructure6,1,1,15,0);
-   if(EPSF)
-   {
-      OffGadget(&PaperXOffset,DWindow,&PaperRequesterStructure6);
-      OffGadget(&PaperYOffset,DWindow,&PaperRequesterStructure6);
-   }
-   else
-   {
-      OnGadget(&PaperXOffset,DWindow,&PaperRequesterStructure6);
-      OnGadget(&PaperYOffset,DWindow,&PaperRequesterStructure6);
-   }
-   /* Wait till the user has satisfied the Requester */
-   do
-   {
-      Signals = Wait(1<<DWindow->UserPort->mp_SigBit);
-      while(message=(struct IntuiMessage *)
-            GetMsg(DWindow->UserPort))
-      {
-         /* On responding to the string gadget, or selecting the Cancel
-            gadget, 2 messages are sent. The first is GADGETUP (why not
-            down????) and the second is REQCLEAR. We need the address
-            associated with the GADGETUP to check whether or not the
-            Cancel gadget was selected.
-         */
-         if((MIClass = message->Class) == GADGETUP)
-            MIAddress = message->IAddress;
-#ifdef DEBUG
-         printf("Message from requester %x,%d\n",MIClass,MIClass);
-#endif
-         ReplyMsg((struct Message *)message);
-      }
-      
-      if (MIAddress == (APTR) &PaperEPSF)
-      {
-         TOGGLE(EPSF);
-         if(EPSF)
-         {
-            OffGadget(&PaperXOffset,DWindow,&PaperRequesterStructure6);
-            OffGadget(&PaperYOffset,DWindow,&PaperRequesterStructure6);
-         }
-         else
-         {
-            OnGadget(&PaperXOffset,DWindow,&PaperRequesterStructure6);
-            OnGadget(&PaperYOffset,DWindow,&PaperRequesterStructure6);
-         }
-      }
-      else if (MIAddress == (APTR) &PaperOutline)
-      {
-         TOGGLE(boxit);
-      }
-   } while (MIClass != REQCLEAR);
-#endif
 
 
    /* If the user has cancelled return without doing anything */
@@ -1125,11 +983,7 @@ ReadDef(APTR object)
    {
       firstcall   = FALSE;
       fdir[0]     = '\0';
-#ifdef __linux__
       fname[0]    = '\0';
-#else
-      strcpy(fname,"CON:10/10/600/100/MoG-Control");
-#endif
       file[0]     = '\0';
       fh          = NULL;
    }
@@ -1224,8 +1078,6 @@ ReadCol(APTR object)
    colour specifications which have been used.
    19.05.92 ANSIed
 */
-extern struct Requester ColourRequesterStructure7;
-extern struct Gadget    ColourDoIt;
 extern UBYTE            ColourColourRes1SIBuff[8];
 extern UBYTE            ColourColourAtm1SIBuff[8];
 extern UBYTE            ColourColourRes2SIBuff[8];
@@ -1242,17 +1094,10 @@ SetColours(APTR object)
    int counter;
 #endif
 
-   struct IntuiMessage *message;
-   ULONG Signals;
-   ULONG MIClass;
-   APTR  MIAddress;
-   int   col;
-#ifdef __linux__
    LxDialog *d;
    int       lxr,
              lxj,
              lxk;
-#endif
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -1261,7 +1106,6 @@ SetColours(APTR object)
 
    /* Do the requester */
    ResetColourReq();
-#ifdef __linux__
    {
       /* Linux: no pens. A colour button for each (the colour chooser:
          any of 16.7M colours), kept from one Set Colours to the next.
@@ -1367,81 +1211,6 @@ SetColours(APTR object)
       }
       lx_dialog_free(d);
    }
-#else
-   Request(&ColourRequesterStructure7,DWindow);
-   if(Style3D) Make3D(&ColourRequesterStructure7,1,1,15,0);
-   /* Wait till the user has satisfied the Requester */
-   do
-   {
-      Signals = Wait(1<<DWindow->UserPort->mp_SigBit);
-      while(message=(struct IntuiMessage *)
-            GetMsg(DWindow->UserPort))
-      {
-         /* On responding to the string gadget, or selecting the Cancel
-            gadget, 2 messages are sent. The first is GADGETUP (why not
-            down????) and the second is REQCLEAR. We need the address
-            associated with the GADGETUP to check whether or not the
-            Cancel gadget was selected.
-         */
-         if((MIClass = message->Class) == GADGETUP)
-            MIAddress = message->IAddress;
-         ReplyMsg((struct Message *)message);
-      }
-      
-      if (MIAddress == (APTR) &ColourDoIt)
-      {
-         /* Zone first */
-         if(strlen(ColourColourRes1SIBuff) &&
-            strlen(ColourColourRes2SIBuff))
-         {
-            int res1, res2;
-            sscanf(ColourColourRes1SIBuff,"%d",&res1);
-            sscanf(ColourColourRes2SIBuff,"%d",&res2);
-            if(strlen(ColourColourZoColSIBuff))
-            {
-               sscanf(ColourColourZoColSIBuff,"%d",&col);
-               col = RANGECHECK(col,0,15);
-               SetZoneColour(res1,res2,col);
-            }
-         }
-         /* Residue type */
-         if(strlen(ColourColourResTypeSIBuff))
-         {
-            if(strlen(ColourColourTyColSIBuff))
-            {
-               sscanf(ColourColourTyColSIBuff,"%d",&col);
-               col = RANGECHECK(col,0,15);
-               SetResColour(ColourColourResTypeSIBuff,col);
-            }
-         }
-         /* Atom type */
-         if(strlen(ColourColourAtTypeSIBuff))
-         {
-            if(strlen(ColourColourAtColSIBuff))
-            {
-               sscanf(ColourColourAtColSIBuff,"%d",&col);
-               col = RANGECHECK(col,0,15);
-               SetAtomColour(ColourColourAtTypeSIBuff,col);
-            }
-         }
-         /* Link type */
-         if(strlen(ColourColourAtm1SIBuff) &&
-            strlen(ColourColourAtm2SIBuff))
-         {
-            if(strlen(ColourColourLiColSIBuff))
-            {
-               sscanf(ColourColourLiColSIBuff,"%d",&col);
-               col = RANGECHECK(col,0,15);
-               SetLinkColour(ColourColourAtm1SIBuff,ColourColourAtm2SIBuff,col);
-            }
-         }
-         RefreshDisplay(0);
-         ResetColourReq();
-         RefreshGadgets(&ColourGadgetList,DWindow,&ColourRequesterStructure7);
-
-      }
-   } while (MIClass != REQCLEAR);
-#endif
    RefreshDisplay(0);
 
    return(0);
@@ -1474,16 +1243,9 @@ ResetColourReq(void)
 /*>SaveAs(APTR object)
    -------------------
    Displays file requester and calls Save() to save the structure. The 
-   filename, etc. are external so they can be shared by Save(). NULL routine
-   if DEMO_VERSION is defined.
+   filename, etc. are external so they can be shared by Save().
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-SaveAs(APTR object)
-{
-   return(0);
-}
-#else
 
 static char       SA_fname[SMALLBUFF],
                   SA_fdir[SMALLBUFF],
@@ -1519,22 +1281,14 @@ SaveAs(APTR object)
 
    return(0);
 }
-#endif
 
 /***************************************************************************/
 /*>Save(APTR object)
    -----------------
    If a file name has previously been specified by SaveAs(), the structure 
    is saved under this name, otherwise a file requester is displayed first.
-   NULL routine id DEMO_VERSION is defined.
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-Save(APTR object)
-{
-   return(0);
-}
-#else
 
 Save(APTR object)
 {
@@ -1580,9 +1334,7 @@ Save(APTR object)
 
    return(0);
 }
-#endif
 
-#ifdef __linux__
 #include "mog_convert.h"
 #include "atomsel.h"
 
@@ -1809,7 +1561,6 @@ int ExportStructure(int type, int ask)
 
    return(0);
 }
-#endif
 /***************************************************************************/
 /*>MoveAtoms(APTR object)
    ----------------------
@@ -2012,14 +1763,12 @@ SetTor(APTR object)
    }
    else if(DoTorsion)
    {
-#ifdef __linux__
       /* Linux: the molecule can be turned, moved and zoomed while the
          atoms are picked, so it is drawn then: as usual, not yet in
          Torsion mode, whose group and atoms are not set yet (else its
          angle is NaN, and, before any group is made, every atom is in
          group 0, colour 0, the background's) */
       DoTorsion = FALSE;
-#endif
       FourPointer(DWindow);
       tor3 = WaitAndFindAtom(&x,&y,&z);
       ThreePointer(DWindow);
@@ -2029,9 +1778,7 @@ SetTor(APTR object)
       OnePointer(DWindow);
       tor4 = WaitAndFindAtom(&x,&y,&z);
       ClearPointerV2(DWindow);
-#ifdef __linux__
       DoTorsion = TRUE;
-#endif
 
       /* Check these atoms are linked */
       ok = FALSE;
@@ -2065,10 +1812,8 @@ SetTor(APTR object)
       GroupMenusOff(2);
    else
       GroupMenusOn(2);
-#ifdef __linux__
    /* Linux: the panel's Torsion buttons, only in Torsion mode */
    LxTorsionButtons();
-#endif
 
    RefreshDisplay((DoTorsion ? 0 : 1));
 
@@ -2081,7 +1826,6 @@ SetTor(APTR object)
    Display and process setup requester for CPK spacefilling program
    19.05.92 ANSIed
 */
-extern struct Requester CPKRequesterStructure8;
 extern struct Gadget    CPKPreview;
 extern struct Gadget    CPKShade;
 extern struct Gadget    CPKRayT;
@@ -2110,13 +1854,8 @@ CPKSetup(APTR object)
    int      saveMode,
             saveDisplay,
             saveSurface;
-   struct   IntuiMessage *message;
-   ULONG    Signals;
-   ULONG    MIClass;
    APTR     MIAddress;
-#ifdef __linux__
    int      lxrun = FALSE;            /* Run pressed: settings, then CPK */
-#endif
 
    saveMode    = CPKMode;
    saveDisplay = CPKDisplay;
@@ -2184,7 +1923,6 @@ CPKSetup(APTR object)
       default: Highlight(&CPKFull);
    }
 
-#ifdef __linux__
    /* No Display (HAM or EHB: the Amiga's screen modes, which CPK on
       Linux does not use; CPKDisplay is kept as it is). Run takes the
       settings as OK does, then runs CPK, as Space Fill > Run CPK does
@@ -2216,118 +1954,6 @@ CPKSetup(APTR object)
       lxrun     = (r == LX_USER);
       lx_dialog_free(d);
    }
-#else
-   /* Do the requester */
-   Request(&CPKRequesterStructure8,DWindow);
-   if(Style3D) Make3D(&CPKRequesterStructure8,1,1,15,0);
-   /* Wait till the user has satisfied the Requester */
-   do
-   {
-      Signals = Wait(1<<DWindow->UserPort->mp_SigBit);
-      while(message=(struct IntuiMessage *)
-            GetMsg(DWindow->UserPort))
-      {
-         /* On responding to the string gadget, or selecting the Cancel
-            gadget, 2 messages are sent. The first is GADGETUP (why not
-            down????) and the second is REQCLEAR. We need the address
-            associated with the GADGETUP to check whether or not the
-            Cancel gadget was selected.
-         */
-         if((MIClass = message->Class) == GADGETUP)
-            MIAddress = message->IAddress;
-         ReplyMsg((struct Message *)message);
-      }
-      
-      if (MIAddress == (APTR) &CPKPreview)                  /****** Mode ******/
-      {
-         Highlight(&CPKPreview);
-         Unhighlight(&CPKShade);
-         Unhighlight(&CPKRayT);
-         RefreshGList(&CPKPreview,DWindow,&CPKRequesterStructure8,3);
-         CPKMode = 1;
-      }
-      else if (MIAddress == (APTR) &CPKShade)
-      {
-         Unhighlight(&CPKPreview);
-         Highlight(&CPKShade);
-         Unhighlight(&CPKRayT);
-         RefreshGList(&CPKPreview,DWindow,&CPKRequesterStructure8,3);
-         CPKMode = 2;
-      }
-      else if (MIAddress == (APTR) &CPKRayT)
-      {
-         Unhighlight(&CPKPreview);
-         Unhighlight(&CPKShade);
-         Highlight(&CPKRayT);
-         RefreshGList(&CPKPreview,DWindow,&CPKRequesterStructure8,3);
-         CPKMode = 3;
-      }
-      else if (MIAddress == (APTR) &CPKHAM)                 /****** Display ******/
-      {
-         Highlight(&CPKHAM);
-         Unhighlight(&CPKEHB);
-         RefreshGList(&CPKHAM,DWindow,&CPKRequesterStructure8,2);
-         CPKDisplay = 1;
-      }
-      else if (MIAddress == (APTR) &CPKEHB)
-      {
-         Unhighlight(&CPKHAM);
-         Highlight(&CPKEHB);
-         RefreshGList(&CPKHAM,DWindow,&CPKRequesterStructure8,2);
-         CPKDisplay = 2;
-      }
-      else if (MIAddress == (APTR) &CPKShiny)               /****** Surface ******/
-      {
-         Highlight(&CPKShiny);
-         Unhighlight(&CPKMatt);
-         RefreshGList(&CPKShiny,DWindow,&CPKRequesterStructure8,2);
-         CPKSurface = 1;
-      }
-      else if (MIAddress == (APTR) &CPKMatt)
-      {
-         Unhighlight(&CPKShiny);
-         Highlight(&CPKMatt);
-         RefreshGList(&CPKShiny,DWindow,&CPKRequesterStructure8,2);
-         CPKSurface = 2;
-      }
-      else if (MIAddress == (APTR) &CPKFull)                /****** Size ******/
-      {
-         Highlight(&CPKFull);
-         Unhighlight(&CPKHalf);
-         Unhighlight(&CPKQuarter);
-         Unhighlight(&CPKEighth);
-         RefreshGList(&CPKFull,DWindow,&CPKRequesterStructure8,4);
-         CPKSize = 1;
-      }
-      else if (MIAddress == (APTR) &CPKHalf)
-      {
-         Unhighlight(&CPKFull);
-         Highlight(&CPKHalf);
-         Unhighlight(&CPKQuarter);
-         Unhighlight(&CPKEighth);
-         RefreshGList(&CPKFull,DWindow,&CPKRequesterStructure8,4);
-         CPKSize = 2;
-      }
-      else if (MIAddress == (APTR) &CPKQuarter)
-      {
-         Unhighlight(&CPKFull);
-         Unhighlight(&CPKHalf);
-         Highlight(&CPKQuarter);
-         Unhighlight(&CPKEighth);
-         RefreshGList(&CPKFull,DWindow,&CPKRequesterStructure8,4);
-         CPKSize = 4;
-      }
-      else if (MIAddress == (APTR) &CPKEighth)
-      {
-         Unhighlight(&CPKFull);
-         Unhighlight(&CPKHalf);
-         Unhighlight(&CPKQuarter);
-         Highlight(&CPKEighth);
-         RefreshGList(&CPKFull,DWindow,&CPKRequesterStructure8,4);
-         CPKSize = 8;
-      }
-   } while (MIClass != REQCLEAR);
-#endif
 
 
    /* If the user has cancelled return without doing anything */
@@ -2356,9 +1982,7 @@ CPKSetup(APTR object)
       CPKYoff    = RANGECHECK(CPKYoff,   0,  190);
    }
    RefreshDisplay(0);
-#ifdef __linux__
    if(lxrun) RunCPK(object);
-#endif
 
    return(0);
 }
@@ -2391,17 +2015,10 @@ Unhighlight(struct Gadget *gadget)
 /*>RunCPK(APTR object)
    -------------------
    Writes a CPK control file and runs the program. The filename for the 
-   control file is created from the current date and time. If DEMO_VERSION
-   is defined this is a NULL routine. If the global CPKDispose flag is set, 
+   control file is created from the current date and time. If the global CPKDispose flag is set, 
    the control file will be deleted after CPK has been run.
    19.05.92 ANSIed
 */
-#ifdef DEMO_VERSION
-RunCPK(APTR object)
-{
-   return(0);
-}
-#else
 
 #include <time.h>
 RunCPK(APTR object)
@@ -2481,18 +2098,10 @@ RunCPK(APTR object)
          mol[j].dispy > 0 && mol[j].dispy < ScrHeight)
       {
          PenNum = mol[j].atcol;
-#ifdef __linux__
          /* Linux: the atom's colour itself (LX_RGB | 0xRRGGBB) */
          R   = (REAL)((lx_rgb(PenNum) >> 16) & 0xFF)/255.0;
          G   = (REAL)((lx_rgb(PenNum) >>  8) & 0xFF)/255.0;
          B   = (REAL)((lx_rgb(PenNum) >>  0) & 0xFF)/255.0;
-#else
-         PenNum = RANGECHECK(PenNum,0,15);
-         
-         R   = (REAL)((Pen[PenNum] >> 8) & 0xF)/15.0;
-         G   = (REAL)((Pen[PenNum] >> 4) & 0xF)/15.0;
-         B   = (REAL)((Pen[PenNum] >> 0) & 0xF)/15.0;
-#endif
          switch(mol[j].atnam[0])
          {
             case 'C':   rad = 1.7;
@@ -2545,7 +2154,6 @@ RunCPK(APTR object)
    
    return(0);
 }
-#endif
 
 /***************************************************************************/
 /*>PSPlot(APTR object)
@@ -2805,7 +2413,6 @@ KillUnlinked(APTR object)
    the atom label to be changed.
    19.05.92 ANSIed
 */
-extern struct  Requester   ChangeRequesterStructure9;
 extern struct  Gadget      ChangeCANCEL;
 extern UBYTE               ChangeChangeAtNamSIBuff[8];
 extern UBYTE               ChangeChangeResNamSIBuff[8];
@@ -2838,7 +2445,6 @@ ChangeLabel(APTR object)
       sprintf(ChangeChangeChainSIBuff, "%s",mol[atnum].chain);
    
       /* Do requester */
-#ifdef __linux__
       {
          LxDialog *d = lx_dialog_new("Change Atom Label",NULL);
          lx_dialog_entry(d,"Atom Name:",ChangeChangeAtNamSIBuff,5,NULL);
@@ -2848,11 +2454,6 @@ ChangeLabel(APTR object)
          MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&ChangeCANCEL;
          lx_dialog_free(d);
       }
-#else
-      Request(&ChangeRequesterStructure9,DWindow);
-      if(Style3D) Make3D(&ChangeRequesterStructure9,1,1,15,0);
-      MIAddress = WaitForReq(DWindow);
-#endif
       if(MIAddress != (APTR) &ChangeCANCEL)
       {
          strncpy(mol[atnum].atnam,ChangeChangeAtNamSIBuff,4);

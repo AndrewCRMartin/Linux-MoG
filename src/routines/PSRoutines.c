@@ -142,9 +142,6 @@
 #include <math.h>
 #include <time.h>
 
-#ifdef FPU
-#include <m68881.h>
-#endif
 
 #include "mylib:ps.h"
 #include "mylib:MyIO.h"

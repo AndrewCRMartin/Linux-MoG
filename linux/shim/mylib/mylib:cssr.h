@@ -1,12 +1,7 @@
 /* "mylib:cssr.h": the CSSR linked list, from the same library as
- * "mylib:pdb.h" (see there): BiopLib's with __linux__ (blReadCSSR()
- * returns the list it allocates), src/routines/cssr.h without. The
- * original headers have no include guards; this
- * wrapper adds one, shared by every alias of the header. */
+ * "mylib:pdb.h" (see there): BiopLib's (blReadCSSR() returns the list it
+ * allocates). */
 #ifndef SHIM_REAL_CSSR_H
 #define SHIM_REAL_CSSR_H
 #include "mylib:pdb.h"
-#ifndef __linux__
-#include "../../../src/routines/cssr.h"
-#endif                    /* (with __linux__, "mylib:pdb.h" includes it) */
 #endif

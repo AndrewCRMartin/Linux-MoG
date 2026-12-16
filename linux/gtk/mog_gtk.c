@@ -299,13 +299,6 @@ static void line(int b, int x0, int y0, int x1, int y1, guint32 pen,
    mark(b);
 }
 
-void lx_draw(struct RastPort *rp, int x, int y)
-{
-   int b = bix(rp);
-   line(b, dev(rp->cp_x), dev(rp->cp_y), dev(x), dev(y), fg[b],
-        0, 0, buf[b].w - 1, buf[b].h - 1);
-   lx_move(rp, x, y);
-}
 
 void lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1, int y1,
                   int left, int top, int right, int bottom)
@@ -2741,10 +2734,6 @@ void lx_image_pen(int pen)
    img_pen = pen & 63;
 }
 
-void lx_image_plot(int x, int y)
-{
-   put(x, y, img_pal[img_pen]);
-}
 
 void lx_image_circle(int x, int y, int r)
 {

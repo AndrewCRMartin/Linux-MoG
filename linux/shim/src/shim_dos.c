@@ -41,7 +41,6 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
-#include <SDL.h>
 #include "shim_dos_internal.h"
 
 extern char **environ;
@@ -474,12 +473,20 @@ LONG Rename(CONST_STRPTR oldName, CONST_STRPTR newName)
    return(DOSTRUE);
 }
 
-/* Delay: timeout ticks (1/50 s) with SDL_Delay, which sleeps through
- * signals; like timer.device's DoIO waits (shim_timer.c) */
+/* Sleep ms milliseconds, through signals */
+static void sleep_ms(unsigned long ms)
+{
+   struct timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+   while(nanosleep(&ts, &ts) == -1 && errno == EINTR)
+      ;
+}
+
+/* Delay: timeout ticks (1/50 s), sleeping through signals; like
+ * timer.device's DoIO waits (shim_timer.c) */
 void Delay(LONG timeout)
 {
    if(timeout <= 0) return;
-   SDL_Delay((Uint32)timeout * (1000u / TICKS_PER_SECOND));
+   sleep_ms((unsigned long)timeout * (1000u / TICKS_PER_SECOND));
 }
 
 /* Run an AmigaDOS command line through /bin/sh. input/output (0 = the
@@ -541,9 +548,8 @@ LONG Execute(CONST_STRPTR string, BPTR input, BPTR output)
 
 /* 64-bit invariant: every BPTR the shim hands out (file handles 1..64,
  * locks 0x4000..0x407F) is a small positive number, so it survives being
- * kept in 32 bits. The original code relies on this: src/routines/iff.c calls
- * Open() with no prototype (so as returning int) and keeps the result in
- * a LONG. Never make a BPTR a pointer. */
+ * kept in 32 bits. MoG's code relies on this: it keeps file handles in
+ * LONGs and in struct FileHandle pointers. Never make a BPTR a pointer. */
 _Static_assert(SHIM_MAX_FILES < LOCK_BASE, "file and lock handles overlap");
 _Static_assert(LOCK_BASE + MAX_LOCKS <= 0x7FFF,
                "BPTR handles must fit in 15 bits (int, LONG, WORD-safe)");

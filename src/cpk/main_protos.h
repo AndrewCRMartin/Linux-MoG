@@ -4,7 +4,6 @@ int main(int argc,
 int OpenControlWindow(void);
 int DoEventLoop(void);
 int HandleMenu(USHORT firstcode);
-int OpenLibraries(void);
 int Die(char *string);
 int QuitProgram(APTR object);
 int GetScreenSizes(void);

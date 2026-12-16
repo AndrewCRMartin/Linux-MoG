@@ -4,12 +4,8 @@
 /build-*/
 # Editor backups
 *~
-# The programs built into bin/ (linux/CMakeLists.txt): GTK and SDL
+# The programs built into bin/ (linux/CMakeLists.txt)
 /bin/mog
-/bin/mog.sdl
 /bin/convert
-/bin/convert.sdl
 /bin/unconvert
-/bin/unconvert.sdl
 /bin/cpk
-/bin/cpk.sdl
