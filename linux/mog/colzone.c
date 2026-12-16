@@ -68,6 +68,45 @@ int LxZoneColour(char *spec1, char *spec2, int colour)
    return(0);
 }
 
+/* Colour every atom of chain (as given, less spaces), and its bonds, as
+   SetZoneColour() colours a zone's: the number of atoms coloured.
+   (mog.def's and colour files' CHAIN: UserSource.c) */
+int LxChainColour(char *chain, int colour)
+{
+   char name[16];
+   int  j, k, n = 0;
+   while(*chain == ' ' || *chain == '\t') chain++;
+   strncpy(name, chain, sizeof(name) - 1);
+   name[sizeof(name) - 1] = '\0';
+   for(j = (int)strlen(name); j > 0 && (name[j-1] == ' ' ||
+                                        name[j-1] == '\t'); j--)
+      name[j-1] = '\0';
+   for(j=0; j<NAtom; j++)
+   {
+      if(strcmp(mol[j].chain, name)) continue;
+      mol[j].atcol = colour;
+      for(k=0; k<MAXLINK && mol[j].link[k]; k++)
+         mol[j].colour[k] = colour;
+      n++;
+   }
+   return(n);
+}
+
+/* The same, from Set Colours: FALSE, and a message, if no atom is in
+   the chain */
+int LxSetChainColour(char *chain, int colour)
+{
+   if(!LxChainColour(chain, colour))
+   {
+      char msg[64];
+      while(*chain == ' ' || *chain == '\t') chain++;
+      snprintf(msg, sizeof(msg), "Chain: no atoms in chain %.40s", chain);
+      ReqMessage(DWindow, msg, 0);
+      return(FALSE);
+   }
+   return(TRUE);
+}
+
 /* The same, from Set Colours: FALSE, and a message, if not coloured */
 int LxSetZoneColour(char *spec1, char *spec2, int colour)
 {

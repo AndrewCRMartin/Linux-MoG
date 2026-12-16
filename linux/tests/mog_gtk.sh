@@ -362,15 +362,37 @@ rm -f w.txt w.def
 [ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
 [ "$(zone L24 H25)"   = "" ] && grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' zone.out ||
    fail "zone L24-H25: not refused"
-# Set Colouring's buttons: Reset, Apply (was Do It!), Close. Reset
-# makes every atom colour 1 (pen 1: orange), after a zone made red
+# Set Colouring's buttons: Reset, Apply (was Do It!), Cancel, OK (Apply,
+# then close). Reset makes every atom colour 1 (orange), after a zone
+# made red
 printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 4\ndialog apply\ndialog 10\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Set Colouring' zone.out | tr '\n' '|')" = \
-  "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> Cancel|" ] ||
+  "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> OK|" ] ||
    fail "Set Colouring: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 [ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 11 ] ||
    fail "Set Colouring Reset: not every atom colour 1"
+# OK applies, then closes; Cancel does not apply
+printf 'file zone.mog
+menu Project/Open/MoG File
+wait
+entry 4 L24
+entry 5 L30
+entry 6 4
+dialog ok
+menu Colour/Set Colours
+entry 4 L24
+entry 5 L30
+entry 6 #00FF00
+dialog cancel
+menu Colour/Set Colours
+menu Space Fill/Run CPK
+quit 0
+' > zone.txt
+AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+[ "$(grep -c '^DIALOG: Set Colouring' zone.out)" = 2 ] &&
+[ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 4 ] ||
+   fail "Set Colouring OK, then cancelled: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 # No pens: colours are any of 16.7M (#RRGGBB; numbers 0-15 are the 16
 # standard colours). count FILE RRGGBB: pixels of that colour in a png
 count() {
@@ -389,6 +411,49 @@ AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 0.070588 0.203922 0.337255 ' fakecpk/got.cpk)" = 4 ] ||
    fail "Set Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
 [ "$(count any.png 123456)" -gt 0 ] || fail "Set Colours #123456: not on the screen"
+# Set Colours' Chain: (entries 10 and 11) colours a whole chain, before
+# the other rows, so a zone in the same Apply colours part of it.
+# chain RUN...: the colours Run CPK gives, in atom order, as RRGGBB
+chain() {
+   rm -f fakecpk/got.cpk
+   { printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\n'
+     printf '%s\n' "$@"
+     printf 'menu Space Fill/Run CPK\nquit 0\n'; } > zone.txt
+   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+   awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
+       fakecpk/got.cpk
+}
+o=FF9900                                      # colour 1, as loaded
+[ "$(chain 'entry 10 L' 'entry 11 #AA0000' 'dialog apply' 'menu Colour/Set Colours')" = \
+  "AA0000 AA0000 AA0000 AA0000 AA0000 AA0000 $o $o $o $o $o " ] ||
+   fail "chain L: $(chain 'entry 10 L' 'entry 11 #AA0000' 'dialog apply' 'menu Colour/Set Colours')"
+[ "$(chain 'entry 10 H' 'entry 11 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Colour/Set Colours')" = \
+  "$o $o $o $o $o $o 00AA00 0000AA $o $o $o " ] ||
+   fail "chain H with zone H25: $(chain 'entry 10 H' 'entry 11 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Colour/Set Colours')"
+[ "$(chain 'entry 10 1' 'entry 11 #ABCDEF' 'dialog apply' 'menu Colour/Set Colours')" = \
+  "$o $o $o $o $o $o $o $o $o ABCDEF ABCDEF " ] || fail "chain 1"
+[ "$(chain 'entry 10 X' 'entry 11 #ABCDEF' 'dialog apply' 'menu Colour/Set Colours')" = \
+  "$o $o $o $o $o $o $o $o $o $o $o " ] &&
+   grep -q '^MESSAGE: Chain: no atoms in chain X' zone.out || fail "chain X: not refused"
+# Colour files' and mog.def's CHAIN chain colour (#RRGGBB or 0-15): a
+# whole chain, then each line in order (here a zone in it: L24, not
+# L24A; 3 is standard colour 3, blue); a chain with
+# no atoms colours nothing, as an ATOM with none; a bad colour is an
+# error
+printf 'CHAIN L #AA0000\nZONE L24 L24 #0000AA\nCHAIN 1 3\nCHAIN X #FFFFFF\n' > c.col
+want="AA0000 0000AA AA0000 AA0000 AA0000 AA0000 $o $o $o 0000FF 0000FF "
+[ "$(chain 'file c.col' 'menu Colour/Read Colour File')" = "$want" ] ||
+   fail "colour file CHAIN: $(chain 'file c.col' 'menu Colour/Read Colour File')"
+grep -q '^MESSAGE' zone.out && fail "colour file CHAIN: $(grep '^MESSAGE' zone.out)"
+cp c.col c.def
+[ "$(chain 'file c.def' 'menu Project/Defaults/Read')" = "$want" ] ||
+   fail "defaults CHAIN: $(chain 'file c.def' 'menu Project/Defaults/Read')"
+printf 'CHAIN H red\n' > c.col
+[ "$(chain 'file c.col' 'menu Colour/Read Colour File')" = \
+  "$o $o $o $o $o $o $o $o $o $o $o " ] &&
+   grep -q '^MESSAGE: Error in command file parameter' zone.out ||
+   fail "colour file CHAIN H red: not an error"
+rm -f c.col c.def
 # The Colour menu: no palette (Set, Save, Load Palette); the background's
 # and labels' colours
 printf 'menus\nquit 0\n' > cm.txt
@@ -406,6 +471,17 @@ grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: 
 [ "$(count bl.png C08040)" -gt 50 ] || fail "Label Colour: no labels in it"
 grep -qx 'LABELPEN #C08040' w.def && grep -qx 'BACKCOLOUR #203040' w.def ||
    fail "Write Defaults: $(grep 'LABELPEN\|BACKCOLOUR' w.def | tr '\n' ' ')"
+# Set Colours' Background: (entry 12) starts as the background now
+# (black), which Apply keeps; Apply with another sets it; Cancel does
+# not
+printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 C1\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng sb0.png\nentry 12 #304050\ndialog apply\nmenu Colour/Set Colours\npng sb1.png\nentry 12 #FFFFFF\ndialog cancel\nmenu Colour/Set Colours\npng sb2.png\nquit 0\n' > sb.txt
+prun sb.txt > sb.out
+[ "$(count sb0.png 000000)" -gt 20000 ] && [ "$(count sb0.png C06030)" -gt 0 ] ||
+   fail "Set Colours Background: not kept black"
+[ "$(count sb1.png 304050)" -gt 20000 ] && [ "$(count sb1.png 000000)" = 0 ] ||
+   fail "Set Colours Background: #304050 not the background"
+cmp -s sb1.png sb2.png || fail "Set Colours Background: Close changed it"
+rm -f sb.txt sb.out sb0.png sb1.png sb2.png
 # ... and read back (Defaults > Read), as mog.def would be
 printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile w.def\nmenu Project/Defaults/Read\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bl.txt
 prun bl.txt > bl.out

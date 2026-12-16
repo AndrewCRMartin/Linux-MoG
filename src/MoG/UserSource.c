@@ -177,6 +177,8 @@ SetupParser(void)
 #ifdef __linux__
    /* Linux: the display's background colour (#RRGGBB, or 0-15) */
    MAKEKEY(keywords[40],"BACKCOLOUR",  STRING,1);
+   /* Linux: a whole chain's colour (as Set Colours' Chain:) */
+   MAKEKEY(keywords[41],"CHAIN",       STRING,2);
 #endif
 
 /***********************
@@ -403,13 +405,16 @@ Interpret(struct FileHandle *fh,
          /* Linux: a colour is #RRGGBB, or 0-15, a standard colour (the
             PEN lines'), as before; ZONE's residues are residue
             specifications (24, L24, 1.24A: linux/mog/colzone.c). Anything
-            else is an error in a parameter */
+            else is an error in a parameter. CHAIN colours a whole chain
+            (a chain with no atoms, as an ATOM with none, colours
+            nothing) */
          case 16: /* ATOM atnam colour */
          case 17: /* TYPE resnam colour */
          case 18: /* ZONE res1 res2 colour */
          case 19: /* LINK atnam1 atnam2 colour */
          case 20: /* LABELPEN colour */
          case 40: /* BACKCOLOUR colour */
+         case 41: /* CHAIN chain colour */
             {
                int ok;
                ok = LxParseColour(strparam[key == 18 || key == 19 ? 2 :
@@ -421,6 +426,7 @@ Interpret(struct FileHandle *fh,
                   {
                      case 16: SetAtomColour(strparam[0],colour);  break;
                      case 17: SetResColour(strparam[0],colour);   break;
+                     case 41: LxChainColour(strparam[0],colour);  break;
                      case 18: ok = !LxZoneColour(strparam[0],strparam[1],
                                                  colour);
                               break;

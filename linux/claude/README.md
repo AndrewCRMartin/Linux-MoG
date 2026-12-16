@@ -261,18 +261,51 @@ Add a background region (the colour of the status bar and background of the righ
 
 commit and push
 
+Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
+
+commit and push
+
 =============================================================================
 CURRENT
 
-Remove the use of 16 different 'Pens' each with a colour set through a palette. Instead, 'Colour > Set Colours' should allow colours to be set directly choosing from the full palette of 16.7M colours.
+Add to the 'Colour > Set Colours' requester: 'Chain:' followed by a box to specify a chain name and a Colour palette button. This will apply a colour to a whole chain.
+
+Add a CHAIN command to the defaults and colouring files.
+
+Add to the 'Colour > Set Colours' requester: 'Background:' followed by a Colour palette button. This will set the background of the drawing window and will default to the current black. 
+
+Add to the 'Colour > Set Colours' requester: 'Background:' followed by a Colour palette button. This will set the background of the drawing window and will default to the current black. 
 
 =============================================================================
 TODO
 
 
-Add the following items to the 'Colour' menu:
-- 'Colour > Colour By > Chain' to set each chain to a different Pen colour
-- Add 'Colour > Colour By > Residue' to set each chain to a different Pen colour
+Add 'Colour > Colour By > Chain' to set each chain to a different colour from the palette. Use the 'Custom Colours' shown in the palette requester. If all get used then cycle around them again.
+
+Add 'Colour > Colour By > Residue' to set each residue type to a different Pen colour. The chosent colours should be:
+- Ala Green
+- Cys Yellow
+- Asp Red
+- Glu Red
+- Phe Magenta
+- Gly Bright Green
+- His Light Blue
+- Ile
+- Lys Blue
+- Leu
+- Met Yellow
+- Asn Orange
+- Pro Light Green
+- Gln Orange
+- Arg Blue
+- Ser 
+- Thr
+- Val
+- Trp Magenta
+- Tyr Pale Magenta
+
+
+
 - Add 'Colour > Colour By > Atom Type' to set each atom to a different Pen colour
 
 Add to the 'Display' menu, the following mutually excludive sub-menu options:

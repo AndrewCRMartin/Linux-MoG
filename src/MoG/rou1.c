@@ -1267,27 +1267,33 @@ SetColours(APTR object)
          any of 16.7M colours), kept from one Set Colours to the next.
          The entries are numbered as before (a script's entry 1, 3, 6 and
          9 are the colours) */
-      static int lxcol[4],
+      static int lxcol[5],
                  lxset = FALSE;
+      static char lxchain[8];                   /* Chain: (empty: none) */
+      int         lxback;                       /* Background:          */
       static const char *const atnames[1] = {"Atom Type"};
       static const char *const tynames[1] = {"Residue Type"};
       static const char *const zonames[2] = {"Res1","Res2"};
       static const char *const linames[2] = {"Atm1","Atm2"};
+      static const char *const chnames[1] = {"Chain"};
       static const int   size1[1] = {8},
                          size2[2] = {8,8};
       void *atom[1] = {ColourColourAtTypeSIBuff},
            *type[1] = {ColourColourResTypeSIBuff},
            *zone[2] = {ColourColourRes1SIBuff, ColourColourRes2SIBuff},
-           *link[2] = {ColourColourAtm1SIBuff, ColourColourAtm2SIBuff};
+           *link[2] = {ColourColourAtm1SIBuff, ColourColourAtm2SIBuff},
+           *chain[1] = {lxchain};
       if(!lxset)
       {
-         for(lxj=0; lxj<4; lxj++) lxcol[lxj] = LxColour(1);
+         for(lxj=0; lxj<5; lxj++) lxcol[lxj] = LxColour(1);
          lxset = TRUE;
       }
       d = lx_dialog_new("Set Colouring",
                         "Enter the data and choose the colours, then click "
                         "\xe2\x80\x98" "Apply" "\xe2\x80\x99 to make the "
-                        "changes.");
+                        "changes, or \xe2\x80\x98" "OK" "\xe2\x80\x99 to "
+                        "make them and close (\xe2\x80\x98" "Cancel"
+                        "\xe2\x80\x99 closes without making them).");
       lx_dialog_entries_colour(d,"Atom:",1,atom,size1,atnames,"Colour",
                                &lxcol[0]);
       lx_dialog_entries_colour(d,"Type:",1,type,size1,tynames,"Colour",
@@ -1296,14 +1302,26 @@ SetColours(APTR object)
                                &lxcol[2]);
       lx_dialog_entries_colour(d,"Link:",2,link,size2,linames,"Colour",
                                &lxcol[3]);
-      /* Buttons Reset, Apply (the Amiga's Do It!) and Close */
+      /* A whole chain (entries 10 and 11, after the Amiga's) */
+      lxchain[0] = '\0';
+      lx_dialog_entries_colour(d,"Chain:",1,chain,size1,chnames,"Colour",
+                               &lxcol[4]);
+      /* The display's background (entry 12): as it is now, at first
+         black (Colour > Background Colour the same) */
+      lxback = LxColour(LxBackground);
+      lx_dialog_entries_colour(d,"Background:",0,NULL,NULL,NULL,NULL,
+                               &lxback);
+      /* Buttons Reset, Apply (the Amiga's Do It!), Cancel (close, not
+         applying what is in the dialog) and OK (Apply, then close) */
       lx_dialog_button(d,"_Reset",LX_USER);
       lx_dialog_button(d,"_Apply",LX_APPLY);
 
-      /* Each Apply colours what the entries give, in the order the
-         Amiga's Do It! did (zone, residue type, atom type, link); Reset
-         makes every atom and bond colour 1; Close ends */
-      while((lxr = lx_dialog_run(d,NULL,NULL)) != LX_CANCEL)
+      /* Each Apply colours what the entries give: a chain first, the
+         widest, then in the order the Amiga's Do It! did (zone, residue
+         type, atom type, link), so each may colour part of it; Reset
+         makes every atom and bond colour 1; OK applies and ends; Cancel
+         ends */
+      while((lxr = lx_dialog_run(d,"_OK",NULL)) != LX_CANCEL)
       {
          if(lxr == LX_USER)
          {
@@ -1316,6 +1334,8 @@ SetColours(APTR object)
          }
          else
          {
+            if(strlen(lxchain))
+               LxSetChainColour(lxchain,lxcol[4]);
             /* Zones by residue specification, with chains and insertion
                codes (linux/mog/colzone.c) */
             if(strlen(ColourColourRes1SIBuff) &&
@@ -1331,9 +1351,19 @@ SetColours(APTR object)
                SetLinkColour(ColourColourAtm1SIBuff,ColourColourAtm2SIBuff,
                              lxcol[3]);
             ResetColourReq();
+            lxchain[0] = '\0';
             lx_dialog_reload(d);
          }
-         RefreshDisplay(0);
+         if(lxback != LxColour(LxBackground))
+         {
+            LxBackground = lxback;
+            RefreshDisplay(TRUE);           /* erased in the new colour */
+         }
+         else
+         {
+            RefreshDisplay(0);
+         }
+         if(lxr == LX_OK) break;
       }
       lx_dialog_free(d);
    }

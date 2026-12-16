@@ -50,7 +50,7 @@
 
 /************* Command parser defines *****************/
 #ifdef __linux__
-#define NCOMM 41        /* Linux: BACKCOLOUR */
+#define NCOMM 42        /* Linux: BACKCOLOUR, CHAIN */
 #else
 #define NCOMM 40
 #endif
@@ -114,6 +114,11 @@ int  LxSetZoneColour(char *spec1, char *spec2, int colour);
 /* The same without a message: 0, or 1 if either is not a residue
    specification, 2 if they give different chains */
 int  LxZoneColour(char *spec1, char *spec2, int colour);
+/* Set Colours' Chain: every atom of the chain and its bonds (FALSE, and
+   a message, if there are none; linux/mog/colzone.c) */
+int  LxSetChainColour(char *chain, int colour);
+/* The same without a message: the number of atoms coloured (CHAIN) */
+int  LxChainColour(char *chain, int colour);
 /* Linux: no pens (linux/mog/colour.c). A colour is LX_RGB | 0xRRGGBB
    (mog_gtk.h), any of 16.7M; numbers 0-15, where read (mog.def, colour
    files), are the 16 standard colours (PEN lines), taken as LxColour()

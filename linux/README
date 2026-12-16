@@ -116,7 +116,9 @@ panel's and status bar's colour).
     menu. Defaults > Write writes them as LABELPEN #RRGGBB and
     BACKCOLOUR #RRGGBB (a new command).
       mog.def's and colour files' ATOM, TYPE, ZONE, LINK, LABELPEN and
-    BACKCOLOUR take #RRGGBB, or a number 0-15 as before, one of the 16
+    BACKCOLOUR, and CHAIN (new: CHAIN chain colour, a whole chain, as
+    Set Colours' Chain:; a chain with no atoms, as an ATOM with none,
+    colours nothing), take #RRGGBB, or a number 0-15 as before, one of the 16
     standard colours: the Amiga palette's, which PEN lines still set
     (PEN 0, until BACKCOLOUR or Background Colour, is the background).
     A number is taken as the colour it is then: a later PEN line does
@@ -365,11 +367,21 @@ insertion code and then its chain, both optional (a space when blank):
     OpenDisplay()s), so also for the Amiga and .sdl builds. (ctest
     mog_gtk: Run CPK's colours and Write Defaults' pens.)
   - Colour > Set Colours (Set Colouring): its buttons are Reset, Apply
-    (the Amiga's Do It!; Enter presses it) and Close. Reset makes every
-    atom and bond colour 1. Its colours are colour buttons (below),
+    (the Amiga's Do It!; Enter presses it), Cancel and OK. OK applies,
+    then closes the dialog; Cancel (or the window's close button, or
+    Escape) closes it without applying what is in it (what Apply or
+    Reset did before stays). Reset makes every atom and bond colour 1. Its colours are colour buttons (below),
     which keep their colours from one Set Colours to the next; a
     script's entries 1, 3, 6 and 9, as the 1-digit fields were.
-    (rou1.c's SetColours(), #ifdef __linux__; ctest mog_gtk.)
+    A last row, Chain: (a chain name and a colour button; entries 10
+    and 11), colours a whole chain, its atoms and bonds. Apply colours
+    the chain first, then the zone, type, atom and link as the Amiga
+    did, so those may colour part of it. A chain with no atoms is
+    refused with a message. Below it, Background: (a colour
+    button, entry 12) is the display's background, as it is when the
+    dialog opens (black at first); Apply sets it, as Colour >
+    Background Colour does. (rou1.c's SetColours(), #ifdef __linux__;
+    LxSetChainColour(), linux/mog/colzone.c; ctest mog_gtk.)
   - Colour > Set Colours' Zone: Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),
     L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is
