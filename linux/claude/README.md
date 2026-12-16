@@ -371,6 +371,7 @@ TODO
 
 BUGFIX change all K&R style function definitions to ANSI
 
+Add a 'Display > Recentre' menu item that centres on the centre of geometry of the structure
 
 Create an OpenGL branch in which you change to OpenGL for the display, rotation, translation and scaling of a structure. Currently all maths for doing this is performed within the MoG software so those routines should become redundant for Linux with the hard work being done by OpenGL. Ideally only the part of the window that does the molecule rendering will be created with OpenGL. Use the GLFW library if necessary or if it makes the code much easier to understand.
 
