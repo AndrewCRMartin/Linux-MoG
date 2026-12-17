@@ -376,19 +376,27 @@ Now for a big one. Create an OpenGL branch in which you change to OpenGL for the
 
 commit and push
 
-=============================================================================
-CURRENT
-
 Remove all the old SDL and Amiga-Intuition code and expand all the __linux__ blocks so that this is now a Linux-only version.
 
 commit and push
 
+Saved as linux/claude/2026-12-17-000157-commit-and-push.txt
+claude --resume 57f9f136-050a-4b7a-bfc6-74a3f7d9f571
+
+
+=============================================================================
+CURRENT
+
 =============================================================================
 TODO
+
+Move everything in linux/ into src/
 
 For 'Colour > Set Colouring; Zone, add a checkbox that allows CPK colouring (as used earlier in 'Colour > Colour By > Atom Type'
 
 Change the 'Project' menu to be called 'File'
+
+Cancel the 4-atom click for defining a torsion using escape.
 
 Change the 'Display > Atom Selection' menu item to 'Display > Display As'
 Add menu item 'Display > Display As > Ball and Stick' option
