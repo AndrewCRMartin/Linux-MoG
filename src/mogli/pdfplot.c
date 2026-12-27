@@ -17,6 +17,13 @@
    File > Paper, the page is cropped to the picture (gs -dEPSCrop),
    as an EPS file would be.
 
+   File > Plot > PostScript > Colour is the same plot (LxColourPlot()),
+   written as the PostScript file itself, on white paper: no
+   background, and a colour too light to see on white (a white carbon,
+   white labels) drawn black. PostScript > Black & White is the
+   Amiga's plot (doPSPlot()). Both through PSPlot() (rou1.c), as
+   gPSColour says.
+
 *************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -34,6 +41,14 @@
 #include "pdfplot.h"
 
 extern int ScaleForPlot(void);                   /* rou2b.c */
+extern int PSPlot(APTR object);                  /* rou1.c  */
+
+/* File > Plot > PostScript: Colour (LxColourPlot()) or Black & White
+   (doPSPlot()) */
+int gPSColour = TRUE;
+
+/* LxColourPlot() is on white paper (PostScript > Colour) */
+static int sPaper = FALSE;
 
 /* The screen's colour for an unlinked atom's cross, as DrawIt()
    chooses it (src/mogli/colour.c) */
@@ -42,14 +57,19 @@ static int cross_colour(int j)
    return(LxHalfColour(j, DoGroups || DoTorsion));
 }
 
-/* setrgbcolor: a colour (LX_RGB | 0xRRGGBB, or a standard colour) */
+/* setrgbcolor: a colour (LX_RGB | 0xRRGGBB, or a standard colour); on
+   white paper (sPaper) black if too light to see there */
 static void ps_colour(int colour)
 {
    char          buf[80];
    unsigned long c = lx_rgb(colour);
+   double        v[3];
+   v[0] = ((c >> 16) & 0xFF) / 255.0;
+   v[1] = ((c >> 8) & 0xFF) / 255.0;
+   v[2] = (c & 0xFF) / 255.0;
+   if(sPaper && LxNearWhite(v)) v[0] = v[1] = v[2] = 0.0;
    snprintf(buf, sizeof(buf), "%.4f %.4f %.4f setrgbcolor\n",
-            ((c >> 16) & 0xFF) / 255.0, ((c >> 8) & 0xFF) / 255.0,
-            (c & 0xFF) / 255.0);
+            v[0], v[1], v[2]);
    myputs(PSFile, buf);
 }
 
@@ -82,19 +102,40 @@ static void ps_square(void)
    myputs(PSFile, "closepath\n");
 }
 
-/* doPSPlot()'s plot, in the screen's colours */
-static void colour_plot(char *FName)
+/************************************************************************/
+/*>void LxColourPlot(char *FName, int paper)
+   -----------------------------------------
+*//**
+
+   \param[in]     FName    The file's name, for its header
+   \param[in]     paper    TRUE: on white paper (PostScript > Colour):
+                           no background, and colours too light to see
+                           on white drawn black; FALSE: on the screen's
+                           background colour (PDF)
+
+   doPSPlot()'s plot, to PSFile, in the screen's colours: whatever
+   Display As shows (Wireframe's bonds and crosses, or the spheres of
+   Ball and Stick and CPK: LxPSSpheres()), and the labels.
+
+-  16.12.26 Original (colour_plot(), the PDF plot's)   By: CLAUDE
+-  27.12.26 LxColourPlot(): paper too, for PostScript > Colour
+*/
+void LxColourPlot(char *FName, int paper)
 {
    int    j, linknum, offset;
    char   string[24];
 
+   sPaper = paper;
    PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
    ScaleForPlot();
 
-   /* The background */
-   ps_colour(LxBackground);
-   ps_square();
-   myputs(PSFile, "fill\n");
+   /* The background (not on paper) */
+   if(!paper)
+   {
+      ps_colour(LxBackground);
+      ps_square();
+      myputs(PSFile, "fill\n");
+   }
    if(boxit)
    {
       PSThick(1.0);
@@ -104,7 +145,9 @@ static void colour_plot(char *FName)
    }
 
    /* Display As > Ball and Stick or CPK: spheres, drawn here */
-   for(j = (LxPSSpheres(FALSE) ? NAtom : 0); j < NAtom; j++)
+   for(j = (LxPSSpheres(paper ? LX_PLOT_PAPER : LX_PLOT_SCREEN) ?
+            NAtom : 0);
+       j < NAtom; j++)
    {
       if(mol[j].unlinked)
       {
@@ -141,6 +184,7 @@ static void colour_plot(char *FName)
       }
    }
    PSEnd();
+   sPaper = FALSE;
 }
 
 /* Ghostscript: PostScript file ps as PDF file pdf. 0: done; 1: no gs;
@@ -204,7 +248,7 @@ void LxPDFPlot(void)
       {
          int r;
          WaitPointer(DWindow);
-         colour_plot(file);
+         LxColourPlot(file, FALSE);
          Close((BPTR)PSFile);
          PSFile = NULL;
          r = ps_to_pdf(ps, file);
@@ -220,4 +264,38 @@ void LxPDFPlot(void)
    }
 
    RefreshDisplay(0);
+}
+
+/************************************************************************/
+/*>void LxPSPlotColour(void)
+   -------------------------
+*//**
+
+   File > Plot > PostScript > Colour (Ctrl+P, as PostScript was): the
+   PostScript plot in the screen's colours, on white paper
+   (LxColourPlot(), through PSPlot()'s file requester).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxPSPlotColour(void)
+{
+   gPSColour = TRUE;
+   PSPlot(NULL);
+}
+
+/************************************************************************/
+/*>void LxPSPlotBW(void)
+   ---------------------
+*//**
+
+   File > Plot > PostScript > Black & White: the Amiga's black and
+   white PostScript plot (doPSPlot(), through PSPlot()), its spheres
+   white shaded to grey with Ball and Stick or CPK.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxPSPlotBW(void)
+{
+   gPSColour = FALSE;
+   PSPlot(NULL);
 }

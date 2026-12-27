@@ -51,7 +51,7 @@ png colour.png
 menu Display/Labels/Show Coordinates
 click 23 52
 file out.ps
-menu File/Plot/PostScript
+menu File/Plot/PostScript/Black & White
 file out.png
 menu File/Plot/PNG Picture
 file out.mog
@@ -469,7 +469,7 @@ VERSION 2.0
    1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
    0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
 EOS
-printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu File/Plot/PostScript\nquit 0\n' > lab.txt
+printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu File/Plot/PostScript/Black & White\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
 grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
    fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
@@ -860,7 +860,7 @@ rm -f q.txt q.out
 # a defaults file), the page is cropped to the picture
 printf 'menus\nquit 0\n' > pm.txt
 prun pm.txt | grep '^MENU: File/Plot/' | sed 's/^MENU: //' > plotmenu.txt
-printf 'File/Plot/PNG Picture\nFile/Plot/PostScript\nFile/Plot/PDF\nFile/Plot/HPGL\n' |
+printf 'File/Plot/PNG Picture\nFile/Plot/PostScript/Colour\nFile/Plot/PostScript/Black & White\nFile/Plot/PDF\nFile/Plot/HPGL\n' |
    cmp -s - plotmenu.txt || fail "File > Plot: $(tr '\n' ' ' < plotmenu.txt)"
 if command -v gs >/dev/null; then
    echo EPSF > ep.def
@@ -896,37 +896,46 @@ sys.exit(1 if missing else 0)
 EOS
    rm -f pl.pdf pl.ppm ep.pdf ep.def
 fi
-# Display As > Ball and Stick and CPK in the PostScript and PDF plots
-# (psballs.c): shaded spheres, which Ghostscript renders without
-# error; both in the screen's colours (many: shaded), PostScript on
-# white paper, PDF on the black background; CPK's
-# spheres cover more than Ball and Stick's; Wireframe's plots have no
-# spheres, as before
+# File > Plot > PostScript > Colour and > Black & White, and PDF, in
+# each of Display As's modes. Ball and Stick and CPK: shaded spheres
+# (psballs.c), which Ghostscript renders without error; Colour and PDF
+# in the screen's colours (many: shaded), Colour on white paper, PDF
+# on the black background; Black & White in greys only (as before);
+# CPK's spheres cover more than Ball and Stick's. Wireframe: no
+# spheres, as before, Colour's bonds in colour, Black & White's black.
+# Every PostScript plot: PostScript 3.0, LanguageLevel 3
 if command -v gs >/dev/null; then
+   C='menu File/Plot/PostScript/Colour'
+   M='menu File/Plot/PostScript/Black & White'
    printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
-      'file sw.ps' 'menu File/Plot/PostScript' \
+      'file sw.ps' "$C" 'file swm.ps' "$M" \
       'menu Display/Display As/Ball and Stick' \
-      'file sb.ps' 'menu File/Plot/PostScript' \
+      'file sb.ps' "$C" 'file sbm.ps' "$M" \
       'file sb.pdf' 'menu File/Plot/PDF' \
       'menu Display/Display As/CPK' \
-      'file sc.ps' 'menu File/Plot/PostScript' \
+      'file sc.ps' "$C" 'file scm.ps' "$M" \
       'file sc.pdf' 'menu File/Plot/PDF' 'quit 0' > sp.txt
    prun sp.txt > sp.out || fail "spheres plot run"
-   grep -q shfill sw.ps && fail "Plot, Wireframe: spheres"
-   # PostScript 3.0, LanguageLevel 3 (shfill), Wireframe's too
-   for f in sw.ps sb.ps; do
+   grep -q 'no menu item' sp.out &&
+      fail "Plot: $(grep 'no menu' sp.out)"
+   for f in sw.ps swm.ps; do
+      grep -q shfill $f && fail "Plot, Wireframe: spheres in $f"
+   done
+   for f in sw.ps swm.ps sb.ps sbm.ps sc.ps scm.ps; do
       [ "$(head -1 $f)" = '%!PS-Adobe-3.0' ] &&
       grep -qx '%%LanguageLevel: 3' $f ||
          fail "Plot, $f: header $(head -1 $f)"
    done
-   for f in sb.ps sb.pdf sc.ps sc.pdf; do
-      grep -q shfill "$f" 2>/dev/null || [ "${f##*.}" = pdf ] ||
-         fail "Plot, $f: no spheres"
+   for f in sw.ps swm.ps sb.ps sbm.ps sb.pdf sc.ps scm.ps sc.pdf; do
+      case $f in
+         sw*) ;;
+         *.ps) grep -q shfill $f || fail "Plot, $f: no spheres" ;;
+      esac
       gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 \
          -sOutputFile="$f.ppm" "$f" > "$f.gs" 2>&1 ||
          fail "Plot, $f: Ghostscript: $(head -3 "$f.gs" | tr '\n' '/')"
    done
-   python3 -I - sb.ps.ppm sc.ps.ppm sb.pdf.ppm sc.pdf.ppm <<'EOS' ||
+   python3 -I - <<'EOS' ||
 import sys
 def ppm(f):
     d = open(f, 'rb').read()
@@ -938,33 +947,39 @@ def ppm(f):
     w, h = int(head[1]), int(head[2])
     px = d[n:n + w * h * 3]
     return [bytes(px[i:i + 3]) for i in range(0, len(px), 3)]
-bad = []
-counts = {}
-for f in sys.argv[1:]:
-    p = ppm(f)
+WHITE, BLACK = b'\xff\xff\xff', b'\0\0\0'
+bad, counts = [], {}
+for f in ['sw.ps', 'swm.ps', 'sb.ps', 'sbm.ps', 'sb.pdf', 'sc.ps',
+          'scm.ps', 'sc.pdf']:
     c = {}
-    for q in p:
+    for q in ppm(f + '.ppm'):
         c[q] = c.get(q, 0) + 1
-    many = [q for q, n in c.items() if n > 3]
     counts[f] = c
-    if len(many) < 20:
+    many = [q for q, n in c.items() if n > 3]
+    colour = any(q[0] != q[1] or q[1] != q[2] for q in many)
+    if not f.startswith('sw') and len(many) < 20:
         bad.append('%s: %d colours, not shaded' % (f, len(many)))
-    if not any(q[0] != q[1] or q[1] != q[2] for q in many):
+    if 'm.' in f and colour:
+        bad.append('%s: Black & White, but in colour' % f)
+    if 'm.' not in f and not colour:
         bad.append('%s: no colour, only greys' % f)
-    if '.pdf.' in f and b'\0\0\0' not in c:
+    if f.endswith('.pdf') and BLACK not in c:
         bad.append('%s: no black background' % f)
+    if f.endswith('.ps') and max(c, key=c.get) != WHITE:
+        bad.append('%s: not on white paper' % f)
 # drawn: not the paper's white (PostScript) or the background (PDF)
 def drawn(f, bg):
     return sum(n for q, n in counts[f].items() if q != bg)
-if drawn('sc.ps.ppm', b'\xff\xff\xff') <= drawn('sb.ps.ppm', b'\xff\xff\xff'):
-    bad.append('PostScript: CPK no bigger than Ball and Stick')
-if drawn('sc.pdf.ppm', b'\0\0\0') <= drawn('sb.pdf.ppm', b'\0\0\0'):
-    bad.append('PDF: CPK no bigger than Ball and Stick')
+for b, s, bg in [('sb.ps', 'sc.ps', WHITE), ('sbm.ps', 'scm.ps', WHITE),
+                 ('sb.pdf', 'sc.pdf', BLACK)]:
+    if drawn(s, bg) <= drawn(b, bg):
+        bad.append('%s: CPK no bigger than Ball and Stick' % s)
 print('\n'.join(bad)) if bad else None
 sys.exit(1 if bad else 0)
 EOS
       fail "Plot with spheres: pictures"
-   rm -f sp.txt sp.out sw.ps sb.ps sb.pdf sc.ps sc.pdf ./*.ppm ./*.gs
+   rm -f sp.txt sp.out sw.ps swm.ps sb.ps sbm.ps sb.pdf sc.ps scm.ps \
+         sc.pdf ./*.ppm ./*.gs
 fi
 # No Ghostscript: a message, no PDF and no .ps left
 printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
@@ -1175,13 +1190,13 @@ png h_off.png
 menu Display/Labels/Show Coordinates
 click 23 52
 file off.ps
-menu File/Plot/PostScript
+menu File/Plot/PostScript/Black & White
 menus
 menu Display/Atom Selection/Hydrogens
 png h_back.png
 click 23 52
 file on.ps
-menu File/Plot/PostScript
+menu File/Plot/PostScript/Black & White
 quit 0
 EOF
 prun hyd.txt > hyd.out || fail "Hydrogens run"

@@ -731,8 +731,8 @@ static void on_extra_item(GtkMenuItem *mi, gpointer data)
    busy--;
 }
 
-static void menu_insert(GtkWidget *shell, const char *before,
-                        const char *label, void (*fn)(void))
+static GtkWidget *menu_insert(GtkWidget *shell, const char *before,
+                              const char *label, void (*fn)(void))
 {
    GtkWidget *mi;
    GList     *kids, *l;
@@ -751,6 +751,7 @@ static void menu_insert(GtkWidget *shell, const char *before,
       gtk_menu_item_set_submenu(GTK_MENU_ITEM(mi), gtk_menu_new());
    gtk_menu_shell_insert(GTK_MENU_SHELL(shell), mi, pos);
    gtk_widget_show(mi);
+   return(mi);
 }
 
 void lx_menu_add(int menu, const char *before, const char *label,
@@ -783,6 +784,111 @@ void lx_menu_remove(int menu, const char *label)
    {
       gtk_widget_set_no_show_all(it, TRUE);
       gtk_widget_hide(it);
+   }
+}
+
+/************************************************************************/
+/*>static GtkWidget *pathItem(const char *path)
+   --------------------------------------------
+*//**
+
+   \param[in]     path     A menu item's path, its labels from the menu
+                           bar down, split by '/' ("File/Plot/PDF"; any
+                           case)
+   \return                 The item shown at that path, or NULL
+
+   Hidden items (lx_menu_remove(), LxMenuPathRemove()) are passed over,
+   as the script's "menu" command passes them.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static GtkWidget *pathItem(const char *path)
+{
+   char      **parts = g_strsplit(path, "/", -1);
+   GtkWidget *shell  = menubar,
+             *item   = NULL;
+   int       i;
+
+   for(i = 0; parts[i]; i++)
+   {
+      if(!shell || (item = find_item(shell, parts[i])) == NULL)
+      {
+         item = NULL;                     /* not there */
+         break;
+      }
+      shell = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
+   }
+   g_strfreev(parts);
+   return(item);
+}
+
+/************************************************************************/
+/*>void LxMenuPathAdd(const char *path, const char *before,
+                      const char *label, void (*fn)(void),
+                      const char *key)
+   --------------------------------------------------------
+*//**
+
+   \param[in]     path     The path of the item whose sub-menu gets the
+                           new item ("File/Plot/PostScript")
+   \param[in]     before   The label of the item it goes before (NULL:
+                           at the end)
+   \param[in]     label    Its label
+   \param[in]     fn       What it does; NULL: it has a sub-menu, which
+                           later calls fill
+   \param[in]     key      Its shortcut, with Ctrl ("p"), or NULL
+
+   A GTK-only item, at any depth of the menus (lx_menu_add() and
+   lx_submenu_add() reach two levels). Nothing if path is not there.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxMenuPathAdd(const char *path, const char *before,
+                   const char *label, void (*fn)(void), const char *key)
+{
+   GtkWidget *item = pathItem(path),
+             *sub  = NULL,
+             *mi;
+   guint     keyval;
+
+   if(item) sub = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
+   if(!sub) return;
+   mi = menu_insert(sub, before, label, fn);
+   if(key && key[0] && accel)
+   {
+      keyval = gdk_unicode_to_keyval(
+                  (guint32)tolower((unsigned char)key[0]));
+      gtk_widget_add_accelerator(mi, "activate", accel, keyval,
+                                 GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
+   }
+}
+
+/************************************************************************/
+/*>void LxMenuPathRemove(const char *path)
+   ---------------------------------------
+*//**
+
+   \param[in]     path     The item's path ("File/Plot/PostScript")
+
+   Hides the menu item at path, at any depth, as lx_menu_remove() does
+   (its shortcut goes with it; the Amiga's item numbers stay as they
+   were). Nothing if it is not there.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxMenuPathRemove(const char *path)
+{
+   GtkWidget *item = pathItem(path);
+   GList     *l, *closures;
+
+   if(item)
+   {
+      closures = gtk_widget_list_accel_closures(item);
+      for(l = closures; l; l = l->next)          /* its shortcut */
+         gtk_accel_group_disconnect(accel, l->data);
+      g_list_free(closures);
+      gtk_widget_set_no_show_all(item, TRUE);
+      gtk_widget_hide(item);
    }
 }
 

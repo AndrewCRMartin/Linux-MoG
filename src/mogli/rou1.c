@@ -69,6 +69,7 @@
 #include "mylib:AmigaSupp.h"
 #include "mylib:PDLib.h"
 #include "mylib:MyIO.h"
+#include "pdfplot.h"   /* Linux: gPSColour, LxColourPlot() */
 
 /***************************************************************************/
 /*>OpenFile(APTR object)
@@ -2218,6 +2219,9 @@ RunCPK(APTR object)
    Displays a file requester and opens a file for a PS plot. Calls the main
    plotting routine, doPSPlot().
    19.05.92 ANSIed
+   27.12.26 Linux: or, for File > Plot > PostScript > Colour
+            (gPSColour), the colour plot, LxColourPlot() (pdfplot.c)
+            (By: CLAUDE)
 */
 PSPlot(APTR object)
 {
@@ -2244,7 +2248,8 @@ PSPlot(APTR object)
       else
       {
          WaitPointer(DWindow);
-         doPSPlot(file);
+         if(gPSColour) LxColourPlot(file,TRUE);
+         else          doPSPlot(file);
          Close((BPTR)PSFile);
          ClearPointerV2(DWindow);
       }

@@ -47,6 +47,17 @@ panel's and status bar's colour).
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
     To Back minimises the window ("Minimise Window").
+  - File > Plot > PostScript is a sub-menu (GTK only): Colour
+    (Ctrl+P, as PostScript was) and Black & White, the Amiga's plot as
+    it was. Colour is the Black & White plot (File > Paper's settings)
+    in the colours on the screen, as the PDF plot below, but on the
+    white paper: no background, and any colour too light to see on
+    white (white carbons, white labels) is black. Both plot whatever
+    Display > Display As shows: Wireframe's bonds, or Ball and Stick's
+    or CPK's spheres (below). (LxColourPlot(), LxPSPlotColour(),
+    LxPSPlotBW(): src/mogli/pdfplot.c; PSPlot(), rou1.c;
+    LxMenuPathAdd(), LxMenuPathRemove(): src/gtk/mog_gtk.c, the menus
+    at any depth; ctest mog_gtk.)
   - File > Plot > PDF (GTK only; src/mogli/pdfplot.c), after
     PostScript: the PostScript plot (File > Paper's settings: the
     same picture, place, size, line widths and labels) in the colours
@@ -54,9 +65,10 @@ panel's and status bar's colour).
     the colour it is drawn in on the screen (depth cueing's darker
     colours too), and the labels and outline are in the label colour.
     It is made a PDF by Ghostscript (gs, which must be installed: if it
-    is not, MoGLi says so). With EPSF set, the page is cropped to the picture, as
-    an EPS file's bounding box would crop it (gs -dEPSCrop). The
-    PostScript goes through a temporary file, which is removed.
+    is not, MoGLi says so). With EPSF set, the page is cropped to the
+    picture, as an EPS file's bounding box would crop it (gs
+    -dEPSCrop). The PostScript goes through a temporary file, which is
+    removed.
     (ctest mog_gtk.)
   - Hold a Rotate/Translate/Zoom button down to keep going, as on the
     Amiga; a click (or Space on a focused button) is one step. Held,
@@ -231,24 +243,26 @@ panel's and status bar's colour).
     (LxBallRadius(); LX_CPK_RADIUS_* in ballstick.c). Display >
     Display As > Wireframe goes back to the bonds alone (as MoGLi
     starts), the view as it is. The spheres are scaled by the zoom as
-    it goes on. File > Plot > PostScript and PDF draw them too
-    (src/mogli/psballs.c): each a radial shading (PostScript's shfill,
-    LanguageLevel 3, so every PostScript plot's header now says
-    "%!PS-Adobe-3.0", or "EPSF-3.0", and "%%LanguageLevel: 3":
-    PSInit(), src/routines/PSRoutines.c), lit as on the display, from a highlight through
-    its colour to a dark rim, in the screen's colours, depth-cued, as
-    are Ball and Stick's bonds (the PostScript plot on its white paper,
-    each sphere outlined in black too, so light ones show, and a
-    near-white bond drawn black). Paper has no depth buffer, so
-    the spheres and Ball and Stick's bond halves are painted back to
+    it goes on. File > Plot > PostScript (Colour and Black & White) and
+    PDF draw them too (src/mogli/psballs.c): each a radial shading
+    (PostScript's shfill, LanguageLevel 3, so every PostScript plot's
+    header now says "%!PS-Adobe-3.0", or "EPSF-3.0", and
+    "%%LanguageLevel: 3": PSInit(), src/routines/PSRoutines.c), lit as
+    on the display, from a highlight through its colour to a dark rim.
+    PDF and PostScript > Colour are in the screen's colours,
+    depth-cued, as are Ball and Stick's bonds (Colour on its white
+    paper, each sphere outlined in black too, so light ones show, and a
+    near-white bond drawn black); PostScript > Black & White's spheres
+    are white shaded to grey, outlined in black, its bonds black.
+    Paper has no depth buffer, so the spheres and Ball and Stick's bond halves are painted back to
     front, each half from the rim of its sphere; CPK's bonds are left
     out, being inside its spheres. File > Plot > PNG Picture is the
     display as OpenGL draws it, spheres and all; HPGL and Space Fill's
     CPK are as before. (src/mogli/ballstick.c; glview.c; ctest mog_gl:
     drawn, shaded, zoomed, CPK's bigger, and Wireframe the picture
     without them; ctest mog_gtk: CPK's radii, measured in the picture,
-    and the plots: rendered by Ghostscript, shaded, in colour, CPK's
-    bigger.)
+    and the plots: rendered by Ghostscript, shaded, Colour and PDF in
+    colour, Black & White in greys, CPK's bigger.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

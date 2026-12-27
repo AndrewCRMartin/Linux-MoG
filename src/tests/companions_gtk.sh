@@ -484,12 +484,12 @@ menu File/Open/PDB File
 menus
 png on.png
 file on.ps
-menu File/Plot/PostScript
+menu File/Plot/PostScript/Black & White
 menu Display/Waters
 menus
 png off.png
 file off.ps
-menu File/Plot/PostScript
+menu File/Plot/PostScript/Black & White
 menu Display/Waters
 png back.png
 close

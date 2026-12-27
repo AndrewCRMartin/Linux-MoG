@@ -261,6 +261,15 @@ void             lx_submenu_add(int menu, const char *item,
 /* Hide menu number menu's item labelled label (the Amiga's item
  * numbers stay as they were) */
 void             lx_menu_remove(int menu, const char *label);
+/* The same at any depth, by the item's path ("File/Plot/PostScript"):
+   an item added to the sub-menu of the item at path, before the item
+   labelled before (NULL: at the end), with fn NULL a sub-menu, key a
+   Ctrl shortcut ("p") or NULL; and the item at path hidden
+*/
+void             LxMenuPathAdd(const char *path, const char *before,
+                               const char *label, void (*fn)(void),
+                               const char *key);
+void             LxMenuPathRemove(const char *path);
 void             lx_dialog_free(LxDialog *d);
 
 /* ---------------------------------------------------------------- */

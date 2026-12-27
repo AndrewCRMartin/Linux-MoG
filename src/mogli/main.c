@@ -732,6 +732,15 @@ OpenDisplay(void)
    lx_menu_add(0,"Quit","Preferences",lx_preferences);
    /* File > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
    lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
+   /* File > Plot > PostScript: Colour (Ctrl+P) or Black & White
+      (27.12.26 By: CLAUDE)
+   */
+   LxMenuPathRemove("File/Plot/PostScript");
+   lx_submenu_add(0,"Plot","PDF","PostScript",NULL);
+   LxMenuPathAdd("File/Plot/PostScript",NULL,"Colour",LxPSPlotColour,
+                 "p");
+   LxMenuPathAdd("File/Plot/PostScript",NULL,"Black & White",
+                 LxPSPlotBW,NULL);
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c) */
    lx_menu_remove(4,"Set Palette");

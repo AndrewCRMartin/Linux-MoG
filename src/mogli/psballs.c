@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       27.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
@@ -41,10 +41,13 @@
 
    Each sphere is a radial shading (PostScript's shfill, LanguageLevel
    3), lit from the upper left as on the display: from a highlight to
-   its colour to a dark rim, in the screen's colours (darker if behind,
-   with depth cueing), as are Ball and Stick's bonds. In the PostScript
-   plot, on white paper, each sphere is outlined in black too, so that
-   light ones (white carbons) show, and a near-white bond is black.
+   its colour to a dark rim. In the PDF plot and PostScript > Colour
+   they are in the screen's colours (darker if behind, with depth
+   cueing), as are Ball and Stick's bonds; on PostScript's white paper
+   each sphere is outlined in black too, so that light ones (white
+   carbons) show, and a near-white bond is black. PostScript > Black &
+   White's are white shaded to grey, outlined in black, their bonds
+   black.
    With no depth buffer on paper, the spheres and bond halves are
    painted back to front, each half from the rim of its own sphere, so
    that nearer ones cover those behind. All of it is clipped to the
@@ -62,6 +65,8 @@
 -  V1.0.0    27.12.26 Original
 -  V1.0.1    27.12.26 The PostScript plot's spheres and bonds in colour,
                       not grey
+-  V1.1.0    27.12.26 Three styles (LX_PLOT_*): PDF, PostScript > Colour
+                      and PostScript > Black & White (grey again)
 
 *************************************************************************/
 /* Includes
@@ -188,23 +193,42 @@ static void rgb(int colour, double c[3])
 }
 
 /************************************************************************/
-/*>static void psSphere(int j, double ppa, int paper)
+/*>int LxNearWhite(const double c[3])
+   ----------------------------------
+*//**
+
+   \param[in]     c        A colour: red, green and blue, 0 to 1
+   \return                 TRUE if it is too light to see on white paper
+
+   Its brightness (luma) over 0.85: drawn black on paper instead.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+int LxNearWhite(const double c[3])
+{
+   return(0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 0.85);
+}
+
+/************************************************************************/
+/*>static void psSphere(int j, double ppa, int style)
    --------------------------------------------------
 *//**
 
    \param[in]     j        The atom (index into mol[])
    \param[in]     ppa      Points for an Angstrom
-   \param[in]     paper    TRUE: outlined in black (the PostScript
-                           plot, on white paper)
+   \param[in]     style    LX_PLOT_SCREEN, LX_PLOT_PAPER or
+                           LX_PLOT_MONO (mog.h)
 
    Paints atom j's sphere: a radial shading from a highlight up and to
    the left of its centre, through its colour (the screen's, darker if
-   behind), to a dark rim.
+   behind; white for LX_PLOT_MONO), to a dark rim; outlined in black on
+   paper (LX_PLOT_PAPER, LX_PLOT_MONO).
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too (was white to grey)
+-  27.12.26 style for paper: grey again for Black & White
 */
-static void psSphere(int j, double ppa, int paper)
+static void psSphere(int j, double ppa, int style)
 {
    char   buf[1024];
    double x, y, r = LxBallRadius(j) * ppa,
@@ -212,11 +236,14 @@ static void psSphere(int j, double ppa, int paper)
           hi[3], lo[3];
    int    k;
 
-   rgb(LxCue(LxBallColour(j), mol[j].z < 0.0), c);
+   if(style == LX_PLOT_MONO)
+      c[0] = c[1] = c[2] = 1.0;
+   else
+      rgb(LxCue(LxBallColour(j), mol[j].z < 0.0), c);
    for(k = 0; k < 3; k++)
    {
       hi[k] = 0.4 * c[k] + 0.6;
-      lo[k] = 0.25 * c[k];
+      lo[k] = (style == LX_PLOT_MONO) ? 0.45 * c[k] : 0.25 * c[k];
    }
    atomPoints(j, &x, &y);
 
@@ -234,7 +261,7 @@ static void psSphere(int j, double ppa, int paper)
             x, y, r, hi[0], hi[1], hi[2], c[0], c[1], c[2],
             c[0], c[1], c[2], lo[0], lo[1], lo[2]);
    myputs(PSFile, buf);
-   if(paper)                         /* outlined, on white paper      */
+   if(style != LX_PLOT_SCREEN)       /* outlined, on white paper      */
    {
       snprintf(buf, sizeof(buf),
                "newpath 0 0 1 0 360 arc %.6g setlinewidth 0 setgray "
@@ -245,15 +272,16 @@ static void psSphere(int j, double ppa, int paper)
 }
 
 /************************************************************************/
-/*>static void psHalf(int a, int b, double ppa, int paper)
+/*>static void psHalf(int a, int b, double ppa, int style)
    -------------------------------------------------------
 *//**
 
    \param[in]     a        The bond's atom whose half this is
    \param[in]     b        Its other atom
    \param[in]     ppa      Points for an Angstrom
-   \param[in]     paper    TRUE: on white paper (PostScript), where a
-                           near-white half is drawn black instead
+   \param[in]     style    LX_PLOT_SCREEN, LX_PLOT_PAPER (a near-white
+                           half drawn black on the white paper) or
+                           LX_PLOT_MONO (black)
 
    Paints the half of the bond a-b nearer a, from the rim of a's sphere
    to the bond's middle (nothing if the sphere covers it), in its
@@ -263,8 +291,9 @@ static void psSphere(int j, double ppa, int paper)
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too (was black), near-white
             black on paper
+-  27.12.26 style: black again for Black & White
 */
-static void psHalf(int a, int b, double ppa, int paper)
+static void psHalf(int a, int b, double ppa, int style)
 {
    char   buf[512];
    double xa, ya, xb, yb, dx, dy, len,
@@ -279,9 +308,10 @@ static void psHalf(int a, int b, double ppa, int paper)
    if(len <= r) return;
 
    rgb(LxHalfColour(a, DoGroups || DoTorsion), c);
-   if(paper && 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 0.85)
+   if(style == LX_PLOT_MONO ||
+      (style == LX_PLOT_PAPER && LxNearWhite(c)))
    {
-      c[0] = c[1] = c[2] = 0.0;      /* white on white: black, then */
+      c[0] = c[1] = c[2] = 0.0;      /* black (white on white)        */
    }
    snprintf(buf, sizeof(buf),
             "%.6g %.6g %.6g setrgbcolor %.6g setlinewidth newpath\n"
@@ -339,26 +369,27 @@ static int collectItems(LXPSITEM *items)
 }
 
 /************************************************************************/
-/*>int LxPSSpheres(int paper)
+/*>int LxPSSpheres(int style)
    --------------------------
 *//**
 
-   \param[in]     paper    TRUE: the PostScript plot, on white paper
-                           (the spheres outlined in black); FALSE: the
-                           PDF plot, on the background colour
+   \param[in]     style    LX_PLOT_SCREEN: the PDF plot, on the
+                           background colour; LX_PLOT_PAPER: PostScript
+                           > Colour, on white paper; LX_PLOT_MONO:
+                           PostScript > Black & White (mog.h)
    \return                 TRUE if it drew the molecule (Display As >
                            Ball and Stick or CPK); FALSE for Wireframe,
                            which the plot draws itself, as before
 
    With Ball and Stick or CPK, writes the molecule to PSFile after
    ScaleForPlot(): its spheres and (Ball and Stick) bonds, back to
-   front, clipped to the picture, in the screen's colours. The labels
-   are the caller's.
+   front, clipped to the picture. The labels are the caller's.
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too: colour became paper
+-  27.12.26 paper became style: Colour or Black & White PostScript
 */
-int LxPSSpheres(int paper)
+int LxPSSpheres(int style)
 {
    LXPSITEM *items;
    double   ppa;
@@ -381,9 +412,9 @@ int LxPSSpheres(int paper)
    for(i = 0; i < n; i++)
    {
       if(items[i].kind == LX_PS_SPHERE)
-         psSphere(items[i].a, ppa, paper);
+         psSphere(items[i].a, ppa, style);
       else
-         psHalf(items[i].a, items[i].b, ppa, paper);
+         psHalf(items[i].a, items[i].b, ppa, style);
    }
    myputs(PSFile, "grestore\n");
 
