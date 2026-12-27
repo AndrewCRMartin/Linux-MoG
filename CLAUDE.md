@@ -1,10 +1,10 @@
-C source code should be split into functions which, as a general rule, should each have an individual purpose and be no longer than 65 lines in length. Code should be formatted such that lines are no longer than 72 characters wide.
+C source code should be split into functions which, as a general rule, should each have an individual purpose and be no longer than 65 lines in length. Code should be formatted such that lines are no longer than 73 characters wide.
 
 Indentation should use 3 spaces with curly brackets on their own lines.
 
-One-line comments should have the /* and */ on the same line
+One-line comments should have the /* and */ on the same line. The */ should always occupy columns 72 and 73.
 
-Multi-line comments should have the */ on a line by itself lined up with the /*
+Multi-line comments must have the */ on a line by itself lined up with the /*
 
 - Global variables are named in camel case with a leading lower case 'g' (for example, gData).
 - Global variables (whether local to a function of shared between functions in a file) are named in camel case with a leading lower case 's' (for example, sData).

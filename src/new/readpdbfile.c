@@ -38,6 +38,8 @@ typedef struct
         N_Ca_Link,
         N_NCaC_Link,
         N_NCaCO_Link;
+   int  colour[3];
+   int  style;
    BOOL active[8];
 }  EXTRAS;
 
