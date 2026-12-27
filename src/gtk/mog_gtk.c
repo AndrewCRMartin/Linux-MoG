@@ -1479,8 +1479,139 @@ static guint32 logo_ink(void)
 }
 
 /* The panel's logo: MoGLi's icon (the desktop's, as set_icons() found
-   it), LOGO_SIZE pixels square, in black and white (greys) */
+   it), LOGO_SIZE pixels square, in black and white (greys) but for
+   its molecule (colourMolecule()) */
 #define LOGO_SIZE 96
+
+/************************************************************************/
+/*>static void logoAtom(cairo_t *cr, double x, double y, double r,
+                       guint32 light, guint32 dark, guint32 edge)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in]     cr       Cairo context, in the icon's 256-unit space
+   \param[in]     x        Atom's centre across
+   \param[in]     y        Atom's centre down
+   \param[in]     r        Atom's radius
+   \param[in]     light    Colour (0xRRGGBB) of its highlight
+   \param[in]     dark     Colour (0xRRGGBB) of its edge's shading
+   \param[in]     edge     Colour (0xRRGGBB) of its outline
+
+   Draws one of the logo's atoms as a shaded sphere: lit from the upper
+   left as in mogli.svg's gradients.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void logoAtom(cairo_t *cr, double x, double y, double r,
+                     guint32 light, guint32 dark, guint32 edge)
+{
+   cairo_pattern_t *shade;
+
+   shade = cairo_pattern_create_radial(x - 0.3 * r, y - 0.4 * r, 0.0,
+                                       x - 0.3 * r, y - 0.4 * r,
+                                       1.5 * r);
+   cairo_pattern_add_color_stop_rgb(shade, 0.0,
+                                    (light >> 16) / 255.0,
+                                    ((light >> 8) & 0xFF) / 255.0,
+                                    (light & 0xFF) / 255.0);
+   cairo_pattern_add_color_stop_rgb(shade, 1.0,
+                                    (dark >> 16) / 255.0,
+                                    ((dark >> 8) & 0xFF) / 255.0,
+                                    (dark & 0xFF) / 255.0);
+   cairo_arc(cr, x, y, r, 0.0, 2.0 * G_PI);
+   cairo_set_source(cr, shade);
+   cairo_fill_preserve(cr);
+   cairo_pattern_destroy(shade);
+   cairo_set_source_rgb(cr, (edge >> 16) / 255.0,
+                        ((edge >> 8) & 0xFF) / 255.0,
+                        (edge & 0xFF) / 255.0);
+   cairo_set_line_width(cr, 1.5);
+   cairo_stroke(cr);
+}
+
+/************************************************************************/
+/*>static void logoBonds(cairo_t *cr)
+   ----------------------------------
+*//**
+
+   \param[in]     cr       Cairo context, in the icon's 256-unit space
+
+   Draws the logo molecule's three bonds, from the central atom, in
+   blue with a pale highlight along each.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void logoBonds(cairo_t *cr)
+{
+   static const double ends[3][2] = {{234, 36}, {232, 88}, {180, 34}};
+   int i;
+
+   cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+   cairo_set_source_rgb(cr, 0x1F / 255.0, 0x4F / 255.0, 0xD8 / 255.0);
+   cairo_set_line_width(cr, 7.0);
+   for(i = 0; i < 3; i++)
+   {
+      cairo_move_to(cr, 204, 62);
+      cairo_line_to(cr, ends[i][0], ends[i][1]);
+   }
+   cairo_stroke(cr);
+   cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.35);
+   cairo_set_line_width(cr, 2.0);
+   for(i = 0; i < 3; i++)
+   {
+      cairo_move_to(cr, 203, 59);
+      cairo_line_to(cr, ends[i][0] - 2, ends[i][1] - 2);
+   }
+   cairo_stroke(cr);
+}
+
+/************************************************************************/
+/*>static GdkPixbuf *colourMolecule(GdkPixbuf *grey)
+   -------------------------------------------------
+*//**
+
+   \param[in]     grey     The icon, in black and white (consumed)
+   \return                 The icon with its molecule (upper right)
+                           drawn in colour
+
+   Paints the molecule of mogli.svg over the black and white logo, at
+   the icon's own coordinates (256 units square): its bonds blue, the
+   central atom a shaded black sphere, the two to its right red and the
+   small one to its left white.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static GdkPixbuf *colourMolecule(GdkPixbuf *grey)
+{
+   int              width  = gdk_pixbuf_get_width(grey),
+                    height = gdk_pixbuf_get_height(grey);
+   cairo_surface_t *surface;
+   cairo_t         *cr;
+   GdkPixbuf       *pb;
+
+   surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width,
+                                        height);
+   cr = cairo_create(surface);
+   gdk_cairo_set_source_pixbuf(cr, grey, 0, 0);
+   cairo_paint(cr);
+   cairo_scale(cr, width / 256.0, height / 256.0);
+   logoBonds(cr);
+   logoAtom(cr, 180, 34,  9, 0xFFFFFF, 0xC8CCD0, 0x5A5A5A);   /* left  */
+   logoAtom(cr, 234, 36, 13, 0xFF9A8A, 0xC0161B, 0x6E0D10);   /* right */
+   logoAtom(cr, 232, 88, 13, 0xFF9A8A, 0xC0161B, 0x6E0D10);
+   logoAtom(cr, 204, 62, 15, 0x8A8A8A, 0x000000, 0x000000);   /* centre */
+   cairo_destroy(cr);
+   cairo_surface_flush(surface);
+   pb = gdk_pixbuf_get_from_surface(surface, 0, 0, width, height);
+   cairo_surface_destroy(surface);
+   if(pb)
+   {
+      g_object_unref(grey);
+      return(pb);
+   }
+   return(grey);
+}
+
 static GdkPixbuf *icon_logo(void)
 {
    GdkPixbuf *pb = NULL;
@@ -1491,11 +1622,16 @@ static GdkPixbuf *icon_logo(void)
    if(!pb && mog_logo)
       pb = gdk_pixbuf_scale_simple(mog_logo, LOGO_SIZE, LOGO_SIZE,
                                    GDK_INTERP_HYPER);
-   if(pb) gdk_pixbuf_saturate_and_pixelate(pb, pb, 0.0, FALSE);
+   if(pb)
+   {
+      gdk_pixbuf_saturate_and_pixelate(pb, pb, 0.0, FALSE);
+      pb = colourMolecule(pb);
+   }
    return(pb);
 }
 
-/* Under the panel: MoGLi's icon in black and white; without one (no icon
+/* Under the panel: MoGLi's icon in black and white, its molecule in
+   colour; without one (no icon
    found), the Amiga's logo, data (planar UWORD data, as ILBM2C wrote
    it) */
 void lx_panel_logo(const unsigned short *data, int width, int height,
@@ -1510,7 +1646,8 @@ void lx_panel_logo(const unsigned short *data, int width, int height,
    if(pb)
    {
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoGLi logo: the icon, in black and white\n");
+         fprintf(stderr, "MoGLi logo: the icon, in black and white, its "
+                 "molecule in colour\n");
       goto show;
    }
    pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, width, height);

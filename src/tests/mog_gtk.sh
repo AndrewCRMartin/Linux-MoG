@@ -1362,15 +1362,18 @@ for wa in 3840x2100 1920x1055 1024x600; do
       fail "window smaller than need be for $wa"
 done
 # The logo under the panel: MoGLi's icon (here src/icons', the user's
-# installed one hidden by XDG_DATA_HOME) in black and white: greys,
-# about 96 pixels square, its foot a few pixels above the display's
+# installed one hidden by XDG_DATA_HOME) in black and white: greys
+# but for its molecule (upper right: bonds blue, the atoms either side
+# red and white, the central one black), about 96 pixels square, its
+# foot a few pixels above the display's
 mkdir -p logoi/data
 printf 'shot %s/logoi/win.png\nquit 0\n' "$PWD" > logoi/s.txt
 (cd logoi && XDG_DATA_HOME=$PWD/data MOG_GTK_WORKAREA=800x700 \
    MOG_GTK_DEBUG=1 \
    MOG_GTK_SCRIPT=s.txt timeout 30 "$PROG" > out.txt 2>&1) ||
    fail "icon logo run"
-grep -q '^MoGLi logo: the icon, in black and white$' logoi/out.txt ||
+grep -q '^MoGLi logo: the icon, in black and white, its molecule in colour$' \
+   logoi/out.txt ||
    fail "logo: not the icon: $(grep '^MoGLi' logoi/out.txt | tr '\n' '/')"
 python3 -I - logoi/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys, collections
@@ -1389,20 +1392,35 @@ panel = collections.Counter(rows[j][i] for i, j in area).most_common(1)[0][0]
 area = [(i, j) for i, j in area if rows[y + 20][i] == panel]
 logo = [(i, j) for i, j in area if rows[j][i] != panel]
 grey = lambda p: max(p) - min(p) <= 12
-colour = [p for p in (rows[j][i] for i, j in logo) if not grey(p)]
-lw = max(i for i, j in logo) - min(i for i, j in logo) + 1
-lh = max(j for i, j in logo) - min(j for i, j in logo) + 1
+lx0 = min(i for i, j in logo)
+ly0 = min(j for i, j in logo)
+lw = max(i for i, j in logo) - lx0 + 1
+lh = max(j for i, j in logo) - ly0 + 1
+# the molecule: in mogli.svg's 256 units, x 164-250, y 14-106 (its
+# atoms' edges, antialiased, and the logo's measured size, 95 or 96)
+mol = lambda i, j: (164 <= (i - lx0) * 256.0 / lw <= 250 and
+                    14 <= (j - ly0) * 256.0 / lh <= 106)
+colour = [p for p in (rows[j][i] for i, j in logo if not mol(i, j))
+          if not grey(p)]
+inmol = [rows[j][i] for i, j in logo if mol(i, j)]
+red = sum(1 for p in inmol if p[0] > 150 and p[1] < 110 and p[2] < 110)
+blue = sum(1 for p in inmol if p[2] > 150 and p[0] < 90 and p[1] < 130)
+at = lambda u, v: rows[ly0 + int(v * lh / 256.0)][lx0 + int(u * lw / 256.0)]
+centre, left = at(208, 68), at(181, 35)
 foot = y - max(j for i, j in logo)
 dark = sum(1 for i, j in logo if rows[j][i][0] < 80)
 light = sum(1 for i, j in logo if rows[j][i][0] > 200)
-print('icon logo: %d pixels, %d in colour, %dx%d, foot %d above the '
-      'display\'s, dark %d, light %d' % (len(logo), len(colour), lw, lh,
-                                         foot, dark, light))
+print('icon logo: %d pixels, %d in colour outside its molecule, %dx%d, '
+      'foot %d above the display\'s, dark %d, light %d; molecule red %d, '
+      'blue %d, centre %s, left %s'
+      % (len(logo), len(colour), lw, lh, foot, dark, light, red, blue,
+         centre.hex(), left.hex()))
 sys.exit(0 if len(logo) > 6000 and not colour and 88 <= lw <= 100 and
          88 <= lh <= 100 and 0 <= foot <= 8 and dark > 200 and light > 200
-         else 1)
+         and red > 60 and blue > 15 and max(centre) < 40 and
+         min(left) > 200 else 1)
 EOS
-   fail "logo not MoGLi's icon in black and white, at the foot of the panel"
+   fail "logo not MoGLi's icon in black and white (its molecule in colour), at the foot of the panel"
 # Without MoGLi's icon (a copy of mog-gtk with no src/icons beside it,
 # none installed): the Amiga's logo under the panel, lettering the
 # panel's background colour on black, whatever the palette (mog.def's pens make pen 15, its

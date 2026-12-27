@@ -61,7 +61,8 @@ void             lx_panel_button(const char *section, struct Gadget *gadget,
                                  const char *tooltip);
 /* A panel button active (on) or greyed out (off) */
 void             lx_panel_sensitive(struct Gadget *gadget, int on);
-/* The logo under the panel: MoGLi's icon in black and white; the Amiga's
+/* The logo under the panel: MoGLi's icon in black and white (its
+ * molecule in colour); the Amiga's
  * MoGLi logo (planar UWORD data, as ILBM2C wrote it) if there is no icon */
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);

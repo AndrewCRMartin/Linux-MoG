@@ -30,7 +30,10 @@ messages, and a status bar ("Click on an atom") when MoGLi waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel), and needs libepoxy
 (libepoxy-devel, which gtk3-devel brings) for its OpenGL display.
 Under the panel is MoGLi's icon (the cat of src/icons, as the desktop
-shows it), 96 pixels square, in black and white (greys), its bottom
+shows it), 96 pixels square, in black and white (greys) but for the
+molecule at its upper right, drawn over it in colour (colourMolecule(),
+src/gtk/mog_gtk.c): blue bonds, a shaded black central atom, red atoms
+to its right and a white one to its left. Its bottom is
 level with the display's, on the status bar (the panel has no margin
 below): lx_panel_logo(), from the icon theme if installed, else
 src/icons/hicolor beside the program (bin/../src/icons, or
