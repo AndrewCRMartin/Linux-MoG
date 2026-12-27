@@ -1111,10 +1111,10 @@ SetColours(APTR object)
          any of 16.7M colours), kept from one Set Colours to the next.
          No Link: (bonds are drawn in halves, in their atoms' colours).
          A script's entries: Atom 0-1, Type 2-3, Zone 4-6, Chain 7-8,
-         Background 9, Dimming 10; its toggle 0 is Zone's CPK colours */
+         Background 9, Dimming 10 */
       static int lxcol[4],
                  lxset = FALSE,
-                 lxzonecpk = FALSE;             /* Zone by element      */
+                 lxZoneCPK = FALSE;      /* Zone by element         */
       static char lxchain[8];                   /* Chain: (empty: none) */
       int         lxback,                       /* Background:          */
                   lxdim;                        /* Dimming: (%)         */
@@ -1146,9 +1146,10 @@ SetColours(APTR object)
       lx_dialog_entries_colour(d,"Zone:",2,zone,size2,zonames,"Colour",
                                &lxcol[2]);
       /* The zone in CPK colours, each atom by its element as Colour >
-         Colour By > Atom Type does, in place of Zone's colour (entry 6,
-         greyed out while it is ticked) */
-      lx_dialog_toggle(d,"CPK colours (by atom type)",&lxzonecpk,6,6);
+         Colour By > Atom Type does, in place of Zone's colour (entry
+         6, greyed out while it is ticked). A script's toggle 0
+      */
+      lx_dialog_toggle(d,"CPK colours (by atom type)",&lxZoneCPK,6,6);
       /* A whole chain (entries 7 and 8) */
       lxchain[0] = '\0';
       lx_dialog_entries_colour(d,"Chain:",1,chain,size1,chnames,"Colour",
@@ -1194,7 +1195,7 @@ SetColours(APTR object)
                strlen(ColourColourRes2SIBuff))
                LxSetZoneColour(ColourColourRes1SIBuff,
                                ColourColourRes2SIBuff,
-                               lxzonecpk ? LX_ATOMTYPE : lxcol[2]);
+                               lxZoneCPK ? LX_ATOMTYPE : lxcol[2]);
             if(strlen(ColourColourResTypeSIBuff))
                SetResColour(ColourColourResTypeSIBuff,lxcol[1]);
             if(strlen(ColourColourAtTypeSIBuff))

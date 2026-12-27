@@ -74,7 +74,8 @@ static GQueue pend_answers = G_QUEUE_INIT;  /* next messages' answers  */
 static GQueue pend_dialogs = G_QUEUE_INIT;  /* next dialogs' answers   */
 static GQueue pend_entries = G_QUEUE_INIT;  /* "n text" for next dialog */
 static GQueue pend_choices = G_QUEUE_INIT;  /* "n k" for next dialog     */
-static GQueue pend_toggles = G_QUEUE_INIT;  /* "n v" for next dialog     */
+/* "n v" for the next dialog's check boxes (script toggle) */
+static GQueue sPendToggles = G_QUEUE_INIT;
 static char  *shot_dir = NULL;        /* "shots": save dialogs here   */
 static void script_start(const char *file);
 static void script_go(void);
@@ -2373,7 +2374,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
                   GTK_TOGGLE_BUTTON(d->f[i].radio[k]), TRUE);
          g_free(e);
       }
-      while((e = g_queue_pop_head(&pend_toggles)) != NULL)
+      while((e = g_queue_pop_head(&sPendToggles)) != NULL)
       {
          int n = -1, v = 0, c = 0;
          sscanf(e, "%d %d", &n, &v);
@@ -2922,8 +2923,8 @@ int lx_image_save(const char *file)
  *   entry N TEXT           set the next dialog's text field N
  *   choice N K             in the next dialog, pick choice K (0 = first)
  *                          of its choices N (0 = the first set)
- *   toggle N V             in the next dialog, tick check box N (0 = first)
- *                          (V 1) or untick it (V 0)
+ *   toggle N V             in the next dialog, tick check box N
+ *                          (0 = first) (V 1) or untick it (V 0)
  *   button N FRAMES        hold control button N (0 = first) for FRAMES
  *   press N                a mouse press and release on button N, as GTK
  *                          sends them (one step)
@@ -3061,7 +3062,7 @@ static void script_command(char *line)
    else if(!strcmp(cmd, "choice"))
       g_queue_push_tail(&pend_choices, g_strdup(arg));
    else if(!strcmp(cmd, "toggle"))
-      g_queue_push_tail(&pend_toggles, g_strdup(arg));
+      g_queue_push_tail(&sPendToggles, g_strdup(arg));
    else if(!strcmp(cmd, "button"))
    {
       if(a < 0 || a >= npanel || busy || !on_gadget) return;

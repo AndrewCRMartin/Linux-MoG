@@ -139,10 +139,12 @@ void LxLabelColour(void);      /* Colour > Label Colour                  */
 void LxColourByChain(void);    /* Colour > Colour By > Chain             */
 void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
 void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
-int  LxAtomTypeColour(int j);  /* atom j's colour by element (CPK)      */
+/* Atom j's colour by its element: CPK colours (colour.c) */
+int  LxAtomTypeColour(int j);
 /* A colour that is not one: colour each atom by its element
-   (LxAtomTypeColour()), as Set Colours' Zone does when its CPK colours
-   box is ticked (LxZoneColour()) */
+   (LxAtomTypeColour()), as Set Colours' Zone does when its CPK
+   colours box is ticked (LxZoneColour())
+*/
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,

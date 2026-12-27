@@ -39,8 +39,8 @@ static int ResCompare(int j, int resnum, char insert)
 /* Colour the zone spec1 to spec2 in colour, or with LX_ATOMTYPE each
    atom by its element (CPK colours): 0, or 1 (nothing coloured) if
    either is not a residue specification, 2 if they give different
-   chains.
-   (mog.def's and colour files' ZONE: UserSource.c) */
+   chains. (mog.def's and colour files' ZONE: UserSource.c)
+*/
 int LxZoneColour(char *spec1, char *spec2, int colour)
 {
    char chain1[64], chain2[64], ins1[8], ins2[8], *chain;
