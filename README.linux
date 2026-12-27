@@ -647,7 +647,9 @@ insertion code and then its chain, both optional (a space when blank):
     (src/mogli/colzone.c, from rou1.c's SetColours() and UserSource.c;
     ctest mog_gtk.)
   - Colour > Set Colours' CPK colours (by atom type), a check box under
-    Zone: while it is ticked, Apply colours the zone's atoms and bonds
+    Zone's colour button, its label to its left (a click on either
+    ticks it; LxDialogToggleRight(), src/gtk/mog_gtk.c): while it is
+    ticked, Apply colours the zone's atoms and bonds
     by element, as Colour > Colour By > Atom Type does (carbon white on
     a dark background, black on a light one, nitrogen blue, oxygen red,
     sulphur yellow, phosphorus magenta, anything else green), in place

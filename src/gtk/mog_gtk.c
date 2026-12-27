@@ -2617,6 +2617,73 @@ void lx_dialog_toggle(LxDialog *d, const char *label, int *value, int from,
    gtk_grid_attach(GTK_GRID(d->grid), c, 1, d->row++, 2, 1);
 }
 
+/************************************************************************/
+/*>static gboolean labelClicked(GtkWidget *w, GdkEventButton *e,
+                                gpointer box)
+   -------------------------------------------------------------
+*//**
+
+   \param[in]     w        The label's event box (unused)
+   \param[in]     e        The click (unused)
+   \param[in]     box      Its check button
+   \return                 TRUE: handled
+
+   A click on LxDialogToggleRight()'s label ticks or unticks its box.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static gboolean labelClicked(GtkWidget *w, GdkEventButton *e,
+                             gpointer box)
+{
+   (void)w; (void)e;
+   if(gtk_widget_is_sensitive(GTK_WIDGET(box)))
+      gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(box),
+         !gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(box)));
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxDialogToggleRight(LxDialog *d, const char *label, int *value,
+                            int from, int to)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     d        The dialog, with colour rows
+                           (lx_dialog_entries_colour())
+   \param[in]     label    The box's label
+   \param[in,out] value    TRUE if ticked: set by OK (or Apply)
+   \param[in]     from     The first entry greyed out while it is
+                           ticked (-1: none)
+   \param[in]     to       The last
+
+   lx_dialog_toggle(), but the box in the colour buttons' column, under
+   the one above, and its label to its left, ending there; a click on
+   the label ticks it too. A script's toggle, as lx_dialog_toggle()'s.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxDialogToggleRight(LxDialog *d, const char *label, int *value,
+                         int from, int to)
+{
+   GtkWidget *box  = gtk_check_button_new(),
+             *text = gtk_label_new(label),
+             *ev   = gtk_event_box_new();
+   Field     *f    = &d->f[d->nf++];
+
+   f->kind = F_TOGGLE; f->w = box; f->value = value;
+   f->from = from;     f->to = to;
+   g_signal_connect(box, "toggled", G_CALLBACK(toggle_greys), d);
+   gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
+   gtk_grid_attach(GTK_GRID(d->grid), box, LX_COLOUR_COL + 1, d->row, 1,
+                   1);
+   gtk_container_add(GTK_CONTAINER(ev), text);
+   gtk_widget_set_halign(ev, GTK_ALIGN_END);
+   gtk_widget_set_margin_end(ev, 4);
+   g_signal_connect(ev, "button-press-event", G_CALLBACK(labelClicked),
+                    box);
+   gtk_grid_attach(GTK_GRID(d->grid), ev, 1, d->row++, LX_COLOUR_COL, 1);
+}
+
 void lx_dialog_reload(LxDialog *d)
 {
    int i, k;

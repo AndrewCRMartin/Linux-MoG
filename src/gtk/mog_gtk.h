@@ -249,6 +249,10 @@ void             lx_dialog_button(LxDialog *d, const char *label, int id);
 int              lx_dialog_run(LxDialog *d, const char *ok_label,
                                const char *apply_label);
 void             lx_dialog_reload(LxDialog *d);   /* buffers -> fields   */
+/* lx_dialog_toggle(), in a dialog of colour rows: the box under their
+   colour buttons, its label to its left */
+void             LxDialogToggleRight(LxDialog *d, const char *label,
+                                     int *value, int from, int to);
 /* A slider, min to max: the script sets it as entry (the number it
  * returns) */
 int              lx_dialog_scale(LxDialog *d, const char *label, int *value,

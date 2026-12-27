@@ -1108,6 +1108,8 @@ ReadCol(APTR object)
    colour specifications which have been used.
    19.05.92 ANSIed
    27.12.26 Linux: Gradual dimming (By: CLAUDE)
+   27.12.26 Linux: CPK colours' box under Zone's colour button, its
+            label to its left (By: CLAUDE)
 */
 extern UBYTE            ColourColourRes1SIBuff[8];
 extern UBYTE            ColourColourAtm1SIBuff[8];
@@ -1182,7 +1184,8 @@ SetColours(APTR object)
          Colour By > Atom Type does, in place of Zone's colour (entry
          6, greyed out while it is ticked). A script's toggle 0
       */
-      lx_dialog_toggle(d,"CPK colours (by atom type)",&lxZoneCPK,6,6);
+      LxDialogToggleRight(d,"CPK colours (by atom type)",&lxZoneCPK,
+                          6,6);
       /* A whole chain (entries 7 and 8) */
       lxchain[0] = '\0';
       lx_dialog_entries_colour(d,"Chain:",1,chain,size1,chnames,"Colour",
