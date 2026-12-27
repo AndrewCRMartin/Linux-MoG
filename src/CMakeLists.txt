@@ -1,4 +1,4 @@
-# MoGLi for Linux: builds MoGLi (MoG) and its companions Convert,
+# MoGLi for Linux: builds MoGLi (mogli) and its companions Convert,
 # UnConvert and CPK with a GTK3 user interface, as ../bin/mogli,
 # ../bin/convert, ../bin/unconvert and ../bin/cpk. The 1991-94 code
 # still makes AmigaOS calls for files, memory and messages: a small
@@ -21,7 +21,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # tests use
 set(TOP_SRC_DIR       ${CMAKE_CURRENT_SOURCE_DIR})
 set(DATA_DIR          ${CMAKE_CURRENT_SOURCE_DIR}/../data)
-set(MOG_SRC_DIR       ${TOP_SRC_DIR}/MoG)
+set(MOG_SRC_DIR       ${TOP_SRC_DIR}/mogli)
 set(ROUTINES_DIR      ${TOP_SRC_DIR}/routines)
 set(BIOPLIB_DIR       ${TOP_SRC_DIR}/bioplib)
 set(CONVERT_SRC_DIR   ${TOP_SRC_DIR}/Convert)
@@ -46,7 +46,7 @@ set(CMAKE_DEPFILE_FLAGS_C "")
 set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
 add_custom_target(shim_headers_stamp
     COMMAND ${CMAKE_COMMAND}
-            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/gtk|${CMAKE_CURRENT_SOURCE_DIR}/mogli|${CMAKE_CURRENT_SOURCE_DIR}/mogconvert|${MOG_SRC_DIR}|${ROUTINES_DIR}|${BIOPLIB_DIR}|${CONVERT_SRC_DIR}|${UNCONVERT_SRC_DIR}|${CPK_SRC_DIR}"
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/gtk|${CMAKE_CURRENT_SOURCE_DIR}/mogconvert|${MOG_SRC_DIR}|${ROUTINES_DIR}|${BIOPLIB_DIR}|${CONVERT_SRC_DIR}|${UNCONVERT_SRC_DIR}|${CPK_SRC_DIR}"
             -DSTAMP=${SHIM_STAMP}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
     BYPRODUCTS ${SHIM_STAMP}
@@ -245,8 +245,9 @@ original_sasc_code(mogconvert)
 set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 
 # ---------------------------------------------------------------------
-# MoGLi: bin/mogli. src/MoG/includes.h brings in gtk/mog_gtk.h, which sends
-# the user interface calls to the GTK layer. src/mogli: Display > Atom
+# MoGLi: bin/mogli, from src/mogli: the 1991-94 sources, whose
+# includes.h brings in gtk/mog_gtk.h, which sends the user interface
+# calls to the GTK layer, and the Linux additions: Display > Atom
 # Selection (atomsel.c), Project > Plot > PDF (pdfplot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
@@ -262,9 +263,14 @@ add_executable(mogli
     ${MOG_SRC_DIR}/rou3.c
     ${MOG_SRC_DIR}/FileIO.c
     ${MOG_SRC_DIR}/UserSource.c
-    mogli/atomsel.c mogli/pdfplot.c mogli/atomlabel.c mogli/colzone.c
-    mogli/colour.c mogli/recentre.c mogli/glview.c)
-target_include_directories(mogli PRIVATE mogli ${MOG_SRC_DIR})
+    ${MOG_SRC_DIR}/atomsel.c
+    ${MOG_SRC_DIR}/pdfplot.c
+    ${MOG_SRC_DIR}/atomlabel.c
+    ${MOG_SRC_DIR}/colzone.c
+    ${MOG_SRC_DIR}/colour.c
+    ${MOG_SRC_DIR}/recentre.c
+    ${MOG_SRC_DIR}/glview.c)
+target_include_directories(mogli PRIVATE ${MOG_SRC_DIR})
 
 # ---------------------------------------------------------------------
 # Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB): a dialog, or with

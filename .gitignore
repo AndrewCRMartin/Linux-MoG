@@ -11,3 +11,6 @@
 /bin/cpk
 # Python byte code (src/tools, src/tests)
 __pycache__/
+# Claude Code: personal settings, and the CLAUDE.md watcher's checksum
+/.claude/settings.local.json
+/.claude/claude-md.sha1

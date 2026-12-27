@@ -1132,7 +1132,7 @@ EOS
 # To the display's left: 10 pixels of the panel's colour
 mkdir -p logo/amiga logo/data logo/bin
 cp "$PROG" logo/bin/mog-gtk
-grep '^PEN' "$(dirname "$0")/../MoG/mog.def" > logo/mog.def
+grep '^PEN' "$(dirname "$0")/../mogli/mog.def" > logo/mog.def
 printf 'shot %s/logo/win.png\nquit 0\n' "$PWD" > logo/s.txt
 (cd logo && XDG_DATA_HOME=$PWD/data AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_WORKAREA=800x700 MOG_GTK_DEBUG=1 \

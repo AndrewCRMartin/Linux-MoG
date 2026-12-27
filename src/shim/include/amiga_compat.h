@@ -142,7 +142,7 @@ typedef intptr_t        BSTR;
 #endif
 /*
  * NULL is 0L, as in the original exec/types.h (and SAS/C), not glibc's
- * ((void *)0). PowerWindows output such as src/MoG/interface.c puts NULL
+ * ((void *)0). PowerWindows output such as src/mogli/interface.c puts NULL
  * into integer fields (MenuItem.Command, Gadget.MutualExclude, ...);
  * 0L is valid there and is still a null pointer constant elsewhere. The
  * standard headers were all included above, so nothing redefines it later

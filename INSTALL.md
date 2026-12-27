@@ -91,7 +91,7 @@ checkout where it is.
 
 | Directory | Contents |
 |---|---|
-| `src/` | The sources: the 1991-94 programs `MoG`, `Convert`, `Unconvert` and `cpk`, with `routines` (their support library) and `bioplib` (BiopLib, for PDB and CSSR files); the Linux code: `gtk` (the GTK interface), `shim` (the AmigaOS compatibility layer), `mogli` (MoGLi's Linux additions), `mogconvert` (the conversions MoGLi, Convert and UnConvert share), `moglib`, `rt`, `icons`, the build (`CMakeLists.txt`, `cmake`), `tests` and `tools` |
+| `src/` | The sources: the 1991-94 programs `mogli` (MoG's sources, and MoGLi's Linux additions beside them), `Convert`, `Unconvert` and `cpk`, with `routines` (their support library) and `bioplib` (BiopLib, for PDB and CSSR files); the Linux code: `gtk` (the GTK interface), `shim` (the AmigaOS compatibility layer), `mogconvert` (the conversions MoGLi, Convert and UnConvert share), `moglib`, `rt`, `icons`, the build (`CMakeLists.txt`, `cmake`), `tests` and `tools` |
 | `data/` | Sample molecules: `FragLib` (the fragment library, used by the tests) and `Examples` |
 | `amiga/` | The original Amiga programs, distribution and sources, kept as an archive; nothing in it is built |
 | `bin/` | The built programs |

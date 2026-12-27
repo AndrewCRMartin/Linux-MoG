@@ -9,7 +9,7 @@
 /*
  * 64-bit fix: AmigaSupp.h declares InitDBuff() K&R-style with no return
  * type, so callers would treat the struct RastPort * it returns as a
- * 32-bit int and truncate it (src/MoG/main.c:532). Rename that one
+ * 32-bit int and truncate it (src/mogli/main.c:532). Rename that one
  * declaration out of the way and declare the real signature instead.
  * The implementation is src/shim/src/moglib_dbuff.c, because
  * src/routines/DBuff.c itself ends with return((int)rport2).
