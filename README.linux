@@ -227,6 +227,21 @@ panel's and status bar's colour).
     on atom does for an atom clicked. (src/mogli/recentre.c, added to
     the menu from main.c's OpenDisplay(); ctest
     mog_gtk: moved and recentred, the same picture as recentred alone.)
+  - The bonds (Wireframe and Ball and Stick) are cylinders, each half
+    in its atom's colour (or its group's), darker if behind with depth
+    cueing. Their radius (gBondRadius, LX_BOND_RADIUS in mog.h) is 0A
+    for now, which draws them a pixel across, as the lines were: one
+    pixel for each step along the bond's longer axis, its halves
+    meeting with no gap. Whatever the radius, a cylinder is never
+    drawn thinner than that, and under 3 pixels across it is plain
+    (as a line); wider, it is shaded as the spheres are, and at the
+    depth of its surface, so that it runs into the spheres. OpenGL
+    draws each half as a rectangle from its atom to the bond's middle
+    (glview.c's bondVertices(); mog_gl.c's shaders). CPK's bonds,
+    inside its spheres, are left out; an unbonded atom's cross is
+    still lines. (ctest mog_gl and mog_gtk pass unchanged; the
+    pictures are not pixel for pixel those of the lines: where a bond
+    passes exactly between two pixels, a cylinder may take the other.)
   - Display > Display As > Ball and Stick: a small sphere (radius
     0.2A, LX_BALL_RADIUS in mog.h, and at least a pixel) on each atom
     shown, in its atom's colour (or its group's, in Move Group and

@@ -12,10 +12,10 @@
    In MoGLi those routines call LxGLRotate(), LxGLTranslate() and
    LxGLZoom(), which change only the view: a rotation and translation
    (LxView, 3 x 4) and a zoom (LxZoom), all atoms alike. DrawIt() calls
-   LxGLDraw(), which hands OpenGL the bonds, the crosses of unbonded
-   atoms and the spheres of Display As, in the atoms' coordinates;
-   OpenGL turns, moves, scales, projects, shades and depth-cues them
-   (mog_gl.c's shaders).
+   LxGLDraw(), which hands OpenGL the bonds (as cylinders), the crosses
+   of unbonded atoms and the spheres of Display As, in the atoms'
+   coordinates; OpenGL turns, moves, scales, projects, shades and
+   depth-cues them (mog_gl.c's shaders).
 
    The rest of MoGLi (plots, CPK, picking, measuring, Save, Atom
    Selection, Move Group, Torsion) reads the atoms' x, y, z, h and their
@@ -164,8 +164,14 @@ static void Rgb(int colour, float c[3])
    c[2] = (float)(v & 0xFF) / 255.0f;
 }
 
-/* Vertex() makes a sphere's vertices (ballVertices()): off in A */
-static int sBall = FALSE;
+/* What Vertex() makes: a line's (LX_GL_LINE), a sphere's
+   (LX_GL_SPHERE, ballVertices(): off in A) or a cylinder's
+   (LX_GL_CYLINDER, bondVertices()), and the cylinder's radius (A) */
+#define LX_GL_LINE     0.0f
+#define LX_GL_SPHERE   1.0f
+#define LX_GL_CYLINDER 2.0f
+static float sKind   = LX_GL_LINE,
+             sRadius = 0.0f;
 
 /* One vertex: atom a (or the middle of a and b), off pixels away; in
    colour (darker, LxCue(), if a is behind) */
@@ -186,7 +192,8 @@ static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
    v->mid    = mid ? 1.0f : 0.0f;
    v->off[0] = dx;
    v->off[1] = dy;
-   v->ball   = sBall ? 1.0f : 0.0f;
+   v->ball   = sKind;
+   v->radius = sRadius;
    Rgb(LxCue(colour, FALSE), v->col);
    Rgb(LxCue(colour, TRUE),  v->dim);
 }
@@ -215,12 +222,79 @@ static void ballVertices(int j)
          colour = LxBallColour(j);
    float r      = (float)LxBallRadius(j);
 
-   sBall = TRUE;
+   sKind = LX_GL_SPHERE;
    for(k = 0; k < 6; k++)
    {
       Vertex(j, j, 0, r * corner[k][0], r * corner[k][1], colour);
    }
-   sBall = FALSE;
+   sKind = LX_GL_LINE;
+}
+
+/************************************************************************/
+/*>static void bondVertices(int a, int b, int colour)
+   --------------------------------------------------
+*//**
+
+   \param[in]     a        The bond's atom whose half this is
+   \param[in]     b        Its other atom
+   \param[in]     colour   The half's colour
+
+   The half of the bond a-b nearer a for OpenGL, a cylinder: the
+   rectangle from a to the bond's middle, as two triangles, as wide as
+   the cylinder, radius LxBondRadius() (A), but never less than a pixel
+   (mog_gl.c's vertex shader), shaded and at the depth of its surface
+   by the fragment shader.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void bondVertices(int a, int b, int colour)
+{
+   static const float corner[6][2] = {{0,-1}, {1,-1}, {1,1},
+                                      {0,-1}, {1,1},  {0,1}};
+   int k;
+
+   sKind   = LX_GL_CYLINDER;
+   sRadius = (float)LxBondRadius();
+   for(k = 0; k < 6; k++)
+   {
+      Vertex(a, b, 0, corner[k][0], corner[k][1], colour);
+   }
+   sKind   = LX_GL_LINE;
+   sRadius = 0.0f;
+}
+
+/************************************************************************/
+/*>static void glBonds(void)
+   -------------------------
+*//**
+
+   The bonds (Wireframe and Ball and Stick), as cylinders, each in two
+   halves, each its atom's colour (or its group's: Move Group,
+   Torsion); none to a hidden atom (Atom Selection, Waters). CPK's are
+   inside its spheres, so left out.
+
+-  27.12.26 Original (the bonds of LxGLDraw(), as lines)   By: CLAUDE
+*/
+static void glBonds(void)
+{
+   int groups = DoGroups || DoTorsion,
+       j, k, i;
+
+   if(gDisplayAs == LX_CPK) return;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      if(mol[j].unlinked || LX_HIDE(j)) continue;
+      for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
+      {
+         i = j + mol[j].link[k];
+         if(LX_HIDE(i)) continue;
+         bondVertices(j, i, groups ? LxGroupColour(mol[j].group)
+                                   : mol[j].atcol);
+         bondVertices(i, j, groups ? LxGroupColour(mol[i].group)
+                                   : mol[i].atcol);
+      }
+   }
 }
 
 /************************************************************************/
@@ -248,13 +322,13 @@ static void glBalls(void)
    }
 }
 
-/* DrawIt(): the bonds in halves, each its atom's colour (or its
-   group's: Move Group, Torsion), a cross for each unbonded atom, and
-   the spheres of Display As (glBalls()); hidden atoms (Atom Selection)
-   left out. TRUE */
+/* DrawIt(): a cross (lines) for each unbonded atom, the bonds as
+   cylinders (glBonds()) and the spheres of Display As (glBalls());
+   hidden atoms (Atom Selection) left out. TRUE
+   27.12.26 The bonds cylinders, not lines (By: CLAUDE) */
 int LxGLDraw(struct RastPort *ras_p)
 {
-   int groups = DoGroups || DoTorsion, j, k, i, c, lines;
+   int groups = DoGroups || DoTorsion, j, c, lines;
    NVerts = 0;
    for(j = 0; j < NAtom; j++)
    {
@@ -266,22 +340,11 @@ int LxGLDraw(struct RastPort *ras_p)
          Vertex(j, j, 0,  2.0f,  2.0f, c);
          Vertex(j, j, 0, -2.0f,  2.0f, c);
          Vertex(j, j, 0,  2.0f, -2.0f, c);
-         continue;
-      }
-      for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
-      {
-         i = j + mol[j].link[k];
-         if(LX_HIDE(j) || LX_HIDE(i)) continue;
-         Vertex(j, i, 0, 0.0f, 0.0f, c);
-         Vertex(j, i, 1, 0.0f, 0.0f, c);
-         c = groups ? LxGroupColour(mol[i].group) : mol[i].atcol;
-         Vertex(i, j, 1, 0.0f, 0.0f, c);
-         Vertex(i, j, 0, 0.0f, 0.0f, c);
-         c = groups ? LxGroupColour(mol[j].group) : mol[j].atcol;
       }
    }
    lines = NVerts;
-   glBalls();                    /* Display As > Ball and Stick */
+   glBonds();                    /* cylinders                     */
+   glBalls();                    /* Display As > Ball and Stick   */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);

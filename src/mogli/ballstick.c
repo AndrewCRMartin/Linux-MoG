@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       27.12.26
    \brief      Display > Display As: Wireframe, Ball and Stick or CPK
 
@@ -56,6 +56,7 @@
 -  V1.1.0    27.12.26 Display As > CPK
 -  V1.2.0    27.12.26 Shaded, by OpenGL alone: no LxDrawBalls() or
                       LxBallOrder()
+-  V1.3.0    27.12.26 The bonds' cylinders: gBondRadius, LxBondRadius()
 
 *************************************************************************/
 /* Includes
@@ -81,6 +82,10 @@
 /* Display As: LX_WIREFRAME, LX_BALLSTICK or LX_CPK */
 int gDisplayAs = LX_WIREFRAME;
 
+/* The radius (A) of the bonds' cylinders: 0, as thin as can be seen
+   (a pixel), as the lines were */
+double gBondRadius = LX_BOND_RADIUS;
+
 /************************************************************************/
 /* Prototypes
 */
@@ -103,6 +108,23 @@ int LxBallColour(int j)
 {
    if(DoGroups || DoTorsion) return(LxGroupColour(mol[j].group));
    return(mol[j].atcol);
+}
+
+/************************************************************************/
+/*>double LxBondRadius(void)
+   -------------------------
+*//**
+
+   \return                 The radius of the bonds' cylinders (A)
+
+   gBondRadius, never less than 0. The display draws a cylinder at
+   least a pixel across however small it is (mog_gl.c).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+double LxBondRadius(void)
+{
+   return((gBondRadius > 0.0) ? gBondRadius : 0.0);
 }
 
 /************************************************************************/

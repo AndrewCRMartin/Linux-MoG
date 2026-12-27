@@ -141,11 +141,14 @@ void             lx_status(const char *text);
  * with mid 1, the middle of a and b's pixels, moved off pixels (a
  * cross), coloured col, or dim if a is behind the centre (rgb, 0-1).
  * With ball 1, off is in Angstroms instead, scaled as a is (at least
- * a pixel): a sphere's triangle (Display As > Ball and Stick). The
- * first lines vertices are GL_LINES, the rest GL_TRIANGLES */
+ * a pixel): a sphere's triangle (Display As > Ball and Stick). With
+ * ball 2, a corner of the cylinder of radius (A) from a to the middle
+ * of a and b's pixels: off[0] 0 at a, 1 at the middle; off[1] -1 or 1
+ * its side (at least a pixel across). The first lines vertices are
+ * GL_LINES, the rest GL_TRIANGLES */
 typedef struct
 {
-   float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3], ball;
+   float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3], ball, radius;
 } LxGLVertex;
 void             lx_gl_scene(const LxGLVertex *v, int n, int lines,
                              unsigned long background);

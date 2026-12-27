@@ -61,7 +61,19 @@ static GtkWidget       *gl_area = NULL;
    (or the mean of a and b's), nearer smaller, LX_GL_DEPTH A each way.
    A sphere's vertex (ball 1) is a corner of the square around it, off
    (+-r, +-r) in A, scaled as the atom is but at least a pixel across:
-   uv is where in the square (-1 to 1), for the fragment shader */
+   uv is where in the square (-1 to 1), for the fragment shader.
+   A cylinder's vertex (ball 2: a bond's half, cylinder()) is a corner
+   of the rectangle from atom a's pixel to the bond's middle (off.x 0
+   or 1), off.y (-1 or 1) its side: as wide as the cylinder (radius,
+   A, scaled as the atom is) or, if that is less, a pixel across along
+   the bond's major axis, as a line is drawn; and half a pixel (along
+   that axis) longer at each end, so that no end is on a pixel's
+   centre: the pixels of a and the middle are drawn, as the lines drew
+   them (the middle's by the half drawn second). Under 3 pixels
+   across, it is a line's colour (sphere 0); else shaded (sphere 2),
+   with uv.x across it (-1 to 1), side the way across on the screen,
+   vz its axis's depth
+   27.12.26 Cylinders (By: CLAUDE) */
 #define LX_GL_DEPTH "10000.0"
 static const char *vs_src =
    "#version 150\n"
@@ -74,21 +86,49 @@ static const char *vs_src =
    "in vec2  off;\n"
    "in vec3  col; in vec3 dim;\n"
    "in float ball;\n"
+   "in float radius;\n"
    "out vec3 c;\n"
    "out vec2 uv;\n"
+   "out float vz;\n"
    "flat out float sphere, cz, rad;\n"
+   "flat out vec2 side;\n"
    "vec2 pixel(vec3 p, float h)\n"
    "{\n"
    "   vec4 v = view * vec4(p, 1.0);\n"
    "   return trunc(vec2(halfsize.x + v.x * zoom / h,\n"
    "                     halfsize.y - aspect * (v.y * zoom / h)));\n"
    "}\n"
+   "void cylinder(inout vec2 p, inout float z)\n"
+   "{\n"
+   "   vec2  q     = trunc((p - 0.5 + pixel(b, hb)) / 2.0) + 0.5;\n"
+   "   vec2  d     = q - p;\n"
+   "   float len   = length(d),\n"
+   "         major = max(abs(d.x), abs(d.y)),\n"
+   "         h     = off.x > 0.5 ? (ha + hb) / 2.0 : ha,\n"
+   "         w     = 2.0 * radius * zoom / h,\n"
+   "         hw    = 0.0,\n"
+   "         ext   = 0.0;\n"
+   "   vec2  u     = vec2(1.0, 0.0);\n"
+   "   if(len > 0.0)\n"
+   "   {\n"
+   "      u  = d / len;\n"
+   "      hw  = 0.5 * max(w, major / len);\n"
+   "      ext = 0.5 * len / major;\n"
+   "   }\n"
+   "   side   = vec2(-u.y, u.x);\n"
+   "   uv     = vec2(off.y, 0.0);\n"
+   "   rad    = radius;\n"
+   "   sphere = w < 3.0 ? 0.0 : 2.0;\n"
+   "   p     += (off.x > 0.5 ? d : vec2(0.0))\n"
+   "            + u * (off.x > 0.5 ? ext : -ext) + side * off.y * hw;\n"
+   "   if(off.x > 0.5) z = (z + (view * vec4(b, 1.0)).z) / 2.0;\n"
+   "}\n"
    "void main()\n"
    "{\n"
    "   vec2  p = pixel(a, ha);\n"
    "   float z = (view * vec4(a, 1.0)).z;\n"
    "   c = z < 0.0 ? dim : col;\n"
-   "   if(mid > 0.5)\n"
+   "   if(mid > 0.5 && ball < 1.5)\n"
    "   {\n"
    "      p = trunc((p + pixel(b, hb)) / 2.0);\n"
    "      z = (z + (view * vec4(b, 1.0)).z) / 2.0;\n"
@@ -97,41 +137,56 @@ static const char *vs_src =
    "   rad    = 0.0;\n"
    "   uv     = vec2(0.0);\n"
    "   p     += 0.5;\n"
-   "   if(ball > 0.5)\n"
+   "   if(ball > 0.5 && ball < 1.5)\n"
    "   {\n"
    "      rad = abs(off.x);\n"
    "      uv  = off / rad;\n"
    "      p  += off * vec2(1.0, aspect) * max(zoom / ha, 1.0 / rad);\n"
    "   }\n"
-   "   else p += off;\n"
+   "   else if(ball < 0.5) p += off;\n"
+   "   side = vec2(0.0);\n"
+   "   if(ball > 1.5) cylinder(p, z);\n"
    "   cz = z;\n"
+   "   vz = z;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0,\n"
    "                      -z / " LX_GL_DEPTH ", 1.0);\n"
    "}\n";
 
-/* A line: its colour. A sphere: the square's pixels inside its circle,
-   lit from the upper left and in front (diffuse, with some ambient,
-   and a highlight), at the depth of the sphere's surface there */
+/* A line (or a cylinder under 3 pixels across): its colour. A
+   sphere: the square's pixels inside its circle; a cylinder: its
+   rectangle's, the surface's normal turning across it (side, on the
+   screen; y down). Each lit from the upper left and in front
+   (diffuse, with some ambient, and a highlight), at the depth of its
+   surface there
+   27.12.26 Cylinders (By: CLAUDE) */
 static const char *fs_src =
    "#version 150\n"
    "in vec3 c;\n"
    "in vec2 uv;\n"
+   "in float vz;\n"
    "flat in float sphere, cz, rad;\n"
+   "flat in vec2 side;\n"
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
    "   if(sphere > 0.5)\n"
    "   {\n"
-   "      float r2 = dot(uv, uv);\n"
+   "      float r2 = dot(uv, uv), z = cz;\n"
+   "      vec3  n;\n"
    "      if(r2 > 1.0) discard;\n"
-   "      vec3  n  = vec3(uv.x, -uv.y, sqrt(1.0 - r2));\n"
+   "      if(sphere > 1.5)\n"
+   "      {\n"
+   "         n = vec3(uv.x * side.x, -uv.x * side.y, sqrt(1.0 - r2));\n"
+   "         z = vz;\n"
+   "      }\n"
+   "      else n = vec3(uv.x, -uv.y, sqrt(1.0 - r2));\n"
    "      vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
    "      float d  = max(dot(n, l), 0.0);\n"
    "      float sp = pow(max(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
    "                         0.0), 40.0);\n"
    "      colour = vec4(c * (0.25 + 0.75 * d) + vec3(0.4 * sp), 1.0);\n"
-   "      gl_FragDepth = 0.5 - (cz + n.z * rad) /\n"
+   "      gl_FragDepth = 0.5 - (z + n.z * rad) /\n"
    "                           (2.0 * " LX_GL_DEPTH ");\n"
    "   }\n"
    "   else\n"
@@ -223,6 +278,7 @@ static void make_objects(void)
    attrib(prog, "col", 3, offsetof(LxGLVertex, col));
    attrib(prog, "dim", 3, offsetof(LxGLVertex, dim));
    attrib(prog, "ball", 1, offsetof(LxGLVertex, ball));
+   attrib(prog, "radius", 1, offsetof(LxGLVertex, radius));
 
    oprog = program(ovs_src, ofs_src);
    glGenVertexArrays(1, &ovao);

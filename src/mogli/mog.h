@@ -176,6 +176,13 @@ int  LxNearWhite(const double c[3]);
 /* A sphere's colour (glview.c) */
 int  LxBallColour(int j);
 double LxBallRadius(int j);    /* a sphere's radius (A) */
+/* The bonds' cylinders (Wireframe and Ball and Stick): their radius
+   (A), gBondRadius; LX_BOND_RADIUS, 0, is a pixel across, as thin as
+   can be seen (ballstick.c)
+*/
+#define LX_BOND_RADIUS 0.0
+extern double gBondRadius;
+double LxBondRadius(void);
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():
