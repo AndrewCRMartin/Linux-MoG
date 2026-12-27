@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #include "includes.h"
 #include "mog.h"
@@ -174,6 +175,9 @@ static void Rgb(int colour, float c[3])
    c[2] = (float)(v & 0xFF) / 255.0f;
 }
 
+/* Vertex() makes a sphere's vertices (ballVertices()): off in A */
+static int sBall = FALSE;
+
 /* One vertex: atom a (or the middle of a and b), off pixels away; in
    colour (darker, LxCue(), if a is behind) */
 static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
@@ -193,8 +197,70 @@ static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
    v->mid    = mid ? 1.0f : 0.0f;
    v->off[0] = dx;
    v->off[1] = dy;
+   v->ball   = sBall ? 1.0f : 0.0f;
    Rgb(LxCue(colour, FALSE), v->col);
    Rgb(LxCue(colour, TRUE),  v->dim);
+}
+
+/************************************************************************/
+/*>static void ballVertices(int j)
+   -------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+
+   Atom j's sphere (Display As > Ball and Stick) for OpenGL: a disc of
+   radius LX_BALL_RADIUS (A), as LX_BALL_SIDES triangles from its
+   centre; OpenGL scales it as the atom is (mog_gl.c).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+#define LX_BALL_SIDES 16
+static void ballVertices(int j)
+{
+   int    k,
+          e,
+          colour = LxBallColour(j);
+   double step   = 2.0 * 3.14159265358979 / LX_BALL_SIDES;
+
+   sBall = TRUE;
+   for(k = 0; k < LX_BALL_SIDES; k++)
+   {
+      Vertex(j, j, 0, 0.0f, 0.0f, colour);
+      for(e = k; e <= k + 1; e++)
+      {
+         Vertex(j, j, 0, (float)(LX_BALL_RADIUS * cos(e * step)),
+                         (float)(LX_BALL_RADIUS * sin(e * step)),
+                colour);
+      }
+   }
+   sBall = FALSE;
+}
+
+/************************************************************************/
+/*>static void glBalls(void)
+   -------------------------
+*//**
+
+   With Display As > Ball and Stick chosen, the spheres of the atoms
+   shown, back to front (LxBallOrder()), after the bonds.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void glBalls(void)
+{
+   int *order,
+       n,
+       i;
+
+   if(!gBallStick) return;
+
+   n = LxBallOrder(&order);
+   for(i = 0; i < n; i++)
+   {
+      ballVertices(order[i]);
+   }
+   free(order);
 }
 
 /* DrawIt() with OpenGL: the bonds in halves, each its atom's colour (or
@@ -203,7 +269,7 @@ static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
    out. TRUE if done (OpenGL) */
 int LxGLDraw(struct RastPort *ras_p)
 {
-   int groups = DoGroups || DoTorsion, j, k, i, c;
+   int groups = DoGroups || DoTorsion, j, k, i, c, lines;
    if(!LxGL) return(FALSE);
    NVerts = 0;
    for(j = 0; j < NAtom; j++)
@@ -230,7 +296,9 @@ int LxGLDraw(struct RastPort *ras_p)
          c = groups ? LxGroupColour(mol[j].group) : mol[j].atcol;
       }
    }
-   lx_gl_scene(Verts, NVerts, lx_rgb(LxBackground));
+   lines = NVerts;
+   glBalls();                    /* Display As > Ball and Stick */
+   lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);
    if(DoTorsion) ShowTorAngle(ras_p);

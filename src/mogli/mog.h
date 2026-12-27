@@ -151,6 +151,19 @@ int  LxAtomTypeColour(int j);
 */
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
+/* Display > Display As (ballstick.c): Ball and Stick, a sphere of
+   radius LX_BALL_RADIUS (A) on each atom (gBallStick), or Wireframe
+*/
+#define LX_BALL_RADIUS 0.2
+extern int gBallStick;
+void LxBallAndStick(void);
+void LxWireframe(void);
+/* The spheres: drawn (DrawIt()), or the atoms shown back to front and
+   a sphere's colour (glview.c)
+*/
+void LxDrawBalls(struct RastPort *rp);
+int  LxBallOrder(int **order);
+int  LxBallColour(int j);
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():

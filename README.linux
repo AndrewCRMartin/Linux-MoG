@@ -216,6 +216,17 @@ panel's and status bar's colour).
     on atom does for an atom clicked. (src/mogli/recentre.c, added to
     the menu from main.c's OpenDisplay(); ctest
     mog_gtk: moved and recentred, the same picture as recentred alone.)
+  - Display > Display As > Ball and Stick: a small sphere (a filled
+    disc, radius 0.2A, LX_BALL_RADIUS in mog.h, and at least a pixel)
+    on each atom shown, over the bonds, in its atom's colour (or its
+    group's, in Move Group and Torsion), darker if behind with depth
+    cueing; drawn back to front, so nearer spheres cover those behind.
+    Display > Display As > Wireframe goes back to the bonds alone (as
+    MoGLi starts), the view as it is. The spheres are on the display
+    only: not in plots or CPK. With OpenGL they are triangles, scaled
+    by the zoom as it goes on. (src/mogli/ballstick.c; glview.c; ctest
+    mog_gl: the same drawn by OpenGL as by MoGLi, zoomed with it, and
+    Wireframe the picture without them.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

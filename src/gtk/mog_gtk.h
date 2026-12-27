@@ -139,13 +139,16 @@ void             lx_status(const char *text);
  * OpenGL (else drawn by the rastport calls, as on the Amiga). The
  * scene: GL_LINES, each vertex the atom a (its h, MoGLi's ENTRY h), or,
  * with mid 1, the middle of a and b's pixels, moved off pixels (a
- * cross), coloured col, or dim if a is behind the centre (rgb, 0-1) */
+ * cross), coloured col, or dim if a is behind the centre (rgb, 0-1).
+ * With ball 1, off is in Angstroms instead, scaled as a is (at least
+ * a pixel): a sphere's triangle (Display As > Ball and Stick). The
+ * first lines vertices are GL_LINES, the rest GL_TRIANGLES */
 typedef struct
 {
-   float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3];
+   float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3], ball;
 } LxGLVertex;
 int              lx_gl(void);
-void             lx_gl_scene(const LxGLVertex *v, int n,
+void             lx_gl_scene(const LxGLVertex *v, int n, int lines,
                              unsigned long background);
 /* The view: MoGLi's coordinates turned and moved by m (3 x 4: rotation,
  * then translation in column 3), zoom times larger; the pixel as

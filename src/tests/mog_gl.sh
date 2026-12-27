@@ -150,6 +150,34 @@ both look
 views look
 pictures look 0 203040
 pictures look 1 203040
+
+# ---- Display As > Ball and Stick: a sphere on each atom, the same
+# drawn by OpenGL (triangles, scaled by the zoom) as by MoGLi; then
+# Wireframe: the bonds alone, as at the start; Ball and Stick again,
+# turned, zoomed in and out
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'png @OUT@.0.png' 'menu Display/Display As/Ball and Stick' \
+   'png @OUT@.1.png' 'menu Display/Display As/Wireframe' \
+   'png @OUT@.5.png' 'menu Display/Display As/Ball and Stick' \
+   'button 3 6' 'png @OUT@.2.png' 'wheel -2' 'png @OUT@.3.png' \
+   'wheel 4' 'png @OUT@.4.png' 'view' 'quit 0' > balls.txt
+both balls
+views balls
+for k in 0 1 2 3 4 5; do pictures balls $k 000000; done
+for m in gl sw; do
+   wire=$(count balls.$m.0.png 000000)
+   ball=$(count balls.$m.1.png 000000)
+   [ $((wire - ball)) -gt 300 ] ||
+      fail "Ball and Stick ($m): no spheres ($wire, $ball background)"
+done
+# (the zoom: in, more drawn than before; out, less)
+[ "$(count balls.gl.3.png 000000)" -lt "$(count balls.gl.2.png 000000)" ] &&
+[ "$(count balls.gl.4.png 000000)" -gt "$(count balls.gl.2.png 000000)" ] ||
+   fail "Ball and Stick: the spheres not zoomed with OpenGL"
+for m in gl sw; do
+   [ "$(differ balls.$m.0.png balls.$m.5.png)" = 0 ] ||
+      fail "Wireframe ($m): not the picture without spheres"
+done
 a=$(count look.gl.0.png C08040) b=$(count look.sw.0.png C08040)
 [ "$b" -gt 200 ] && [ $(( (a - b) * (a - b) * 100 )) -lt $((b * b)) ] ||
    fail "labels: $a label pixels with OpenGL, $b without"

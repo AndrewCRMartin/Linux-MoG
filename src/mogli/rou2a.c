@@ -652,6 +652,8 @@ translateb(int x,
    group number, else it is done on the stored colour number. The routine
    also handles depth cueing, etc.
    19.05.92 ANSIed and documented
+   27.12.26 Linux: then the spheres of Display As > Ball and Stick
+            (LxDrawBalls()) (By: CLAUDE)
 */
 DrawIt(struct RastPort *ras_p)
 {
@@ -713,6 +715,8 @@ DrawIt(struct RastPort *ras_p)
             }
          }
       }
+      /* Linux: Display As > Ball and Stick (ballstick.c) */
+      LxDrawBalls(ras_p);
       if(DoTorsion) ShowTorAngle(ras_p);
    }
    else
@@ -766,6 +770,8 @@ DrawIt(struct RastPort *ras_p)
             }
          }
       }
+      /* Linux: Display As > Ball and Stick (ballstick.c) */
+      LxDrawBalls(ras_p);
    }
    
    return(0);

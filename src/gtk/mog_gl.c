@@ -5,9 +5,10 @@
 
    The display is a GtkGLArea, GTK's own OpenGL widget: the only part of
    the window that is OpenGL. MoGLi hands it (lx_gl_scene()) the bonds,
-   each as two halves, and the crosses of unbonded atoms, in MoGLi's own
-   coordinates, and (lx_gl_view()) the view: a rotation and translation
-   (3 x 4) and a zoom. The vertex shader does what MoGLi's xrotate1() ...
+   each as two halves, and the crosses of unbonded atoms (lines), and
+   the spheres of Display As > Ball and Stick (triangles), in MoGLi's
+   own coordinates, and (lx_gl_view()) the view: a rotation and
+   translation (3 x 4) and a zoom. The vertex shader does what MoGLi's xrotate1() ...
    zrotate2(), translate(), magnify() and MakeDispArray() did for every
    atom on every frame: it turns, moves and scales each atom, finds its
    pixel as MakeDispArray() did (HalfScrWidth + x / h, HalfScrHeight -
@@ -40,6 +41,8 @@ static int    ready = 0;              /* the GL objects are made          */
 
 static LxGLVertex *verts = NULL;      /* the scene                        */
 static int         nverts = 0, cap = 0, uploaded = -1;
+/* How many of verts[] are lines; the rest are triangles (spheres) */
+static int         sLines = 0;
 
 static float  view[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 static float  zoom = 1.0f, halfw, halfh, aspect = 1.0f;
@@ -65,6 +68,7 @@ static const char *vs_src =
    "in float mid;\n"
    "in vec2  off;\n"
    "in vec3  col; in vec3 dim;\n"
+   "in float ball;\n"
    "out vec3 c;\n"
    "vec2 pixel(vec3 p, float h)\n"
    "{\n"
@@ -76,7 +80,14 @@ static const char *vs_src =
    "{\n"
    "   vec2 p = pixel(a, ha);\n"
    "   if(mid > 0.5) p = trunc((p + pixel(b, hb)) / 2.0);\n"
-   "   p += off + 0.5;\n"
+   "   if(ball > 0.5)\n"           /* a sphere: off in A, >= 1 pixel */
+   "   {\n"
+   "      float s = zoom / ha, l = length(off);\n"
+   "      if(l > 0.0) s = max(s, 1.0 / l);\n"
+   "      p += off * vec2(1.0, aspect) * s;\n"
+   "   }\n"
+   "   else p += off;\n"
+   "   p += 0.5;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0, 0.0, 1.0);\n"
    "   c = (view * vec4(a, 1.0)).z < 0.0 ? dim : col;\n"
@@ -169,6 +180,7 @@ static void make_objects(void)
    attrib(prog, "off", 2, offsetof(LxGLVertex, off));
    attrib(prog, "col", 3, offsetof(LxGLVertex, col));
    attrib(prog, "dim", 3, offsetof(LxGLVertex, dim));
+   attrib(prog, "ball", 1, offsetof(LxGLVertex, ball));
 
    oprog = program(ovs_src, ofs_src);
    glGenVertexArrays(1, &ovao);
@@ -220,7 +232,9 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform1f(glGetUniformLocation(prog, "aspect"), aspect);
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
-   if(nverts) glDrawArrays(GL_LINES, 0, nverts);
+   if(sLines) glDrawArrays(GL_LINES, 0, sLines);
+   if(nverts > sLines)
+      glDrawArrays(GL_TRIANGLES, sLines, nverts - sLines);
 
    /* MoGLi's own drawing, its background colour clear */
    if(overlay_fn && (pix = overlay_fn(&ow, &oh)) != NULL)
@@ -379,7 +393,8 @@ unsigned long lx_gl_background(void)
 /* ---------------------------------------------------------------- */
 /* For MoGLi (mog_gtk.h)                                              */
 /* ---------------------------------------------------------------- */
-void lx_gl_scene(const LxGLVertex *v, int n, unsigned long background)
+void lx_gl_scene(const LxGLVertex *v, int n, int lines,
+                 unsigned long background)
 {
    if(n > cap)
    {
@@ -389,6 +404,7 @@ void lx_gl_scene(const LxGLVertex *v, int n, unsigned long background)
    }
    if(n) memcpy(verts, v, (size_t)n * sizeof(LxGLVertex));
    nverts = n;
+   sLines = (lines < n) ? lines : n;
    bg_rgb = background & 0xFFFFFFul;
    bg[0]  = (float)((background >> 16) & 0xFF) / 255.0f;
    bg[1]  = (float)((background >> 8) & 0xFF) / 255.0f;

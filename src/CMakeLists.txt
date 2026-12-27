@@ -269,6 +269,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
     ${MOG_SRC_DIR}/recentre.c
+    ${MOG_SRC_DIR}/ballstick.c
     ${MOG_SRC_DIR}/glview.c)
 target_include_directories(mogli PRIVATE ${MOG_SRC_DIR})
 
