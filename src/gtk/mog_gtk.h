@@ -238,7 +238,7 @@ void             lx_dialog_reload(LxDialog *d);   /* buffers -> fields   */
  * returns) */
 int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
                                  int min, int max, const char *unit);
-/* Project > Preferences: the animation speed (frames a second while a
+/* File > Preferences: the animation speed (frames a second while a
  * panel button is held, 2 to 50, 10 at first), kept in
  * $XDG_CONFIG_HOME/mog/preferences */
 void             lx_preferences(void);

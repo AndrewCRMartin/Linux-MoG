@@ -17,7 +17,7 @@ directory is `src/build`.
   it those tests are skipped.
 - `Xvnc` (TigerVNC), for the OpenGL display's test, which runs on a
   headless X server with Mesa's OpenGL. Without it that test is skipped.
-- Ghostscript (`gs`), for MoGLi's Project > Plot > PDF; only when it is
+- Ghostscript (`gs`), for MoGLi's File > Plot > PDF; only when it is
   used. It is also used by its test, which skips that part without it.
 
 Fedora:

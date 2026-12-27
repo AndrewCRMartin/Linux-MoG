@@ -15,6 +15,9 @@ unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
 # MoGLi's preferences here, not the user's
 export MOG_GTK_PREFS=$WORK/config/mogli/preferences
+# The display at the size the clicks below were measured on (broadway
+# has no screen, so without this the menu bar's width would set it)
+export MOG_GTK_DISPLAY=270x158
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)
@@ -49,7 +52,7 @@ trap shm_tidy EXIT
 # and the 10 pixels left of the display)
 cat > script.txt <<'EOF'
 file mol.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 png start.png
 menu Calculate/Distance
 click 23 52
@@ -74,11 +77,11 @@ png colour.png
 menu Display/Labels/Show Coordinates
 click 23 52
 file out.ps
-menu Project/Plot/PostScript
+menu File/Plot/PostScript
 file out.png
-menu Project/Plot/PNG Picture
+menu File/Plot/PNG Picture
 file out.mog
-menu Project/Save As/MoG File
+menu File/Save As/MoG File
 png before.png
 drag left 60 0
 png roty.png
@@ -166,7 +169,7 @@ done
 cp "$(dirname "$SAMPLE")/butane.mog" butane.mog
 cat > torsion.txt <<'EOF'
 file butane.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 sensitive
 png tor0.png
 button 7 5
@@ -269,7 +272,7 @@ rm -f two.mog two.txt two.out two.png
 # black (group 0) with "Tor: nan"; then Torsion as usual
 cat > nan.txt <<'EOF'
 file butane.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 png nan0.png
 menu Modify/Torsion
 drag right+ctrl 0 -10
@@ -295,7 +298,7 @@ rm -f nan.txt nan.out nan0.png nan1.png
 lone='  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'
 { echo "   15"; sed -n 2p butane.mog; echo "$lone"; sed -n 3,16p butane.mog; } > k1.mog
 { echo "   15"; sed -n 2,16p butane.mog; echo "$lone"; } > k2.mog
-printf 'file butane.mog\nmenu Project/Open/MoG File\nfile k0.out.mog\nmenu Project/Save As/MoG File\nquit 0\n' > k.txt
+printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.mog\nmenu File/Save As/MoG File\nquit 0\n' > k.txt
 GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
    timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
 vg=""
@@ -303,7 +306,7 @@ vg=""
 # broadway socket sending uninitialised bytes, not MoGLi's)
 command -v valgrind > /dev/null && vg="valgrind -q"
 for k in k1 k2; do
-   printf 'file %s.mog\nmenu Project/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu Project/Save As/MoG File\nquit 0\n' $k $k > k.txt
+   printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu File/Save As/MoG File\nquit 0\n' $k $k > k.txt
    GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
       timeout 120 $vg "$PROG" > k.out 2>&1 &&
    ! grep -q 'Invalid \(write\|read\)\|corrupted' k.out ||
@@ -316,7 +319,7 @@ rm -f k.txt k.out k0.out.mog k1.mog k2.mog k1.out.mog k2.out.mog
 # Rotate button (pngframe: before the button is let go, when
 # EndDisplay() puts them up) with C1 labelled differs from one without
 for v in a b; do
-   { echo "file butane.mog"; echo "menu Project/Open/MoG File"
+   { echo "file butane.mog"; echo "menu File/Open/MoG File"
      [ $v = a ] && echo "click 114 31"
      echo "pngframe lf$v.png"; echo "button 1 3"; echo "quit 0"; } > lf.txt
    GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=lf.txt \
@@ -329,7 +332,7 @@ rm -f lf.txt lfa.png lfb.png
 # however far the molecule was moved first (so the same picture), and
 # a second time moves it no further
 for v in a b; do
-   { echo "file butane.mog"; echo "menu Project/Open/MoG File"
+   { echo "file butane.mog"; echo "menu File/Open/MoG File"
      [ $v = b ] && { echo "button 8 4"; echo "button 11 3"; echo "button 13 3"; }
      echo "menu Display/Recentre"; echo "png r$v.png"
      echo "menu Display/Recentre"; echo "quit 0"; } > r.txt
@@ -350,7 +353,7 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=r.txt \
    fail "no Display/Recentre after Centre on atom"
 rm -f r.txt ra.out rb.out ra.png rb.png
 
-# Project > Preferences, before Quit; the animation speed: 20 frames
+# File > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50
 prun() {
    GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
@@ -360,35 +363,35 @@ prun() {
 # busy the machine is, so a faster speed is checked by the speed MoGLi
 # says it is using)
 hold() {
-   printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
+   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
    local s=$(date +%s%N)
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out || fail "held button run"
    echo $(( ($(date +%s%N) - s) / 1000000 ))
 }
 mkdir -p amiga
 printf 'menus\nquit 0\n' > menus.txt
-prun menus.txt | grep -A2 '^MENU: Project/User$' | tr '\n' ' ' |
-   grep -q 'Project/Preferences MENU: Project/Quit' ||
-   fail "no Project/Preferences before Quit"
+prun menus.txt | grep -A2 '^MENU: File/User$' | tr '\n' ' ' |
+   grep -q 'File/Preferences MENU: File/Quit' ||
+   fail "no File/Preferences before Quit"
 ms=$(hold); echo "20 frames at 10 fps: $ms ms"
 [ "$ms" -ge 1800 ] || fail "10 fps too fast"
 grep -qx 'MoGLi animation: 10 fps' hold.out || fail "10 fps not in use"
-printf 'entry 0 50\ndialog cancel\nmenu Project/Preferences\nquit 0\n' > p.txt
+printf 'entry 0 50\ndialog cancel\nmenu File/Preferences\nquit 0\n' > p.txt
 prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> Cancel' || fail "Cancel"
 [ ! -e config/mogli/preferences ] || fail "Cancel saved the preferences"
-printf 'entry 0 50\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+printf 'entry 0 50\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' || fail "OK"
 grep -qx 'fps=50' config/mogli/preferences || fail "fps not saved"
 ms=$(hold); echo "20 frames at 50 fps: $ms ms"
 [ "$ms" -ge 360 ] || fail "50 fps too fast"
 grep -qx 'MoGLi animation: 50 fps' hold.out || fail "50 fps not in use"
-printf 'entry 0 99\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+printf 'entry 0 99\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 prun p.txt > /dev/null
 grep -qx 'fps=50' config/mogli/preferences || fail "fps over 50 accepted"
 rm -r config
 # Without MOG_GTK_PREFS: ~/.config/mogli/preferences, or with MOG_DATA set
 # that directory's preferences, read first and always written
-printf 'entry 0 30\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+printf 'entry 0 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
 grep -qx 'fps=30' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
 [ ! -e xdg/mog ] || fail "saved in ~/.config/mog"
@@ -396,7 +399,7 @@ grep -qx 'fps=30' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
 grep -qx 'MoGLi animation: 30 fps' hold.out ||
    fail "~/.config/mogli's preferences not read with no MOG_DATA ones"
-printf 'entry 0 20\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+printf 'entry 0 20\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    prun p.txt > /dev/null)
 grep -qx 'fps=20' data/preferences  || fail "not saved in MOG_DATA"
@@ -412,7 +415,7 @@ mkdir -p xdg/mog && printf '[Animation]\nfps=40\n' > xdg/mog/preferences
    prun hold.txt > hold.out)
 grep -qx 'MoGLi animation: 40 fps' hold.out ||
    fail "~/.config/mog's preferences not read with no ~/.config/mogli"
-printf 'entry 0 25\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+printf 'entry 0 25\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
 grep -qx 'fps=25' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
 grep -qx 'fps=40' xdg/mog/preferences || fail "~/.config/mog's changed"
@@ -434,7 +437,7 @@ cp "$1" "$d/got.cpk" && echo ran >> "$d/runs"
 EOS
 chmod +x fakecpk/cpk
 cpkrun() {
-   printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\n%b' "$1" > cpk.txt
+   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\n%b' "$1" > cpk.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun cpk.txt
 }
 runs() { [ -e fakecpk/runs ] && wc -l < fakecpk/runs || echo 0; }
@@ -470,7 +473,7 @@ VERSION 2.0
    2.400   0.000   0.000    1    0    0    0    0    0    0    0 CA   SER   216 B
    3.600   0.000   0.000    0    0    0    0    0    0    0    0 CA   THR   217
 EOS
-printf 'file ins.mog\nmenu Project/Open/MoG File\nwait\nfile ins2.mog\nmenu Project/Save As/MoG File\nquit 0\n' > ins.txt
+printf 'file ins.mog\nmenu File/Open/MoG File\nwait\nfile ins2.mog\nmenu File/Save As/MoG File\nquit 0\n' > ins.txt
 prun ins.txt > /dev/null
 [ "$(sed -n '4,7p' ins2.mog | cut -c66- | tr '\n' '|')" = \
   "CA   GLY   215   L|CA   HIS   215 A L|CA   SER   216 B  |CA   THR   217    |" ] ||
@@ -490,7 +493,7 @@ VERSION 2.0
    1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
    0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
 EOS
-printf 'file lab.mog\nmenu Project/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu Project/Plot/PostScript\nquit 0\n' > lab.txt
+printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu File/Plot/PostScript\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
 grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
    fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
@@ -526,7 +529,7 @@ chmod +x fakecpk/cpk
 # zone RES1 RES2: the x of each atom coloured red
 zone() {
    rm -f fakecpk/got.cpk
-   printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 4\ndialog apply\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
+   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 4\ndialog apply\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
        fakecpk/got.cpk
@@ -537,7 +540,7 @@ zone() {
 [ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 7 ] ||
    fail "Run CPK: the other atoms not pen 1's colour"
 # Defaults > Write: the pens' colours, not all 0 (the same bug)
-printf 'file w.def\nmenu Project/Defaults/Write\nquit 0\n' > w.txt
+printf 'file w.def\nmenu File/Defaults/Write\nquit 0\n' > w.txt
 prun w.txt > /dev/null
 grep -qx 'PEN 1 15 9 0' w.def && grep -qx 'PEN 4 15 0 0' w.def ||
    fail "Write Defaults: pens $(grep '^PEN [14] ' w.def | tr '\n' ' ')"
@@ -550,7 +553,7 @@ rm -f w.txt w.def
 # Set Colouring's buttons: Reset, Apply (was Do It!), Cancel, OK (Apply,
 # then close). Reset makes every atom colour 1 (orange), after a zone
 # made red
-printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 4\ndialog apply\ndialog 10\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 4\ndialog apply\ndialog 10\nmenu Colour/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Set Colouring' zone.out | tr '\n' '|')" = \
   "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> OK|" ] ||
@@ -559,7 +562,7 @@ AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    fail "Set Colouring Reset: not every atom colour 1"
 # OK applies, then closes; Cancel does not apply
 printf 'file zone.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 wait
 entry 4 L24
 entry 5 L30
@@ -591,7 +594,7 @@ EOS
 }
 # Set Colours' colour buttons: a zone in #123456, as Run CPK and the
 # screen show it
-printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 #123456\ndialog apply\nmenu Colour/Set Colours\npng any.png\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 #123456\ndialog apply\nmenu Colour/Set Colours\npng any.png\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 0.070588 0.203922 0.337255 ' fakecpk/got.cpk)" = 4 ] ||
    fail "Set Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
@@ -601,7 +604,7 @@ AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 # chain RUN...: the colours Run CPK gives, in atom order, as RRGGBB
 chain() {
    rm -f fakecpk/got.cpk
-   { printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\n'
+   { printf 'file zone.mog\nmenu File/Open/MoG File\nwait\n'
      printf '%s\n' "$@"
      printf 'menu Space Fill/Run CPK\nquit 0\n'; } > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
@@ -631,8 +634,8 @@ want="AA0000 0000AA AA0000 AA0000 AA0000 AA0000 $o $o $o 0000FF 0000FF "
    fail "colour file CHAIN: $(chain 'file c.col' 'menu Colour/Read Colour File')"
 grep -q '^MESSAGE' zone.out && fail "colour file CHAIN: $(grep '^MESSAGE' zone.out)"
 cp c.col c.def
-[ "$(chain 'file c.def' 'menu Project/Defaults/Read')" = "$want" ] ||
-   fail "defaults CHAIN: $(chain 'file c.def' 'menu Project/Defaults/Read')"
+[ "$(chain 'file c.def' 'menu File/Defaults/Read')" = "$want" ] ||
+   fail "defaults CHAIN: $(chain 'file c.def' 'menu File/Defaults/Read')"
 printf 'CHAIN H red\n' > c.col
 [ "$(chain 'file c.col' 'menu Colour/Read Colour File')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
@@ -725,7 +728,7 @@ printf 'Colour/Set Colours\nColour/Colour By/Chain\nColour/Colour By/Residue\nCo
    cmp -s - colmenu.txt || fail "Colour menu: $(tr '\n' ' ' < colmenu.txt)"
 # Background Colour and Label Colour (the colour chooser: entry 0), and
 # Defaults > Write writes them as #RRGGBB
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 #203040\nmenu Colour/Background Colour\nentry 0 #C08040\nmenu Colour/Label Colour\nmenu Display/Labels/All Atoms\npng bl.png\nfile w.def\nmenu Project/Defaults/Write\nquit 0\n' > bl.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Colour/Background Colour\nentry 0 #C08040\nmenu Colour/Label Colour\nmenu Display/Labels/All Atoms\npng bl.png\nfile w.def\nmenu File/Defaults/Write\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 grep -q '^DIALOG: Background Colour -> OK' bl.out &&
 grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
@@ -737,7 +740,7 @@ grep -qx 'LABELPEN #C08040' w.def && grep -qx 'BACKCOLOUR #203040' w.def ||
 # Set Colours' Background: (entry 9) starts as the background now
 # (black), which Apply keeps; Apply with another sets it; Cancel does
 # not
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 C1\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng sb0.png\nentry 9 #304050\ndialog apply\nmenu Colour/Set Colours\npng sb1.png\nentry 9 #FFFFFF\ndialog cancel\nmenu Colour/Set Colours\npng sb2.png\nquit 0\n' > sb.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng sb0.png\nentry 9 #304050\ndialog apply\nmenu Colour/Set Colours\npng sb1.png\nentry 9 #FFFFFF\ndialog cancel\nmenu Colour/Set Colours\npng sb2.png\nquit 0\n' > sb.txt
 prun sb.txt > sb.out
 [ "$(count sb0.png 000000)" -gt 20000 ] && [ "$(count sb0.png C06030)" -gt 0 ] ||
    fail "Set Colours Background: not kept black"
@@ -746,14 +749,14 @@ prun sb.txt > sb.out
 cmp -s sb1.png sb2.png || fail "Set Colours Background: Close changed it"
 rm -f sb.txt sb.out sb0.png sb1.png sb2.png
 # ... and read back (Defaults > Read), as mog.def would be
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile w.def\nmenu Project/Defaults/Read\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bl.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile w.def\nmenu File/Defaults/Read\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 [ "$(count bl2.png 203040)" -gt 20000 ] && [ "$(count bl2.png C08040)" -gt 50 ] ||
    fail "Defaults > Read: BACKCOLOUR and LABELPEN not read"
 # A colour file (Colour > Read Colour File): #RRGGBB, or a standard
 # colour's number (2: green); a zone across chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 2\nZONE L24 H25 #FFFFFF\n' > z.col
-printf 'file zone.mog\nmenu Project/Open/MoG File\nwait\nfile z.col\nmenu Colour/Read Colour File\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Colour/Read Colour File\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 0.000000 1.000000 0.501961 ' fakecpk/got.cpk)" = 4 ] &&
 [ "$(grep -c ' 0.000000 1.000000 0.000000 ' fakecpk/got.cpk)" = 2 ] &&
@@ -772,7 +775,7 @@ VERSION 2.0
    0.000   3.000  -5.000    1    0    0    0    0    0    0    0 CA   ALA     3    
    3.000   3.000  -5.000    0    0    0    0    0    0    0    0 CA   ALA     4    
 EOS
-printf 'file dc.mog\nmenu Project/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
+printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
 prun dc.txt > dc.out
 a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
 a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
@@ -783,7 +786,7 @@ a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 # what was set; the slider starts where it is set (an Apply with it as
 # it opens keeps 50%. Not a shot: that can crash broadwayd, as above)
 dim() {
-   printf 'file dc.mog\nmenu Project/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
+   printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
    prun dc.txt > dc.out
    echo "$(count dd.png C06030) $(count dd.png 603018) $(count dd.png 804020)"
 }
@@ -799,13 +802,13 @@ dim() {
    fail "Dimming: the slider did not start at 50%"
 # DIMMING percent (mog.def, Defaults): Defaults > Write writes it;
 # Defaults > Read and mog.def (at start) read it; beyond 0-100, kept to it
-printf 'entry 10 50\ndialog ok\nmenu Colour/Set Colours\nfile dim.def\nmenu Project/Defaults/Write\nquit 0\n' > dc.txt
+printf 'entry 10 50\ndialog ok\nmenu Colour/Set Colours\nfile dim.def\nmenu File/Defaults/Write\nquit 0\n' > dc.txt
 prun dc.txt > dc.out
 grep -qx 'DIMMING 50' dim.def || fail "Write Defaults: $(grep DIMMING dim.def)"
 # (its DIMMING line only: the file's NODEPTHCUE would turn it off)
 grep DIMMING dim.def > dim2.def
-[ "$(dim 'file dim2.def\nmenu Project/Defaults/Read')" = "$a1 $b1 0" ] ||
-   fail "Defaults > Read DIMMING 50: $(dim 'file dim2.def\nmenu Project/Defaults/Read')"
+[ "$(dim 'file dim2.def\nmenu File/Defaults/Read')" = "$a1 $b1 0" ] ||
+   fail "Defaults > Read DIMMING 50: $(dim 'file dim2.def\nmenu File/Defaults/Read')"
 mkdir -p dimdef && cp dc.mog dimdef/ && printf 'DIMMING 50\n' > dimdef/mog.def
 ( cd dimdef && dim '' ) > dimdef/got || true
 [ "$(cat dimdef/got)" = "$a1 $b1 0" ] || fail "mog.def DIMMING 50: $(cat dimdef/got)"
@@ -825,7 +828,7 @@ VERSION 2.0
    9.000   0.000  -5.000    0    0    0    0    0    0    0    0 C    ALA     1    
 EOS
 half() {
-   printf 'file hb.mog\nmenu Project/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nmenu Project/Plot/PDF\nquit 0\n' "$1" > hb.txt
+   printf 'file hb.mog\nmenu File/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nmenu File/Plot/PDF\nquit 0\n' "$1" > hb.txt
    prun hb.txt > hb.out
    echo "$(count hb.png FF0000) $(count hb.png FF9900) $(count hb.png AA6600) $(count hb.png AA0000)"
 }
@@ -857,7 +860,7 @@ rm -f hb.mog hb.txt hb.out hb.png hb.pdf hb.ppm
 # the chain tests above use it), and a colour file's LINK is an "Error
 # in command file", colouring nothing
 printf 'LINK C1 C2 #FF0000\n' > lk.col
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile lk.col\nmenu Colour/Read Colour File\npng lk.png\nquit 0\n' > lk.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile lk.col\nmenu Colour/Read Colour File\npng lk.png\nquit 0\n' > lk.txt
 prun lk.txt > lk.out
 grep -q '^MESSAGE: Error in command file -> ' lk.out || fail "LINK: not refused: $(grep -v ^MENU lk.out)"
 [ "$(count lk.png FF0000)" = 0 ] || fail "LINK: coloured $(count lk.png FF0000) pixels red"
@@ -866,9 +869,9 @@ rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png bl2.png w.def z.col \
       dc.mog dc.txt dc.out dc0.png dc1.png dd.png
 rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
 
-# Project > Quit and Ctrl-Q quit at once; only the window's close
+# File > Quit and Ctrl-Q quit at once; only the window's close
 # button asks "Quit-Are you sure?" (above). (quit 3: not quit)
-for how in 'menu Project/Quit' 'key <Control>q'; do
+for how in 'menu File/Quit' 'key <Control>q'; do
    printf '%s\nquit 3\n' "$how" > q.txt
    prun q.txt > q.out; rc=$?
    [ $rc -eq 0 ] || fail "$how: did not quit ($rc)"
@@ -876,16 +879,16 @@ for how in 'menu Project/Quit' 'key <Control>q'; do
 done
 rm -f q.txt q.out
 
-# Project > Plot > PDF: the PostScript plot in the screen's colours,
-# made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (Project > Paper, or here
+# File > Plot > PDF: the PostScript plot in the screen's colours,
+# made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (File > Paper, or here
 # a defaults file), the page is cropped to the picture
 printf 'menus\nquit 0\n' > pm.txt
-prun pm.txt | grep '^MENU: Project/Plot/' | sed 's/^MENU: //' > plotmenu.txt
-printf 'Project/Plot/PNG Picture\nProject/Plot/PostScript\nProject/Plot/PDF\nProject/Plot/HPGL\n' |
-   cmp -s - plotmenu.txt || fail "Project > Plot: $(tr '\n' ' ' < plotmenu.txt)"
+prun pm.txt | grep '^MENU: File/Plot/' | sed 's/^MENU: //' > plotmenu.txt
+printf 'File/Plot/PNG Picture\nFile/Plot/PostScript\nFile/Plot/PDF\nFile/Plot/HPGL\n' |
+   cmp -s - plotmenu.txt || fail "File > Plot: $(tr '\n' ' ' < plotmenu.txt)"
 if command -v gs >/dev/null; then
    echo EPSF > ep.def
-   printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Colour/Set Colours\nfile pl.pdf\nmenu Project/Plot/PDF\nfile ep.def\nmenu Project/Defaults/Read\nfile ep.pdf\nmenu Project/Plot/PDF\nquit 0\n' > pdf.txt
+   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Colour/Set Colours\nfile pl.pdf\nmenu File/Plot/PDF\nfile ep.def\nmenu File/Defaults/Read\nfile ep.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
    prun pdf.txt > /dev/null
    for f in pl ep; do
       head -c 5 $f.pdf | grep -q '^%PDF-' || fail "Plot > PDF: $f.pdf is no PDF"
@@ -918,7 +921,7 @@ EOS
    rm -f pl.pdf pl.ppm ep.pdf ep.def
 fi
 # No Ghostscript: a message, no PDF and no .ps left
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nfile ng.pdf\nmenu Project/Plot/PDF\nquit 0\n' > pdf.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
 GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_SCRIPT=pdf.txt timeout 60 env PATH=/nonexistent "$PROG" 2>&1 |
    grep -qx 'MESSAGE: PDF needs Ghostscript (gs), which is not installed -> OK' ||
@@ -931,7 +934,7 @@ rm -f pm.txt plotmenu.txt pdf.txt
 # Butane's C1-C4 as first drawn (as above); the values from its file
 cat > measure.txt <<'EOF'
 file butane.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 menu Calculate/Distance
 click 114 31
 click 113 63
@@ -992,12 +995,12 @@ grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
 # and no crash (Save As MoG File crashed in WriteCoords())
 cat > empty.txt <<'EOF'
 file empty.mog
-menu Project/Save As/MoG File
-menu Project/Save/MoG File
+menu File/Save As/MoG File
+menu File/Save/MoG File
 file empty.pdb
-menu Project/Save As/PDB File
+menu File/Save As/PDB File
 file empty.cssr
-menu Project/Save As/CSSR File
+menu File/Save As/CSSR File
 quit 0
 EOF
 prun empty.txt > empty.out || fail "Save with no molecule: crashed"
@@ -1009,7 +1012,7 @@ ls empty.* | grep -qv 'empty\.\(txt\|out\)$' && fail "Save with no molecule: a f
 # their bonds are not drawn, labelled, picked or plotted
 cat > hyd.txt <<'EOF'
 file mol.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 menus
 png h_on.png
 menu Display/Labels/All Atoms
@@ -1021,13 +1024,13 @@ png h_off.png
 menu Display/Labels/Show Coordinates
 click 23 52
 file off.ps
-menu Project/Plot/PostScript
+menu File/Plot/PostScript
 menus
 menu Display/Atom Selection/Hydrogens
 png h_back.png
 click 23 52
 file on.ps
-menu Project/Plot/PostScript
+menu File/Plot/PostScript
 quit 0
 EOF
 prun hyd.txt > hyd.out || fail "Hydrogens run"
@@ -1056,7 +1059,7 @@ esac
 
 # A panel button's tooltip goes when it is pressed, and comes back once
 # the pointer leaves the button
-printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\ntooltips\npress 1\ntooltips\nwait\ntooltips\nleave 1\ntooltips\nquit 0\n' > tips.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\ntooltips\npress 1\ntooltips\nwait\ntooltips\nleave 1\ntooltips\nquit 0\n' > tips.txt
 prun tips.txt | grep '^TOOLTIPS:' | cut -d' ' -f2-4 > tips.out
 printf '1 1 1\n1 0 1\n1 0 1\n1 1 1\n' | cmp -s - tips.out ||
    { cat tips.out; fail "tooltips"; }

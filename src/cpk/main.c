@@ -196,7 +196,7 @@ main(int argc, char **argv)
 */
 extern struct Menu Menu1;
 
-/* GTK: Project > Save IFF becomes Export, with a sub-menu of formats
+/* GTK: File > Save IFF becomes Export, with a sub-menu of formats
    (ExportImage() in rou1.c) */
 extern struct MenuItem MenuItem15;
 extern struct IntuiText IText52;
@@ -284,7 +284,7 @@ Die(char *string)
 QuitProgram(APTR object)
 {
    /* Linux: only the window's close button asks (object (APTR)1, from
-      LxQuit()); Project > Quit, or Ctrl-Q, quits at once
+      LxQuit()); File > Quit, or Ctrl-Q, quits at once
    */
    if(object == (APTR)1)
    {

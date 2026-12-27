@@ -135,7 +135,7 @@ int SaveAs(APTR object);
 int ImportStructure(int type);
 int ExportStructure(int type, int ask);
 
-/* GTK: Project > Open, Save and Save As are sub-menus of MoG File (as
+/* GTK: File > Open, Save and Save As are sub-menus of MoG File (as
    they were), PDB File and CSSR File. The conversions are Convert's and
    UnConvert's (src/mogconvert).
 */
@@ -694,9 +694,9 @@ OpenDisplay(void)
    ScreenWidth   = ScrWidth + 100;
    HalfScrWidth  = ScrWidth/2.0;
    HalfScrHeight = ScrHeight/2.0;
-   /* Project > Preferences, before Quit */
+   /* File > Preferences, before Quit */
    lx_menu_add(0,"Quit","Preferences",lx_preferences);
-   /* Project > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
+   /* File > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
    lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c) */
@@ -745,7 +745,7 @@ Die(char *string)
 QuitProgram(APTR object)
 {
    /* Linux: only the window's close button asks (object (APTR)1, from
-      LxQuit()); Project > Quit, or Ctrl-Q, quits at once
+      LxQuit()); File > Quit, or Ctrl-Q, quits at once
    */
    if(object == (APTR)1)
    {

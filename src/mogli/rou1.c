@@ -1397,7 +1397,7 @@ static int LxHasExt(char *file, char *ext)
 /***************************************************************************/
 /*>ImportStructure(int type)
    -------------------------
-   GTK: Project > Open > PDB File or CSSR File (type MC_PDB, MC_CSSR).
+   GTK: File > Open > PDB File or CSSR File (type MC_PDB, MC_CSSR).
    Convert's routines make the file, all its atoms, a MoG file (in a
    temporary file), which is read as by Open > MoG File.
 */
@@ -1496,7 +1496,7 @@ int LxLoadFile(char *file)
 /***************************************************************************/
 /*>ExportStructure(int type, int ask)
    ----------------------------------
-   GTK: Project > Save As > PDB File or CSSR File (type MC_PDB, MC_CSSR;
+   GTK: File > Save As > PDB File or CSSR File (type MC_PDB, MC_CSSR;
    ask TRUE), and Save > PDB File or CSSR File (ask FALSE: as Save, the
    name last given for that type, asking only if there is none). The
    structure is written as by Save (to a temporary file), which

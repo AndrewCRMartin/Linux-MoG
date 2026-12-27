@@ -106,7 +106,7 @@ EOS
 }
 
 # ---- OpenGL there, and not with MOG_GL=0
-printf 'file butane.mog\nmenu Project/Open/MoG File\nwait\nview\nquit 0\n' > start.txt
+printf 'file butane.mog\nmenu File/Open/MoG File\nwait\nview\nquit 0\n' > start.txt
 both start
 grep -q '^MoGLi display: OpenGL' start.gl.out || {
    echo "no OpenGL on this X server: skipped"
@@ -122,7 +122,7 @@ views start
 # ---- The panel's buttons, held, the mouse's drags and the wheel, then
 # Set View, Recentre and a smaller window; the pictures, the window's
 # too
-printf '%s\n' 'file butane.mog' 'menu Project/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'button 1 5' 'button 3 4' 'button 9 1' 'button 14 2' 'png @OUT@.0.png' 'view' \
    'drag left 50 -40' 'drag left+shift 30 20' 'drag right 10 -10' \
    'drag left+ctrl 0 -10' 'wheel 2' 'png @OUT@.1.png' 'shot @OUT@.w.png' 'view' \
@@ -140,7 +140,7 @@ for k in 0 1 2 3 4; do pictures move $k 000000; done
 # ---- Labels (on the overlay) while turning, a background and label
 # colour, and depth cue (on at the start: the far half of each bond
 # dim; then off)
-printf '%s\n' 'file butane.mog' 'menu Project/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'entry 0 #203040' 'menu Colour/Background Colour' \
    'entry 0 #C08040' 'menu Colour/Label Colour' \
    'menu Display/Labels/All Atoms' 'button 3 6' 'png @OUT@.0.png' 'view' \
@@ -178,16 +178,16 @@ c=$(colours look.gl.1.png look.sw.1.png 3) || fail "depth cue off: colours $c"
 # ---- Picking after a turn with OpenGL, and Torsion: the four atoms
 # picked where MoGLi's own maths shows them, a turn about the bond, the
 # torsion angle and the file saved
-printf '%s\n' 'file butane.mog' 'menu Project/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'button 1 3' 'button 9 2' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out MOG_GL=0
 at() { awk -v j="$1" '$1 == "VIEW:" && $2 == j {print $7, $8}' where.out; }
-printf '%s\n' 'file butane.mog' 'menu Project/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'button 1 3' 'button 9 2' 'menu Modify/Torsion' \
    "click $(at 0)" "click $(at 1)" "click $(at 2)" "click $(at 3)" 'view' \
    'button 7 4' 'status' 'button 3 3' 'drag left 20 10' 'button 6 2' 'status' \
    'png @OUT@.0.png' 'view' 'menu Modify/Torsion' \
-   'file @OUT@.mog' 'menu Project/Save As/MoG File' 'quit 0' > tor.txt
+   'file @OUT@.mog' 'menu File/Save As/MoG File' 'quit 0' > tor.txt
 both tor
 views tor
 pictures tor 0 000000
@@ -201,13 +201,13 @@ cmp -s tor.gl.mog butane.mog && fail "torsion: the file saved is unchanged"
 # moved alone; its new place saved
 { echo "   15"; sed -n 2,16p butane.mog
   echo '  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'; } > two.mog
-printf '%s\n' 'file two.mog' 'menu Project/Open/MoG File' 'wait' 'view' 'quit 0' > where.txt
+printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out MOG_GL=0
-printf '%s\n' 'file two.mog' 'menu Project/Open/MoG File' 'wait' \
+printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" 'button 9 5' 'button 11 3' \
    'button 1 4' 'drag right 40 -60' 'wheel -2' 'png @OUT@.0.png' 'view' \
    'menu Modify/Move Group' 'button 3 6' 'png @OUT@.1.png' 'view' \
-   'file @OUT@.mog' 'menu Project/Save As/MoG File' 'quit 0' > group.txt
+   'file @OUT@.mog' 'menu File/Save As/MoG File' 'quit 0' > group.txt
 both group
 views group
 pictures group 0 000000

@@ -1,9 +1,9 @@
 /*************************************************************************
 
-   pdfplot.c: Project > Plot > PDF (the GTK build only; README.linux).
+   pdfplot.c: File > Plot > PDF (the GTK build only; README.linux).
 
-   The plot is Project > Plot > PostScript's (doPSPlot(), rou2b.c): the
-   same picture, place and size on the page (Project > Paper), line
+   The plot is File > Plot > PostScript's (doPSPlot(), rou2b.c): the
+   same picture, place and size on the page (File > Paper), line
    widths and labels, but in the colours on the screen: the background
    colour fills the picture, each bond and cross is drawn in the colour
    DrawIt() (rou2a.c) draws it in, darker if depth cueing makes it so,
@@ -12,7 +12,7 @@
 
    It is written, as PostScript, to a temporary file, which Ghostscript
    (gs, its pdfwrite device) makes the PDF file. With EPSF set in
-   Project > Paper, the page is cropped to the picture (gs -dEPSCrop),
+   File > Paper, the page is cropped to the picture (gs -dEPSCrop),
    as an EPS file would be.
 
 *************************************************************************/

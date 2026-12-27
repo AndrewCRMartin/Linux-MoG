@@ -48,7 +48,7 @@
 #define MenuNumRender         0x0040        /* 0000 0000 0100 0000 */
 #define MenuNumSaveIFF        0x0060        /* 0000 0000 0110 0000 */
 #define MenuNumRemoveImage    0x0080        /* 0000 0000 1000 0000 */
-/* GTK: Project > Export has a sub-menu (IFF, PNG, JPEG) in place of
+/* GTK: File > Export has a sub-menu (IFF, PNG, JPEG) in place of
    Save IFF: enable and disable the whole item */
 #undef  MenuNumSaveIFF
 #define MenuNumSaveIFF        (0x0060|(NOSUB<<11))

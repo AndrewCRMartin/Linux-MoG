@@ -47,8 +47,8 @@ panel's and status bar's colour).
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
     To Back minimises the window ("Minimise Window").
-  - Project > Plot > PDF (GTK only; src/mogli/pdfplot.c), after
-    PostScript: the PostScript plot (Project > Paper's settings: the
+  - File > Plot > PDF (GTK only; src/mogli/pdfplot.c), after
+    PostScript: the PostScript plot (File > Paper's settings: the
     same picture, place, size, line widths and labels) in the colours
     on the screen: the background fills the picture, each bond is in
     the colour it is drawn in on the screen (depth cueing's darker
@@ -63,12 +63,12 @@ panel's and status bar's colour).
     the buttons go at the animation speed (10 frames a second at
     first). A button's tooltip goes once it is pressed, until the
     pointer leaves it.
-  - Quitting: Project > Quit, or its shortcut Ctrl-Q, quits at once,
-    in MoGLi and CPK; only the window's close button asks "Quit-Are you
+  - Quitting: File > Quit, or its shortcut Ctrl-Q, quits at once, in
+    MoGLi and CPK; only the window's close button asks "Quit-Are you
     sure?" (on the Amiga both ask). QuitProgram() in src/mogli/main.c
     and src/cpk/main.c. (ctest mog_gtk and
     companions_gtk; scripts press a shortcut with "key <Control>q".)
-  - Project > Preferences (GTK only, before Quit; it is not in the Amiga
+  - File > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the animation
     speed with a slider, 2 to 50 fps. OK keeps it, in
     $MOG_DATA/preferences if MOG_DATA is set (see "MoGLi's data
@@ -119,7 +119,11 @@ panel's and status bar's colour).
     make no difference as a window's pixels are square), but no more
     than leaves room on the screen for the whole window, panel and all.
     The molecule stays centred. (MOG_GTK_DEBUG=1 prints the sizes;
-    MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests.)
+    MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests. With
+    no screen, broadway's, the window opens at its natural size, the
+    display as wide as the menu bar leaves; MOG_GTK_DISPLAY=WxH opens
+    the display at W x H instead, so a test's clicks stay where its
+    atoms are.)
   - Lines and labels are drawn at the screen's full resolution (HiDPI
     too), each in its own colour: there are no pens (below).
   - Colours without pens (src/mogli/colour.c): on the Amiga every
@@ -190,7 +194,7 @@ panel's and status bar's colour).
     bond has no colour of its own drawn (so no LINK, above).
     (LxDrawBond(), src/mogli/colour.c, from DrawIt(); the PDF plot the
     same; ctest mog_gtk.)
-      Run CPK and Project > Plot > PDF use the colours as they are.
+      Run CPK and File > Plot > PDF use the colours as they are.
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
     UserSource.c, main.c; ctest mog_gtk.)
@@ -253,7 +257,7 @@ panel's and status bar's colour).
     zoomed meanwhile, and any other menu command starts the measurement
     afresh. Ctrl+D, Ctrl+A and Ctrl+T tick and untick them too. (On the
     Amiga each measured once.)
-  - mogli FILE reads FILE at the start, as Project > Open would: a MoG
+  - mogli FILE reads FILE at the start, as File > Open would: a MoG
     (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, as its extension
     says (in any case). An unknown extension or a file that cannot be
     read gives a message, and MoGLi starts empty. mogli --help says so.
@@ -264,7 +268,7 @@ panel's and status bar's colour).
     the new window then redrew while Display > Atom Selection's versions
     were half read, which could hang in line() (now and then, in ctest
     companions_gtk, which then left its temporary files in /tmp).
-  - Project > Open, Save and Save As are sub-menus: MoG File (as they
+  - File > Open, Save and Save As are sub-menus: MoG File (as they
     were, with Ctrl+O and Ctrl+S), PDB File and CSSR File. Each uses the
     GTK file chooser, with a filter for its type (.mog; .pdb or .ent;
     .cssr; in either case) and All files. Save > PDB File and CSSR File
@@ -352,7 +356,7 @@ plots and CPK) sees them where they are shown, as before.
     ("MoGLi display: OpenGL 4.5 ..., <renderer>" or "MoGLi display:
     software (...)"); the script command view prints it, then each
     atom's coordinates and pixel (VIEW:).
-  - png, pngframe and shot (script commands) and Project > Plot > PNG
+  - png, pngframe and shot (script commands) and File > Plot > PNG
     take the display as OpenGL draws it (drawn again off screen).
   - With Mesa's software OpenGL (llvmpipe) a frame of a 3249-atom
     protein takes some 30 ms against MoGLi's own 19; a graphics card's
@@ -490,7 +494,7 @@ insertion code and then its chain, both optional (a space when blank):
     (ctest convert_roundtrip: HIS 216 made 215A, through Convert
     and UnConvert; mog_gtk: chains and insertion codes, each there or
     not, read and saved by MoGLi.)
-  - Space Fill > Run CPK gave every atom black, and Project > Defaults
+  - Space Fill > Run CPK gave every atom black, and File > Defaults
     > Write wrote every pen as 0 0 0, until Colour > Set Palette or
     Display > Depth Cue had been used: both read Pen[], the pens'
     colours, which nothing set when MoGLi started (only PEN commands in
@@ -585,7 +589,7 @@ includes.h, main.c, rou1.c, rou2.c and rt.c).
     to the window. A click, Space or Escape in the picture (or closing
     it) interrupts a ray trace ("Abort?"). With a command file (cpk
     file.cpk) the picture stays until it is clicked or closed.
-  - Project > Save IFF becomes Project > Export, a sub-menu: IFF Picture
+  - File > Save IFF becomes File > Export, a sub-menu: IFF Picture
     (a 24-bit ILBM: 24 bit planes, uncompressed, so no colours are
     lost), PNG Picture and JPEG Picture (quality 95). The SAVE command
     of a command file writes a PNG.

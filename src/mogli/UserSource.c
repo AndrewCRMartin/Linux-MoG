@@ -41,7 +41,7 @@
    
    User(APTR object)
    -----------------
-   Called when the Main/Project menu item is selected. Is thus the main
+   Called when the Main/File menu item is selected. Is thus the main
    entry point for user's code.
    
    UserCleanup(void)
@@ -201,7 +201,7 @@ UserCleanup(void)
 /***************************************************************************/
 /*>User(APTR object)
    -----------------
-   Dummy for user interface. This routine is called when the Project/User
+   Dummy for user interface. This routine is called when the File/User
    menu item is selected from the main menu.
    19.05.92 ANSIed
 */

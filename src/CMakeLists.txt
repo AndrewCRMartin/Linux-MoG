@@ -225,7 +225,7 @@ target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY m)
 
 # mogconvert: the conversions themselves, Convert's and UnConvert's
 # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
-# shared by convert, unconvert and MoGLi (Project > Open, Save, Save As),
+# shared by convert, unconvert and MoGLi (File > Open, Save, Save As),
 # with mogconvert/mog_convert.c, the file-to-file interface MoGLi uses.
 # UnConvert's rou2.c was written when the PDB/CSSR coordinates were
 # float, so it reads them with "%f"; in the library here they are
@@ -248,7 +248,7 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # MoGLi: bin/mogli, from src/mogli: the 1991-94 sources, whose
 # includes.h brings in gtk/mog_gtk.h, which sends the user interface
 # calls to the GTK layer, and the Linux additions: Display > Atom
-# Selection (atomsel.c), Project > Plot > PDF (pdfplot.c), atom labels
+# Selection (atomsel.c), File > Plot > PDF (pdfplot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
 # Display > Recentre (recentre.c) and the view with OpenGL (glview.c).

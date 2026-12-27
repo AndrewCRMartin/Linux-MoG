@@ -349,7 +349,7 @@ SaveIFF(APTR object)
 }
 
 /**************************************************************************/
-/* GTK: Project > Export > IFF, PNG or JPEG Picture (format 0, 1, 2)
+/* GTK: File > Export > IFF, PNG or JPEG Picture (format 0, 1, 2)
 */
 ExportImage(int format)
 {

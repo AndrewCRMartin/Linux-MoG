@@ -118,7 +118,7 @@ run unconvert "$BIN/unconvert"
 [ "$(grep -c '^ATOM' test.pdb)" = 119 ] || fail "test.pdb not written"
 cd ..
 
-# ---- MoGLi's Project > Open, Save and Save As > PDB/CSSR File (the
+# ---- MoGLi's File > Open, Save and Save As > PDB/CSSR File (the
 # same conversion code):
 # PDB in, PDB and CSSR out, the same files as convert then unconvert
 mkdir mog && cp "$PDB" mog/test.pdb && cd mog || exit 1
@@ -128,20 +128,20 @@ mkdir tools && cp test.pdb tools/ && cp test.pdb test.ent
    fail "convert/unconvert -q"
 cat > mog.txt <<'EOF'
 file test.pdb
-menu Project/Open/PDB File
+menu File/Open/PDB File
 file out.pdb
-menu Project/Save As/PDB File
+menu File/Save As/PDB File
 file out.cssr
-menu Project/Save/CSSR File
+menu File/Save/CSSR File
 file out.cssr
-menu Project/Open/CSSR File
+menu File/Open/CSSR File
 file again.pdb
-menu Project/Save As/PDB File
+menu File/Save As/PDB File
 file test.ent
-menu Project/Open/PDB File
-menu Project/Save/PDB File
+menu File/Open/PDB File
+menu File/Save/PDB File
 file ent.mog
-menu Project/Save As/MoG File
+menu File/Save As/MoG File
 answer ok
 close
 EOF
@@ -222,17 +222,17 @@ cp cuts.cssr cutc.cssr
 # MoGLi's Open and Save As do the same
 cat > farmog.txt <<'EOF'
 file far.pdb
-menu Project/Open/PDB File
+menu File/Open/PDB File
 file fromfar.pdb
-menu Project/Save As/PDB File
+menu File/Save As/PDB File
 file cut.pdb
-menu Project/Open/PDB File
+menu File/Open/PDB File
 file fromcut.pdb
-menu Project/Save As/PDB File
+menu File/Save As/PDB File
 file farm.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 file mog.cssr
-menu Project/Save As/CSSR File
+menu File/Save As/CSSR File
 answer ok
 close
 EOF
@@ -242,7 +242,7 @@ cmp -s mog.cssr farms.cssr || fail "MoGLi: Save As CSSR with a far atom"
 cd ..
 
 # ---- mogli FILE: read at the start, as its extension says; the same
-# molecule as Project > Open gives
+# molecule as File > Open gives
 mkdir cmdline && cd cmdline || exit 1
 cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
    cp ../far/cuts.cssr c.cssr && cp ../far/cut.mog m.mog &&
@@ -250,14 +250,14 @@ cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
 "$BIN/mogli" --help | grep -q '^Usage: mogli \[FILE\]' || fail "mogli --help"
 "$BIN/mogli" -x 2>/dev/null && fail "mogli -x accepted"
 "$BIN/mogli" a.mog b.mog 2>/dev/null && fail "mogli with two files"
-printf 'file %s\nmenu Project/Save As/MoG File\nanswer ok\nclose\n' \
+printf 'file %s\nmenu File/Save As/MoG File\nanswer ok\nclose\n' \
    arg.mog > save.txt
 for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
    file=${f%%:*} type=${f#*:}
    rm -f arg.mog
    run save "$BIN/mogli" "$file"
    mv arg.mog "$file.arg.mog" 2>/dev/null || fail "mogli $file read nothing"
-   printf 'file %s\nmenu Project/Open/%s File\nfile arg.mog\nmenu Project/Save As/MoG File\nanswer ok\nclose\n' \
+   printf 'file %s\nmenu File/Open/%s File\nfile arg.mog\nmenu File/Save As/MoG File\nanswer ok\nclose\n' \
       "$file" "$type" > open.txt
    run open "$BIN/mogli"
    cmp -s arg.mog "$file.arg.mog" || fail "mogli $file differs from Open"
@@ -329,22 +329,22 @@ cmp -s p3.pdb p2.pdb || fail "PDB from VERSION mog2 != from VERSION 2.0"
 # through UnConvert
 cat > mog.txt <<'EOF'
 file sf6.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 file out2.mog
-menu Project/Save As/MoG File
+menu File/Save As/MoG File
 answer ok
 file out.cssr
-menu Project/Save As/CSSR File
+menu File/Save As/CSSR File
 answer ok
 file sf6o.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 file out1.mog
-menu Project/Save As/MoG File
+menu File/Save As/MoG File
 answer ok
 file old2.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 file out3.mog
-menu Project/Save As/MoG File
+menu File/Save As/MoG File
 answer ok
 close
 EOF
@@ -417,13 +417,13 @@ cp conv.mog mog.mog
    fail "unconvert -s"
 cat > sel.txt <<'EOF'
 file test.pdb
-menu Project/Open/PDB File
+menu File/Open/PDB File
 png all.png
 menu Display/Atom Selection/CA atoms
 png ca.png
 menus
 file sel.mog
-menu Project/Save As/MoG File
+menu File/Save As/MoG File
 answer ok
 menu Display/Atom Selection/N, CA, C atoms
 menu Display/Atom Selection/N, CA, C, O atoms
@@ -437,9 +437,9 @@ png back.png
 menus
 menu Display/Atom Selection/CA atoms
 file mog.mog
-menu Project/Open/MoG File
+menu File/Open/MoG File
 file conv.cssr
-menu Project/Open/CSSR File
+menu File/Open/CSSR File
 menus
 close
 EOF
@@ -466,7 +466,7 @@ cmp -s sel.mog conv.mog || fail "Save As with CA atoms shown: not all"
 # the same turns and moves made with all atoms shown: the same picture
 cat > direct.txt <<'EOF'
 file test.pdb
-menu Project/Open/PDB File
+menu File/Open/PDB File
 button 1 10
 button 4 6
 button 9 3
@@ -504,22 +504,22 @@ with open('wat.pdb', 'w') as f:
 EOF
 cat > wat.txt <<'EOF'
 file wat.pdb
-menu Project/Open/PDB File
+menu File/Open/PDB File
 menus
 png on.png
 file on.ps
-menu Project/Plot/PostScript
+menu File/Plot/PostScript
 menu Display/Waters
 menus
 png off.png
 file off.ps
-menu Project/Plot/PostScript
+menu File/Plot/PostScript
 menu Display/Waters
 png back.png
 close
 EOF
 run wat "$BIN/mogli"
-printf 'file prot.pdb\nmenu Project/Open/PDB File\npng prot.png\nclose\n' > prot.txt
+printf 'file prot.pdb\nmenu File/Open/PDB File\npng prot.png\nclose\n' > prot.txt
 run prot "$BIN/mogli"
 [ "$(grep '^MENU: Display/Waters' wat.out | tr '\n' ' ')" = \
   "MENU: Display/Waters [x] MENU: Display/Waters [ ] " ] ||
@@ -567,22 +567,22 @@ menu Attributes/Background
 dialog 11
 menu Attributes/Lights
 menu Attributes/Ambient Light
-menu Project/About
-menu Project/Preview
+menu File/About
+menu File/Preview
 image preview.png
 menu Display/Mode/RT
-menu Project/Render
+menu File/Render
 image render.png
 imageshot window.png
 menus
 file out.png
-menu Project/Export/PNG Picture
+menu File/Export/PNG Picture
 file out.jpg
-menu Project/Export/JPEG Picture
+menu File/Export/JPEG Picture
 file out.iff
-menu Project/Export/IFF Picture
-menu Project/Remove Image
-menu Project/Quit
+menu File/Export/IFF Picture
+menu File/Remove Image
+menu File/Quit
 EOF
 run cpk "$BIN/cpk"
 grep -q '^INFO: Structure: test.pdb' cpk.out          || fail "structure"
@@ -591,7 +591,7 @@ grep -qx 'INFO: Background: R: 0.200 G: 0.400 B: 0.600' cpk.out ||
    fail "background"
 grep -qx 'DIALOG: Define Lights -> Next' cpk.out      || fail "lights"
 grep -qx 'INFO: Number of lights: 2' cpk.out          || fail "new light"
-grep -qx 'MENU: Project/Export/PNG Picture' cpk.out   || fail "Export menu"
+grep -qx 'MENU: File/Export/PNG Picture' cpk.out   || fail "Export menu"
 for f in png:png jpeg:jpg iff:iff; do
    grep -qx "EXPORT: ${f%:*} out.${f#*:} -> OK" cpk.out || fail "export $f"
 done
@@ -612,5 +612,5 @@ read -r w h c < <(pnginfo render.png)
 cmp -s render.png out.png                             || fail "saved picture"
 read -r w h c < <(pnginfo preview.png)
 [ "$c" -gt 4 ] || fail "preview: $w $h $c"
-grep -q 'Are you sure' cpk.out && fail "cpk: Project > Quit asked"
+grep -q 'Are you sure' cpk.out && fail "cpk: File > Quit asked"
 echo "PASS"

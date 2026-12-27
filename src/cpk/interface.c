@@ -1457,7 +1457,7 @@ struct Menu Menu1 = {
 	0,0,	/* XY origin of Menu hit box relative to screen TopLeft */
 	63,0,	/* Menu hit box width and height */
 	MENUENABLED,	/* Menu flags */
-	"Project",	/* text of Menu name */
+	"File",	/* text of Menu name */
 	&MenuItem12	/* MenuItem linked list pointer */
 };
 

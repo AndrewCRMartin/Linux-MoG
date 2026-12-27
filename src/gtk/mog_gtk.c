@@ -1439,14 +1439,50 @@ void lx_fit_display(int *w, int *h)
               extra_w, extra_h, *w, *h);
 }
 
+/************************************************************************/
+/*>static int setTestDisplaySize(void)
+   -----------------------------------
+*//**
+
+   \return                 TRUE if the display's size was set
+
+   Without a real screen (broadway, and no MOG_GTK_WORKAREA), the window
+   opens at its natural size, so the display's size follows the width
+   of the menu bar. For tests, MOG_GTK_DISPLAY=WxH gives the display
+   the size W x H to open at instead, so that the positions a test
+   clicks on do not move when a menu's name changes. The caller lets
+   the display be resized freely again once the window is up.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static int setTestDisplaySize(void)
+{
+   const char   *size  = g_getenv("MOG_GTK_DISPLAY");
+   GdkRectangle wa;
+   int          width  = 0,
+                height = 0;
+
+   if(area && size && !work_area(&wa) &&
+      sscanf(size, "%dx%d", &width, &height) == 2 &&
+      width > 0 && height > 0)
+   {
+      gtk_widget_set_size_request(area, width, height);
+      return(TRUE);
+   }
+   return(FALSE);
+}
+
 void lx_show(void)
 {
    GtkRequisition nat;
+   int            testSize;
    gtk_widget_get_preferred_size(win, NULL, &nat);
    gtk_window_set_default_size(GTK_WINDOW(win), nat.width, nat.height);
    if(area) gtk_widget_set_size_request(area, 200, 150);
+   testSize = setTestDisplaySize();
    gtk_widget_show_all(win);
    pump();
+   if(testSize) gtk_widget_set_size_request(area, 200, 150);
    script_go();
 }
 
@@ -1473,7 +1509,7 @@ static GdkDevice *pointer_device(void)
 }
 
 /* ================================================================ */
-/* Preferences (Project > Preferences), kept in                      */
+/* Preferences (File > Preferences), kept in                      */
 /* $MOG_DATA/preferences if MOG_DATA is set, else in                 */
 /* $XDG_CONFIG_HOME/mogli/preferences (~/.config/mogli/...), or     */
 /* the file MOG_GTK_PREFS names. ~/.config/mog/preferences, from    */
@@ -2914,7 +2950,7 @@ int lx_image_save(const char *file)
  * the answers the script gave beforehand and print what they were asked
  * on stdout (FILE:, MESSAGE:, DIALOG:).
  *
- *   menu Project/Open      choose a menu item (labels, any case)
+ *   menu File/Open      choose a menu item (labels, any case)
  *   menus                  list the menu items (MENU:), ticks, greyed
  *   file PATH              answer the next file chooser with PATH
  *   answer ok|cancel       answer the next question
