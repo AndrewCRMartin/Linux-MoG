@@ -126,8 +126,8 @@ extern struct Gadget ReduceGadget,
    13.07.93 Changed to use library version of HandleMenu()
 */
 /* GTK: what the main window's menus, buttons and display call */
-#include "atomsel.h"                     /* linux/mog */
-#include "pdfplot.h"                     /* linux/mog */
+#include "atomsel.h"                     /* src/mogli */
+#include "pdfplot.h"                     /* src/mogli */
 void HandleEvent(APTR object);           /* interface.c */
 int OpenFile(APTR object);               /* rou1.c */
 int Save(APTR object);
@@ -137,7 +137,7 @@ int ExportStructure(int type, int ask);
 
 /* GTK: Project > Open, Save and Save As are sub-menus of MoG File (as
    they were), PDB File and CSSR File. The conversions are Convert's and
-   UnConvert's (linux/convert).
+   UnConvert's (src/mogconvert).
 */
 static struct IntuiText LxConvText[3] =
 {
@@ -163,7 +163,7 @@ extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
 static void LxAddConvertMenus(void)
 {
    struct MenuItem *it, *sub;
-   /* Display > Atom Selection (linux/mog/atomsel.c) */
+   /* Display > Atom Selection (src/mogli/atomsel.c) */
    lx_sel_menus(&Menu1);
    /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet) */
    for(it = &MenuItem15; it && it != &MenuItem18; it = it->NextItem)
@@ -696,10 +696,10 @@ OpenDisplay(void)
    HalfScrHeight = ScrHeight/2.0;
    /* Project > Preferences, before Quit */
    lx_menu_add(0,"Quit","Preferences",lx_preferences);
-   /* Project > Plot > PDF, after PostScript (linux/mog/pdfplot.c) */
+   /* Project > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
    lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
-      background's and labels' colours instead (linux/mog/colour.c) */
+      background's and labels' colours instead (src/mogli/colour.c) */
    lx_menu_remove(4,"Set Palette");
    lx_menu_remove(4,"Save Palette");
    lx_menu_remove(4,"Load Palette");
@@ -712,7 +712,7 @@ OpenDisplay(void)
    lx_menu_add(4,NULL,"Background Colour",LxBackgroundColour);
    lx_menu_add(4,NULL,"Label Colour",LxLabelColour);
    /* Display > Recentre: on the centre of geometry, after Centre on
-      atom (linux/mog/recentre.c) */
+      atom (src/mogli/recentre.c) */
    lx_menu_add(1,"Atom Selection","Recentre",LxRecentre);
    lx_show();
    return(0);

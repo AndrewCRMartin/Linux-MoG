@@ -1,0 +1,348 @@
+# MoGLi for Linux: builds MoGLi (MoG) and its companions Convert,
+# UnConvert and CPK with a GTK3 user interface, as ../bin/mogli,
+# ../bin/convert, ../bin/unconvert and ../bin/cpk. The 1991-94 code
+# still makes AmigaOS calls for files, memory and messages: a small
+# compatibility layer (shim/) does them on Linux, and gtk/mog_gtk.h
+# sends its user interface calls to the GTK layer (gtk/). Apart from the
+# programs the build writes nothing outside its build directory,
+# src/build (see INSTALL.md):
+#
+#   cmake -S src -B src/build && cmake --build src/build
+#   ctest --test-dir src/build
+#
+cmake_minimum_required(VERSION 3.18)
+project(MoGLinux C)
+
+# compile_commands.json, for tools/check64.py (applies to targets created
+# after this line, so it must come first).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# The 1991-94 sources (here) and the sample data (../data), which the
+# tests use
+set(TOP_SRC_DIR       ${CMAKE_CURRENT_SOURCE_DIR})
+set(DATA_DIR          ${CMAKE_CURRENT_SOURCE_DIR}/../data)
+set(MOG_SRC_DIR       ${TOP_SRC_DIR}/MoG)
+set(ROUTINES_DIR      ${TOP_SRC_DIR}/routines)
+set(BIOPLIB_DIR       ${TOP_SRC_DIR}/bioplib)
+set(CONVERT_SRC_DIR   ${TOP_SRC_DIR}/Convert)
+set(UNCONVERT_SRC_DIR ${TOP_SRC_DIR}/Unconvert)
+set(CPK_SRC_DIR       ${TOP_SRC_DIR}/cpk)
+set(SHIM_INC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/include)
+set(SHIM_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/mylib)  # "mylib:*.h" stand-ins
+
+# The sources include headers by AmigaDOS assign name, e.g.
+# #include "mylib:amihelp.h", so the stand-ins in shim/mylib have colons in
+# their file names. Make cannot take such paths as dependencies ("multiple
+# target patterns"); GCC writes them unescaped into -MD depfiles, and
+# CMake's depfile reader mangles a "\:" escape. So:
+#   - GCC depfiles are switched off (CMAKE_DEPFILE_FLAGS_C);
+#   - every build re-hashes all headers (shim, moglib, gtk, rt and the
+#     sources' own) into a colon-free stamp file, rewritten only on a
+#     change;
+#   - every object depends on that stamp, so editing any header
+#     rebuilds everything (cheap for a project this size).
+set(CMAKE_DEPFILE_FLAGS_C "")
+
+set(SHIM_STAMP ${CMAKE_CURRENT_BINARY_DIR}/shim_headers.stamp)
+add_custom_target(shim_headers_stamp
+    COMMAND ${CMAKE_COMMAND}
+            "-DHEADER_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/shim|${CMAKE_CURRENT_SOURCE_DIR}/moglib|${CMAKE_CURRENT_SOURCE_DIR}/rt|${CMAKE_CURRENT_SOURCE_DIR}/gtk|${CMAKE_CURRENT_SOURCE_DIR}/mogli|${CMAKE_CURRENT_SOURCE_DIR}/mogconvert|${MOG_SRC_DIR}|${ROUTINES_DIR}|${BIOPLIB_DIR}|${CONVERT_SRC_DIR}|${UNCONVERT_SRC_DIR}|${CPK_SRC_DIR}"
+            -DSTAMP=${SHIM_STAMP}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/shim_headers_stamp.cmake
+    BYPRODUCTS ${SHIM_STAMP}
+    COMMENT "Checking headers"
+    VERBATIM)
+
+function(shim_depends_on_headers target)
+  add_dependencies(${target} shim_headers_stamp)
+  get_target_property(_srcs ${target} SOURCES)
+  set_source_files_properties(${_srcs} TARGET_DIRECTORY ${target}
+      PROPERTIES OBJECT_DEPENDS ${SHIM_STAMP})
+endfunction()
+
+# ---------------------------------------------------------------------
+# Settings shared by the shim, its tests and MoGLi's sources: shim include
+# paths, forced amiga_compat.h, and warnings. -Wpointer-to-int-cast /
+# -Wint-to-pointer-cast catch the 32-bit pointer/integer assumptions
+# (BPTR, APTR, ULONG tag data) on LP64.
+# ---------------------------------------------------------------------
+add_library(amiga_compat INTERFACE)
+target_include_directories(amiga_compat INTERFACE ${SHIM_INC_DIR} ${SHIM_LIB_DIR})
+target_compile_options(amiga_compat INTERFACE
+    "SHELL:-include ${SHIM_INC_DIR}/amiga_compat.h"
+    # Exec lists are walked through overlaid Node/List pointers.
+    -fno-strict-aliasing
+    -Wall
+    -Wpointer-to-int-cast
+    -Wint-to-pointer-cast)
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
+message(STATUS "Using GTK ${GTK3_VERSION}")
+
+# ---------------------------------------------------------------------
+# The AmigaOS compatibility layer: exec (memory, lists, messages, tasks),
+# dos (files, AmigaDOS names and assigns), the timer, SAS/C's library
+# extras and system(), on POSIX.
+# ---------------------------------------------------------------------
+add_library(amigashim STATIC
+    shim/src/shim_exec.c
+    shim/src/shim_dos.c
+    shim/src/shim_dospath.c
+    shim/src/shim_sasc.c
+    shim/src/shim_system.c
+    shim/src/shim_timer.c)
+target_include_directories(amigashim PRIVATE shim/src)
+target_link_libraries(amigashim PUBLIC amiga_compat Threads::Threads m)
+# The shim itself uses GNU/POSIX extensions (renameat2, recursive mutex
+# initialiser, program_invocation_short_name). Defined on the command
+# line because amiga_compat.h is force-included before any source line.
+target_compile_definitions(amigashim PRIVATE _GNU_SOURCE)
+target_compile_options(amigashim PRIVATE -Wextra -Wno-unused-parameter)
+# system() in MoGLi's code takes AmigaDOS command lines (SAS/C): route
+# every call through shim_system.c's __wrap_system.
+target_link_options(amigashim INTERFACE -Wl,--wrap=system)
+
+# ---------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------
+enable_testing()
+add_executable(compat_test tests/compat_test.c)
+target_link_libraries(compat_test PRIVATE amiga_compat m)
+add_test(NAME compat_test COMMAND compat_test)
+
+# The POSIX exec.library and dos.library.
+add_executable(exec_test tests/exec_test.c)
+target_include_directories(exec_test PRIVATE shim/src)
+target_link_libraries(exec_test PRIVATE amigashim)
+add_test(NAME exec_test COMMAND exec_test)
+
+add_executable(dos_test tests/dos_test.c)
+target_include_directories(dos_test PRIVATE shim/src)
+target_compile_definitions(dos_test PRIVATE _GNU_SOURCE)
+target_link_libraries(dos_test PRIVATE amigashim)
+add_test(NAME dos_test COMMAND dos_test)
+add_executable(timer_test tests/timer_test.c)
+target_link_libraries(timer_test PRIVATE amigashim)
+add_test(NAME timer_test COMMAND timer_test)
+
+# 64-bit truncation audit of every source in the build (tools/check64.py):
+# pointer/int casts, 64->32-bit narrowing, and pointer- or BPTR-returning
+# functions declared (or called undeclared) as returning int elsewhere.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME check64
+           COMMAND ${Python3_EXECUTABLE} -I
+                   ${CMAKE_CURRENT_SOURCE_DIR}/tools/check64.py
+                   ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+
+
+# ---------------------------------------------------------------------
+# Settings for MoGLi's 1991-94 SAS/C code (src/): implicit int, so gnu89.
+# FPU is deliberately left undefined (it selects the 68881 code paths).
+# ---------------------------------------------------------------------
+function(original_sasc_code target)
+  set_target_properties(${target} PROPERTIES C_STANDARD 90 C_EXTENSIONS ON)
+  target_compile_options(${target} PRIVATE -fcommon -Wno-implicit-int
+                         -Wno-implicit-function-declaration)
+endfunction()
+
+# ---------------------------------------------------------------------
+# moglib: MoGLi's support routines (src/routines): maths, parsing, text
+# input, PostScript and HP-GL plotting, plus src/moglib's replacement
+# for AMLib and the "%f"-into-double scanf for UnConvert.
+# ---------------------------------------------------------------------
+add_library(moglib STATIC
+    ${ROUTINES_DIR}/angle.c
+    ${ROUTINES_DIR}/chresize.c
+    ${ROUTINES_DIR}/CSClip.c
+    ${ROUTINES_DIR}/fit.c
+    ${ROUTINES_DIR}/general.c
+    ${ROUTINES_DIR}/hpgl.c
+    ${ROUTINES_DIR}/myio.c
+    ${ROUTINES_DIR}/pad.c
+    ${ROUTINES_DIR}/parse.c
+    ${ROUTINES_DIR}/PSRoutines.c
+    moglib/moglib_amlib.c
+    moglib/moglib_scanf_double.c)
+target_include_directories(moglib PRIVATE shim/src)
+target_link_libraries(moglib PUBLIC amigashim)
+original_sasc_code(moglib)
+
+# ---------------------------------------------------------------------
+# PDB and CSSR files: read and written with BiopLib (bioplib, only
+# the files these need): blReadPDB(), blReadCSSR() and blReadCSSRasPDB()
+# return the list they allocate; blWritePDB() and blWriteCSSR() write.
+# (shim/mylib's "mylib:pdb.h" and "mylib:cssr.h" bring in its headers.)
+# ---------------------------------------------------------------------
+add_library(bioplib STATIC
+    ${BIOPLIB_DIR}/BuildConect.c
+    ${BIOPLIB_DIR}/FindNextResidue.c
+    ${BIOPLIB_DIR}/FindResidue.c
+    ${BIOPLIB_DIR}/FreeStringList.c
+    ${BIOPLIB_DIR}/GetPDBChainLabels.c
+    ${BIOPLIB_DIR}/GetWord.c
+    ${BIOPLIB_DIR}/IndexPDB.c
+    ${BIOPLIB_DIR}/PDB2Seq.c
+    ${BIOPLIB_DIR}/PDBHeaderInfo.c
+    ${BIOPLIB_DIR}/ParseRes.c
+    ${BIOPLIB_DIR}/ReadCSSR.c
+    ${BIOPLIB_DIR}/ReadPDB.c
+    ${BIOPLIB_DIR}/StoreString.c
+    ${BIOPLIB_DIR}/WritePDB.c
+    ${BIOPLIB_DIR}/WrtCSSR.c
+    ${BIOPLIB_DIR}/array2.c
+    ${BIOPLIB_DIR}/chindex.c
+    ${BIOPLIB_DIR}/fsscanf.c
+    ${BIOPLIB_DIR}/hash.c
+    ${BIOPLIB_DIR}/invert33.c
+    ${BIOPLIB_DIR}/padterm.c
+    ${BIOPLIB_DIR}/prime.c
+    ${BIOPLIB_DIR}/strcatalloc.c
+    ${BIOPLIB_DIR}/stringcat.c
+    ${BIOPLIB_DIR}/stringutil.c
+    ${BIOPLIB_DIR}/throne.c
+)
+# BiopLib's old names (deprecated.h) are the original library's names
+# with other arguments: left out
+target_compile_definitions(bioplib PUBLIC NODEPRECATION)
+target_link_libraries(bioplib PUBLIC m)
+
+# ---------------------------------------------------------------------
+# The GTK layer (gtk/mog_gtk.c: windows, menus, dialogs, the display and
+# drawing; gtk/mog_gl.c: the display with OpenGL, a GtkGLArea through
+# libepoxy, as GTK itself uses). Ordinary Linux C: no forced
+# amiga_compat.h.
+# ---------------------------------------------------------------------
+pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
+add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c)
+target_include_directories(moggtk PRIVATE ${SHIM_INC_DIR} PUBLIC gtk)
+target_compile_options(moggtk PRIVATE -Wall -Wextra)
+target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY m)
+
+# mogconvert: the conversions themselves, Convert's and UnConvert's
+# rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
+# shared by convert, unconvert and MoGLi (Project > Open, Save, Save As),
+# with mogconvert/mog_convert.c, the file-to-file interface MoGLi uses.
+# UnConvert's rou2.c was written when the PDB/CSSR coordinates were
+# float, so it reads them with "%f"; in the library here they are
+# double (see moglib/moglib_scanf_double.c).
+set_source_files_properties(${UNCONVERT_SRC_DIR}/rou2.c PROPERTIES
+    COMPILE_OPTIONS
+    "-include;${CMAKE_CURRENT_SOURCE_DIR}/moglib/moglib_scanf_double.h")
+add_library(mogconvert STATIC
+    ${CONVERT_SRC_DIR}/rou2.c
+    ${UNCONVERT_SRC_DIR}/rou2.c
+    mogconvert/mog_convert.c)
+target_include_directories(mogconvert PUBLIC mogconvert)
+target_link_libraries(mogconvert PUBLIC moggtk bioplib moglib amigashim)
+original_sasc_code(mogconvert)
+
+# All the programs go in the top-level bin directory
+set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
+
+# ---------------------------------------------------------------------
+# MoGLi: bin/mogli. src/MoG/includes.h brings in gtk/mog_gtk.h, which sends
+# the user interface calls to the GTK layer. src/mogli: Display > Atom
+# Selection (atomsel.c), Project > Plot > PDF (pdfplot.c), atom labels
+# with chain and insertion code (atomlabel.c), Set Colours' zones by
+# residue specification (colzone.c), colours without pens (colour.c),
+# Display > Recentre (recentre.c) and the view with OpenGL (glview.c).
+# ---------------------------------------------------------------------
+add_executable(mogli
+    ${MOG_SRC_DIR}/main.c
+    ${MOG_SRC_DIR}/interface.c
+    ${MOG_SRC_DIR}/gadgets.c
+    ${MOG_SRC_DIR}/rou1.c
+    ${MOG_SRC_DIR}/rou2a.c
+    ${MOG_SRC_DIR}/rou2b.c
+    ${MOG_SRC_DIR}/rou3.c
+    ${MOG_SRC_DIR}/FileIO.c
+    ${MOG_SRC_DIR}/UserSource.c
+    mogli/atomsel.c mogli/pdfplot.c mogli/atomlabel.c mogli/colzone.c
+    mogli/colour.c mogli/recentre.c mogli/glview.c)
+target_include_directories(mogli PRIVATE mogli ${MOG_SRC_DIR})
+
+# ---------------------------------------------------------------------
+# Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB): a dialog, or with
+# -q no window at all. CPK (SciTech's space-filling renderer): a window
+# of menus and settings, its picture in a window of its own.
+# ---------------------------------------------------------------------
+add_executable(convert
+    ${CONVERT_SRC_DIR}/main.c
+    ${CONVERT_SRC_DIR}/interface.c
+    ${CONVERT_SRC_DIR}/rou1.c)
+add_executable(unconvert
+    ${UNCONVERT_SRC_DIR}/main.c
+    ${UNCONVERT_SRC_DIR}/interface.c
+    ${UNCONVERT_SRC_DIR}/rou1.c)
+add_executable(cpk
+    ${CPK_SRC_DIR}/main.c
+    ${CPK_SRC_DIR}/interface.c
+    ${CPK_SRC_DIR}/rou1.c
+    ${CPK_SRC_DIR}/rou2.c
+    ${CPK_SRC_DIR}/rt.c
+    rt/rt_indexf.c
+    rt/rt_parse.c)
+target_compile_options(cpk PRIVATE
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/rt/rt_compat.h)
+
+foreach(_p mogli convert unconvert cpk)
+  set_target_properties(${_p} PROPERTIES
+      RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
+  target_link_libraries(${_p} PRIVATE mogconvert moggtk bioplib moglib amigashim)
+  original_sasc_code(${_p})
+endforeach()
+
+# End to end on GTK's broadway backend (in memory, no desktop window):
+# menus, dialogs, buttons, picking atoms, plots, saving, quitting
+add_test(NAME mog_gtk
+         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk.sh
+                 $<TARGET_FILE:mogli>
+                 ${DATA_DIR}/FragLib/naphthalene.mog
+                 ${CMAKE_CURRENT_BINARY_DIR}/mog_gtk)
+set_tests_properties(mog_gtk PROPERTIES SKIP_RETURN_CODE 77)
+# The OpenGL display against MoGLi's own drawing (MOG_GL=0), on a headless
+# Xvnc with Mesa's OpenGL: views, pictures, labels, depth cue, picking,
+# torsion, Move Group and saving
+add_test(NAME mog_gl
+         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gl.sh
+                 $<TARGET_FILE:mogli>
+                 ${DATA_DIR}/FragLib/butane.mog
+                 ${CMAKE_CURRENT_BINARY_DIR}/mog_gl)
+set_tests_properties(mog_gl PROPERTIES SKIP_RETURN_CODE 77)
+# Quiet mode (-q) has no window: PDB -> MoG -> PDB
+add_test(NAME convert_roundtrip
+         COMMAND ${CMAKE_COMMAND}
+                 -DCONVERT=$<TARGET_FILE:convert>
+                 -DUNCONVERT=$<TARGET_FILE:unconvert>
+                 -DPDB=${CONVERT_SRC_DIR}/test/test.pdb
+                 -DMOGVER=2
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_roundtrip
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
+# End to end on broadway: the Convert and UnConvert dialogs, CPK's
+# menus, requesters, preview, render and saving
+add_test(NAME companions_gtk
+         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/companions_gtk.sh
+                 ${MOG_BIN_DIR}
+                 ${CONVERT_SRC_DIR}/test/test.pdb
+                 ${CMAKE_CURRENT_BINARY_DIR}/companions_gtk)
+set_tests_properties(companions_gtk PROPERTIES SKIP_RETURN_CODE 77)
+
+foreach(_t compat_test exec_test dos_test timer_test amigashim moglib moggtk mogconvert mogli convert unconvert cpk)
+  shim_depends_on_headers(${_t})
+endforeach()
+
+# No test may open a window on the desktop or wait for a person, or use
+# the user's MoGLi data directory (MOG_DATA, empty is unset).
+get_property(_tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${_tests} PROPERTIES
+    ENVIRONMENT "MOG_DATA="
+    TIMEOUT 60)
+# mog_gtk runs MoGLi some 100 times (each dialog, menu and colour; two
+# under valgrind, where there is one): longer
+set_tests_properties(mog_gtk PROPERTIES TIMEOUT 300)
+set_tests_properties(mog_gl PROPERTIES TIMEOUT 180)

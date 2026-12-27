@@ -1,11 +1,13 @@
-# CMake build trees (out of source): linux/build is the build directory
-# (linux/INSTALL.md)
-/linux/build/
+# CMake build trees (out of source): src/build is the build directory
+# (INSTALL.md)
+/src/build/
 /build-*/
 # Editor backups
 *~
-# The programs built into bin/ (linux/CMakeLists.txt)
+# The programs built into bin/ (src/CMakeLists.txt)
 /bin/mogli
 /bin/convert
 /bin/unconvert
 /bin/cpk
+# Python byte code (src/tools, src/tests)
+__pycache__/

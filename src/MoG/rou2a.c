@@ -141,7 +141,7 @@ Display(int init)
    DrawIt(rp);             /* Do the actual drawing            */
    /* Linux: the atom labels in each frame too, so that they stay on
       while the molecule turns or moves (only EndDisplay() and
-      RefreshDisplay() put them up: linux/mog/atomlabel.c) */
+      RefreshDisplay() put them up: src/mogli/atomlabel.c) */
    LxDisplayLabels(rp);
    SwapView(MyScreen);     /* Swap the display buffers         */
    
@@ -191,7 +191,7 @@ Erase(struct RastPort *ras_p)
 EndDisplay(void)
 {
    /* Linux: with OpenGL, the turn, move or zoom is over: the atoms are
-      given the view (linux/mog/glview.c) */
+      given the view (src/mogli/glview.c) */
    LxGLBake();
    if(rp != rp1)  /* If the current drawing is not to the Intuition rastport */
    {
@@ -254,7 +254,7 @@ xrotate1(void)
 {
    REAL tempy,tempz;
    int counter;
-   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
    if(LxGLRotate('x',sinxrot,cosxrot)) return(0);
 
    for (counter=0; counter<NAtom; counter++)
@@ -277,7 +277,7 @@ xrotate2(void)
 {
    REAL tempy,tempz;
    int counter;
-   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
    if(LxGLRotate('x',-sinxrot,cosxrot)) return(0);
 
    for (counter=0; counter<NAtom; counter++)
@@ -300,7 +300,7 @@ yrotate1(void)
 {
    REAL tempx,tempz;
    int counter;
-   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
    if(LxGLRotate('y',sinyrot,cosyrot)) return(0);
 
 
@@ -324,7 +324,7 @@ yrotate2(void)
 {
    REAL tempx,tempz;
    int counter;
-   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
    if(LxGLRotate('y',-sinyrot,cosyrot)) return(0);
 
 
@@ -349,7 +349,7 @@ zrotate1(void)
 {
    REAL tempx,tempy;
    int counter;
-   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
    if(LxGLRotate('z',sinzrot,coszrot)) return(0);
 
    for (counter=0; counter<NAtom; counter++)
@@ -372,7 +372,7 @@ zrotate2(void)
 {
    REAL tempx,tempy;
    int counter;
-   /* Linux: with OpenGL, only the view turns (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
    if(LxGLRotate('z',-sinzrot,coszrot)) return(0);
 
    for (counter=0; counter<NAtom; counter++)
@@ -396,7 +396,7 @@ translate(int x,
           int z)
 {
    int counter;
-   /* Linux: with OpenGL, only the view moves (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view moves (src/mogli/glview.c) */
    if(LxGLTranslate((REAL)x * transstep,(REAL)y * transstep,
                     (REAL)z * transstep)) return(0);
    
@@ -417,7 +417,7 @@ translate(int x,
 magnify(void)
 {
    int counter;
-   /* Linux: with OpenGL, only the view is zoomed (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view is zoomed (src/mogli/glview.c) */
    if(LxGLZoom(magstep)) return(0);
    
    for (counter=0; counter<NAtom; counter++)
@@ -436,7 +436,7 @@ magnify(void)
 reduce(void)
 {
    int counter;
-   /* Linux: with OpenGL, only the view is zoomed (linux/mog/glview.c) */
+   /* Linux: with OpenGL, only the view is zoomed (src/mogli/glview.c) */
    if(LxGLZoom(1.0/magstep)) return(0);
    
    for (counter=0; counter<NAtom; counter++)
@@ -658,7 +658,7 @@ DrawIt(struct RastPort *ras_p)
          offset,
          j;
    /* Linux: with OpenGL, the bonds and crosses are handed to OpenGL,
-      which draws them in the view (linux/mog/glview.c) */
+      which draws them in the view (src/mogli/glview.c) */
    if(LxGLDraw(ras_p)) return(0);
 
    if(DoGroups||DoTorsion) /* We do colouring based on group number */
@@ -697,7 +697,7 @@ DrawIt(struct RastPort *ras_p)
                   continue;
                }
                /* Linux: in halves, each its atom's group's colour, darker
-                  if that atom is behind (linux/mog/colour.c) */
+                  if that atom is behind (src/mogli/colour.c) */
                LxDrawBond(ras_p,j,offset,TRUE);
                linknum++;
                continue;
@@ -750,7 +750,7 @@ DrawIt(struct RastPort *ras_p)
                   continue;
                }
                /* Linux: in halves, each the colour of its nearer atom,
-                  darker if that atom is behind (linux/mog/colour.c) */
+                  darker if that atom is behind (src/mogli/colour.c) */
                LxDrawBond(ras_p,j,offset,FALSE);
                linknum++;
                continue;

@@ -354,7 +354,7 @@ Interpret(struct FileHandle *fh,
             break;
          /* Linux: a colour is #RRGGBB, or 0-15, a standard colour (the
             PEN lines'), as before; ZONE's residues are residue
-            specifications (24, L24, 1.24A: linux/mog/colzone.c). Anything
+            specifications (24, L24, 1.24A: src/mogli/colzone.c). Anything
             else is an error in a parameter. No LINK (bonds are drawn in
             halves, in their atoms' colours): an error, as an unknown
             command, below. CHAIN colours a whole chain

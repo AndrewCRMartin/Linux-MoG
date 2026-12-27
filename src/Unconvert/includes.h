@@ -45,7 +45,7 @@
 #include "unconvert.h"
 
 /* The GTK3 version: the headers its files include after this one, then
-   the GTK interface (linux/gtk/mog_gtk.h), which turns the Amiga
+   the GTK interface (src/gtk/mog_gtk.h), which turns the Amiga
    requester and pointer calls into GTK ones
 */
 #include <proto/all.h>

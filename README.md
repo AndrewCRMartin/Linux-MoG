@@ -3,7 +3,7 @@ MoGLi
 
 MoGLi is MoG, below, for Linux: the molecular graphics program and its
 companions, as 64-bit GTK3 desktop programs, drawn with OpenGL. See
-linux/README and linux/INSTALL.md. Its files are still MoG files (.mog).
+README.linux and INSTALL.md. Its files are still MoG files (.mog).
 
 MoG V1.4
 --------

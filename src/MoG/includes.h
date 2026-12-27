@@ -43,7 +43,7 @@
 #include "mylib:hpgl.h"
 
 /* The GTK3 version: the library headers MoGLi's files include after this
-   one, then the GTK interface (linux/gtk/mog_gtk.h), which turns the
+   one, then the GTK interface (src/gtk/mog_gtk.h), which turns the
    Amiga user-interface calls declared in them into GTK ones
 */
 #include "mylib:AmigaSupp.h"

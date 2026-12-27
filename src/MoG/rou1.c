@@ -1184,7 +1184,7 @@ SetColours(APTR object)
             if(strlen(lxchain))
                LxSetChainColour(lxchain,lxcol[3]);
             /* Zones by residue specification, with chains and insertion
-               codes (linux/mog/colzone.c) */
+               codes (src/mogli/colzone.c) */
             if(strlen(ColourColourRes1SIBuff) &&
                strlen(ColourColourRes2SIBuff))
                LxSetZoneColour(ColourColourRes1SIBuff,

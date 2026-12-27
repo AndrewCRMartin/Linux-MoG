@@ -1,0 +1,3291 @@
+/* The GTK3 user interface of the Linux MoGLi: see mog_gtk.h. */
+#define MOG_GTK_NO_REMAP
+#include <gtk/gtk.h>
+#include <glib/gstdio.h>
+#include <ctype.h>
+#include <math.h>
+#include <string.h>
+#include <intuition/intuition.h>
+#include <graphics/rastport.h>
+#include "mog_gtk.h"
+#include "mog_gl.h"
+
+/* The Amiga headers define NULL as 0L: GTK's variadic calls need a
+ * pointer */
+#undef  NULL
+#define NULL ((void *)0)
+
+/* ================================================================ */
+/* State                                                             */
+/* ================================================================ */
+static void (*on_menu)(void *item);
+static void (*on_gadget)(void *gadget);
+static void (*on_pick)(int x, int y);
+static void (*on_drag)(int mode, double dx, double dy, int end);
+static void (*on_resized)(int width, int height);
+static void (*on_quit)(void);
+
+static GtkWidget     *win, *area, *statusbar, *panel, *panel_grid;
+static GtkAccelGroup *accel;
+static guint          status_ctx;
+static const char    *panel_section = NULL;
+static int            panel_row = 0, panel_col = 0;
+
+static GtkWidget     *menubar;
+static int busy = 0;               /* MoGLi is inside an operation        */
+static int held = 0;               /* a control button is held down     */
+static int waiting = 0;            /* lx_wait_click() is waiting        */
+static int click_x, click_y;
+
+/* The double buffer at device resolution: each pixel a colour, as
+ * SetAPen() gives it: LX_RGB | 0xRRGGBB, or a standard colour 0-15 (the
+ * Amiga palette's, still SetRGB4()'s), looked up when painted */
+typedef struct { int w, h; guint32 *pix; } Buf;
+static Buf              buf[2];
+static guint32          fg[2];              /* each buffer's SetAPen() */
+static struct RastPort  rport[2];
+static int              lw, lh, sc = 1;    /* logical size, device scale */
+static int              shown = 0, next_view = 0;
+static guint16          pal[16];
+static cairo_surface_t *img = NULL;
+static gint64           last_swap = 0;
+static int              gl_on = 0;         /* the display is OpenGL     */
+/* Has anything been drawn on each buffer since it was last filled all
+   over (Erase()), and with what? (OpenGL: an overlay with nothing on it
+   is left out) */
+static int              inked[2] = {1, 1};
+static guint32          ground[2];
+static void           (*on_view_report)(void) = NULL;
+
+static struct Screen    dummy_screen;
+static struct Window    dummy_window[2];
+static int              dummy_windows = 0;
+
+static void pump(void)
+{
+   while(gtk_events_pending()) gtk_main_iteration_do(FALSE);
+}
+
+/* The test script (MOG_GTK_SCRIPT; see "Test script" at the end) */
+static int    scripted = 0;           /* a script is running            */
+static int    hold_count = 0;         /* frames a scripted button holds */
+static char  *pend_file = NULL;       /* the next file chooser's answer */
+static GQueue pend_answers = G_QUEUE_INIT;  /* next messages' answers  */
+static GQueue pend_dialogs = G_QUEUE_INIT;  /* next dialogs' answers   */
+static GQueue pend_entries = G_QUEUE_INIT;  /* "n text" for next dialog */
+static GQueue pend_choices = G_QUEUE_INIT;  /* "n k" for next dialog     */
+static char  *shot_dir = NULL;        /* "shots": save dialogs here   */
+static void script_start(const char *file);
+static void script_go(void);
+static void script_until_answer(void);
+static int  script_live = 0;
+static void script_command(char *line);
+static void shot(GtkWidget *w, const char *file);
+
+/* ================================================================ */
+/* Start-up                                                          */
+/* ================================================================ */
+static int inited = 0;
+static const char *app_name = "MoGLi";
+
+/* MoGLi's icon (the cat, src/icons) for every window: from the icon
+   theme if it is installed (src/icons/install.sh), else the PNGs next
+   to the build (bin/../src/icons/hicolor, or src/build/../icons/
+   hicolor for the build's own mog-gtk), else a stock one. The largest
+   found (up to 128) is kept for the About box and the panel's logo. */
+static GdkPixbuf *mog_logo = NULL;
+
+static void set_icons(const char *exe)
+{
+   static const int sizes[] = { 16, 22, 24, 32, 48, 64, 128, 256 };
+   GList *list = NULL;
+   int    i;
+   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mogli"))
+   {
+      gtk_window_set_default_icon_name("mogli");
+      mog_logo = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(),
+                                          "mogli", 128, 0, NULL);
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoGLi icon: mogli, from the icon theme\n");
+      return;
+   }
+   if(exe)
+   {
+      static const char *const dirs[] = { "../src/icons", "../icons" };
+      char *bin = g_path_get_dirname(exe);
+      for(i = 0; i < (int)G_N_ELEMENTS(sizes); i++)
+      {
+         GdkPixbuf *p = NULL;
+         int        d;
+         for(d = 0; !p && d < (int)G_N_ELEMENTS(dirs); d++)
+         {
+            char *f = g_strdup_printf("%s/%s/hicolor/%dx%d/apps/mogli.png",
+                                      bin, dirs[d], sizes[i], sizes[i]);
+            p = gdk_pixbuf_new_from_file(f, NULL);
+            g_free(f);
+         }
+         if(!p) continue;
+         list = g_list_append(list, p);
+         if(sizes[i] <= 128)
+         {
+            if(mog_logo) g_object_unref(mog_logo);
+            mog_logo = g_object_ref(p);
+         }
+      }
+      g_free(bin);
+   }
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoGLi icon: %u sizes from src/icons/hicolor%s\n",
+              g_list_length(list), list ? "" : ": applications-science");
+   if(list)
+   {
+      gtk_window_set_default_icon_list(list);
+      g_list_free_full(list, g_object_unref);
+   }
+   else
+      gtk_window_set_default_icon_name("applications-science");
+}
+
+void lx_init(void)
+{
+   char *exe;
+   /* the program's name (mogli, cpk, ...): its windows' class, which the
+      desktop file's StartupWMClass matches */
+   if(!g_get_prgname() &&
+      (exe = g_file_read_link("/proc/self/exe", NULL)) != NULL)
+   {
+      char *base = g_path_get_basename(exe);
+      g_set_prgname(base);
+      g_free(base);
+      g_free(exe);
+   }
+   app_name = g_get_prgname() ? g_get_prgname() : "MoGLi";
+   g_set_application_name("MoGLi");
+   if(!gtk_init_check(NULL, NULL))
+   {
+      fprintf(stderr, "%s: cannot open the display\n", app_name);
+      exit(1);
+   }
+   inited = 1;
+   exe = g_file_read_link("/proc/self/exe", NULL);
+   set_icons(exe);
+   g_free(exe);
+   /* MoGLi runs its companions as mog:cpk and mog:convert: unless
+      AMIGA_ASSIGN_MOG says otherwise, mog: is this program's directory
+      (bin/), where they are built */
+   if(!g_getenv("AMIGA_ASSIGN_MOG") &&
+      (exe = g_file_read_link("/proc/self/exe", NULL)) != NULL)
+   {
+      char *dir = g_path_get_dirname(exe);
+      g_setenv("AMIGA_ASSIGN_MOG", dir, TRUE);
+      g_free(dir);
+      g_free(exe);
+   }
+   if(g_getenv("MOG_GTK_SCRIPT")) script_start(g_getenv("MOG_GTK_SCRIPT"));
+}
+
+void lx_set_program(const char *name)
+{
+   g_set_prgname(name);
+}
+
+void lx_set_handlers(void (*menu)(void *), void (*gadget)(void *),
+                     void (*pick)(int, int), void (*resized)(int, int),
+                     void (*quit)(void))
+{
+   on_menu = menu; on_gadget = gadget; on_pick = pick;
+   on_resized = resized; on_quit = quit;
+}
+
+int lx_gl(void)
+{
+   return(gl_on);
+}
+
+void lx_set_view_report(void (*fn)(void))
+{
+   on_view_report = fn;
+}
+
+struct Screen *lx_screen(void)
+{
+   return(&dummy_screen);
+}
+
+struct Window *lx_window(void)
+{
+   struct Window *w = &dummy_window[dummy_windows < 1 ? dummy_windows++ : 1];
+   w->RPort = &rport[0];
+   w->WScreen = &dummy_screen;
+   return(w);
+}
+
+/* ================================================================ */
+/* Drawing                                                           */
+/* ================================================================ */
+static void alloc_buffers(int w, int h, int s)
+{
+   int i;
+   for(i = 0; i < 2; i++)
+   {
+      g_free(buf[i].pix);
+      buf[i].w = w * s;
+      buf[i].h = h * s;
+      buf[i].pix = g_malloc0((gsize)buf[i].w * buf[i].h * sizeof(guint32));
+   }
+   lw = w; lh = h; sc = s;
+   inked[0] = inked[1] = 1;
+   if(img) { cairo_surface_destroy(img); img = NULL; }
+}
+
+static int bix(struct RastPort *rp)
+{
+   return(rp == &rport[1] ? 1 : 0);
+}
+
+static void mark(int b)
+{
+   if(b == shown && area) gtk_widget_queue_draw(area);
+}
+
+static int dev(int v)                   /* centre of a logical pixel */
+{
+   return(v * sc + sc / 2);
+}
+
+struct RastPort *lx_rastport(int n)
+{
+   return(&rport[n == 2 ? 1 : 0]);
+}
+
+/* pen: LX_RGB | 0xRRGGBB, or a standard colour 0-15 (RastPort's FgPen,
+   a byte, keeps only the latter) */
+void lx_set_pen(struct RastPort *rp, int pen)
+{
+   rp->FgPen = (BYTE)(pen & 15);
+   fg[bix(rp)] = (pen & LX_RGB) ? (guint32)pen & (LX_RGB | 0xFFFFFFu)
+                                : (guint32)(pen & 15);
+}
+
+void lx_move(struct RastPort *rp, int x, int y)
+{
+   rp->cp_x = (WORD)x;
+   rp->cp_y = (WORD)y;
+}
+
+/* A line between device pixels, clipped to [cx0,cx1] x [cy0,cy1] */
+static void line(int b, int x0, int y0, int x1, int y1, guint32 pen,
+                 int cx0, int cy0, int cx1, int cy1)
+{
+   Buf *B = &buf[b];
+   int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+   int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+   int err = dx + dy, e2;
+   if(cx0 < 0) cx0 = 0;
+   if(cy0 < 0) cy0 = 0;
+   if(cx1 >= B->w) cx1 = B->w - 1;
+   if(cy1 >= B->h) cy1 = B->h - 1;
+   if(!B->pix || cx0 > cx1 || cy0 > cy1) return;
+   for(;;)
+   {
+      if(x0 >= cx0 && x0 <= cx1 && y0 >= cy0 && y0 <= cy1)
+         B->pix[(size_t)y0 * B->w + x0] = pen;
+      if(x0 == x1 && y0 == y1) break;
+      e2 = 2 * err;
+      if(e2 >= dy) { err += dy; x0 += sx; }
+      if(e2 <= dx) { err += dx; y0 += sy; }
+   }
+   inked[b] = 1;
+   mark(b);
+}
+
+
+void lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1, int y1,
+                  int left, int top, int right, int bottom)
+{
+   line(bix(rp), dev(x0), dev(y0), dev(x1), dev(y1), fg[bix(rp)],
+        left * sc, top * sc, (right + 1) * sc - 1, (bottom + 1) * sc - 1);
+   lx_move(rp, x1, y1);
+}
+
+void lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1, int y1)
+{
+   int  b = bix(rp), x, y;
+   Buf *B = &buf[b];
+   if(x0 > x1) { int t = x0; x0 = x1; x1 = t; }
+   if(y0 > y1) { int t = y0; y0 = y1; y1 = t; }
+   x0 *= sc; y0 *= sc; x1 = (x1 + 1) * sc - 1; y1 = (y1 + 1) * sc - 1;
+   if(x0 < 0) x0 = 0;
+   if(y0 < 0) y0 = 0;
+   if(x1 >= B->w) x1 = B->w - 1;
+   if(y1 >= B->h) y1 = B->h - 1;
+   if(!B->pix || x0 > x1) return;
+   for(y = y0; y <= y1; y++)
+      for(x = x0; x <= x1; x++) B->pix[(size_t)y * B->w + x] = fg[b];
+   if(x0 == 0 && y0 == 0 && x1 == B->w - 1 && y1 == B->h - 1)
+   {
+      inked[b]  = 0;
+      ground[b] = fg[b];
+   }
+   else inked[b] = 1;
+   mark(b);
+}
+
+/* Text: drawn without anti-aliasing into a mask, then in the pen, with
+ * its baseline at the current position (as Text() on the Amiga) */
+void lx_text(struct RastPort *rp, const char *s, int n)
+{
+   int   b = bix(rp), i, j, W, H, X0, Y0, stride;
+   Buf  *B = &buf[b];
+   char *str = g_strndup(s, (gsize)(n < 0 ? 0 : n));
+   cairo_surface_t     *mask;
+   cairo_t             *cr;
+   cairo_font_options_t *fo;
+   cairo_font_extents_t  fe;
+   cairo_text_extents_t  te;
+   unsigned char        *data;
+
+   mask = cairo_image_surface_create(CAIRO_FORMAT_A8, 1, 1);
+   cr = cairo_create(mask);
+   cairo_select_font_face(cr, "Monospace", CAIRO_FONT_SLANT_NORMAL,
+                          CAIRO_FONT_WEIGHT_NORMAL);
+   cairo_set_font_size(cr, 10.0 * sc);
+   cairo_font_extents(cr, &fe);
+   cairo_text_extents(cr, str, &te);
+   cairo_destroy(cr);
+   cairo_surface_destroy(mask);
+
+   W = (int)ceil(te.x_advance) + 2;
+   H = (int)ceil(fe.ascent + fe.descent) + 2;
+   mask = cairo_image_surface_create(CAIRO_FORMAT_A8, W, H);
+   cr = cairo_create(mask);
+   fo = cairo_font_options_create();
+   cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_NONE);
+   cairo_font_options_set_hint_style(fo, CAIRO_HINT_STYLE_FULL);
+   cairo_set_font_options(cr, fo);
+   cairo_font_options_destroy(fo);
+   cairo_select_font_face(cr, "Monospace", CAIRO_FONT_SLANT_NORMAL,
+                          CAIRO_FONT_WEIGHT_NORMAL);
+   cairo_set_font_size(cr, 10.0 * sc);
+   cairo_move_to(cr, 1, 1 + fe.ascent);
+   cairo_show_text(cr, str);
+   cairo_destroy(cr);
+   cairo_surface_flush(mask);
+   data   = cairo_image_surface_get_data(mask);
+   stride = cairo_image_surface_get_stride(mask);
+   X0 = rp->cp_x * sc - 1;
+   Y0 = rp->cp_y * sc - 1 - (int)ceil(fe.ascent);
+   if(B->pix)
+      for(j = 0; j < H; j++)
+         for(i = 0; i < W; i++)
+         {
+            int X = X0 + i, Y = Y0 + j;
+            if(data[j * stride + i] >= 128 && X >= 0 && Y >= 0 &&
+               X < B->w && Y < B->h)
+               B->pix[(size_t)Y * B->w + X] = fg[b];
+         }
+   cairo_surface_destroy(mask);
+   rp->cp_x = (WORD)(rp->cp_x + (int)ceil(te.x_advance / sc));
+   g_free(str);
+   inked[b] = 1;
+   mark(b);
+}
+
+void lx_view(int n)
+{
+   next_view = n == 2 ? 1 : 0;
+}
+
+/* Show the chosen buffer, at most 50 times a second, and let GTK paint
+ * it and handle input (e.g. the release of a control button) */
+static char *frame_png = NULL;         /* script's pngframe: the next frame */
+void lx_swap(void)
+{
+   gint64 now;
+   shown = next_view;
+   if(frame_png)
+   {
+      lx_save_png(frame_png);
+      g_free(frame_png);
+      frame_png = NULL;
+   }
+   if(area) gtk_widget_queue_draw(area);
+   while((now = g_get_monotonic_time()) < last_swap + 20000)
+   {
+      pump();
+      if((now = g_get_monotonic_time()) < last_swap + 20000)
+         g_usleep((gulong)MIN(2000, last_swap + 20000 - now));
+   }
+   last_swap = now;
+   pump();
+}
+
+static guint32 argb(int pen)
+{
+   guint16 c = pal[pen & 15];
+   return(0xFF000000u | ((guint32)((c >> 8) & 15) * 0x11u) << 16 |
+          ((guint32)((c >> 4) & 15) * 0x11u) << 8 | (guint32)(c & 15) * 0x11u);
+}
+
+unsigned long lx_rgb(int colour)
+{
+   return((colour & LX_RGB) ? (unsigned long)colour & 0xFFFFFFul
+                            : (unsigned long)(argb(colour) & 0xFFFFFFu));
+}
+
+static void rgba_of(int colour, GdkRGBA *c)
+{
+   unsigned long v = lx_rgb(colour);
+   c->red   = ((v >> 16) & 0xFF) / 255.0;
+   c->green = ((v >> 8) & 0xFF) / 255.0;
+   c->blue  = (v & 0xFF) / 255.0;
+   c->alpha = 1.0;
+}
+
+static int colour_of(const GdkRGBA *c)
+{
+   return(LX_RGB | (int)((guint32)(c->red   * 255 + 0.5) << 16 |
+                         (guint32)(c->green * 255 + 0.5) << 8  |
+                         (guint32)(c->blue  * 255 + 0.5)));
+}
+
+/* A script's colour: #RRGGBB, or 0-15 for a standard colour; -1 if
+   neither */
+static int script_colour(const char *t)
+{
+   char *end;
+   long  v;
+   if(*t == '#')
+   {
+      v = strtol(t + 1, &end, 16);
+      return(end == t + 7 && !*end ? LX_RGB | (int)v : -1);
+   }
+   v = strtol(t, &end, 10);
+   return(end != t && !*end && v >= 0 && v <= 15 ? LX_RGB | (int)lx_rgb((int)v)
+                                                 : -1);
+}
+
+/* buf[b] into a device-size image (standard colours through the palette) */
+static cairo_surface_t *picture(int b, cairo_surface_t *s)
+{
+   Buf     *B = &buf[b];
+   guint32  lut[16];
+   guint8  *data;
+   int      x, y, stride, i;
+   if(!s) s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, B->w, B->h);
+   for(i = 0; i < 16; i++) lut[i] = argb(i);
+   cairo_surface_flush(s);
+   data   = cairo_image_surface_get_data(s);
+   stride = cairo_image_surface_get_stride(s);
+   /* OpenGL: the display drawn again and read back (the buffer is only
+      what MoGLi draws over it) */
+   if(gl_on && b == shown)
+   {
+      guint32 *px = g_malloc((gsize)B->w * B->h * sizeof(guint32));
+      if(lx_gl_read(area, px, B->w, B->h, lw, lh))
+      {
+         for(y = 0; y < B->h; y++)
+            memcpy(data + (size_t)y * stride, px + (size_t)y * B->w,
+                   (size_t)B->w * sizeof(guint32));
+         g_free(px);
+         cairo_surface_mark_dirty(s);
+         return(s);
+      }
+      g_free(px);
+   }
+   for(y = 0; y < B->h; y++)
+   {
+      guint32       *row = (guint32 *)(data + (size_t)y * stride);
+      const guint32 *p   = B->pix + (size_t)y * B->w;
+      for(x = 0; x < B->w; x++)
+         row[x] = (p[x] & LX_RGB) ? 0xFF000000u | (p[x] & 0xFFFFFFu)
+                                  : lut[p[x] & 15];
+   }
+   cairo_surface_mark_dirty(s);
+   return(s);
+}
+
+/* OpenGL: MoGLi's own drawing (the shown buffer) to go over the scene,
+   0xAARRGGBB, clear where it is the background colour */
+static const guint32 *overlay(int *w, int *h)
+{
+   static guint32 *ov = NULL;
+   static gsize    n = 0;
+   Buf            *B = &buf[shown];
+   guint32         lut[16], key = (guint32)lx_gl_background(), c;
+   gsize           i, need;
+   if(!B->pix) return(NULL);
+   for(i = 0; i < 16; i++) lut[i] = argb((int)i) & 0xFFFFFFu;
+   /* nothing on it but the background */
+   if(!inked[shown] && ((ground[shown] & LX_RGB) ? (ground[shown] & 0xFFFFFFu)
+                                                 : lut[ground[shown] & 15]) == key)
+      return(NULL);
+   need = (gsize)B->w * B->h;
+   if(need > n) { g_free(ov); ov = g_malloc(need * sizeof(guint32)); n = need; }
+   for(i = 0; i < need; i++)
+   {
+      guint32 p = B->pix[i];
+      c = (p & LX_RGB) ? (p & 0xFFFFFFu) : lut[p & 15];
+      ov[i] = c == key ? 0u : 0xFF000000u | c;
+   }
+   *w = B->w;
+   *h = B->h;
+   return(ov);
+}
+
+static gboolean on_draw(GtkWidget *w, cairo_t *cr, gpointer data)
+{
+   (void)w; (void)data;
+   if(!buf[shown].pix) return(FALSE);
+   img = picture(shown, img);
+   cairo_save(cr);
+   cairo_scale(cr, 1.0 / sc, 1.0 / sc);
+   cairo_set_source_surface(cr, img, 0, 0);
+   cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
+   cairo_paint(cr);
+   cairo_restore(cr);
+   return(TRUE);
+}
+
+void lx_set_rgb4(int n, int r, int g, int b)
+{
+   pal[n & 15] = (guint16)(((r & 15) << 8) | ((g & 15) << 4) | (b & 15));
+   if(area) gtk_widget_queue_draw(area);
+}
+
+unsigned short lx_get_rgb4(int n)
+{
+   return(pal[n & 15]);
+}
+
+void lx_load_rgb4(const unsigned short *colours, int n)
+{
+   int i;
+   for(i = 0; i < n && i < 16; i++) pal[i] = colours[i] & 0xFFF;
+   if(area) gtk_widget_queue_draw(area);
+}
+
+int lx_save_png(const char *file)
+{
+   cairo_surface_t *s;
+   int ok;
+   if(!buf[shown].pix) return(0);
+   s  = picture(shown, NULL);
+   ok = cairo_surface_write_to_png(s, file) == CAIRO_STATUS_SUCCESS;
+   cairo_surface_destroy(s);
+   if(!ok) lx_message(0, "Unable to write the picture", file, NULL, NULL);
+   return(ok);
+}
+
+/* The display's size has changed: new buffers, and MoGLi redraws, once
+ * it is not in the middle of something (it may be drawing) */
+static guint resize_source = 0;
+void lx_busy(int on)
+{
+   if(on) busy++;
+   else if(busy > 0) busy--;
+}
+
+static gboolean resized_idle(gpointer data)
+{
+   (void)data;
+   if(busy && !waiting) return(G_SOURCE_CONTINUE);
+   resize_source = 0;
+   if(on_resized) on_resized(lw, lh);
+   return(G_SOURCE_REMOVE);
+}
+
+static void on_size(GtkWidget *w, GdkRectangle *a, gpointer data)
+{
+   int s = gtk_widget_get_scale_factor(w);
+   (void)data;
+   if(a->width == lw && a->height == lh && s == sc) return;
+   alloc_buffers(MAX(a->width, 1), MAX(a->height, 1), MAX(s, 1));
+   if(!resize_source) resize_source = g_timeout_add(20, resized_idle, NULL);
+}
+
+/* ================================================================ */
+/* Menus, from MoGLi's Intuition menus                                 */
+/* ================================================================ */
+#define MAXMENU 8
+#define MAXITEM 32
+#define MAXSUB  16
+static GtkWidget *menu_w[MAXMENU];
+static GtkWidget *item_w[MAXMENU][MAXITEM];
+static GtkWidget *sub_w[MAXMENU][MAXITEM][MAXSUB];
+static struct { struct MenuItem *item; GtkWidget *w; gulong id; } recs[256];
+static int nrecs = 0;
+
+/* Amiga labels that mean something else here */
+static const char *const relabel[][2] = {
+   { "Screen To Back", "Minimise Window" },
+   { "IFF",            "PNG Picture" },
+};
+
+static char *item_text(struct MenuItem *it)
+{
+   struct IntuiText *t = (it->Flags & ITEMTEXT) ? it->ItemFill : NULL;
+   char *s = g_strstrip(g_strdup(t && t->IText ? (char *)t->IText : "?"));
+   size_t i;
+   for(i = 0; i < G_N_ELEMENTS(relabel); i++)
+      if(!strcmp(s, relabel[i][0]))
+      {
+         g_free(s);
+         return(g_strdup(relabel[i][1]));
+      }
+   return(s);
+}
+
+static void on_item(GtkMenuItem *mi, gpointer data)
+{
+   struct MenuItem *it = data;
+   if(GTK_IS_CHECK_MENU_ITEM(mi))
+   {
+      int on = gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(mi));
+      if(busy)                      /* not now: put the tick back */
+      {
+         int i;
+         for(i = 0; i < nrecs; i++)
+            if(recs[i].item == it)
+            {
+               g_signal_handler_block(mi, recs[i].id);
+               gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(mi), !on);
+               g_signal_handler_unblock(mi, recs[i].id);
+            }
+         return;
+      }
+      if(on) it->Flags |= CHECKED;
+      else   it->Flags &= (UWORD)~CHECKED;
+   }
+   if(busy || !on_menu) return;
+   busy++;
+   on_menu(it);
+   busy--;
+}
+
+static GtkWidget *make_item(struct MenuItem *it)
+{
+   char      *text = item_text(it);
+   GtkWidget *mi;
+   if(it->Flags & CHECKIT)
+   {
+      mi = gtk_check_menu_item_new_with_label(text);
+      gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(mi),
+                                     (it->Flags & CHECKED) != 0);
+   }
+   else
+      mi = gtk_menu_item_new_with_label(text);
+   g_free(text);
+   if(!(it->Flags & ITEMENABLED)) gtk_widget_set_sensitive(mi, FALSE);
+   if((it->Flags & COMMSEQ) && it->Command)
+      gtk_widget_add_accelerator(mi, "activate", accel,
+                                 gdk_unicode_to_keyval(
+                                    (guint32)tolower((unsigned char)it->Command)),
+                                 GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
+   if(!it->SubItem && nrecs < (int)G_N_ELEMENTS(recs))
+   {
+      recs[nrecs].item = it;
+      recs[nrecs].w    = mi;
+      recs[nrecs].id   = g_signal_connect(mi, "activate",
+                                          G_CALLBACK(on_item), it);
+      nrecs++;
+   }
+   return(mi);
+}
+
+static GtkWidget *build_menus(struct Menu *menus)
+{
+   GtkWidget       *bar = gtk_menu_bar_new();
+   struct Menu     *m;
+   int              mn, in, sn;
+   for(m = menus, mn = 0; m && mn < MAXMENU; m = m->NextMenu, mn++)
+   {
+      char            *name = g_strstrip(g_strdup((char *)m->MenuName));
+      GtkWidget       *top = gtk_menu_item_new_with_label(name);
+      GtkWidget       *menu = gtk_menu_new();
+      struct MenuItem *it;
+      g_free(name);
+      gtk_menu_set_accel_group(GTK_MENU(menu), accel);
+      for(it = m->FirstItem, in = 0; it && in < MAXITEM;
+          it = it->NextItem, in++)
+      {
+         GtkWidget *mi = make_item(it);
+         item_w[mn][in] = mi;
+         if(it->SubItem)
+         {
+            GtkWidget       *sub = gtk_menu_new();
+            struct MenuItem *si;
+            gtk_menu_set_accel_group(GTK_MENU(sub), accel);
+            for(si = it->SubItem, sn = 0; si && sn < MAXSUB;
+                si = si->NextItem, sn++)
+            {
+               sub_w[mn][in][sn] = make_item(si);
+               gtk_menu_shell_append(GTK_MENU_SHELL(sub), sub_w[mn][in][sn]);
+            }
+            gtk_menu_item_set_submenu(GTK_MENU_ITEM(mi), sub);
+         }
+         gtk_menu_shell_append(GTK_MENU_SHELL(menu), mi);
+      }
+      gtk_menu_item_set_submenu(GTK_MENU_ITEM(top), menu);
+      if(!(m->Flags & MENUENABLED)) gtk_widget_set_sensitive(top, FALSE);
+      menu_w[mn] = top;
+      gtk_menu_shell_append(GTK_MENU_SHELL(bar), top);
+   }
+   return(bar);
+}
+
+/* An Amiga menu number: menu (5 bits), item (6), sub-item (5) */
+/* A GTK-only item, label, in menu number menu before the item whose
+   text is before (or at the end): fn when chosen. Not in the Amiga
+   menus, so it leaves their item numbers as they were. */
+static void on_extra_item(GtkMenuItem *mi, gpointer data)
+{
+   (void)mi;
+   if(busy) return;
+   busy++;
+   ((void (*)(void))data)();
+   busy--;
+}
+
+static void menu_insert(GtkWidget *shell, const char *before,
+                        const char *label, void (*fn)(void))
+{
+   GtkWidget *mi;
+   GList     *kids, *l;
+   int        pos = -1, i;
+   kids  = gtk_container_get_children(GTK_CONTAINER(shell));
+   for(l = kids, i = 0; l; l = l->next, i++)
+      if(before && !strcmp(gtk_menu_item_get_label(l->data) ?
+                           gtk_menu_item_get_label(l->data) : "", before))
+         pos = i;
+   g_list_free(kids);
+   mi = gtk_menu_item_new_with_label(label);
+   if(fn)
+      g_signal_connect(mi, "activate", G_CALLBACK(on_extra_item),
+                       (gpointer)fn);
+   else                                   /* a sub-menu, to be filled */
+      gtk_menu_item_set_submenu(GTK_MENU_ITEM(mi), gtk_menu_new());
+   gtk_menu_shell_insert(GTK_MENU_SHELL(shell), mi, pos);
+   gtk_widget_show(mi);
+}
+
+void lx_menu_add(int menu, const char *before, const char *label,
+                 void (*fn)(void))
+{
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   menu_insert(gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu])),
+               before, label, fn);
+}
+
+static GtkWidget *find_item(GtkWidget *shell, const char *name);
+void lx_submenu_add(int menu, const char *item, const char *before,
+                    const char *label, void (*fn)(void))
+{
+   GtkWidget *it, *sub;
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   it  = find_item(gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu])),
+                   item);
+   sub = it ? gtk_menu_item_get_submenu(GTK_MENU_ITEM(it)) : NULL;
+   if(sub) menu_insert(sub, before, label, fn);
+}
+
+void lx_menu_remove(int menu, const char *label)
+{
+   GtkWidget *it;
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu]) return;
+   it = find_item(gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu])),
+                  label);
+   if(it)
+   {
+      gtk_widget_set_no_show_all(it, TRUE);
+      gtk_widget_hide(it);
+   }
+}
+
+void lx_menu_enable(unsigned num, int on)
+{
+   unsigned m = num & 0x1F, i = (num >> 5) & 0x3F, s = (num >> 11) & 0x1F;
+   GtkWidget *w = NULL;
+   if(m >= MAXMENU) return;
+   if(i == NOITEM)          w = menu_w[m];
+   else if(i < MAXITEM)
+   {
+      if(s == NOSUB)        w = item_w[m][i];
+      else if(s < MAXSUB)   w = sub_w[m][i][s];
+      /* a sub-item number for an item with none (CPK gives 0): as
+         Intuition, the item */
+      if(!w && s != NOSUB)  w = item_w[m][i];
+   }
+   if(w) gtk_widget_set_sensitive(w, on);
+}
+
+void lx_check(struct MenuItem *item, int on)
+{
+   int i;
+   if(!item) return;
+   if(on) item->Flags |= CHECKED;
+   else   item->Flags &= (UWORD)~CHECKED;
+   for(i = 0; i < nrecs; i++)
+      if(recs[i].item == item && GTK_IS_CHECK_MENU_ITEM(recs[i].w))
+      {
+         g_signal_handler_block(recs[i].w, recs[i].id);
+         gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(recs[i].w), on);
+         g_signal_handler_unblock(recs[i].w, recs[i].id);
+      }
+}
+
+/* ================================================================ */
+/* The window                                                        */
+/* ================================================================ */
+static gboolean on_delete(GtkWidget *w, GdkEvent *e, gpointer data)
+{
+   (void)w; (void)e; (void)data;
+   if(on_quit) on_quit();          /* exits, unless the user says no */
+   return(TRUE);
+}
+
+static void do_click(int x, int y)
+{
+   if(waiting)
+   {
+      click_x = x;
+      click_y = y;
+      waiting = 0;
+      return;
+   }
+   if(busy || !on_pick) return;
+   busy++;
+   on_pick(x, y);
+   busy--;
+}
+
+/* Mouse in the display: a click (pressed and let go without moving) on
+   the left button picks an atom; dragging turns or moves the molecule:
+
+     left            rotate about Y (left-right) and X (up-down)
+     left + Shift    rotate about Z (left-right)
+     right           translate along X (left-right) and Y (up-down)
+     right + Shift   translate along Z (up-down)
+     right + Ctrl    zoom (up-down)
+     middle          zoom (up-down)
+
+   and the wheel zooms, as WHEEL_PIXELS of a drag a notch.
+
+   The movement is passed on (lx_set_drag) as it comes, gathered while
+   the last is being drawn. */
+#define DRAG_START   4             /* pixels before a press is a drag */
+#define WHEEL_PIXELS 10.0          /* a wheel notch zooms as this drag */
+static struct {
+   int    button, dragging, mode, running;
+   guint  idle;
+   double x0, y0, x, y;            /* pressed at; last position       */
+   double dx, dy;                  /* movement not yet passed on      */
+   GdkCursor *cursor;              /* the display's, put back after   */
+} drag;
+
+/* The keys held: the event's state, and GDK's own record of them (some
+   X servers, remote desktops and input methods leave Ctrl or Shift out
+   of pointer events) */
+static GdkModifierType keys_held(GdkModifierType state, int scripted_drag)
+{
+   if(!scripted_drag)
+   {
+      GdkKeymap *k = gdk_keymap_get_for_display(gdk_display_get_default());
+      if(k) state |= (GdkModifierType)gdk_keymap_get_modifier_state(k);
+   }
+   return(state);
+}
+
+static int drag_mode(int button, GdkModifierType state)
+{
+   if(button == 1)
+      return(state & GDK_SHIFT_MASK ? LX_DRAG_ROTZ : LX_DRAG_ROTXY);
+   if(button == 2)
+      return(LX_DRAG_ZOOM);
+   return(state & GDK_SHIFT_MASK   ? LX_DRAG_TRANSZ :
+          state & GDK_CONTROL_MASK ? LX_DRAG_ZOOM : LX_DRAG_TRANSXY);
+}
+
+static void drag_flush(int end)
+{
+   if(drag.running) return;          /* the loop below will see it   */
+   drag.running = 1;
+   while(drag.dx != 0.0 || drag.dy != 0.0)
+   {
+      double dx = drag.dx, dy = drag.dy;
+      drag.dx = drag.dy = 0.0;
+      if(on_drag) on_drag(drag.mode, dx, dy, 0);
+   }
+   if(end && on_drag) on_drag(drag.mode, 0.0, 0.0, 1);
+   drag.running = 0;
+}
+
+static gboolean drag_idle(gpointer data)
+{
+   (void)data;
+   drag.idle = 0;
+   drag_flush(0);
+   return(G_SOURCE_REMOVE);
+}
+
+/* Can the molecule be dragged now? Not in the middle of something
+   else, but while MoGLi waits for an atom to be clicked */
+static int drag_allowed(void)
+{
+   return(on_drag && (!busy || waiting) && !drag.running);
+}
+
+static void drag_motion(double x, double y, GdkModifierType state)
+{
+   static const char *const names[] = {"rotate X/Y", "rotate Z",
+                                       "translate X/Y", "translate Z",
+                                       "zoom"};
+   int mode;
+   if(!drag.button) return;
+   mode = drag_mode(drag.button, state);
+   if(!drag.dragging)
+   {
+      if(fabs(x - drag.x0) < DRAG_START && fabs(y - drag.y0) < DRAG_START)
+         return;
+      if(!drag_allowed()) return;
+      drag.dragging = 1;
+      drag.mode     = mode;
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoGLi drag: button %d, state 0x%x: %s\n",
+                 drag.button, (unsigned)state, names[mode]);
+      drag.x        = drag.x0;
+      drag.y        = drag.y0;
+      if(area && gtk_widget_get_window(area))
+      {
+         GdkWindow *gw = gtk_widget_get_window(area);
+         GdkCursor *c  = gdk_cursor_new_from_name(gdk_display_get_default(),
+                                                  "grabbing");
+         drag.cursor = gdk_window_get_cursor(gw);
+         if(drag.cursor) g_object_ref(drag.cursor);
+         gdk_window_set_cursor(gw, c);
+         if(c) g_object_unref(c);
+      }
+   }
+   else if(mode != drag.mode)
+   {
+      /* Ctrl or Shift pressed or let go during the drag: what has moved
+         so far goes as before, the rest as the keys now say */
+      if(drag.idle) { g_source_remove(drag.idle); drag.idle = 0; }
+      drag_flush(0);
+      if(drag.running) return;
+      drag.mode = mode;
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoGLi drag: state 0x%x: now %s\n",
+                 (unsigned)state, names[mode]);
+   }
+   drag.dx += x - drag.x;
+   drag.dy += y - drag.y;
+   drag.x   = x;
+   drag.y   = y;
+   if(!drag.idle && !drag.running)
+      drag.idle = g_idle_add(drag_idle, NULL);
+}
+
+static void drag_release(void)
+{
+   if(drag.dragging)
+   {
+      if(drag.idle) { g_source_remove(drag.idle); drag.idle = 0; }
+      drag_flush(1);
+      if(area && gtk_widget_get_window(area))
+         gdk_window_set_cursor(gtk_widget_get_window(area), drag.cursor);
+      if(drag.cursor) g_object_unref(drag.cursor);
+      drag.cursor = NULL;
+   }
+   else if(drag.button == 1)
+      do_click((int)drag.x0, (int)drag.y0);
+   drag.button = drag.dragging = 0;
+}
+
+static gboolean on_area_press(GtkWidget *w, GdkEventButton *e, gpointer data)
+{
+   (void)w; (void)data;
+   if(e->button < 1 || e->button > 3 || e->type != GDK_BUTTON_PRESS ||
+      drag.button)
+      return(FALSE);
+   drag.button   = (int)e->button;
+   drag.dragging = 0;
+   drag.x0       = e->x;
+   drag.y0       = e->y;
+   return(TRUE);
+}
+
+static gboolean on_area_motion(GtkWidget *w, GdkEventMotion *e, gpointer data)
+{
+   (void)w; (void)data;
+   drag_motion(e->x, e->y, keys_held(e->state, 0));
+   return(TRUE);
+}
+
+static gboolean on_area_release(GtkWidget *w, GdkEventButton *e,
+                                gpointer data)
+{
+   (void)w; (void)data;
+   if((int)e->button != drag.button) return(FALSE);
+   drag_release();
+   return(TRUE);
+}
+
+/* The wheel zooms: notches > 0 down (out), < 0 up (in) */
+static void wheel_zoom(double notches)
+{
+   if(notches == 0.0 || drag.button || !drag_allowed()) return;
+   drag.running = 1;
+   on_drag(LX_DRAG_ZOOM, 0.0, notches * WHEEL_PIXELS, 0);
+   on_drag(LX_DRAG_ZOOM, 0.0, 0.0, 1);
+   drag.running = 0;
+}
+
+static gboolean on_area_scroll(GtkWidget *w, GdkEventScroll *e, gpointer data)
+{
+   double dx, dy;
+   (void)w; (void)data;
+   switch(e->direction)
+   {
+   case GDK_SCROLL_UP:   wheel_zoom(-1.0); break;
+   case GDK_SCROLL_DOWN: wheel_zoom(1.0);  break;
+   case GDK_SCROLL_SMOOTH:
+      if(gdk_event_get_scroll_deltas((GdkEvent *)e, &dx, &dy))
+         wheel_zoom(dy);
+      break;
+   default: break;
+   }
+   return(TRUE);
+}
+
+void lx_set_drag(void (*drag_fn)(int mode, double dx, double dy, int end))
+{
+   on_drag = drag_fn;
+}
+
+void lx_open_display(const char *title, int width, int height,
+                     struct Menu *menu)
+{
+   GtkWidget *vbox, *hbox, *bar, *scroll;
+
+   win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+   gtk_window_set_title(GTK_WINDOW(win), title);
+   g_signal_connect(win, "delete-event", G_CALLBACK(on_delete), NULL);
+   accel = gtk_accel_group_new();
+   gtk_window_add_accel_group(GTK_WINDOW(win), accel);
+
+   vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+   gtk_container_add(GTK_CONTAINER(win), vbox);
+   bar = menubar = build_menus(menu);
+   gtk_box_pack_start(GTK_BOX(vbox), bar, FALSE, FALSE, 0);
+
+   hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+   gtk_box_pack_start(GTK_BOX(vbox), hbox, TRUE, TRUE, 0);
+
+   /* OpenGL if it can be (mog_gl.c), else drawn here (on_draw()) */
+   gl_on = lx_gl_available();
+   area = gl_on ? lx_gl_area_new(overlay) : gtk_drawing_area_new();
+   gtk_widget_set_size_request(area, width, height);
+   gtk_widget_add_events(area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
+                               GDK_BUTTON1_MOTION_MASK |
+                               GDK_BUTTON2_MOTION_MASK |
+                               GDK_BUTTON3_MOTION_MASK |
+                               GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
+   g_signal_connect(area, "scroll-event", G_CALLBACK(on_area_scroll), NULL);
+   if(!gl_on) g_signal_connect(area, "draw", G_CALLBACK(on_draw), NULL);
+   g_signal_connect(area, "size-allocate", G_CALLBACK(on_size), NULL);
+   g_signal_connect(area, "button-press-event", G_CALLBACK(on_area_press),
+                    NULL);
+   g_signal_connect(area, "motion-notify-event", G_CALLBACK(on_area_motion),
+                    NULL);
+   g_signal_connect(area, "button-release-event",
+                    G_CALLBACK(on_area_release), NULL);
+   /* 10 pixels of the window's background (the panel's and status
+      bar's) to the display's left */
+   gtk_widget_set_margin_start(area, 10);
+   gtk_box_pack_start(GTK_BOX(hbox), area, TRUE, TRUE, 0);
+
+   panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+   gtk_widget_set_margin_start(panel, 8);
+   gtk_widget_set_margin_end(panel, 8);
+   gtk_widget_set_margin_top(panel, 8);
+   /* No margin below: the logo (the panel's last) ends level with the
+      display, on the status bar */
+   gtk_widget_set_margin_bottom(panel, 0);
+   scroll = gtk_scrolled_window_new(NULL, NULL);
+   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+                                  GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+   gtk_scrolled_window_set_propagate_natural_width(
+      GTK_SCROLLED_WINDOW(scroll), TRUE);
+   /* and its height, so the window opens tall enough for every button
+      (if the screen is) */
+   gtk_scrolled_window_set_propagate_natural_height(
+      GTK_SCROLLED_WINDOW(scroll), TRUE);
+   gtk_container_add(GTK_CONTAINER(scroll), panel);
+   gtk_box_pack_start(GTK_BOX(hbox), gtk_separator_new(
+                         GTK_ORIENTATION_VERTICAL), FALSE, FALSE, 0);
+   gtk_box_pack_start(GTK_BOX(hbox), scroll, FALSE, FALSE, 0);
+
+   statusbar = gtk_statusbar_new();
+   status_ctx = gtk_statusbar_get_context_id(GTK_STATUSBAR(statusbar), "mog");
+   gtk_box_pack_start(GTK_BOX(vbox), statusbar, FALSE, FALSE, 0);
+
+   alloc_buffers(width, height, 1);
+}
+
+/* ---------------------------------------------------------------- */
+/* Control panel                                                     */
+/* ---------------------------------------------------------------- */
+/* A button's tooltip goes when it is pressed or clicked, and comes back
+   only once the pointer has left the button (else it would show again
+   while the pointer stays there) */
+static void tooltip_off(GtkWidget *w)
+{
+   char *t = gtk_widget_get_tooltip_text(w);
+   if(t == NULL) return;                                  /* none */
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoGLi tooltip off: %s\n", t);
+   g_free(t);
+   g_object_set_data(G_OBJECT(w), "mog-tooltip-off", GINT_TO_POINTER(1));
+   gtk_widget_set_has_tooltip(w, FALSE);
+   /* GTK takes a tooltip already showing (or about to show) down only
+      when it next looks at what the pointer is over: have it look now */
+   gtk_widget_trigger_tooltip_query(w);
+}
+
+static void tooltip_on(GtkWidget *w)
+{
+   if(!g_object_get_data(G_OBJECT(w), "mog-tooltip-off")) return;
+   if(g_getenv("MOG_GTK_DEBUG")) fprintf(stderr, "MoGLi tooltip back on\n");
+   g_object_set_data(G_OBJECT(w), "mog-tooltip-off", NULL);
+   gtk_widget_set_has_tooltip(w, TRUE);
+}
+
+static gboolean on_button_leave(GtkWidget *w, GdkEventCrossing *e,
+                                gpointer data)
+{
+   GtkAllocation a;
+   (void)data;
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoGLi leave: mode %d, detail %d, at %.0f,%.0f%s\n",
+              (int)e->mode, (int)e->detail, e->x, e->y,
+              held ? ", held" : "");
+   /* Only when the pointer has really gone: not onto the button's own
+      label (an inferior), nor a grab's leave as the press begins, nor
+      while the button is held */
+   gtk_widget_get_allocation(w, &a);
+   if(e->mode == GDK_CROSSING_NORMAL && e->detail != GDK_NOTIFY_INFERIOR &&
+      !held && (e->x < 0 || e->y < 0 || e->x >= a.width || e->y >= a.height))
+      tooltip_on(w);
+   return(FALSE);
+}
+
+static gboolean on_button_press(GtkWidget *w, GdkEventButton *e,
+                                gpointer gadget)
+{
+   tooltip_off(w);
+   if(e->button != 1 || e->type != GDK_BUTTON_PRESS) return(TRUE);
+   if(busy || !on_gadget) return(TRUE);
+   held = 1;
+   gtk_widget_set_state_flags(w, GTK_STATE_FLAG_ACTIVE, FALSE);
+   busy++;
+   on_gadget(gadget);              /* until the button is let go */
+   busy--;
+   held = 0;
+   gtk_widget_unset_state_flags(w, GTK_STATE_FLAG_ACTIVE);
+   return(TRUE);
+}
+
+static gboolean on_button_release(GtkWidget *w, GdkEventButton *e,
+                                  gpointer gadget)
+{
+   GtkAllocation a;
+   (void)gadget;
+   if(e->button == 1) held = 0;
+   /* let go off the button: no leave comes after, so the tooltip is
+      back now */
+   gtk_widget_get_allocation(w, &a);
+   if(e->x < 0 || e->y < 0 || e->x >= a.width || e->y >= a.height)
+      tooltip_on(w);
+   return(TRUE);
+}
+
+static void on_button_clicked(GtkButton *b, gpointer gadget)
+{
+   tooltip_off(GTK_WIDGET(b));      /* from the keyboard: one step */
+   if(busy || !on_gadget) return;
+   held = 0;
+   busy++;
+   on_gadget(gadget);
+   busy--;
+}
+
+static struct Gadget *panel_gadgets[32];
+static GtkWidget     *panel_buttons[32];
+static int            npanel = 0;
+
+void lx_panel_button(const char *section, struct Gadget *gadget,
+                     const char *icon, const char *label,
+                     const char *tooltip)
+{
+   GtkWidget *b, *box;
+   int        n = npanel;
+   if(npanel < (int)G_N_ELEMENTS(panel_gadgets))
+      panel_gadgets[npanel++] = gadget;
+   if(!panel_section || strcmp(section, panel_section))
+   {
+      GtkWidget *h = gtk_label_new(NULL);
+      char *m = g_markup_printf_escaped("<b>%s</b>", section);
+      gtk_label_set_markup(GTK_LABEL(h), m);
+      g_free(m);
+      gtk_widget_set_halign(h, GTK_ALIGN_START);
+      if(panel_section) gtk_widget_set_margin_top(h, 6);
+      gtk_box_pack_start(GTK_BOX(panel), h, FALSE, FALSE, 0);
+      panel_grid = gtk_grid_new();
+      gtk_grid_set_column_spacing(GTK_GRID(panel_grid), 4);
+      gtk_grid_set_row_spacing(GTK_GRID(panel_grid), 4);
+      gtk_grid_set_column_homogeneous(GTK_GRID(panel_grid), TRUE);
+      gtk_box_pack_start(GTK_BOX(panel), panel_grid, FALSE, FALSE, 0);
+      panel_section = section;
+      panel_row = panel_col = 0;
+   }
+   b = gtk_button_new();
+   box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+   gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
+   if(icon)
+      gtk_box_pack_start(GTK_BOX(box), gtk_image_new_from_icon_name(
+                            icon, GTK_ICON_SIZE_BUTTON), FALSE, FALSE, 0);
+   gtk_box_pack_start(GTK_BOX(box), gtk_label_new(label), FALSE, FALSE, 0);
+   gtk_container_add(GTK_CONTAINER(b), box);
+   if(tooltip) gtk_widget_set_tooltip_text(b, tooltip);
+   g_signal_connect(b, "button-press-event", G_CALLBACK(on_button_press),
+                    gadget);
+   g_signal_connect(b, "button-release-event",
+                    G_CALLBACK(on_button_release), gadget);
+   g_signal_connect(b, "clicked", G_CALLBACK(on_button_clicked), gadget);
+   g_signal_connect(b, "leave-notify-event", G_CALLBACK(on_button_leave),
+                    NULL);
+   if(n < (int)G_N_ELEMENTS(panel_buttons)) panel_buttons[n] = b;
+   gtk_grid_attach(GTK_GRID(panel_grid), b, panel_col, panel_row, 1, 1);
+   if(++panel_col == 2) { panel_col = 0; panel_row++; }
+}
+
+/* A panel button active (on) or greyed out (off) */
+void lx_panel_sensitive(struct Gadget *gadget, int on)
+{
+   int k;
+   for(k = 0; k < npanel && k < (int)G_N_ELEMENTS(panel_buttons); k++)
+      if(panel_gadgets[k] == gadget && panel_buttons[k])
+         gtk_widget_set_sensitive(panel_buttons[k], on != 0);
+}
+
+/* The logo's colours: black ground; its lettering the panel's own
+   background (the theme's theme_bg_color; Adwaita's if it has none) */
+#define LOGO_BACKGROUND 0xFF000000u
+#define LOGO_INK        0xFFF6F5F4u
+#define LOGO_SHADOW     0xFF646464u
+static guint32 logo_ink(void)
+{
+   GdkRGBA rgba;
+   if(panel && gtk_style_context_lookup_color(
+                  gtk_widget_get_style_context(panel), "theme_bg_color", &rgba))
+      return(0xFF000000u |
+             (guint32)(rgba.red   * 255 + 0.5) << 16 |
+             (guint32)(rgba.green * 255 + 0.5) << 8  |
+             (guint32)(rgba.blue  * 255 + 0.5));
+   return(LOGO_INK);
+}
+
+/* The panel's logo: MoGLi's icon (the desktop's, as set_icons() found
+   it), LOGO_SIZE pixels square, in black and white (greys) */
+#define LOGO_SIZE 96
+static GdkPixbuf *icon_logo(void)
+{
+   GdkPixbuf *pb = NULL;
+   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mogli"))
+      pb = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), "mogli",
+                                    LOGO_SIZE, GTK_ICON_LOOKUP_FORCE_SIZE,
+                                    NULL);
+   if(!pb && mog_logo)
+      pb = gdk_pixbuf_scale_simple(mog_logo, LOGO_SIZE, LOGO_SIZE,
+                                   GDK_INTERP_HYPER);
+   if(pb) gdk_pixbuf_saturate_and_pixelate(pb, pb, 0.0, FALSE);
+   return(pb);
+}
+
+/* Under the panel: MoGLi's icon in black and white; without one (no icon
+   found), the Amiga's logo, data (planar UWORD data, as ILBM2C wrote
+   it) */
+void lx_panel_logo(const unsigned short *data, int width, int height,
+                   int depth)
+{
+   int        wpr = (width + 15) / 16, x, y, p;
+   guint32    ink = logo_ink();
+   GdkPixbuf *pb = icon_logo();
+   guchar    *px;
+   int        rs;
+   GtkWidget *im;
+   if(pb)
+   {
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoGLi logo: the icon, in black and white\n");
+      goto show;
+   }
+   pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, width, height);
+   px = gdk_pixbuf_get_pixels(pb);
+   rs = gdk_pixbuf_get_rowstride(pb);
+   for(y = 0; y < height; y++)
+      for(x = 0; x < width; x++)
+      {
+         int     pen = 0;
+         guint32 c;
+         for(p = 0; p < depth; p++)
+            if(data[((size_t)p * height + y) * wpr + x / 16] &
+               (0x8000 >> (x & 15)))
+               pen |= 1 << p;
+         /* Fixed colours, not the palette's (mog.def makes pen 15 pale
+            blue): lettering (pen 15) the panel's background colour on
+            black (pen 0), the edge's shadow (pen 14) dark grey */
+         if(pen == 0)       c = LOGO_BACKGROUND;
+         else if(pen == 15) c = ink;
+         else if(pen == 14) c = LOGO_SHADOW;
+         else               c = argb(pen);
+         px[y * rs + x * 3]     = (guchar)(c >> 16);
+         px[y * rs + x * 3 + 1] = (guchar)(c >> 8);
+         px[y * rs + x * 3 + 2] = (guchar)c;
+      }
+show:
+   im = gtk_image_new_from_pixbuf(pb);
+   g_object_unref(pb);
+   gtk_widget_set_valign(im, GTK_ALIGN_END);
+   gtk_box_pack_end(GTK_BOX(panel), im, TRUE, TRUE, 0);
+}
+
+/* Show the window at its natural size (the display as asked for), then
+ * let the display be resized freely */
+/* What the window needs besides the display: across, the panel; down,
+   the menus and status bar (the panel is beside the display, so its
+   height is not extra). Call when the panel is complete. */
+static void window_extras(int *extra_w, int *extra_h)
+{
+   GtkRequisition nat, row;
+   gtk_widget_show_all(gtk_bin_get_child(GTK_BIN(win)));  /* to be sized */
+   gtk_widget_set_size_request(area, 1, 1);
+   gtk_widget_get_preferred_size(win, NULL, &nat);
+   gtk_widget_get_preferred_size(gtk_widget_get_parent(area), NULL, &row);
+   *extra_w = row.width - 1;          /* not nat.width: the menu bar's */
+   *extra_h = nat.height - row.height;
+}
+
+/* The screen's work area (MOG_GTK_WORKAREA=WxH pretends one, for
+   tests): FALSE if there is no real screen (broadway) */
+static gboolean work_area(GdkRectangle *wa)
+{
+   GdkDisplay *dpy = gdk_display_get_default();
+   GdkMonitor *mon = dpy ? gdk_display_get_primary_monitor(dpy) : NULL;
+   if(!mon && dpy && gdk_display_get_n_monitors(dpy) > 0)
+      mon = gdk_display_get_monitor(dpy, 0);
+   wa->width = wa->height = 0;
+   if(g_getenv("MOG_GTK_WORKAREA"))
+      sscanf(g_getenv("MOG_GTK_WORKAREA"), "%dx%d", &wa->width, &wa->height);
+   else if(mon)
+      gdk_monitor_get_workarea(mon, wa);
+   return(wa->width > 0 && wa->height > 0);
+}
+
+/* Room for the window manager's frame and title bar */
+#define FRAME_W 16
+#define FRAME_H 48
+
+/* The display the size that makes the whole window (menus, display,
+   panel, status bar; not the window manager's frame) win_w x win_h, but
+   no bigger than the screen has room for. Without a real screen
+   (broadway) *w x *h stay as they are. Call when the panel is complete,
+   before lx_show(). */
+void lx_window_size(int win_w, int win_h, int *w, int *h)
+{
+   GdkRectangle wa;
+   int          extra_w, extra_h;
+   if(!area || !work_area(&wa)) return;
+   window_extras(&extra_w, &extra_h);
+   win_w = MIN(win_w, wa.width  - FRAME_W);
+   win_h = MIN(win_h, wa.height - FRAME_H);
+   *w = MAX(200, win_w - extra_w);
+   *h = MAX(150, win_h - extra_h);
+   gtk_widget_set_size_request(area, *w, *h);
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoGLi window: work area %d x %d, panel and bars "
+              "%d x %d: display %d x %d\n", wa.width, wa.height,
+              extra_w, extra_h, *w, *h);
+}
+
+/* The display at most *w x *h, made smaller if the window (menus, the
+   display, the panel, the status bar) would not fit on the screen's
+   work area. Call when the panel is complete, before lx_show(). */
+void lx_fit_display(int *w, int *h)
+{
+   GdkRectangle wa;
+   int          extra_w, extra_h;
+   if(!area || !work_area(&wa)) return;
+   window_extras(&extra_w, &extra_h);
+   *w = MAX(200, MIN(*w, wa.width  - FRAME_W - extra_w));
+   *h = MAX(150, MIN(*h, wa.height - FRAME_H - extra_h));
+   gtk_widget_set_size_request(area, *w, *h);
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoGLi window: work area %d x %d, panel and bars "
+              "%d x %d: display %d x %d\n", wa.width, wa.height,
+              extra_w, extra_h, *w, *h);
+}
+
+void lx_show(void)
+{
+   GtkRequisition nat;
+   gtk_widget_get_preferred_size(win, NULL, &nat);
+   gtk_window_set_default_size(GTK_WINDOW(win), nat.width, nat.height);
+   if(area) gtk_widget_set_size_request(area, 200, 150);
+   gtk_widget_show_all(win);
+   pump();
+   script_go();
+}
+
+void lx_main(void)
+{
+   script_go();
+   gtk_main();
+   exit(0);
+}
+
+void lx_iconify(void)
+{
+   if(win) gtk_window_iconify(GTK_WINDOW(win));
+}
+
+/* ================================================================ */
+/* Interaction                                                       */
+/* ================================================================ */
+static GdkDevice *pointer_device(void)
+{
+   GdkDisplay *d = gdk_display_get_default();
+   GdkSeat    *s = d ? gdk_display_get_default_seat(d) : NULL;
+   return(s ? gdk_seat_get_pointer(s) : NULL);
+}
+
+/* ================================================================ */
+/* Preferences (Project > Preferences), kept in                      */
+/* $MOG_DATA/preferences if MOG_DATA is set, else in                 */
+/* $XDG_CONFIG_HOME/mogli/preferences (~/.config/mogli/...), or     */
+/* the file MOG_GTK_PREFS names. ~/.config/mog/preferences, from    */
+/* when MoGLi was called MoG, is read until the first save           */
+/* ================================================================ */
+#define FPS_MIN     2
+#define FPS_MAX     50
+#define FPS_DEFAULT 10
+static int prefs_loaded = 0;
+static int anim_fps     = FPS_DEFAULT;  /* frames a second, buttons held */
+
+/* The preferences file to read (saving = 0) or write (saving = 1).
+   MOG_DATA, MoGLi's data directory, is read in preference to
+   ~/.config/mogli, and written instead of it */
+static char *prefs_file(int saving)
+{
+   const char *data = g_getenv("MOG_DATA");
+   char       *f;
+   if(g_getenv("MOG_GTK_PREFS"))                  /* for tests */
+      return(g_strdup(g_getenv("MOG_GTK_PREFS")));
+   if(data && *data)
+   {
+      f = g_build_filename(data, "preferences", NULL);
+      if(saving || g_file_test(f, G_FILE_TEST_EXISTS)) return(f);
+      g_free(f);
+   }
+   f = g_build_filename(g_get_user_config_dir(), "mogli", "preferences",
+                        NULL);
+   if(!saving && !g_file_test(f, G_FILE_TEST_EXISTS))
+   {
+      char *old = g_build_filename(g_get_user_config_dir(), "mog",
+                                   "preferences", NULL);
+      if(g_file_test(old, G_FILE_TEST_EXISTS))
+      {
+         g_free(f);
+         return(old);
+      }
+      g_free(old);
+   }
+   return(f);
+}
+
+static void prefs_load(void)
+{
+   GKeyFile *k = g_key_file_new();
+   char     *f = prefs_file(0);
+   GError   *err = NULL;
+   int       v;
+   prefs_loaded = 1;
+   if(g_key_file_load_from_file(k, f, G_KEY_FILE_NONE, NULL))
+   {
+      v = g_key_file_get_integer(k, "Animation", "fps", &err);
+      if(!err) anim_fps = CLAMP(v, FPS_MIN, FPS_MAX);
+      g_clear_error(&err);
+   }
+   g_key_file_free(k);
+   g_free(f);
+}
+
+static void prefs_save(void)
+{
+   GKeyFile *k = g_key_file_new();
+   char     *f = prefs_file(1), *dir = g_path_get_dirname(f),
+            *from = prefs_file(0);
+   GError   *err = NULL;
+   /* Keep what else the file has: from where it was read, which is
+      ~/.config/mogli (or ~/.config/mog) the first time MOG_DATA's or
+      ~/.config/mogli's is written */
+   g_key_file_load_from_file(k, from, G_KEY_FILE_KEEP_COMMENTS, NULL);
+   g_free(from);
+   g_key_file_set_integer(k, "Animation", "fps", anim_fps);
+   if(g_mkdir_with_parents(dir, 0700) != 0 ||
+      !g_key_file_save_to_file(k, f, &err))
+   {
+      char *m = g_strdup_printf("Cannot save the preferences in %s%s%s",
+                                f, err ? ": " : "",
+                                err ? err->message : "");
+      lx_message(0, m, NULL, NULL, NULL);
+      g_free(m);
+   }
+   g_clear_error(&err);
+   g_free(dir);
+   g_free(f);
+   g_key_file_free(k);
+}
+
+void lx_preferences(void)
+{
+   LxDialog *d;
+   int       fps;
+   if(!prefs_loaded) prefs_load();
+   fps = anim_fps;
+   d = lx_dialog_new("MoGLi Preferences", NULL);
+   lx_dialog_heading(d, "Animation");
+   lx_dialog_scale(d, "Speed", &fps, FPS_MIN, FPS_MAX, "fps");
+   if(lx_dialog_run(d, "_OK", NULL) == LX_OK)
+   {
+      anim_fps = CLAMP(fps, FPS_MIN, FPS_MAX);
+      prefs_save();
+   }
+   lx_dialog_free(d);
+}
+
+/* Seconds (from some fixed time): how long things take */
+double lx_seconds(void)
+{
+   return(g_get_monotonic_time() / (double)G_USEC_PER_SEC);
+}
+
+/* A held button's frames a second, in place of the preference's (0: the
+   preference's again); from fps > 0, the next frame a whole 1/fps
+   second from now */
+static int    frame_fps  = 0;
+static gint64 frame_next = 0;
+void lx_frame_rate(int fps)
+{
+   frame_fps = fps;
+   if(fps > 0) frame_next = g_get_monotonic_time() + G_USEC_PER_SEC / fps;
+}
+
+/* Holding a panel button: each frame waits until 1/anim_fps second
+   after the last (the first goes at once), the window kept alive */
+#define next frame_next
+static void frame_wait(void)
+{
+   gint64        period, now = g_get_monotonic_time();
+   if(!prefs_loaded)
+   {
+      prefs_load();
+      if(g_getenv("MOG_GTK_DEBUG"))
+         fprintf(stderr, "MoGLi animation: %d fps\n", anim_fps);
+   }
+   period = G_USEC_PER_SEC / (frame_fps > 0 ? frame_fps : anim_fps);
+   if(next > now && next - now <= period)
+   {
+      while((now = g_get_monotonic_time()) < next)
+      {
+         while(gtk_events_pending()) gtk_main_iteration();
+         g_usleep((gulong)MIN(next - now, 2000));
+      }
+      next += period;
+   }
+   else
+      next = now + period;
+}
+#undef next
+
+void *lx_control_poll(void)
+{
+   GdkDevice *dev;
+   frame_wait();
+   pump();
+   if(hold_count > 0)                         /* a scripted press */
+   {
+      if(--hold_count == 0) held = 0;
+   }
+   else if(held && win && gtk_widget_get_window(win) &&
+           (dev = pointer_device()))
+   {
+      GdkModifierType mask = 0;
+      gdk_window_get_device_position(gtk_widget_get_window(win), dev,
+                                     NULL, NULL, &mask);
+      if(!(mask & GDK_BUTTON1_MASK)) held = 0;
+   }
+   return(held ? NULL : (void *)1);
+}
+
+int lx_wait_click(int *x, int *y)
+{
+   waiting = 1;
+   if(panel) gtk_widget_set_sensitive(panel, FALSE);
+   while(waiting) gtk_main_iteration();
+   if(panel) gtk_widget_set_sensitive(panel, TRUE);
+   *x = click_x;
+   *y = click_y;
+   return(1);
+}
+
+static char *status_text = NULL;      /* what the status bar says */
+static void status(const char *text)
+{
+   g_free(status_text);
+   status_text = g_strdup(text);
+   if(!statusbar) return;
+   gtk_statusbar_remove_all(GTK_STATUSBAR(statusbar), status_ctx);
+   if(text) gtk_statusbar_push(GTK_STATUSBAR(statusbar), status_ctx, text);
+}
+
+void lx_status(const char *text)
+{
+   status(text);
+}
+
+void lx_pointer(int n)
+{
+   GdkWindow *gw = area ? gtk_widget_get_window(area) : NULL;
+   GdkWindow *ww = win ? gtk_widget_get_window(win) : NULL;
+   GdkCursor *c = NULL;
+   char       text[64];
+   if(n < 0)
+   {
+      c = gdk_cursor_new_from_name(gdk_display_get_default(), "wait");
+      if(ww) gdk_window_set_cursor(ww, c);
+      status("Working...");
+   }
+   else if(n == 0)
+   {
+      if(ww) gdk_window_set_cursor(ww, NULL);
+      if(gw) gdk_window_set_cursor(gw, NULL);
+      status(NULL);
+   }
+   else
+   {
+      c = gdk_cursor_new_from_name(gdk_display_get_default(), "crosshair");
+      if(ww) gdk_window_set_cursor(ww, NULL);
+      if(gw) gdk_window_set_cursor(gw, c);
+      if(n == 1) g_snprintf(text, sizeof(text), "Click on an atom");
+      else       g_snprintf(text, sizeof(text),
+                            "Click on an atom (%d atoms to pick)", n);
+      status(text);
+   }
+   if(c) g_object_unref(c);
+   pump();
+}
+
+/* ================================================================ */
+/* Requesters                                                        */
+/* ================================================================ */
+int lx_message(int question, const char *s1, const char *s2,
+               const char *s3, const char *s4)
+{
+   const char *lines[4] = { s1, s2, s3, s4 };
+   GString    *text = g_string_new(NULL);
+   GtkWidget  *d;
+   int         i, r;
+   for(i = 0; i < 4; i++)
+      if(lines[i])
+      {
+         char *l = g_strstrip(g_strdup(lines[i]));
+         if(text->len) g_string_append_c(text, '\n');
+         g_string_append(text, l);
+         g_free(l);
+      }
+   if(!inited)                 /* no window (-q): just say it */
+   {
+      fprintf(stderr, "%s: %s\n", app_name, text->str);
+      g_string_free(text, TRUE);
+      return(question ? 0 : 1);
+   }
+   if(scripted)
+   {
+      r = g_queue_is_empty(&pend_answers) ? 1
+          : GPOINTER_TO_INT(g_queue_pop_head(&pend_answers));
+      printf("MESSAGE: %s -> %s\n", text->str,
+             question ? (r ? "OK" : "Cancel") : "OK");
+      fflush(stdout);
+      g_string_free(text, TRUE);
+      return(question ? r : 1);
+   }
+   d = gtk_message_dialog_new(win ? GTK_WINDOW(win) : NULL,
+                              GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+                              question ? GTK_MESSAGE_QUESTION
+                                       : GTK_MESSAGE_INFO,
+                              question ? GTK_BUTTONS_OK_CANCEL
+                                       : GTK_BUTTONS_OK,
+                              "%s", text->str);
+   gtk_window_set_title(GTK_WINDOW(d), "MoGLi");
+   g_string_free(text, TRUE);
+   r = gtk_dialog_run(GTK_DIALOG(d));
+   gtk_widget_destroy(d);
+   pump();
+   return(question ? r == GTK_RESPONSE_OK : 1);
+}
+
+int lx_check_ext(const char *file, const char *ext)
+{
+   size_t fl = strlen(file), el = strlen(ext);
+   char   text[80];
+   if(fl >= el && !g_ascii_strcasecmp(file + fl - el, ext)) return(1);
+   g_snprintf(text, sizeof(text), "File does not have %s extension", ext);
+   return(lx_message(1, text, "", "Select it anyway?", NULL));
+}
+
+/* File types for the file chooser, from the requester's title */
+static const struct { const char *word, *name, *pattern; } filetypes[] = {
+   { "MOG",        "MoG files",           "*.mog" },
+   { "PostScript", "PostScript files",    "*.ps"  },
+   { "HPGL",       "HP-GL files",         "*.hpgl *.plt" },
+   { "Palette",    "Palette files",       "*.pal" },
+   { "Defaults",   "Defaults files",      "*.def" },
+   { "Colouring",  "Colouring files",     "*.col" },
+   { "PNG",        "PNG pictures",        "*.png" },
+   { "IFF",        "IFF pictures",        "*.iff" },
+   { "JPEG",       "JPEG pictures",       "*.jpg" },
+   { "PDB",        "PDB files",           "*.pdb *.ent" },
+   { "CSSR",       "CSSR files",          "*.cssr" },
+   { "Convert",    "PDB and CSSR files",  "*.pdb *.ent *.cssr" },
+};
+
+int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
+                int nfdir, char *file, int nfile)
+{
+   int        size = MIN(nfile, MIN(nfname, nfdir));
+   int        save = !strncmp(title, "Write", 5) || !strncmp(title, "Save", 4);
+   GtkWidget *d;
+   size_t     i;
+   int        ok = 0;
+   if(scripted)
+   {
+      char *dir, *base;
+      if(!pend_file || (int)strlen(pend_file) >= size)
+      {
+         printf("FILE: %s -> Cancel\n", title);
+         fflush(stdout);
+         return(0);
+      }
+      dir  = g_path_get_dirname(pend_file);
+      base = g_path_get_basename(pend_file);
+      g_strlcpy(file, pend_file, (gsize)size);
+      g_strlcpy(fdir, dir, (gsize)size);
+      g_strlcpy(fname, base, (gsize)size);
+      printf("FILE: %s -> %s\n", title, pend_file);
+      fflush(stdout);
+      g_free(dir);
+      g_free(base);
+      g_free(pend_file);
+      pend_file = NULL;
+      return(1);
+   }
+   char      *path = NULL, *cwd = g_get_current_dir();
+
+   d = gtk_file_chooser_dialog_new(title, win ? GTK_WINDOW(win) : NULL,
+                                   save ? GTK_FILE_CHOOSER_ACTION_SAVE
+                                        : GTK_FILE_CHOOSER_ACTION_OPEN,
+                                   "_Cancel", GTK_RESPONSE_CANCEL,
+                                   save ? "_Save" : "_Open",
+                                   GTK_RESPONSE_ACCEPT, NULL);
+   gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+   gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(d), TRUE);
+   for(i = 0; i < G_N_ELEMENTS(filetypes); i++)
+      if(strstr(title, filetypes[i].word))
+      {
+         /* The patterns, space-separated, each in either case */
+         GtkFileFilter *f = gtk_file_filter_new();
+         char         **pat = g_strsplit(filetypes[i].pattern, " ", -1),
+                       *name = g_strdup_printf("%s (%s)", filetypes[i].name,
+                                               filetypes[i].pattern);
+         int            k;
+         gtk_file_filter_set_name(f, name);
+         for(k = 0; pat[k]; k++)
+         {
+            char *up = g_ascii_strup(pat[k], -1);
+            gtk_file_filter_add_pattern(f, pat[k]);
+            gtk_file_filter_add_pattern(f, up);
+            g_free(up);
+         }
+         g_strfreev(pat);
+         g_free(name);
+         gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+         break;
+      }
+   {
+      GtkFileFilter *f = gtk_file_filter_new();
+      gtk_file_filter_set_name(f, "All files");
+      gtk_file_filter_add_pattern(f, "*");
+      gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+   }
+   gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d),
+      fdir[0] && g_file_test(fdir, G_FILE_TEST_IS_DIR) ? fdir : cwd);
+   if(save && fname[0])
+      gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(d), fname);
+
+   while(gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT)
+   {
+      char *rel;
+      g_free(path);
+      path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(d));
+      if(!path) continue;
+      /* MoGLi keeps names in 100-character buffers: a long path is given
+       * relative to the current directory if that makes it fit */
+      rel = path;
+      if((int)strlen(path) >= size && g_str_has_prefix(path, cwd) &&
+         path[strlen(cwd)] == '/')
+         rel = path + strlen(cwd) + 1;
+      if((int)strlen(rel) >= size)
+      {
+         char most[48];
+         g_snprintf(most, sizeof(most), "(at most %d characters).", size - 1);
+         lx_message(0, "That file's name is too long for MoGLi", most,
+                    NULL, NULL);
+         continue;
+      }
+      g_strlcpy(file, rel, (gsize)size);
+      {
+         char *dir = g_path_get_dirname(rel), *base = g_path_get_basename(rel);
+         g_strlcpy(fdir, dir, (gsize)size);
+         g_strlcpy(fname, base, (gsize)size);
+         g_free(dir);
+         g_free(base);
+      }
+      ok = 1;
+      break;
+   }
+   g_free(path);
+   g_free(cwd);
+   gtk_widget_destroy(d);
+   pump();
+   return(ok);
+}
+
+/* Set Palette: the 16 colours, changed live; Cancel puts them back */
+static void on_colour(GtkColorButton *b, gpointer data)
+{
+   GdkRGBA c;
+   gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(b), &c);
+   lx_set_rgb4(GPOINTER_TO_INT(data), (int)(c.red * 15 + 0.5),
+               (int)(c.green * 15 + 0.5), (int)(c.blue * 15 + 0.5));
+}
+
+void lx_palette_dialog(void)
+{
+   GtkWidget *d, *grid;
+   guint16    saved[16];
+   int        i;
+   if(scripted) return;
+   memcpy(saved, pal, sizeof(saved));
+   d = gtk_dialog_new_with_buttons("Set Palette",
+                                   win ? GTK_WINDOW(win) : NULL,
+                                   GTK_DIALOG_MODAL |
+                                   GTK_DIALOG_DESTROY_WITH_PARENT,
+                                   "_Cancel", GTK_RESPONSE_CANCEL,
+                                   "_OK", GTK_RESPONSE_OK, NULL);
+   grid = gtk_grid_new();
+   gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+   gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
+   g_object_set(grid, "margin", 12, NULL);
+   for(i = 0; i < 16; i++)
+   {
+      GdkRGBA    c;
+      guint32    v = argb(i);
+      GtkWidget *b, *l;
+      char       name[16];
+      c.red   = ((v >> 16) & 0xFF) / 255.0;
+      c.green = ((v >> 8) & 0xFF) / 255.0;
+      c.blue  = (v & 0xFF) / 255.0;
+      c.alpha = 1.0;
+      b = gtk_color_button_new_with_rgba(&c);
+      g_snprintf(name, sizeof(name), "Colour %d", i);
+      gtk_color_button_set_title(GTK_COLOR_BUTTON(b), name);
+      g_signal_connect(b, "color-set", G_CALLBACK(on_colour),
+                       GINT_TO_POINTER(i));
+      l = gtk_label_new(name + 7);
+      gtk_widget_set_halign(l, GTK_ALIGN_END);
+      gtk_grid_attach(GTK_GRID(grid), l, (i / 4) * 2, i % 4, 1, 1);
+      gtk_grid_attach(GTK_GRID(grid), b, (i / 4) * 2 + 1, i % 4, 1, 1);
+   }
+   gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(d))),
+                     grid);
+   gtk_widget_show_all(d);
+   if(gtk_dialog_run(GTK_DIALOG(d)) != GTK_RESPONSE_OK)
+   {
+      memcpy(pal, saved, sizeof(saved));
+      if(area) gtk_widget_queue_draw(area);
+   }
+   gtk_widget_destroy(d);
+   pump();
+}
+
+void lx_about(const char *name, const char *version, const char *comments)
+{
+   if(scripted) return;
+   gtk_show_about_dialog(win ? GTK_WINDOW(win) : NULL,
+                         "program-name", name,
+                         "version", version,
+                         "comments", comments,
+                         "copyright", "\xc2\xa9 1991-1994 Andrew C. R. Martin, "
+                                      "SciTech Software",
+                         "license-type", GTK_LICENSE_GPL_3_0,
+                         mog_logo ? "logo" : "logo-icon-name",
+                         mog_logo ? (gpointer)mog_logo
+                                  : (gpointer)"applications-science",
+                         NULL);
+}
+
+/* ================================================================ */
+/* Dialogs built field by field                                      */
+/* ================================================================ */
+enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE, F_SCALE, F_COLOUR };
+typedef struct {
+   int         kind;
+   GtkWidget  *w;              /* entry, check button              */
+   char       *buf;
+   int         size;
+   int        *value;
+   int         n;
+   const int  *values;
+   GtkWidget **radio;
+   int         from, to;
+} Field;
+
+struct LxDialog {
+   GtkWidget  *dlg, *grid, *text;
+   int         row;
+   int         wide;               /* columns after the labels' (2; 6
+                                      with lx_dialog_entries_colour()) */
+   Field       f[64];
+   int         nf;
+   GtkWidget  *entry[64];
+   int         nentry;
+   const char *button[4];          /* lx_dialog_button()s */
+   int         button_id[4];
+   int         nbutton;
+};
+
+LxDialog *lx_dialog_new(const char *title, const char *text)
+{
+   LxDialog  *d = g_new0(LxDialog, 1);
+   GtkWidget *content, *box;
+   d->dlg = gtk_dialog_new();
+   gtk_window_set_title(GTK_WINDOW(d->dlg), title);
+   gtk_window_set_modal(GTK_WINDOW(d->dlg), TRUE);
+   gtk_window_set_resizable(GTK_WINDOW(d->dlg), FALSE);
+   if(win) gtk_window_set_transient_for(GTK_WINDOW(d->dlg), GTK_WINDOW(win));
+   content = gtk_dialog_get_content_area(GTK_DIALOG(d->dlg));
+   box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+   g_object_set(box, "margin", 12, NULL);
+   gtk_container_add(GTK_CONTAINER(content), box);
+   if(text)
+   {
+      GtkWidget *l = gtk_label_new(text);
+      gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+      gtk_label_set_xalign(GTK_LABEL(l), 0.0f);
+      gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+      d->text = l;
+   }
+   d->wide = 2;
+   d->grid = gtk_grid_new();
+   gtk_grid_set_row_spacing(GTK_GRID(d->grid), 6);
+   gtk_grid_set_column_spacing(GTK_GRID(d->grid), 8);
+   gtk_box_pack_start(GTK_BOX(box), d->grid, FALSE, FALSE, 0);
+   return(d);
+}
+
+static GtkWidget *row_label(LxDialog *d, const char *label)
+{
+   GtkWidget *l = gtk_label_new(label);
+   gtk_widget_set_halign(l, GTK_ALIGN_END);
+   gtk_grid_attach(GTK_GRID(d->grid), l, 0, d->row, 1, 1);
+   return(l);
+}
+
+void lx_dialog_heading(LxDialog *d, const char *text)
+{
+   GtkWidget *l = gtk_label_new(NULL);
+   char *m = g_markup_printf_escaped("<b>%s</b>", text);
+   gtk_label_set_markup(GTK_LABEL(l), m);
+   g_free(m);
+   gtk_widget_set_halign(l, GTK_ALIGN_START);
+   if(d->row) gtk_widget_set_margin_top(l, 6);
+   gtk_grid_attach(GTK_GRID(d->grid), l, 0, d->row++, 3, 1);
+}
+
+static GtkWidget *new_entry(LxDialog *d, void *buf, int size, int width)
+{
+   GtkWidget *e = gtk_entry_new();
+   Field     *f = &d->f[d->nf++];
+   char      *t = g_strstrip(g_strdup(buf));
+   gtk_entry_set_max_length(GTK_ENTRY(e), size - 1);
+   gtk_entry_set_width_chars(GTK_ENTRY(e), width);
+   gtk_entry_set_text(GTK_ENTRY(e), t);
+   gtk_entry_set_activates_default(GTK_ENTRY(e), TRUE);
+   g_free(t);
+   f->kind = F_ENTRY; f->w = e; f->buf = buf; f->size = size;
+   if(d->nentry < 64) d->entry[d->nentry++] = e;
+   return(e);
+}
+
+int lx_dialog_entry(LxDialog *d, const char *label, void *buf, int size,
+                    const char *after)
+{
+   GtkWidget *e;
+   if(label) row_label(d, label);
+   e = new_entry(d, buf, size, size > 24 ? 40 : 10);
+   gtk_widget_set_hexpand(e, size > 24);
+   gtk_grid_attach(GTK_GRID(d->grid), e, 1, d->row, 1, 1);
+   if(after)
+   {
+      GtkWidget *l = gtk_label_new(after);
+      gtk_widget_set_halign(l, GTK_ALIGN_START);
+      gtk_grid_attach(GTK_GRID(d->grid), l, 2, d->row, 1, 1);
+   }
+   d->row++;
+   return(d->nentry - 1);
+}
+
+void lx_dialog_entries(LxDialog *d, const char *label, int n,
+                       void *const *bufs,
+                       const int *sizes, const char *const *names)
+{
+   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+   int i;
+   if(label) row_label(d, label);
+   for(i = 0; i < n; i++)
+   {
+      if(names && names[i])
+         gtk_box_pack_start(GTK_BOX(box), gtk_label_new(names[i]),
+                            FALSE, FALSE, 0);
+      gtk_box_pack_start(GTK_BOX(box),
+                         new_entry(d, bufs[i], sizes[i], sizes[i] > 2 ? 8 : 3),
+                         FALSE, FALSE, 0);
+   }
+   gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
+}
+
+/* In columns of the dialog's grid, so that these rows line up: after
+   the row's label, (name, field) up to twice (columns 1-4), then cname
+   and the colour button (5 and 6) */
+#define LX_COLOUR_COL 5
+void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
+                              void *const *bufs, const int *sizes,
+                              const char *const *names, const char *cname,
+                              int *colour)
+{
+   GtkWidget *cb, *w;
+   Field     *f;
+   GdkRGBA    c;
+   int        i;
+   if(label) row_label(d, label);
+   if(d->wide < LX_COLOUR_COL + 1)
+   {
+      /* the grid at its own width, at the left: any spare width of the
+         dialog's goes after it, not between the fields */
+      gtk_widget_set_halign(d->grid, GTK_ALIGN_START);
+      d->wide = LX_COLOUR_COL + 1;
+      /* the rows, not the text above them, make the dialog's width (the
+         text wraps to it), so the buttons below end where they do */
+      if(d->text) gtk_label_set_max_width_chars(GTK_LABEL(d->text), 20);
+   }
+   for(i = 0; i < n && i < 2; i++)
+   {
+      if(names && names[i])
+      {
+         w = gtk_label_new(names[i]);
+         gtk_widget_set_halign(w, GTK_ALIGN_END);
+         gtk_widget_set_margin_start(w, i ? 4 : 0);
+         gtk_grid_attach(GTK_GRID(d->grid), w, 1 + 2 * i, d->row, 1, 1);
+      }
+      w = new_entry(d, bufs[i], sizes[i], sizes[i] > 2 ? 8 : 3);
+      gtk_widget_set_halign(w, GTK_ALIGN_START);
+      gtk_grid_attach(GTK_GRID(d->grid), w, 2 + 2 * i, d->row, 1, 1);
+   }
+   if(cname)
+   {
+      w = gtk_label_new(cname);
+      gtk_widget_set_halign(w, GTK_ALIGN_END);
+      gtk_widget_set_margin_start(w, 4);
+      gtk_grid_attach(GTK_GRID(d->grid), w, LX_COLOUR_COL, d->row, 1, 1);
+   }
+   rgba_of(*colour, &c);
+   cb = gtk_color_button_new_with_rgba(&c);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(cb), FALSE);
+   gtk_color_button_set_title(GTK_COLOR_BUTTON(cb),
+                              cname ? cname : "Colour");
+   gtk_widget_set_halign(cb, GTK_ALIGN_START);
+   gtk_grid_attach(GTK_GRID(d->grid), cb, LX_COLOUR_COL + 1, d->row, 1, 1);
+   f = &d->f[d->nf++];
+   f->kind = F_COLOUR; f->w = cb; f->value = colour;
+   if(d->nentry < 64) d->entry[d->nentry++] = cb;
+   d->row++;
+}
+
+void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
+                      const char *const *names, const int *values)
+{
+   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+   Field     *f = &d->f[d->nf++];
+   GSList    *group = NULL;
+   int        i;
+   if(label) row_label(d, label);
+   f->kind = F_CHOICE; f->value = value; f->n = n; f->values = values;
+   f->radio = g_new0(GtkWidget *, n);
+   for(i = 0; i < n; i++)
+   {
+      f->radio[i] = gtk_radio_button_new_with_label(group, names[i]);
+      group = gtk_radio_button_get_group(GTK_RADIO_BUTTON(f->radio[i]));
+      gtk_box_pack_start(GTK_BOX(box), f->radio[i], FALSE, FALSE, 0);
+   }
+   gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
+}
+
+/* The value of a slider from lx_dialog_scale(), with its unit, in its
+   own label (the scale's own value is grey, and apart from the unit) */
+static void scale_value(GtkRange *r, gpointer l)
+{
+   const char *unit = g_object_get_data(G_OBJECT(l), "unit");
+   char *t = g_strdup_printf("%d%s%s", (int)(gtk_range_get_value(r) + 0.5),
+                             unit && *unit != ' ' ? " " : "", unit ? unit : "");
+   gtk_label_set_text(GTK_LABEL(l), t);
+   g_free(t);
+}
+
+/* A slider from min to max (whole numbers), with unit after its value;
+   the script sets it as an entry: returns its entry number */
+int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
+                    int max, const char *unit)
+{
+   GtkWidget *sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
+                                            min, max, 1);
+   GtkWidget *l;
+   Field     *f = &d->f[d->nf++];
+   char      *t;
+   if(label) row_label(d, label);
+   gtk_scale_set_digits(GTK_SCALE(sc), 0);
+   gtk_scale_set_draw_value(GTK_SCALE(sc), FALSE);
+   gtk_widget_set_size_request(sc, 260, -1);
+   /* filling the dialog, unless lined up with colour rows (their empty
+      column at the right takes the spare width) */
+   gtk_widget_set_hexpand(sc, d->wide <= 2);
+   t = g_strdup_printf("%d", min);
+   gtk_scale_add_mark(GTK_SCALE(sc), min, GTK_POS_BOTTOM, t);
+   g_free(t);
+   t = g_strdup_printf("%d", max);
+   gtk_scale_add_mark(GTK_SCALE(sc), max, GTK_POS_BOTTOM, t);
+   g_free(t);
+   f->kind = F_SCALE; f->w = sc; f->value = value;
+   /* as wide as the rows above, less the value's column */
+   gtk_grid_attach(GTK_GRID(d->grid), sc, 1, d->row, d->wide - 1, 1);
+   /* its value and unit ("33 %"), level with the slider's bar */
+   l = gtk_label_new(NULL);
+   g_object_set_data_full(G_OBJECT(l), "unit", g_strdup(unit ? unit : ""),
+                          g_free);
+   gtk_widget_set_halign(l, GTK_ALIGN_START);
+   gtk_widget_set_valign(l, GTK_ALIGN_START);
+   gtk_widget_set_margin_top(l, 5);
+   gtk_grid_attach(GTK_GRID(d->grid), l, d->wide, d->row, 1, 1);
+   g_signal_connect(sc, "value-changed", G_CALLBACK(scale_value), l);
+   gtk_range_set_value(GTK_RANGE(sc), *value);
+   scale_value(GTK_RANGE(sc), l);
+   d->row++;
+   if(d->nentry < 64) d->entry[d->nentry++] = sc;
+   return(d->nentry - 1);
+}
+
+static void toggle_greys(GtkToggleButton *b, gpointer data)
+{
+   LxDialog *d = data;
+   int i;
+   for(i = 0; i < d->nf; i++)
+      if(d->f[i].kind == F_TOGGLE && d->f[i].w == GTK_WIDGET(b) &&
+         d->f[i].from >= 0)
+      {
+         int k;
+         for(k = d->f[i].from; k <= d->f[i].to && k < d->nentry; k++)
+            gtk_widget_set_sensitive(d->entry[k],
+                                     !gtk_toggle_button_get_active(b));
+      }
+}
+
+void lx_dialog_toggle(LxDialog *d, const char *label, int *value, int from,
+                      int to)
+{
+   GtkWidget *c = gtk_check_button_new_with_label(label);
+   Field     *f = &d->f[d->nf++];
+   f->kind = F_TOGGLE; f->w = c; f->value = value; f->from = from; f->to = to;
+   g_signal_connect(c, "toggled", G_CALLBACK(toggle_greys), d);
+   gtk_grid_attach(GTK_GRID(d->grid), c, 1, d->row++, 2, 1);
+}
+
+void lx_dialog_reload(LxDialog *d)
+{
+   int i, k;
+   for(i = 0; i < d->nf; i++)
+   {
+      Field *f = &d->f[i];
+      switch(f->kind)
+      {
+      case F_ENTRY:
+         {
+            char *t = g_strstrip(g_strdup(f->buf));
+            gtk_entry_set_text(GTK_ENTRY(f->w), t);
+            g_free(t);
+         }
+         break;
+      case F_CHOICE:
+         for(k = 0; k < f->n; k++)
+            if(f->values[k] == *f->value)
+               gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(f->radio[k]),
+                                            TRUE);
+         break;
+      case F_TOGGLE:
+         gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(f->w), *f->value != 0);
+         toggle_greys(GTK_TOGGLE_BUTTON(f->w), d);
+         break;
+      case F_VALUE:
+         {
+            char *t = g_strstrip(g_strdup(f->buf));
+            gtk_label_set_text(GTK_LABEL(f->w), t);
+            g_free(t);
+         }
+         break;
+      case F_SCALE:
+         gtk_range_set_value(GTK_RANGE(f->w), *f->value);
+         break;
+      case F_COLOUR:
+         {
+            GdkRGBA c;
+            rgba_of(*f->value, &c);
+            gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(f->w), &c);
+         }
+         break;
+      }
+   }
+}
+
+/* With colour rows (lx_dialog_entries_colour()): the buttons end where
+   the rows do, at the same margin from the dialog's edge (the content's
+   12 pixels) */
+static void buttons_margin(LxDialog *d)
+{
+   GtkWidget *b = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg),
+                                                     GTK_RESPONSE_OK),
+             *bb;
+   GtkStyleContext *sc;
+   GtkBorder  m;
+   if(d->wide <= 2) return;
+   if(!b) b = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg), 0);
+   if(!b || !(bb = gtk_widget_get_parent(b))) return;
+   /* the theme's margin for the buttons' box is added to this one */
+   sc = gtk_widget_get_style_context(bb);
+   gtk_style_context_get_margin(sc, gtk_style_context_get_state(sc), &m);
+   gtk_widget_set_margin_end(bb, m.right < 12 ? 12 - m.right : 0);
+   gtk_widget_set_margin_bottom(bb, m.bottom < 12 ? 12 - m.bottom : 0);
+}
+
+int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
+{
+   int i, k, r;
+   if(scripted)
+   {
+      /* Fill the fields the script gives, answer as it says (or OK,
+         Close if there is no OK) */
+      char *e;
+      script_until_answer();
+      lx_dialog_reload(d);
+      if(shot_dir)
+      {
+         char *f = g_strdup_printf("%s/%s.png", shot_dir,
+                                   gtk_window_get_title(GTK_WINDOW(d->dlg)));
+         if(!gtk_widget_get_visible(d->dlg))
+         {
+            for(i = 0; i < d->nbutton; i++)
+               gtk_dialog_add_button(GTK_DIALOG(d->dlg), d->button[i], 0);
+            gtk_dialog_add_button(GTK_DIALOG(d->dlg),
+                                  ok_label ? "_Cancel" : "_Close", 0);
+            if(apply_label)
+               gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label, 0);
+            if(ok_label)
+               gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label, 0);
+            buttons_margin(d);
+            gtk_widget_show_all(d->dlg);
+            lx_dialog_reload(d);
+         }
+         shot(d->dlg, f);
+         g_free(f);
+      }
+      while((e = g_queue_pop_head(&pend_entries)) != NULL)
+      {
+         char *t;
+         long  n = strtol(e, &t, 10);
+         if(*t == ' ') t++;
+         if(n >= 0 && n < d->nentry && GTK_IS_RANGE(d->entry[n]))
+            gtk_range_set_value(GTK_RANGE(d->entry[n]), atof(t));
+         else if(n >= 0 && n < d->nentry && GTK_IS_COLOR_BUTTON(d->entry[n]))
+         {
+            GdkRGBA c;
+            int     v = script_colour(t);
+            if(v < 0)
+               printf("DIALOG: not a colour: %s\n", t);
+            else
+            {
+               rgba_of(v, &c);
+               gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(d->entry[n]), &c);
+            }
+         }
+         else if(n >= 0 && n < d->nentry)
+            gtk_entry_set_text(GTK_ENTRY(d->entry[n]), t);
+         g_free(e);
+      }
+      while((e = g_queue_pop_head(&pend_choices)) != NULL)
+      {
+         int n = -1, c = 0;
+         k = -1;
+         sscanf(e, "%d %d", &n, &k);
+         for(i = 0; i < d->nf; i++)
+            if(d->f[i].kind == F_CHOICE && c++ == n && k >= 0 &&
+               k < d->f[i].n)
+               gtk_toggle_button_set_active(
+                  GTK_TOGGLE_BUTTON(d->f[i].radio[k]), TRUE);
+         g_free(e);
+      }
+      r = g_queue_is_empty(&pend_dialogs)
+          ? (ok_label ? GTK_RESPONSE_OK : GTK_RESPONSE_CANCEL)
+          : GPOINTER_TO_INT(g_queue_pop_head(&pend_dialogs));
+      {
+         const char *what = r == GTK_RESPONSE_OK ? "OK" :
+                            r == LX_APPLY ? "Apply" : "Cancel";
+         char *plain;
+         for(i = 0; i < d->nbutton; i++)
+            if(r == d->button_id[i]) what = d->button[i];
+         plain = g_strdup(what);
+         for(i = k = 0; plain[i]; i++)       /* without the mnemonic _ */
+            if(plain[i] != '_') plain[k++] = plain[i];
+         plain[k] = '\0';
+         printf("DIALOG: %s -> %s\n",
+                gtk_window_get_title(GTK_WINDOW(d->dlg)), plain);
+         g_free(plain);
+      }
+      fflush(stdout);
+   }
+   else
+   {
+   if(!gtk_widget_get_visible(d->dlg))
+   {
+      for(i = 0; i < d->nbutton; i++)
+         gtk_dialog_add_button(GTK_DIALOG(d->dlg), d->button[i],
+                               d->button_id[i]);
+      gtk_dialog_add_button(GTK_DIALOG(d->dlg),
+                            ok_label ? "_Cancel" : "_Close",
+                            GTK_RESPONSE_CANCEL);
+      if(apply_label)
+         gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label, LX_APPLY);
+      if(ok_label)
+         gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label, GTK_RESPONSE_OK);
+      /* Enter: Apply, whether lx_dialog_run's or a button of the
+         dialog's own (lx_dialog_button(d, label, LX_APPLY)), else OK */
+      k = GTK_RESPONSE_OK;
+      for(i = 0; i < d->nbutton; i++)
+         if(d->button_id[i] == LX_APPLY) k = LX_APPLY;
+      gtk_dialog_set_default_response(GTK_DIALOG(d->dlg),
+                                      apply_label ? LX_APPLY : k);
+      buttons_margin(d);
+      lx_dialog_reload(d);
+      gtk_widget_show_all(d->dlg);
+      lx_dialog_reload(d);                   /* greys after show_all */
+   }
+   r = gtk_dialog_run(GTK_DIALOG(d->dlg));
+   }
+   if(r != GTK_RESPONSE_OK && r != LX_APPLY && r < LX_USER)
+      return(LX_CANCEL);
+   for(i = 0; i < d->nf; i++)
+   {
+      Field *f = &d->f[i];
+      switch(f->kind)
+      {
+      case F_ENTRY:
+         g_strlcpy(f->buf, gtk_entry_get_text(GTK_ENTRY(f->w)),
+                   (gsize)f->size);
+         break;
+      case F_CHOICE:
+         for(k = 0; k < f->n; k++)
+            if(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->radio[k])))
+               *f->value = f->values[k];
+         break;
+      case F_TOGGLE:
+         *f->value = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->w));
+         break;
+      case F_SCALE:
+         *f->value = (int)(gtk_range_get_value(GTK_RANGE(f->w)) + 0.5);
+         break;
+      case F_COLOUR:
+         {
+            GdkRGBA c;
+            gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(f->w), &c);
+            *f->value = colour_of(&c);
+         }
+         break;
+      }
+   }
+   return(r == LX_APPLY || r >= LX_USER ? r : LX_OK);
+}
+
+int lx_choose_colour(const char *title, int *colour)
+{
+   GtkWidget *dlg;
+   GdkRGBA    c;
+   int        ok;
+   if(scripted)
+   {
+      /* as a dialog with one colour field, entry 0 */
+      LxDialog *d = lx_dialog_new(title, NULL);
+      int       v = *colour;
+      lx_dialog_entries_colour(d, "Colour:", 0, NULL, NULL, NULL, NULL, &v);
+      ok = lx_dialog_run(d, "_Select", NULL) == LX_OK;
+      lx_dialog_free(d);
+      if(ok) *colour = v;
+      return(ok);
+   }
+   dlg = gtk_color_chooser_dialog_new(title, win ? GTK_WINDOW(win) : NULL);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(dlg), FALSE);
+   rgba_of(*colour, &c);
+   gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(dlg), &c);
+   ok = gtk_dialog_run(GTK_DIALOG(dlg)) == GTK_RESPONSE_OK;
+   if(ok)
+   {
+      gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(dlg), &c);
+      *colour = colour_of(&c);
+   }
+   gtk_widget_destroy(dlg);
+   return(ok);
+}
+
+/* A text field with a Browse button that opens the file chooser */
+typedef struct { GtkWidget *entry; char *title; int size; } FileField;
+
+static void on_browse(GtkButton *b, gpointer data)
+{
+   FileField *ff = data;
+   char      *fname = g_malloc0((gsize)ff->size),
+             *fdir  = g_malloc0((gsize)ff->size),
+             *file  = g_malloc0((gsize)ff->size),
+             *cwd   = g_get_current_dir();
+   (void)b;
+   g_strlcpy(fdir, cwd, (gsize)ff->size);
+   if(lx_get_file(ff->title, fname, ff->size, fdir, ff->size, file,
+                  ff->size))
+      gtk_entry_set_text(GTK_ENTRY(ff->entry), file);
+   g_free(fname); g_free(fdir); g_free(file); g_free(cwd);
+}
+
+static void free_filefield(gpointer data)
+{
+   FileField *ff = data;
+   g_free(ff->title);
+   g_free(ff);
+}
+
+int lx_dialog_file(LxDialog *d, const char *label, void *buf, int size,
+                   const char *title)
+{
+   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6),
+             *e, *b = gtk_button_new_with_mnemonic("_Browse\xe2\x80\xa6");
+   FileField *ff = g_new0(FileField, 1);
+   if(label) row_label(d, label);
+   e = new_entry(d, buf, size, 36);
+   gtk_widget_set_hexpand(e, TRUE);
+   ff->entry = e; ff->title = g_strdup(title); ff->size = size;
+   g_object_set_data_full(G_OBJECT(b), "lx-file", ff, free_filefield);
+   g_signal_connect(b, "clicked", G_CALLBACK(on_browse), ff);
+   gtk_box_pack_start(GTK_BOX(box), e, TRUE, TRUE, 0);
+   gtk_box_pack_start(GTK_BOX(box), b, FALSE, FALSE, 0);
+   gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
+   return(d->nentry - 1);
+}
+
+/* A value shown, not edited (updated by lx_dialog_reload) */
+void lx_dialog_value(LxDialog *d, const char *label, void *buf)
+{
+   GtkWidget *l = gtk_label_new(NULL);
+   Field     *f = &d->f[d->nf++];
+   if(label) row_label(d, label);
+   gtk_widget_set_halign(l, GTK_ALIGN_START);
+   f->kind = F_VALUE; f->w = l; f->buf = buf;
+   gtk_grid_attach(GTK_GRID(d->grid), l, 1, d->row++, 2, 1);
+}
+
+/* Another button: lx_dialog_run returns id (LX_USER or more) for it,
+   having copied the fields back as for OK */
+void lx_dialog_button(LxDialog *d, const char *label, int id)
+{
+   if(d->nbutton < 4)
+   {
+      d->button[d->nbutton]    = label;
+      d->button_id[d->nbutton] = id;
+      d->nbutton++;
+   }
+}
+
+void lx_dialog_free(LxDialog *d)
+{
+   int i;
+   for(i = 0; i < d->nf; i++) g_free(d->f[i].radio);
+   gtk_widget_destroy(d->dlg);
+   g_free(d);
+   pump();
+}
+
+/* ================================================================ */
+/* A control window: menus and a table of settings (CPK)             */
+/* ================================================================ */
+static GtkWidget *info_grid;
+static GtkWidget *info_value[32];
+
+void lx_open_control(const char *title, struct Menu *menu)
+{
+   GtkWidget *vbox;
+   win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+   gtk_window_set_title(GTK_WINDOW(win), title);
+   g_signal_connect(win, "delete-event", G_CALLBACK(on_delete), NULL);
+   accel = gtk_accel_group_new();
+   gtk_window_add_accel_group(GTK_WINDOW(win), accel);
+   vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+   gtk_container_add(GTK_CONTAINER(win), vbox);
+   menubar = build_menus(menu);
+   gtk_box_pack_start(GTK_BOX(vbox), menubar, FALSE, FALSE, 0);
+   info_grid = gtk_grid_new();
+   gtk_grid_set_row_spacing(GTK_GRID(info_grid), 4);
+   gtk_grid_set_column_spacing(GTK_GRID(info_grid), 16);
+   g_object_set(info_grid, "margin", 16, NULL);
+   gtk_box_pack_start(GTK_BOX(vbox), info_grid, TRUE, TRUE, 0);
+   statusbar = gtk_statusbar_new();
+   status_ctx = gtk_statusbar_get_context_id(GTK_STATUSBAR(statusbar), "mog");
+   gtk_box_pack_start(GTK_BOX(vbox), statusbar, FALSE, FALSE, 0);
+}
+
+void lx_info(int row, const char *label, const char *value)
+{
+   if(!info_grid || row < 0 || row >= (int)G_N_ELEMENTS(info_value)) return;
+   if(!info_value[row])
+   {
+      GtkWidget *l = gtk_label_new(label);
+      gtk_widget_set_halign(l, GTK_ALIGN_END);
+      gtk_style_context_add_class(gtk_widget_get_style_context(l),
+                                  "dim-label");
+      info_value[row] = gtk_label_new(NULL);
+      gtk_widget_set_halign(info_value[row], GTK_ALIGN_START);
+      gtk_label_set_selectable(GTK_LABEL(info_value[row]), TRUE);
+      gtk_grid_attach(GTK_GRID(info_grid), l, 0, row, 1, 1);
+      gtk_grid_attach(GTK_GRID(info_grid), info_value[row], 1, row, 1, 1);
+      gtk_widget_show(l);
+      gtk_widget_show(info_value[row]);
+   }
+   gtk_label_set_text(GTK_LABEL(info_value[row]), value);
+   if(scripted)
+   {
+      printf("INFO: %s %s\n", label, value);
+      fflush(stdout);
+   }
+}
+
+/* ================================================================ */
+/* A picture window (CPK's display): 24-bit colour                   */
+/* ================================================================ */
+static GtkWidget       *img_win, *img_area;
+static cairo_surface_t *image;
+static int              img_w, img_h, img_pen;
+static guint32          img_pal[64];
+static int              img_interrupt, img_waiting;
+static struct RastPort  img_rp;
+
+static void image_clicked(void)
+{
+   if(img_waiting) img_waiting = 0;
+   else            img_interrupt = 1;
+}
+
+static gboolean on_image_draw(GtkWidget *w, cairo_t *cr, gpointer data)
+{
+   int    W = gtk_widget_get_allocated_width(w),
+          H = gtk_widget_get_allocated_height(w);
+   double k;
+   (void)data;
+   cairo_set_source_rgb(cr, 0, 0, 0);
+   cairo_paint(cr);
+   if(!image) return(TRUE);
+   /* the picture fitted to the window, same shape */
+   k = MIN((double)W / img_w, (double)H / img_h);
+   cairo_translate(cr, (W - img_w * k) / 2, (H - img_h * k) / 2);
+   cairo_scale(cr, k, k);
+   cairo_set_source_surface(cr, image, 0, 0);
+   cairo_pattern_set_filter(cairo_get_source(cr),
+                            k == floor(k) ? CAIRO_FILTER_NEAREST
+                                          : CAIRO_FILTER_GOOD);
+   cairo_paint(cr);
+   return(TRUE);
+}
+
+static gboolean on_image_press(GtkWidget *w, GdkEvent *e, gpointer data)
+{
+   (void)w; (void)data;
+   if(e->type == GDK_KEY_PRESS && e->key.keyval != GDK_KEY_Escape &&
+      e->key.keyval != GDK_KEY_space && e->key.keyval != GDK_KEY_Return)
+      return(FALSE);
+   image_clicked();
+   return(TRUE);
+}
+
+static gboolean on_image_delete(GtkWidget *w, GdkEvent *e, gpointer data)
+{
+   (void)e; (void)data;
+   gtk_widget_hide(w);              /* the picture is kept, to save */
+   img_waiting   = 0;
+   img_interrupt = 1;
+   return(TRUE);
+}
+
+struct RastPort *lx_image_open(const char *title, int width, int height)
+{
+   int i;
+   if(image) cairo_surface_destroy(image);
+   img_w = MAX(width, 1);
+   img_h = MAX(height, 1);
+   image = cairo_image_surface_create(CAIRO_FORMAT_RGB24, img_w, img_h);
+   for(i = 0; i < 64; i++) img_pal[i] = 0;
+   img_pal[1] = 0xFFFFFF;
+   img_interrupt = 0;
+   if(!img_win)
+   {
+      img_win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+      img_area = gtk_drawing_area_new();
+      gtk_widget_set_can_focus(img_area, TRUE);
+      gtk_widget_add_events(img_area, GDK_BUTTON_PRESS_MASK |
+                                      GDK_KEY_PRESS_MASK);
+      g_signal_connect(img_area, "draw", G_CALLBACK(on_image_draw), NULL);
+      g_signal_connect(img_area, "button-press-event",
+                       G_CALLBACK(on_image_press), NULL);
+      g_signal_connect(img_area, "key-press-event",
+                       G_CALLBACK(on_image_press), NULL);
+      g_signal_connect(img_win, "delete-event",
+                       G_CALLBACK(on_image_delete), NULL);
+      gtk_container_add(GTK_CONTAINER(img_win), img_area);
+   }
+   gtk_window_set_title(GTK_WINDOW(img_win), title);
+   gtk_widget_set_size_request(img_area, MIN(img_w, 160), MIN(img_h, 120));
+   gtk_window_resize(GTK_WINDOW(img_win), img_w, img_h);
+   gtk_widget_show_all(img_win);
+   gtk_widget_grab_focus(img_area);
+   pump();
+   return(&img_rp);
+}
+
+void lx_image_close(void)
+{
+   if(img_win) gtk_widget_hide(img_win);
+   pump();
+}
+
+static void put(int x, int y, guint32 rgb)
+{
+   if(!image || x < 0 || y < 0 || x >= img_w || y >= img_h) return;
+   cairo_surface_flush(image);
+   *(guint32 *)(cairo_image_surface_get_data(image) +
+                (size_t)y * cairo_image_surface_get_stride(image) +
+                (size_t)x * 4) = rgb;
+   cairo_surface_mark_dirty_rectangle(image, x, y, 1, 1);
+}
+
+/* A pixel worked out by the ray tracer, components 0.0 to 1.0 */
+void lx_image_rgb(int x, int y, const double *brite)
+{
+   guint32 rgb = 0;
+   int     k;
+   for(k = 0; k < 3; k++)
+   {
+      double v = brite[k] * 255.0 + 0.5;
+      rgb = rgb << 8 | (guint32)(v < 0 ? 0 : v > 255 ? 255 : v);
+   }
+   put(x, y, rgb);
+}
+
+/* The Amiga palette CPK's preview draws with: 32 colours, 32-63 the
+   same at half brightness (Extra-Halfbrite) */
+void lx_image_rgb4(int n, int r, int g, int b)
+{
+   if(n < 0 || n >= 32) return;
+   img_pal[n]      = (guint32)(((r & 15) * 0x11) << 16 |
+                               ((g & 15) * 0x11) << 8 | (b & 15) * 0x11);
+   img_pal[n + 32] = (guint32)((((r & 15) >> 1) * 0x11) << 16 |
+                               (((g & 15) >> 1) * 0x11) << 8 |
+                               ((b & 15) >> 1) * 0x11);
+}
+
+void lx_image_pen(int pen)
+{
+   img_pen = pen & 63;
+}
+
+
+void lx_image_circle(int x, int y, int r)
+{
+   cairo_t *cr;
+   guint32  c = img_pal[img_pen];
+   if(!image) return;
+   cr = cairo_create(image);
+   cairo_set_source_rgb(cr, (c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0,
+                        (c & 255) / 255.0);
+   cairo_arc(cr, x + 0.5, y + 0.5, r, 0, 2 * G_PI);
+   cairo_fill(cr);
+   cairo_destroy(cr);
+}
+
+/* Show what has been drawn; TRUE if the user has asked to stop (a click
+   or Escape in the picture, or closing it) */
+int lx_image_poll(void)
+{
+   static gint64 last = 0;
+   gint64        now = g_get_monotonic_time();
+   int           r;
+   if(now - last > 40000 || img_interrupt)
+   {
+      if(img_area) gtk_widget_queue_draw(img_area);
+      pump();
+      last = now;
+   }
+   r = img_interrupt;
+   img_interrupt = 0;
+   return(r);
+}
+
+/* Show the finished picture and wait until it is clicked or closed */
+void lx_image_wait(void)
+{
+   script_go();
+   if(!img_win || !gtk_widget_get_visible(img_win)) return;
+   gtk_widget_queue_draw(img_area);
+   img_waiting = 1;
+   while(img_waiting && gtk_widget_get_visible(img_win))
+      gtk_main_iteration();
+   img_waiting = 0;
+}
+
+void lx_image_show(void)
+{
+   if(img_area) gtk_widget_queue_draw(img_area);
+   pump();
+}
+
+/* The picture as an IFF ILBM: 24 bit planes (8 red, 8 green, 8 blue,
+   lowest bit first), no CMAP, the BODY uncompressed: the "deep ILBM"
+   that Amiga paint and image programs read */
+static void be32(FILE *fp, guint32 v)
+{
+   putc((int)(v >> 24), fp); putc((int)(v >> 16 & 255), fp);
+   putc((int)(v >> 8 & 255), fp); putc((int)(v & 255), fp);
+}
+static void be16(FILE *fp, guint v)
+{
+   putc((int)(v >> 8 & 255), fp); putc((int)(v & 255), fp);
+}
+
+static int save_ilbm(const char *file)
+{
+   FILE          *fp;
+   int            rowbytes = ((img_w + 15) / 16) * 2, x, y, c, b;
+   guint32        body = (guint32)rowbytes * 24 * (guint32)img_h;
+   unsigned char *row = g_malloc((gsize)rowbytes),
+                 *data = cairo_image_surface_get_data(image);
+   int            stride = cairo_image_surface_get_stride(image);
+   if((fp = fopen(file, "wb")) == NULL) { g_free(row); return(0); }
+   fwrite("FORM", 1, 4, fp);
+   be32(fp, 4 + 8 + 20 + 8 + body + (body & 1));
+   fwrite("ILBM", 1, 4, fp);
+   fwrite("BMHD", 1, 4, fp); be32(fp, 20);
+   be16(fp, (guint)img_w); be16(fp, (guint)img_h);   /* size        */
+   be16(fp, 0); be16(fp, 0);                         /* position    */
+   putc(24, fp);                                     /* planes      */
+   putc(0, fp);                                      /* no mask     */
+   putc(0, fp);                                      /* uncompressed */
+   putc(0, fp);                                      /* pad         */
+   be16(fp, 0);                                      /* transparent */
+   putc(1, fp); putc(1, fp);                         /* aspect 1:1  */
+   be16(fp, (guint)img_w); be16(fp, (guint)img_h);   /* page        */
+   fwrite("BODY", 1, 4, fp); be32(fp, body);
+   for(y = 0; y < img_h; y++)
+   {
+      const guint32 *px = (const guint32 *)(data + (size_t)y * stride);
+      for(c = 16; c >= 0; c -= 8)                     /* red, green, blue */
+         for(b = 0; b < 8; b++)
+         {
+            memset(row, 0, (size_t)rowbytes);
+            for(x = 0; x < img_w; x++)
+               if(px[x] >> (c + b) & 1)
+                  row[x >> 3] |= (unsigned char)(0x80 >> (x & 7));
+            fwrite(row, 1, (size_t)rowbytes, fp);
+         }
+   }
+   if(body & 1) putc(0, fp);
+   g_free(row);
+   return(fclose(fp) == 0);
+}
+
+/* The picture as "iff", "png" or "jpeg" */
+int lx_image_export(const char *file, const char *format)
+{
+   int ok = 0;
+   if(!image) return(0);
+   cairo_surface_flush(image);
+   if(!strcmp(format, "iff"))
+      ok = save_ilbm(file);
+   else if(!strcmp(format, "png"))
+      ok = cairo_surface_write_to_png(image, file) == CAIRO_STATUS_SUCCESS;
+   else
+   {
+      GdkPixbuf *pb = gdk_pixbuf_get_from_surface(image, 0, 0, img_w, img_h);
+      if(pb)
+      {
+         ok = gdk_pixbuf_save(pb, file, format, NULL,
+                              !strcmp(format, "jpeg") ? "quality" : NULL,
+                              "95", NULL);
+         g_object_unref(pb);
+      }
+   }
+   if(scripted)
+   {
+      printf("EXPORT: %s %s -> %s\n", format, file, ok ? "OK" : "failed");
+      fflush(stdout);
+   }
+   if(!ok) lx_message(0, "Unable to write the picture", file, NULL, NULL);
+   return(ok);
+}
+
+int lx_image_save(const char *file)
+{
+   int ok;
+   if(!image) return(0);
+   cairo_surface_flush(image);
+   ok = cairo_surface_write_to_png(image, file) == CAIRO_STATUS_SUCCESS;
+   if(!ok) lx_message(0, "Unable to write the picture", file, NULL, NULL);
+   return(ok);
+}
+
+/* ================================================================ */
+/* Test script                                                       */
+/* ================================================================ */
+/* MOG_GTK_SCRIPT names a file of commands, one a line, run in turn once
+ * the window is up, for testing without a person (e.g. on GTK's
+ * broadway backend, which shows nothing on the desktop). While a script
+ * runs, no dialog is shown: file choosers, messages and dialogs take
+ * the answers the script gave beforehand and print what they were asked
+ * on stdout (FILE:, MESSAGE:, DIALOG:).
+ *
+ *   menu Project/Open      choose a menu item (labels, any case)
+ *   menus                  list the menu items (MENU:), ticks, greyed
+ *   file PATH              answer the next file chooser with PATH
+ *   answer ok|cancel       answer the next question
+ *   dialog ok|cancel|apply answer the next dialog (default: OK); or N,
+ *                          the id of one of its own buttons
+ *   entry N TEXT           set the next dialog's text field N
+ *   choice N K             in the next dialog, pick choice K (0 = first)
+ *                          of its choices N (0 = the first set)
+ *   button N FRAMES        hold control button N (0 = first) for FRAMES
+ *   press N                a mouse press and release on button N, as GTK
+ *                          sends them (one step)
+ *   leave N                the pointer leaves button N
+ *   tooltips               print TOOLTIPS: and, for each button, 1 if
+ *                          its tooltip is on, else 0
+ *   status                 print STATUS: and the status bar's text
+ *   pngframe FILE          write the next frame shown (as a held
+ *                          button's) to a PNG file
+ *   sensitive              print SENSITIVE: and, for each button, 1 if
+ *                          it is active, 0 if greyed out
+ *   click X Y              click in the display
+ *   resize W H             resize the window
+ *   png FILE               write the display to a PNG file
+ *   view                   print VIEW: OpenGL|software, N atoms, then
+ *                          VIEW: j x y z h dispx dispy for each atom,
+ *                          as now shown (with OpenGL, the view so far
+ *                          given to the atoms first)
+ *   shot FILE              write a picture of the whole window
+ *   drag B DX DY           drag in the display from its centre: B is
+ *                          left or right, +shift or +ctrl added for keys
+ *   image FILE             write CPK's picture to a PNG file
+ *   imageshot FILE         write a picture of CPK's picture window
+ *   imageclick             click in CPK's picture window
+ *   shots DIR              from now on, also picture each dialog there
+ *   wait MS                pause
+ *   close                  close the window (as its close button)
+ *   key ACCEL              press a key, as gtk_accelerator_parse() names
+ *                          it ("<Control>q"): the menus' shortcuts
+ *   quit [CODE]            exit at once
+ * Lines starting with # are comments. */
+static GQueue script = G_QUEUE_INIT;
+static int    script_running = 0;
+
+static GtkWidget *find_item(GtkWidget *shell, const char *name)
+{
+   GList     *l, *kids = gtk_container_get_children(GTK_CONTAINER(shell));
+   GtkWidget *found = NULL;
+   for(l = kids; l && !found; l = l->next)
+      if(GTK_IS_MENU_ITEM(l->data) &&
+         !gtk_widget_get_no_show_all(l->data))       /* lx_menu_remove() */
+      {
+         const char *t = gtk_menu_item_get_label(GTK_MENU_ITEM(l->data));
+         if(t && !g_ascii_strcasecmp(t, name)) found = l->data;
+      }
+   g_list_free(kids);
+   return(found);
+}
+
+static void print_menus(GtkWidget *shell, const char *prefix)
+{
+   GList *l, *kids = gtk_container_get_children(GTK_CONTAINER(shell));
+   for(l = kids; l; l = l->next)
+      if(GTK_IS_MENU_ITEM(l->data) &&
+         !gtk_widget_get_no_show_all(l->data))       /* lx_menu_remove() */
+      {
+         GtkWidget  *sub  = gtk_menu_item_get_submenu(GTK_MENU_ITEM(l->data));
+         const char *t    = gtk_menu_item_get_label(GTK_MENU_ITEM(l->data));
+         char       *path = g_strconcat(prefix, prefix[0] ? "/" : "", t, NULL);
+         if(sub) print_menus(sub, path);
+         else    printf("MENU: %s%s%s\n", path,
+                        GTK_IS_CHECK_MENU_ITEM(l->data) ?
+                        (gtk_check_menu_item_get_active(
+                            GTK_CHECK_MENU_ITEM(l->data)) ? " [x]" : " [ ]")
+                        : "",
+                        gtk_widget_is_sensitive(l->data) ? "" : " (off)");
+         g_free(path);
+      }
+   g_list_free(kids);
+}
+
+static int script_menu(const char *path)
+{
+   char     **parts = g_strsplit(path, "/", -1);
+   GtkWidget *shell = menubar, *item = NULL;
+   int        i;
+   for(i = 0; parts[i] && shell; i++)
+   {
+      if(!(item = find_item(shell, parts[i]))) break;
+      shell = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
+   }
+   g_strfreev(parts);
+   if(!item || shell) return(0);
+   if(!gtk_widget_is_sensitive(item))
+   {
+      printf("MENU: %s is disabled\n", path);
+      return(1);
+   }
+   gtk_menu_item_activate(GTK_MENU_ITEM(item));
+   return(1);
+}
+
+static void script_command(char *line)
+{
+   char *arg = line + strcspn(line, " \t");
+   char  cmd[16];
+   int   a = 0, b = 0;
+   g_strlcpy(cmd, line, MIN(sizeof(cmd), (size_t)(arg - line) + 1));
+   while(*arg == ' ' || *arg == '\t') arg++;
+   sscanf(arg, "%d %d", &a, &b);
+
+   if(!strcmp(cmd, "menu"))
+   {
+      if(!script_menu(arg))
+      {
+         fprintf(stderr, "MoGLi script: no menu item %s\n", arg);
+         exit(2);
+      }
+   }
+   else if(!strcmp(cmd, "menus"))
+   {
+      print_menus(menubar, "");
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "file"))
+   {
+      g_free(pend_file);
+      pend_file = g_strdup(arg);
+   }
+   else if(!strcmp(cmd, "answer"))
+      g_queue_push_tail(&pend_answers, GINT_TO_POINTER(!strcmp(arg, "ok")));
+   else if(!strcmp(cmd, "dialog"))
+      g_queue_push_tail(&pend_dialogs, GINT_TO_POINTER(
+         !strcmp(arg, "ok") ? GTK_RESPONSE_OK :
+         !strcmp(arg, "apply") ? LX_APPLY :
+         isdigit((unsigned char)arg[0]) ? a : GTK_RESPONSE_CANCEL));
+   else if(!strcmp(cmd, "image"))
+      lx_image_save(arg);
+   else if(!strcmp(cmd, "imageshot"))
+      { if(img_win) shot(img_win, arg); }
+   else if(!strcmp(cmd, "imageclick"))
+      image_clicked();
+   else if(!strcmp(cmd, "entry"))
+      g_queue_push_tail(&pend_entries, g_strdup(arg));
+   else if(!strcmp(cmd, "choice"))
+      g_queue_push_tail(&pend_choices, g_strdup(arg));
+   else if(!strcmp(cmd, "button"))
+   {
+      if(a < 0 || a >= npanel || busy || !on_gadget) return;
+      held = 1;
+      hold_count = b > 0 ? b : 1;
+      busy++;
+      on_gadget(panel_gadgets[a]);
+      busy--;
+      held = 0;
+      hold_count = 0;
+   }
+   else if(!strcmp(cmd, "press") || !strcmp(cmd, "leave"))
+   {
+      GdkEvent  *e;
+      GtkWidget *w;
+      if(a < 0 || a >= npanel || !(w = panel_buttons[a]) ||
+         !gtk_widget_get_window(w))
+         return;
+      if(!strcmp(cmd, "press"))
+      {
+         int k;
+         for(k = 0; k < 2; k++)                 /* press, then release */
+         {
+            e = gdk_event_new(k ? GDK_BUTTON_RELEASE : GDK_BUTTON_PRESS);
+            e->button.window = g_object_ref(gtk_widget_get_window(w));
+            e->button.button = 1;
+            e->button.x = e->button.y = 2;
+            e->button.time = GDK_CURRENT_TIME;
+            gdk_event_set_device(e, pointer_device());
+            gtk_widget_event(w, e);
+            gdk_event_free(e);
+         }
+      }
+      else
+      {
+         e = gdk_event_new(GDK_LEAVE_NOTIFY);
+         e->crossing.window = g_object_ref(gtk_widget_get_window(w));
+         e->crossing.mode   = GDK_CROSSING_NORMAL;
+         e->crossing.detail = GDK_NOTIFY_ANCESTOR;
+         e->crossing.x      = e->crossing.y = -5;     /* off the button */
+         e->crossing.time   = GDK_CURRENT_TIME;
+         gdk_event_set_device(e, pointer_device());
+         gtk_widget_event(w, e);
+         gdk_event_free(e);
+      }
+   }
+   else if(!strcmp(cmd, "view"))
+   {
+      if(on_view_report) on_view_report();
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "status"))
+   {
+      printf("STATUS: %s\n", status_text ? status_text : "");
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "sensitive"))
+   {
+      int k;
+      printf("SENSITIVE:");
+      for(k = 0; k < npanel; k++)
+         printf(" %d", panel_buttons[k] &&
+                       gtk_widget_get_sensitive(panel_buttons[k]));
+      printf("\n");
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "tooltips"))
+   {
+      int k;
+      printf("TOOLTIPS:");
+      for(k = 0; k < npanel; k++)
+         printf(" %d", panel_buttons[k] &&
+                       gtk_widget_get_has_tooltip(panel_buttons[k]));
+      printf("\n");
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "click"))
+   {
+      /* pressed and let go without moving, as by the mouse */
+      drag.button = 1; drag.dragging = 0;
+      drag.x0 = a; drag.y0 = b;
+      drag_release();
+   }
+   else if(!strcmp(cmd, "drag"))
+   {
+      /* drag left|middle|right[+shift|+ctrl] DX DY: from the display's
+         centre, in ten steps */
+      char            but[32] = "";
+      double          dx = 0, dy = 0, x0, y0;
+      int             k;
+      GdkModifierType st = 0;
+      sscanf(arg, "%31s %lf %lf", but, &dx, &dy);
+      if(strstr(but, "+shift")) st |= GDK_SHIFT_MASK;
+      if(strstr(but, "+ctrl"))  st |= GDK_CONTROL_MASK;
+      x0 = area ? gtk_widget_get_allocated_width(area) / 2.0 : 0;
+      y0 = area ? gtk_widget_get_allocated_height(area) / 2.0 : 0;
+      drag.button   = !strncmp(but, "right", 5)  ? 3 :
+                      !strncmp(but, "middle", 6) ? 2 : 1;
+      drag.dragging = 0;
+      drag.x0 = x0; drag.y0 = y0;
+      for(k = 1; k <= 10; k++)
+      {
+         drag_motion(x0 + dx * k / 10.0, y0 + dy * k / 10.0, st);
+         drag_flush(0);
+      }
+      drag_release();
+   }
+   else if(!strcmp(cmd, "wheel"))
+      wheel_zoom(a);                  /* wheel N: N notches, < 0 up    */
+   else if(!strcmp(cmd, "resize"))
+      gtk_window_resize(GTK_WINDOW(win), a, b);
+   else if(!strcmp(cmd, "shot"))
+      shot(win, arg);
+   else if(!strcmp(cmd, "shots"))
+   {
+      g_free(shot_dir);
+      shot_dir = g_strdup(arg);
+   }
+   else if(!strcmp(cmd, "png"))
+      lx_save_png(arg);
+   else if(!strcmp(cmd, "pngframe"))
+   {
+      g_free(frame_png);
+      frame_png = g_strdup(arg);
+   }
+   else if(!strcmp(cmd, "close"))
+      on_delete(win, NULL, NULL);
+   else if(!strcmp(cmd, "key"))
+   {
+      guint           k = 0;
+      GdkModifierType m = 0;
+      gtk_accelerator_parse(arg, &k, &m);
+      if(!k || !gtk_accel_groups_activate(G_OBJECT(win), k, m))
+      {
+         fprintf(stderr, "MoGLi script: no shortcut %s\n", arg);
+         exit(2);
+      }
+   }
+   else if(!strcmp(cmd, "quit"))
+      exit(a);
+   else if(strcmp(cmd, "wait") && line[0] != '#' && line[0])
+   {
+      fprintf(stderr, "MoGLi script: unknown command %s\n", line);
+      exit(2);
+   }
+}
+
+/* One command per call. The next is queued before this one runs, so
+ * that it can run inside it: a click while MoGLi waits for one. Otherwise
+ * commands wait for the one before to finish, and for anything else
+ * MoGLi is busy with: the file named on the command line, read once the
+ * window is up, would otherwise refuse the menus that come while it is
+ * read, and be cut short by a quit (leaving its temporary file). */
+static gboolean script_step(gpointer data)
+{
+   char *line;
+   int   ms = 10;
+   (void)data;
+   if((script_running || busy) && !waiting) return(G_SOURCE_CONTINUE);
+   if(!(line = g_queue_pop_head(&script)))
+   {
+      if(!script_running) exit(0);     /* the end: as "quit 0" */
+      return(G_SOURCE_CONTINUE);
+   }
+   if(!strncmp(line, "wait", 4)) ms = MAX(10, atoi(line + 4));
+   g_timeout_add(ms, script_step, NULL);
+   script_running++;
+   script_command(line);
+   script_running--;
+   g_free(line);
+   return(G_SOURCE_REMOVE);
+}
+
+static void script_start(const char *file)
+{
+   char  *text = NULL, **lines;
+   int    i;
+   if(!g_file_get_contents(file, &text, NULL, NULL))
+   {
+      fprintf(stderr, "MoGLi: cannot read script %s\n", file);
+      exit(2);
+   }
+   lines = g_strsplit(text, "\n", -1);
+   for(i = 0; lines[i]; i++)
+   {
+      g_strstrip(lines[i]);
+      if(lines[i][0] && lines[i][0] != '#')
+         g_queue_push_tail(&script, g_strdup(lines[i]));
+   }
+   g_strfreev(lines);
+   g_free(text);
+   scripted = 1;
+}
+
+/* The script runs from the main loop once there is a window to drive
+   (lx_show, lx_main, lx_image_wait). Until then (Convert's and
+   UnConvert's dialogs) each dialog runs it to the line answering it. */
+static void script_go(void)
+{
+   if(scripted && !script_live)
+   {
+      script_live = 1;
+      g_timeout_add(50, script_step, NULL);
+   }
+}
+
+static void script_until_answer(void)
+{
+   char *line;
+   while(!script_live && g_queue_is_empty(&pend_dialogs) &&
+         (line = g_queue_pop_head(&script)) != NULL)
+   {
+      script_command(line);
+      g_free(line);
+   }
+   if(!script_live && g_queue_is_empty(&script) &&
+      g_queue_is_empty(&pend_dialogs))
+      exit(0);                         /* the end: as "quit 0" */
+}
+
+/* A picture of a window, as GTK draws it */
+static void shot(GtkWidget *w, const char *file)
+{
+   cairo_surface_t *s;
+   cairo_t         *cr;
+   int              W, H;
+   pump();
+   W = gtk_widget_get_allocated_width(w);
+   H = gtk_widget_get_allocated_height(w);
+   if(W <= 1 || H <= 1)
+   {
+      GtkRequisition nat;
+      gtk_widget_get_preferred_size(w, NULL, &nat);
+      W = nat.width; H = nat.height;
+   }
+   s  = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H);
+   cr = cairo_create(s);
+   gtk_widget_draw(w, cr);
+   cairo_destroy(cr);
+   cairo_surface_write_to_png(s, file);
+   cairo_surface_destroy(s);
+}

@@ -45,7 +45,7 @@
 #include "mylib:AmigaSupp.h"
 #include "mylib:MyIO.h"
 #include "mylib:chresize.h"
-#include "atomsel.h"            /* Display > Atom Selection (linux/mog) */
+#include "atomsel.h"            /* Display > Atom Selection (src/mogli) */
 int fsscanf(char *buffer, char *format, ...);   /* bioplib              */
 
 /* Version 2 of the MoG format is read in fixed columns (bioplib's

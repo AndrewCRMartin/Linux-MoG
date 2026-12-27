@@ -53,7 +53,7 @@
 #include "protos.h"
 
 /* The GTK3 version: the headers its files include after this one, then
-   the GTK interface (linux/gtk/mog_gtk.h), which turns the Amiga
+   the GTK interface (src/gtk/mog_gtk.h), which turns the Amiga
    requester, pointer and menu calls into GTK ones and, with LX_CPK,
    sends the drawing to its picture window
 */

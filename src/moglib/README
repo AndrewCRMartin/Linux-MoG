@@ -1,0 +1,11 @@
+moglib: the routines from src/routines/ (MoGLi's support library) that
+the Linux programs use, compiled by src/CMakeLists.txt, plus two
+Linux additions:
+
+  moglib_amlib.c     terminate (AMLib: no source, only amlib.lib and
+                     amlib.doc; used by UnConvert)
+  moglib_scanf_double.c
+                     sscanf with %f read as %lf, for src/Unconvert/rou2.c:
+                     written when PDB/CSSR coordinates were float; in
+                     BiopLib they are double (moglib_scanf_double.h is
+                     force-included into it)

@@ -80,7 +80,7 @@ typedef struct
                               a version 2 MoG file's last column      */
 } ENTRY;
 /* Linux: Display > Atom Selection > Hydrogens and Display > Waters
-   (linux/mog/atomsel.c). When off, hydrogens (an atom name starting H,
+   (src/mogli/atomsel.c). When off, hydrogens (an atom name starting H,
    as Convert's -h tells them), or waters (residue HOH, OH2, OHH, DOD,
    OD2, ODD or WAT), are not drawn, labelled or picked, nor their bonds
    drawn
@@ -91,24 +91,24 @@ int LxIsWater(char *resnam);
 #define LX_HIDE(j) ((!LxShowH && mol[(j)].atnam[0] == 'H') || \
                     (!LxShowWater && LxIsWater(mol[(j)].resnam)))
 /* Linux: an atom's label with its chain and insertion code, if it has
-   either: "HIS L215A-CA" (linux/mog/atomlabel.c)
+   either: "HIS L215A-CA" (src/mogli/atomlabel.c)
 */
 int  LxHasChainOrInsert(int j);
 void LxResidueSpec(int j, char *buf, int size);
 void LxAtomLabel(int j, char *buf, int size);
 /* Linux: Colour > Set Colours' Zone: from residue specification spec1
-   to spec2 ("24", "L24", "1.24A"; linux/mog/colzone.c)
+   to spec2 ("24", "L24", "1.24A"; src/mogli/colzone.c)
 */
 int  LxSetZoneColour(char *spec1, char *spec2, int colour);
 /* The same without a message: 0, or 1 if either is not a residue
    specification, 2 if they give different chains */
 int  LxZoneColour(char *spec1, char *spec2, int colour);
 /* Set Colours' Chain: every atom of the chain and its bonds (FALSE, and
-   a message, if there are none; linux/mog/colzone.c) */
+   a message, if there are none; src/mogli/colzone.c) */
 int  LxSetChainColour(char *chain, int colour);
 /* The same without a message: the number of atoms coloured (CHAIN) */
 int  LxChainColour(char *chain, int colour);
-/* Linux: no pens (linux/mog/colour.c). A colour is LX_RGB | 0xRRGGBB
+/* Linux: no pens (src/mogli/colour.c). A colour is LX_RGB | 0xRRGGBB
    (mog_gtk.h), any of 16.7M; numbers 0-15, where read (mog.def, colour
    files), are the 16 standard colours (PEN lines), taken as LxColour()
    gives them */
@@ -139,7 +139,7 @@ void LxColourByChain(void);    /* Colour > Colour By > Chain             */
 void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
 void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
-/* Linux: the OpenGL display's view (linux/mog/glview.c). With LxGL,
+/* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():
    LxGLDraw()); LxGLBake() gives it to the atoms when a turn, move or
