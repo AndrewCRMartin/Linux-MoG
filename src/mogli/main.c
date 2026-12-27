@@ -749,9 +749,11 @@ OpenDisplay(void)
       atom (src/mogli/recentre.c) */
    lx_menu_add(1,"Atom Selection","Recentre",LxRecentre);
    /* Display > Display As: Ball and Stick (a small sphere on each
-      atom) or Wireframe (bonds only), after Labels (ballstick.c) */
+      atom), CPK (van der Waals spheres) or Wireframe (bonds only),
+      after Labels (ballstick.c) */
    lx_menu_add(1,"Depth Cue","Display As",NULL);
    lx_submenu_add(1,"Display As",NULL,"Ball and Stick",LxBallAndStick);
+   lx_submenu_add(1,"Display As",NULL,"CPK",LxCPK);
    lx_submenu_add(1,"Display As",NULL,"Wireframe",LxWireframe);
    lx_show();
    return(0);

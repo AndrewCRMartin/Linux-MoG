@@ -1,20 +1,21 @@
 /*************************************************************************
 
-   glview.c: the view with OpenGL (the GTK build only; README.linux).
+   glview.c: the view with OpenGL, which draws the molecule
+   (README.linux).
 
-   MoGLi turned, moved and zoomed the molecule by changing every atom's
-   coordinates (x, y, z: xrotate1() ... zrotate2(), translate(), rou2a.c)
-   or scale (h: magnify(), reduce()), and drew it by working out each
-   atom's pixel (MakeDispArray()) and drawing each bond (DrawIt()), all
-   in MoGLi, on every frame of a turn.
+   On the Amiga, MoG turned, moved and zoomed the molecule by changing
+   every atom's coordinates (x, y, z: xrotate1() ... zrotate2(),
+   translate(), rou2a.c) or scale (h: magnify(), reduce()), and drew it
+   by working out each atom's pixel (MakeDispArray()) and drawing each
+   bond (DrawIt()), on every frame of a turn.
 
-   With an OpenGL display (lx_gl()) those routines call LxGLRotate(),
-   LxGLTranslate() and LxGLZoom() instead, which change only the view: a
-   rotation and translation (LxView, 3 x 4) and a zoom (LxZoom), all
-   atoms alike. DrawIt() calls LxGLDraw(), which hands OpenGL the bonds
-   and crosses, as DrawIt() would draw them, in the atoms' coordinates;
-   OpenGL turns, moves, scales, projects and depth-cues them (mog_gl.c's
-   vertex shader).
+   In MoGLi those routines call LxGLRotate(), LxGLTranslate() and
+   LxGLZoom(), which change only the view: a rotation and translation
+   (LxView, 3 x 4) and a zoom (LxZoom), all atoms alike. DrawIt() calls
+   LxGLDraw(), which hands OpenGL the bonds, the crosses of unbonded
+   atoms and the spheres of Display As, in the atoms' coordinates;
+   OpenGL turns, moves, scales, projects, shades and depth-cues them
+   (mog_gl.c's shaders).
 
    The rest of MoGLi (plots, CPK, picking, measuring, Save, Atom
    Selection, Move Group, Torsion) reads the atoms' x, y, z, h and their
@@ -25,22 +26,19 @@
    While it is going on, the atom labels are put where OpenGL shows
    their atoms (LxGLProject()).
 
-   Without OpenGL (GTK's broadway backend, MOG_GL=0) all of this does
-   nothing, and MoGLi draws as before.
+   MoGLi needs OpenGL: without it (GTK's broadway backend, say) it says
+   so and stops (lx_open_display()).
 
 *************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 
 #include "includes.h"
 #include "mog.h"
 
 int MakeDispArray(void);
 int ShowTorAngle(struct RastPort *ras_p);
-
-int LxGL = FALSE;                           /* the display is OpenGL     */
 
 static double LxView[3][4] = {{1,0,0,0}, {0,1,0,0}, {0,0,1,0}};
 static double LxZoom = 1.0;                 /* h is LxZoom times smaller */
@@ -49,10 +47,9 @@ static int    LxPending = FALSE;            /* LxView or LxZoom not none */
 static LxGLVertex *Verts = NULL;
 static int         NVerts = 0, Cap = 0;
 
-/* With an OpenGL display (OpenDisplay()) */
+/* The display is open (OpenDisplay()) */
 void LxGLStart(void)
 {
-   LxGL = lx_gl();
    lx_set_view_report(LxGLReport);
 }
 
@@ -74,13 +71,11 @@ static void Turn(double m[3][3])
 
 /* xrotate1() ... zrotate2(): about axis 'x', 'y' or 'z' by the angle
    whose sine and cosine are s and c, as those turned the coordinates
-   (xrotate1(): y' = c y - s z, z' = s y + c z; the 2s: -s). TRUE if
-   done (OpenGL) */
+   (xrotate1(): y' = c y - s z, z' = s y + c z; the 2s: -s). TRUE */
 int LxGLRotate(int axis, REAL s, REAL c)
 {
    double m[3][3] = {{1,0,0}, {0,1,0}, {0,0,1}};
    int    i, j;
-   if(!LxGL) return(FALSE);
    switch(axis)
    {
    case 'x': i = 1; j = 2; break;
@@ -96,7 +91,6 @@ int LxGLRotate(int axis, REAL s, REAL c)
 /* translate(): moved by x, y, z, as the coordinates were */
 int LxGLTranslate(REAL x, REAL y, REAL z)
 {
-   if(!LxGL) return(FALSE);
    LxView[0][3] += x;
    LxView[1][3] += y;
    LxView[2][3] += z;
@@ -107,7 +101,6 @@ int LxGLTranslate(REAL x, REAL y, REAL z)
 /* magnify(), reduce(): f times larger (h divided by f) */
 int LxGLZoom(REAL f)
 {
-   if(!LxGL) return(FALSE);
    LxZoom *= f;
    LxPending = TRUE;
    return(TRUE);
@@ -117,7 +110,7 @@ int LxGLZoom(REAL f)
    drag, which moves by the pixel */
 REAL LxGLScale(void)
 {
-   return(LxGL ? LxZoom : 1.0);
+   return(LxZoom);
 }
 
 /* The view given to the atoms, as MoGLi's own routines would have, and
@@ -126,7 +119,6 @@ REAL LxGLScale(void)
 void LxGLBake(void)
 {
    int j;
-   if(!LxGL) return;
    if(LxPending)
    {
       for(j = 0; j < NAtom; j++)
@@ -152,14 +144,11 @@ void LxGLBake(void)
 void LxGLProject(int j, int *x, int *y)
 {
    REAL vx = mol[j].x, vy = mol[j].y, vz = mol[j].z, h = mol[j].h;
-   if(LxGL)
-   {
-      REAL tx = LxView[0][0]*vx + LxView[0][1]*vy + LxView[0][2]*vz +
-                LxView[0][3],
-           ty = LxView[1][0]*vx + LxView[1][1]*vy + LxView[1][2]*vz +
-                LxView[1][3];
-      vx = tx; vy = ty; h /= LxZoom;
-   }
+   REAL tx = LxView[0][0]*vx + LxView[0][1]*vy + LxView[0][2]*vz +
+             LxView[0][3],
+        ty = LxView[1][0]*vx + LxView[1][1]*vy + LxView[1][2]*vz +
+             LxView[1][3];
+   vx = tx; vy = ty; h /= LxZoom;
    *x = (int)(HalfScrWidth + vx / h);
    *y = (int)(HalfScrHeight - Aspect * (vy / h));
 }
@@ -209,30 +198,27 @@ static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
 
    \param[in]     j        An atom (index into mol[])
 
-   Atom j's sphere (Display As > Ball and Stick) for OpenGL: a disc of
-   radius LX_BALL_RADIUS (A), as LX_BALL_SIDES triangles from its
-   centre; OpenGL scales it as the atom is (mog_gl.c).
+   Atom j's sphere (Display As > Ball and Stick or CPK) for OpenGL: the
+   square around it, radius LxBallRadius() (A), as two triangles; the
+   fragment shader keeps its circle, shaded, at the depth of the
+   sphere's surface (mog_gl.c).
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 The radius from LxBallRadius()
+-  27.12.26 A square, shaded by OpenGL, in place of a flat disc
 */
-#define LX_BALL_SIDES 16
 static void ballVertices(int j)
 {
-   int    k,
-          e,
-          colour = LxBallColour(j);
-   double step   = 2.0 * 3.14159265358979 / LX_BALL_SIDES;
+   static const float corner[6][2] = {{-1,-1}, {1,-1}, {1,1},
+                                      {-1,-1}, {1,1},  {-1,1}};
+   int   k,
+         colour = LxBallColour(j);
+   float r      = (float)LxBallRadius(j);
 
    sBall = TRUE;
-   for(k = 0; k < LX_BALL_SIDES; k++)
+   for(k = 0; k < 6; k++)
    {
-      Vertex(j, j, 0, 0.0f, 0.0f, colour);
-      for(e = k; e <= k + 1; e++)
-      {
-         Vertex(j, j, 0, (float)(LX_BALL_RADIUS * cos(e * step)),
-                         (float)(LX_BALL_RADIUS * sin(e * step)),
-                colour);
-      }
+      Vertex(j, j, 0, r * corner[k][0], r * corner[k][1], colour);
    }
    sBall = FALSE;
 }
@@ -242,35 +228,33 @@ static void ballVertices(int j)
    -------------------------
 *//**
 
-   With Display As > Ball and Stick chosen, the spheres of the atoms
-   shown, back to front (LxBallOrder()), after the bonds.
+   With Display As > Ball and Stick or CPK chosen, the spheres of the
+   atoms shown (not hidden by Atom Selection or Waters), after the
+   bonds (OpenGL's depth buffer puts the nearer over the further).
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 CPK too
+-  27.12.26 Not sorted: the depth buffer does it
 */
 static void glBalls(void)
 {
-   int *order,
-       n,
-       i;
+   int j;
 
-   if(!gBallStick) return;
+   if(gDisplayAs == LX_WIREFRAME) return;
 
-   n = LxBallOrder(&order);
-   for(i = 0; i < n; i++)
+   for(j = 0; j < NAtom; j++)
    {
-      ballVertices(order[i]);
+      if(!LX_HIDE(j)) ballVertices(j);
    }
-   free(order);
 }
 
-/* DrawIt() with OpenGL: the bonds in halves, each its atom's colour (or
-   its group's: Move Group, Torsion), and a cross for each unbonded
-   atom, as DrawIt() draws them; hidden atoms (Atom Selection) left
-   out. TRUE if done (OpenGL) */
+/* DrawIt(): the bonds in halves, each its atom's colour (or its
+   group's: Move Group, Torsion), a cross for each unbonded atom, and
+   the spheres of Display As (glBalls()); hidden atoms (Atom Selection)
+   left out. TRUE */
 int LxGLDraw(struct RastPort *ras_p)
 {
    int groups = DoGroups || DoTorsion, j, k, i, c, lines;
-   if(!LxGL) return(FALSE);
    NVerts = 0;
    for(j = 0; j < NAtom; j++)
    {
@@ -311,8 +295,7 @@ void LxGLReport(void)
 {
    int j;
    LxGLBake();
-   if(!LxGL) MakeDispArray();
-   printf("VIEW: %s, %d atoms\n", LxGL ? "OpenGL" : "software", NAtom);
+   printf("VIEW: OpenGL, %d atoms\n", NAtom);
    for(j = 0; j < NAtom; j++)
       printf("VIEW: %d %.4f %.4f %.4f %.6f %d %d\n", j, mol[j].x, mol[j].y,
              mol[j].z, mol[j].h, mol[j].dispx, mol[j].dispy);

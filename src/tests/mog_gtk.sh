@@ -1,55 +1,29 @@
 #!/bin/bash
-# MoGLi end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on
-# GTK's broadway backend: broadwayd keeps the windows in memory (only a
-# web browser could show them), so nothing appears on the desktop.
+# MoGLi end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on a
+# headless X server with OpenGL (xvnc.sh), so nothing appears on the
+# desktop.
 #   mog_gtk.sh path/to/mog sample.mog workdir
-# Exit 77 (skipped) if broadwayd is not installed.
+# Exit 77 (skipped) if Xvnc is not installed.
 set -u
 PROG=$1 SAMPLE=$2 WORK=$3
 
-command -v broadwayd >/dev/null || { echo "no broadwayd: skipped"; exit 77; }
+HERE=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$WORK"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
 cp "$SAMPLE" mol.mog
-unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
 # MoGLi's preferences here, not the user's
 export MOG_GTK_PREFS=$WORK/config/mogli/preferences
-# The display at the size the clicks below were measured on (broadway
-# has no screen, so without this the menu bar's width would set it)
+# The display at the size the clicks below were measured on, whatever
+# the screen's size
 export MOG_GTK_DISPLAY=270x158
 mkdir -m 700 run
 
-# A free broadway display (each also takes HTTP port 8080 + n)
-# GTK's broadway backend draws through files in /dev/shm (bdw-*, 3 MB
-# each) that it unlinks only when a window is freed, which a run ended
-# by exit() or a timeout never does: at the end, those made since the
-# start that nothing has open are removed (else /dev/shm fills, and
-# every broadway program then dies of SIGBUS)
-shm_start=$PWD/shm.start
-touch "$shm_start"
-shm_tidy() {
-   kill $bw 2>/dev/null
-   wait $bw 2>/dev/null
-   find /dev/shm -maxdepth 1 -type f -name 'bdw-*' -user "$(id -un)" \
-        -newer "$shm_start" 2>/dev/null |
-      while read -r f; do fuser -s "$f" 2>/dev/null || rm -f "$f"; done
-}
-bw=
-for n in $(seq 41 79); do
-   broadwayd ":$n" >/dev/null 2>&1 &
-   bw=$!
-   sleep 0.5
-   if kill -0 "$bw" 2>/dev/null; then break; fi
-   bw=
-done
-[ -n "$bw" ] || { echo "cannot start broadwayd"; exit 1; }
-trap shm_tidy EXIT
+# A headless X server with OpenGL
+source "$HERE/xvnc.sh"
 
 # Hydrogens of naphthalene as first drawn: (23,52) and (23,82), in a
-# 270 x 158 display (broadway has no screen size, so GTK makes the
-# window as small as it can: as wide as the menu bar, less the panel
-# and the 10 pixels left of the display)
+# 270 x 158 display (MOG_GTK_DISPLAY)
 cat > script.txt <<'EOF'
 file mol.mog
 menu File/Open/MoG File
@@ -122,7 +96,7 @@ answer ok
 close
 EOF
 
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=script.txt \
+MOG_GTK_SCRIPT=script.txt \
    timeout 60 "$PROG" > out.txt 2> err.txt
 rc=$?
 cat out.txt
@@ -198,7 +172,7 @@ sensitive
 status
 quit 0
 EOF
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torsion.txt \
+MOG_GTK_SCRIPT=torsion.txt \
    timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
 # (buttons 5-8: Z+ of Rotate, the two Torsion buttons, X- of Translate)
 [ "$(grep '^SENSITIVE:' torsion.out | cut -d' ' -f7-10 | tr '\n' '/')" = \
@@ -218,7 +192,7 @@ torhold() {
    [ -n "$1" ] && echo "$1" >> torh.txt
    echo 'quit 0' >> torh.txt
    local s=$(date +%s%N)
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=torh.txt \
+   MOG_GTK_SCRIPT=torh.txt \
       timeout 60 "$PROG" > /dev/null 2>&1 || fail "torsion speed run"
    echo $(( ($(date +%s%N) - s) / 1000000 ))
 }
@@ -254,7 +228,7 @@ echo "$st" | sed -n 3,4p | awk -F'[: °]+' '
 sed -n '/^file butane.mog$/,/^click 151 128$/p' torsion.txt |
    sed 's/^file butane.mog$/file two.mog/' > two.txt
 printf 'png two.png\nquit 0\n' >> two.txt
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=two.txt \
+MOG_GTK_SCRIPT=two.txt \
    timeout 60 "$PROG" > two.out 2>&1 || fail "torsion two-molecule run"
 colours() {
    python3 -I - "$1" "$(dirname "$0")/pngdiff.py" <<'EOS'
@@ -284,7 +258,7 @@ click 151 128
 status
 quit 0
 EOF
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=nan.txt \
+MOG_GTK_SCRIPT=nan.txt \
    timeout 60 "$PROG" > nan.out 2>&1 || fail "torsion zoom-while-picking run"
 [ "$(colours nan1.png)" = "$(colours nan0.png)" ] ||
    fail "zoomed while picking Torsion's atoms: colours $(colours nan1.png), not $(colours nan0.png)"
@@ -299,16 +273,18 @@ lone='  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'
 { echo "   15"; sed -n 2p butane.mog; echo "$lone"; sed -n 3,16p butane.mog; } > k1.mog
 { echo "   15"; sed -n 2,16p butane.mog; echo "$lone"; } > k2.mog
 printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.mog\nmenu File/Save As/MoG File\nquit 0\n' > k.txt
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
+MOG_GTK_SCRIPT=k.txt \
    timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
 vg=""
-# (only invalid reads and writes count: valgrind also reports GTK's
-# broadway socket sending uninitialised bytes, not MoGLi's)
+# (only invalid reads and writes count: valgrind also reports
+# uninitialised bytes sent by GTK and Mesa, not MoGLi's. Mesa's
+# OpenGL in software is slow under valgrind, compiling its shaders:
+# a minute or two a run, its threads off)
 command -v valgrind > /dev/null && vg="valgrind -q"
 for k in k1 k2; do
    printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu File/Save As/MoG File\nquit 0\n' $k $k > k.txt
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
-      timeout 120 $vg "$PROG" > k.out 2>&1 &&
+   LP_NUM_THREADS=0 MOG_GTK_SCRIPT=k.txt \
+      timeout 400 $vg "$PROG" > k.out 2>&1 &&
    ! grep -q 'Invalid \(write\|read\)\|corrupted' k.out ||
       fail "Kill Unlinked ($k): $(grep -m1 -A3 'Invalid\|corrupted' k.out | tr '\n' '/')"
    cmp -s k0.out.mog $k.out.mog ||
@@ -322,7 +298,7 @@ for v in a b; do
    { echo "file butane.mog"; echo "menu File/Open/MoG File"
      [ $v = a ] && echo "click 114 31"
      echo "pngframe lf$v.png"; echo "button 1 3"; echo "quit 0"; } > lf.txt
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=lf.txt \
+   MOG_GTK_SCRIPT=lf.txt \
       timeout 60 "$PROG" > /dev/null 2>&1 || fail "label frame run"
 done
 [ -f lfa.png ] && [ -f lfb.png ] && [ "$(diff lfa.png lfb.png)" -gt 20 ] ||
@@ -336,7 +312,7 @@ for v in a b; do
      [ $v = b ] && { echo "button 8 4"; echo "button 11 3"; echo "button 13 3"; }
      echo "menu Display/Recentre"; echo "png r$v.png"
      echo "menu Display/Recentre"; echo "quit 0"; } > r.txt
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=r.txt \
+   MOG_GTK_SCRIPT=r.txt \
       timeout 60 "$PROG" > r$v.out 2>&1 || fail "Recentre run"
 done
 [ "$(grep -c '^RECENTRE: ' rb.out)" = 2 ] || fail "Recentre: $(cat rb.out)"
@@ -347,7 +323,7 @@ grep '^RECENTRE: ' rb.out | tail -1 | grep -qx 'RECENTRE: -\?0.000 -\?0.000 -\?0
 [ -f ra.png ] && [ -f rb.png ] && [ "$(diff ra.png rb.png)" -le 20 ] ||
    fail "Recentre: not the same picture after a move ($(diff ra.png rb.png) pixels)"
 printf 'menus\nquit 0\n' > r.txt
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=r.txt \
+MOG_GTK_SCRIPT=r.txt \
    timeout 60 "$PROG" 2>&1 | grep -A2 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
    grep -q 'MENU: Display/Recentre MENU: Display/Atom Selection' ||
    fail "no Display/Recentre after Centre on atom"
@@ -356,7 +332,7 @@ rm -f r.txt ra.out rb.out ra.png rb.png
 # File > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50
 prun() {
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
+   AMIGA_ROOT=$PWD/amiga \
       MOG_GTK_SCRIPT=$1 timeout 60 "$PROG" 2>&1
 }
 # (the time has a floor, 19 frame gaps; how far above depends on how
@@ -784,7 +760,7 @@ a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 # Set Colours' Dimming (entry 10, 0-100%, 33% at first: 2/3 above): 50%
 # (#603018 behind), 0% (as no depth cueing), 100% (black); Cancel keeps
 # what was set; the slider starts where it is set (an Apply with it as
-# it opens keeps 50%. Not a shot: that can crash broadwayd, as above)
+# it opens keeps 50%. Not a shot: that crashed broadwayd, once used)
 dim() {
    printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Colour/Set Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
    prun dc.txt > dc.out
@@ -922,7 +898,7 @@ EOS
 fi
 # No Ghostscript: a message, no PDF and no .ps left
 printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
-GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n AMIGA_ROOT=$PWD/amiga \
+AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_SCRIPT=pdf.txt timeout 60 env PATH=/nonexistent "$PROG" 2>&1 |
    grep -qx 'MESSAGE: PDF needs Ghostscript (gs), which is not installed -> OK' ||
    fail "Plot > PDF with no gs: no message"
@@ -1060,6 +1036,42 @@ cmp -s esc4.png esc5.png || fail "Escape: labels there before taken off"
 grep -q '^MESSAGE: Distance = ' esc.out || fail "Escape: no measuring after"
 rm -f esc*.png esc.txt esc.mog
 
+# Display > Display As > CPK: each atom's sphere its van der Waals
+# radius, by element: carbon (CA) 1.8A, nitrogen 1.65A, oxygen 1.4A,
+# anything else (1HB, a hydrogen) 1.5A; measured across each atom's
+# row of the picture, to within a pixel
+printf '%s\n' '    4' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
+   '  -9.000   0.000   0.000    0    0    0    0 CA   Xx      1 0' \
+   '  -3.000   0.000   0.000    0    0    0    0 N    Xx      1 0' \
+   '   3.000   0.000   0.000    0    0    0    0 O    Xx      1 0' \
+   '   9.000   0.000   0.000    0    0    0    0 1HB  Xx      1 0' \
+   > cpk4.mog
+printf '%s\n' 'file cpk4.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Display As/CPK' 'png cpk4.png' 'view' 'quit 0' > cpk4.txt
+prun cpk4.txt > cpk4.out || fail "CPK run"
+python3 -I - cpk4.png cpk4.out "$(dirname "$0")/pngdiff.py" <<'EOS' ||
+import sys
+exec(open(sys.argv[3]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+want, bad = [1.8, 1.65, 1.4, 1.5], 0
+for l in open(sys.argv[2]):
+    f = l.split()
+    if not (l.startswith('VIEW: ') and f[1].isdigit()):
+        continue
+    j, s, x, y = int(f[1]), float(f[5]), int(f[6]), int(f[7])
+    r = rows[y]
+    a = b = x
+    while a > 0 and r[a - 1] != r[0]: a -= 1
+    while b < w - 1 and r[b + 1] != r[0]: b += 1
+    got = (b - a) / 2 * s
+    if abs(got - want[j]) > s:
+        print('atom %d: radius %.2f, not %.2f' % (j, got, want[j]))
+        bad += 1
+sys.exit(1 if bad or j != 3 else 0)
+EOS
+   fail "CPK: the spheres' radii"
+rm -f cpk4.mog cpk4.txt cpk4.png
+
 # Save and Save As with no molecule loaded: a message for each, no file
 # and no crash (Save As MoG File crashed in WriteCoords())
 cat > empty.txt <<'EOF'
@@ -1140,7 +1152,7 @@ mkdir -p amiga
 for wa in 3840x2100 1920x1055 1024x600; do
    echo quit 0 > size.txt
    line=$(AMIGA_ROOT=$PWD/amiga MOG_GTK_DEBUG=1 MOG_GTK_WORKAREA=$wa \
-          GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=size.txt \
+          MOG_GTK_SCRIPT=size.txt \
           timeout 30 "$PROG" 2>&1 >/dev/null | grep '^MoGLi window: work area')
    echo "$wa: $line"
    read -r W H ew eh w h < <(echo "$line" |
@@ -1159,7 +1171,7 @@ done
 mkdir -p logoi/data
 printf 'shot %s/logoi/win.png\nquit 0\n' "$PWD" > logoi/s.txt
 (cd logoi && XDG_DATA_HOME=$PWD/data MOG_GTK_WORKAREA=800x700 \
-   MOG_GTK_DEBUG=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n \
+   MOG_GTK_DEBUG=1 \
    MOG_GTK_SCRIPT=s.txt timeout 30 "$PROG" > out.txt 2>&1) ||
    fail "icon logo run"
 grep -q '^MoGLi logo: the icon, in black and white$' logoi/out.txt ||
@@ -1208,7 +1220,7 @@ grep '^PEN' "$(dirname "$0")/../mogli/mog.def" > logo/mog.def
 printf 'shot %s/logo/win.png\nquit 0\n' "$PWD" > logo/s.txt
 (cd logo && XDG_DATA_HOME=$PWD/data AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_WORKAREA=800x700 MOG_GTK_DEBUG=1 \
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=s.txt \
+   MOG_GTK_SCRIPT=s.txt \
    timeout 30 ./bin/mog-gtk > out.txt 2>&1) || fail "logo run"
 grep -q '^MoGLi logo: the icon' logo/out.txt && fail "logo: an icon found for a lone mog-gtk"
 python3 -I - logo/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
@@ -1228,8 +1240,8 @@ while rows[y + 1][100] == b'\0\0\0':
 x = 100                               # the display's first column
 while rows[300][x - 1] == b'\0\0\0':
     x -= 1
-left = 0
-while rows[300][x - 1 - left] == panel:
+left = 0                              # (not past column 0, into -1)
+while x - 1 - left >= 0 and rows[300][x - 1 - left] == panel:
     left += 1
 print('logo: panel %s, black %d, panel colour %d, pale blue %d; '
       'bottom %d, display bottom %d; left of the display %d' %

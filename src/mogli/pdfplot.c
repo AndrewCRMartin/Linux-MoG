@@ -117,7 +117,7 @@ static void colour_plot(char *FName)
       {
          offset = mol[j].link[linknum];
          if(LX_HIDE(j) || LX_HIDE(j+offset)) continue;
-         /* In halves, as on the screen (LxDrawBond()): each in its
+         /* In halves, as on the screen (LxGLDraw()): each in its
             nearer atom's colour, thinner if that atom is behind */
          ps_half(j, j+offset);
          ps_half(j+offset, j);

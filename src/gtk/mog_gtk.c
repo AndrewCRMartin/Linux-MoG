@@ -51,9 +51,7 @@ static struct RastPort  rport[2];
 static int              lw, lh, sc = 1;    /* logical size, device scale */
 static int              shown = 0, next_view = 0;
 static guint16          pal[16];
-static cairo_surface_t *img = NULL;
 static gint64           last_swap = 0;
-static int              gl_on = 0;         /* the display is OpenGL     */
 /* Has anything been drawn on each buffer since it was last filled all
    over (Erase()), and with what? (OpenGL: an overlay with nothing on it
    is left out) */
@@ -203,11 +201,6 @@ void lx_set_handlers(void (*menu)(void *), void (*gadget)(void *),
    on_resized = resized; on_quit = quit;
 }
 
-int lx_gl(void)
-{
-   return(gl_on);
-}
-
 void lx_set_view_report(void (*fn)(void))
 {
    on_view_report = fn;
@@ -241,7 +234,6 @@ static void alloc_buffers(int w, int h, int s)
    }
    lw = w; lh = h; sc = s;
    inked[0] = inked[1] = 1;
-   if(img) { cairo_surface_destroy(img); img = NULL; }
 }
 
 static int bix(struct RastPort *rp)
@@ -483,9 +475,9 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
    cairo_surface_flush(s);
    data   = cairo_image_surface_get_data(s);
    stride = cairo_image_surface_get_stride(s);
-   /* OpenGL: the display drawn again and read back (the buffer is only
-      what MoGLi draws over it) */
-   if(gl_on && b == shown)
+   /* The display drawn again by OpenGL and read back (the buffer is
+      only what MoGLi draws over it) */
+   if(b == shown)
    {
       guint32 *px = g_malloc((gsize)B->w * B->h * sizeof(guint32));
       if(lx_gl_read(area, px, B->w, B->h, lw, lh))
@@ -537,20 +529,6 @@ static const guint32 *overlay(int *w, int *h)
    *w = B->w;
    *h = B->h;
    return(ov);
-}
-
-static gboolean on_draw(GtkWidget *w, cairo_t *cr, gpointer data)
-{
-   (void)w; (void)data;
-   if(!buf[shown].pix) return(FALSE);
-   img = picture(shown, img);
-   cairo_save(cr);
-   cairo_scale(cr, 1.0 / sc, 1.0 / sc);
-   cairo_set_source_surface(cr, img, 0, 0);
-   cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-   cairo_paint(cr);
-   cairo_restore(cr);
-   return(TRUE);
 }
 
 void lx_set_rgb4(int n, int r, int g, int b)
@@ -1128,6 +1106,36 @@ void lx_set_drag(void (*drag_fn)(int mode, double dx, double dy, int end))
    on_drag = drag_fn;
 }
 
+/************************************************************************/
+/*>static void needOpenGL(void)
+   ----------------------------
+*//**
+
+   MoGLi cannot draw the molecule without OpenGL (on GTK's broadway
+   backend, say): says so, on stderr and, unless a script runs it
+   (MOG_GTK_SCRIPT), in a message box, then stops, exit status 1.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void needOpenGL(void)
+{
+   const char *text = "MoGLi needs OpenGL to draw the molecule, and "
+                      "cannot use it on this display.";
+   GtkWidget  *box;
+
+   fprintf(stderr, "MoGLi: %s\n", text);
+   if(!g_getenv("MOG_GTK_SCRIPT"))
+   {
+      box = gtk_message_dialog_new(NULL, GTK_DIALOG_MODAL,
+                                   GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
+                                   "%s", text);
+      gtk_window_set_title(GTK_WINDOW(box), "MoGLi");
+      gtk_dialog_run(GTK_DIALOG(box));
+      gtk_widget_destroy(box);
+   }
+   exit(1);
+}
+
 void lx_open_display(const char *title, int width, int height,
                      struct Menu *menu)
 {
@@ -1151,9 +1159,9 @@ void lx_open_display(const char *title, int width, int height,
    hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
    gtk_box_pack_start(GTK_BOX(vbox), hbox, TRUE, TRUE, 0);
 
-   /* OpenGL if it can be (mog_gl.c), else drawn here (on_draw()) */
-   gl_on = lx_gl_available();
-   area = gl_on ? lx_gl_area_new(overlay) : gtk_drawing_area_new();
+   /* The molecule is drawn by OpenGL (mog_gl.c), or not at all */
+   if(!lx_gl_available()) needOpenGL();
+   area = lx_gl_area_new(overlay);
    gtk_widget_set_size_request(area, width, height);
    gtk_widget_add_events(area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
                                GDK_BUTTON1_MOTION_MASK |
@@ -1161,7 +1169,6 @@ void lx_open_display(const char *title, int width, int height,
                                GDK_BUTTON3_MOTION_MASK |
                                GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK);
    g_signal_connect(area, "scroll-event", G_CALLBACK(on_area_scroll), NULL);
-   if(!gl_on) g_signal_connect(area, "draw", G_CALLBACK(on_draw), NULL);
    g_signal_connect(area, "size-allocate", G_CALLBACK(on_size), NULL);
    g_signal_connect(area, "button-press-event", G_CALLBACK(on_area_press),
                     NULL);
@@ -1513,27 +1520,36 @@ void lx_fit_display(int *w, int *h)
 
    \return                 TRUE if the display's size was set
 
-   Without a real screen (broadway, and no MOG_GTK_WORKAREA), the window
-   opens at its natural size, so the display's size follows the width
-   of the menu bar. For tests, MOG_GTK_DISPLAY=WxH gives the display
-   the size W x H to open at instead, so that the positions a test
-   clicks on do not move when a menu's name changes. The caller lets
-   the display be resized freely again once the window is up.
+   For tests, MOG_GTK_DISPLAY=WxH gives the display the size W x H to
+   open at, whatever the screen's size (the window then opens at its
+   natural size around it, the panel of buttons scrolling if it is
+   taller), so that the positions a test clicks on do not move when a
+   menu's name or the screen changes. Not with MOG_GTK_WORKAREA, which
+   pretends a screen for a test of the window's own sizing. The caller
+   lets the display be resized freely again once the window is up.
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 On any screen (X too: MoGLi needs OpenGL, which broadway
+            has not)
 */
 static int setTestDisplaySize(void)
 {
-   const char   *size  = g_getenv("MOG_GTK_DISPLAY");
-   GdkRectangle wa;
-   int          width  = 0,
-                height = 0;
+   const char *size  = g_getenv("MOG_GTK_DISPLAY");
+   GtkWidget  *scroll;
+   int        width  = 0,
+              height = 0;
 
-   if(area && size && !work_area(&wa) &&
+   if(area && size && !g_getenv("MOG_GTK_WORKAREA") &&
       sscanf(size, "%dx%d", &width, &height) == 2 &&
       width > 0 && height > 0)
    {
       gtk_widget_set_size_request(area, width, height);
+      scroll = panel ? gtk_widget_get_ancestor(panel,
+                                               GTK_TYPE_SCROLLED_WINDOW)
+                     : NULL;
+      if(scroll)
+         gtk_scrolled_window_set_propagate_natural_height(
+            GTK_SCROLLED_WINDOW(scroll), FALSE);
       return(TRUE);
    }
    return(FALSE);
@@ -1543,10 +1559,10 @@ void lx_show(void)
 {
    GtkRequisition nat;
    int            testSize;
+   testSize = setTestDisplaySize();
    gtk_widget_get_preferred_size(win, NULL, &nat);
    gtk_window_set_default_size(GTK_WINDOW(win), nat.width, nat.height);
-   if(area) gtk_widget_set_size_request(area, 200, 150);
-   testSize = setTestDisplaySize();
+   if(area && !testSize) gtk_widget_set_size_request(area, 200, 150);
    gtk_widget_show_all(win);
    pump();
    if(testSize) gtk_widget_set_size_request(area, 200, 150);
@@ -3019,8 +3035,8 @@ int lx_image_save(const char *file)
 /* Test script                                                       */
 /* ================================================================ */
 /* MOG_GTK_SCRIPT names a file of commands, one a line, run in turn once
- * the window is up, for testing without a person (e.g. on GTK's
- * broadway backend, which shows nothing on the desktop). While a script
+ * the window is up, for testing without a person (e.g. on a headless
+ * X server, which shows nothing on the desktop). While a script
  * runs, no dialog is shown: file choosers, messages and dialogs take
  * the answers the script gave beforehand and print what they were asked
  * on stdout (FILE:, MESSAGE:, DIALOG:).
@@ -3050,7 +3066,7 @@ int lx_image_save(const char *file)
  *   click X Y              click in the display
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
- *   view                   print VIEW: OpenGL|software, N atoms, then
+ *   view                   print VIEW: OpenGL, N atoms, then
  *                          VIEW: j x y z h dispx dispy for each atom,
  *                          as now shown (with OpenGL, the view so far
  *                          given to the atoms first)

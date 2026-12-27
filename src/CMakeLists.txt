@@ -304,7 +304,8 @@ foreach(_p mogli convert unconvert cpk)
   original_sasc_code(${_p})
 endforeach()
 
-# End to end on GTK's broadway backend (in memory, no desktop window):
+# End to end on a headless X server with OpenGL (tests/xvnc.sh; no desktop
+# window):
 # menus, dialogs, buttons, picking atoms, plots, saving, quitting
 add_test(NAME mog_gtk
          COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk.sh
@@ -312,9 +313,10 @@ add_test(NAME mog_gtk
                  ${DATA_DIR}/FragLib/naphthalene.mog
                  ${CMAKE_CURRENT_BINARY_DIR}/mog_gtk)
 set_tests_properties(mog_gtk PROPERTIES SKIP_RETURN_CODE 77)
-# The OpenGL display against MoGLi's own drawing (MOG_GL=0), on a headless
-# Xvnc with Mesa's OpenGL: views, pictures, labels, depth cue, picking,
-# torsion, Move Group and saving
+# The OpenGL display, on a headless Xvnc with Mesa's OpenGL: views,
+# torsion and Move Group against MoGLi's own maths (tests/gl/), pictures,
+# labels, depth cue, Display As's spheres, picking, saving, and a
+# message without OpenGL
 add_test(NAME mog_gl
          COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gl.sh
                  $<TARGET_FILE:mogli>
@@ -330,7 +332,7 @@ add_test(NAME convert_roundtrip
                  -DMOGVER=2
                  -DWORK=${CMAKE_CURRENT_BINARY_DIR}/convert_roundtrip
                  -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/convert_roundtrip.cmake)
-# End to end on broadway: the Convert and UnConvert dialogs, CPK's
+# End to end on a headless X server: the Convert and UnConvert dialogs, CPK's
 # menus, requesters, preview, render and saving
 add_test(NAME companions_gtk
          COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/companions_gtk.sh
@@ -350,6 +352,6 @@ set_tests_properties(${_tests} PROPERTIES
     ENVIRONMENT "MOG_DATA="
     TIMEOUT 60)
 # mog_gtk runs MoGLi some 100 times (each dialog, menu and colour; two
-# under valgrind, where there is one): longer
-set_tests_properties(mog_gtk PROPERTIES TIMEOUT 300)
+# under valgrind, where there is one, slow with Mesa's OpenGL): longer
+set_tests_properties(mog_gtk PROPERTIES TIMEOUT 900)
 set_tests_properties(mog_gl PROPERTIES TIMEOUT 180)

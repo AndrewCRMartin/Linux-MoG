@@ -134,11 +134,10 @@ Display(int init)
    }
 
    if(!init) Erase(rp);    /* Erase the display on this rp     */
-   /* Linux: with OpenGL, OpenGL finds the pixels as it draws (the atom
-      labels' too: LxGLProject()); the atoms' own (dispx, dispy) are
-      made once the turn, move or zoom ends (LxGLBake()) */
-   if(!LxGL)
-   MakeDispArray();        /* Create the integer display array */
+   /* Linux: OpenGL finds the pixels as it draws (the atom labels'
+      too: LxGLProject()); the atoms' own (dispx, dispy) are made once
+      the turn, move or zoom ends (LxGLBake()), not here
+      (MakeDispArray()) */
    DrawIt(rp);             /* Do the actual drawing            */
    /* Linux: the atom labels in each frame too, so that they stay on
       while the molecule turns or moves (only EndDisplay() and
@@ -250,21 +249,12 @@ RefreshDisplay(int flag)
    --------------
    Performs +ve x rotation of the whole structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 xrotate1(void)
 {
-   REAL tempy,tempz;
-   int counter;
-   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
-   if(LxGLRotate('x',sinxrot,cosxrot)) return(0);
-
-   for (counter=0; counter<NAtom; counter++)
-   {
-      tempy = (mol[counter].y * cosxrot) - (mol[counter].z * sinxrot);
-      tempz = (mol[counter].y * sinxrot) + (mol[counter].z * cosxrot);
-      mol[counter].y = tempy;
-      mol[counter].z = tempz;
-   }
+   LxGLRotate('x',sinxrot,cosxrot);
    return(0);
 }
 
@@ -273,21 +263,12 @@ xrotate1(void)
    --------------
    Performs -ve x rotation of the whole structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 xrotate2(void)
 {
-   REAL tempy,tempz;
-   int counter;
-   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
-   if(LxGLRotate('x',-sinxrot,cosxrot)) return(0);
-
-   for (counter=0; counter<NAtom; counter++)
-   {
-      tempy = (mol[counter].y * cosxrot) + (mol[counter].z * sinxrot);
-      tempz = (mol[counter].z * cosxrot) - (mol[counter].y * sinxrot);
-      mol[counter].y = tempy;
-      mol[counter].z = tempz;
-   }
+   LxGLRotate('x',-sinxrot,cosxrot);
    return(0);
 }
 
@@ -296,22 +277,12 @@ xrotate2(void)
    --------------
    Performs +ve y rotation of the whole structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 yrotate1(void)
 {
-   REAL tempx,tempz;
-   int counter;
-   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
-   if(LxGLRotate('y',sinyrot,cosyrot)) return(0);
-
-
-   for (counter=0; counter<NAtom; counter++)
-   {
-      tempx = (mol[counter].x * cosyrot) - (mol[counter].z * sinyrot);
-      tempz = (mol[counter].x * sinyrot) + (mol[counter].z * cosyrot);
-      mol[counter].x = tempx;
-      mol[counter].z = tempz;
-   }
+   LxGLRotate('y',sinyrot,cosyrot);
    return(0);
 }
 
@@ -320,22 +291,12 @@ yrotate1(void)
    --------------
    Performs -ve y rotation of the whole structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 yrotate2(void)
 {
-   REAL tempx,tempz;
-   int counter;
-   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
-   if(LxGLRotate('y',-sinyrot,cosyrot)) return(0);
-
-
-   for (counter=0; counter<NAtom; counter++)
-   {
-      tempx = (mol[counter].x * cosyrot) + (mol[counter].z * sinyrot);
-      tempz = (mol[counter].z * cosyrot) - (mol[counter].x * sinyrot);
-      mol[counter].x = tempx;
-      mol[counter].z = tempz;
-   }
+   LxGLRotate('y',-sinyrot,cosyrot);
    return(0);
 }
 
@@ -345,21 +306,12 @@ yrotate2(void)
    --------------
    Performs +ve z rotation of the whole structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 zrotate1(void)
 {
-   REAL tempx,tempy;
-   int counter;
-   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
-   if(LxGLRotate('z',sinzrot,coszrot)) return(0);
-
-   for (counter=0; counter<NAtom; counter++)
-   {
-      tempx = (mol[counter].x * coszrot) - (mol[counter].y * sinzrot);
-      tempy = (mol[counter].x * sinzrot) + (mol[counter].y * coszrot);
-      mol[counter].x = tempx;
-      mol[counter].y = tempy;
-   }
+   LxGLRotate('z',sinzrot,coszrot);
    return(0);
 }
 
@@ -368,21 +320,12 @@ zrotate1(void)
    --------------
    Performs -ve z rotation of the whole structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 zrotate2(void)
 {
-   REAL tempx,tempy;
-   int counter;
-   /* Linux: with OpenGL, only the view turns (src/mogli/glview.c) */
-   if(LxGLRotate('z',-sinzrot,coszrot)) return(0);
-
-   for (counter=0; counter<NAtom; counter++)
-   {
-      tempx = (mol[counter].x * coszrot) + (mol[counter].y * sinzrot);
-      tempy = (mol[counter].y * coszrot) - (mol[counter].x * sinzrot);
-      mol[counter].x = tempx;
-      mol[counter].y = tempy;
-   }
+   LxGLRotate('z',-sinzrot,coszrot);
    return(0);
 }
 
@@ -391,22 +334,15 @@ zrotate2(void)
    ------------------------------
    Perform translation along one of the three axes
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL moves only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 translate(int x,
           int y,
           int z)
 {
-   int counter;
-   /* Linux: with OpenGL, only the view moves (src/mogli/glview.c) */
-   if(LxGLTranslate((REAL)x * transstep,(REAL)y * transstep,
-                    (REAL)z * transstep)) return(0);
-   
-   for (counter=0; counter<NAtom; counter++)
-   {
-      mol[counter].x += (REAL)x * transstep;
-      mol[counter].y += (REAL)y * transstep;
-      mol[counter].z += (REAL)z * transstep;
-   }
+   LxGLTranslate((REAL)x * transstep,(REAL)y * transstep,
+                 (REAL)z * transstep);
    return(0);
 }   
 /***************************************************************************/
@@ -414,17 +350,12 @@ translate(int x,
    -------------
    Magnify the structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL zooms only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 magnify(void)
 {
-   int counter;
-   /* Linux: with OpenGL, only the view is zoomed (src/mogli/glview.c) */
-   if(LxGLZoom(magstep)) return(0);
-   
-   for (counter=0; counter<NAtom; counter++)
-   {
-      mol[counter].h /= magstep;
-   }
+   LxGLZoom(magstep);
    return(0);
 }   
 
@@ -433,17 +364,12 @@ magnify(void)
    ------------
    Reduce the structure
    19.05.92 ANSIed and documented
+   27.12.26 Linux: OpenGL zooms only the view (src/mogli/glview.c)
+            (By: CLAUDE)
 */
 reduce(void)
 {
-   int counter;
-   /* Linux: with OpenGL, only the view is zoomed (src/mogli/glview.c) */
-   if(LxGLZoom(1.0/magstep)) return(0);
-   
-   for (counter=0; counter<NAtom; counter++)
-   {
-      mol[counter].h *= magstep;
-   }
+   LxGLZoom(1.0/magstep);
    return(0);
 }   
 
@@ -654,126 +580,13 @@ translateb(int x,
    19.05.92 ANSIed and documented
    27.12.26 Linux: then the spheres of Display As > Ball and Stick
             (LxDrawBalls()) (By: CLAUDE)
+   27.12.26 Linux: OpenGL draws it all, bonds, crosses and spheres
+            (LxGLDraw(), src/mogli/glview.c), and the torsion angle
+            (By: CLAUDE)
 */
 DrawIt(struct RastPort *ras_p)
 {
-   int   linknum,
-         offset,
-         j;
-   /* Linux: with OpenGL, the bonds and crosses are handed to OpenGL,
-      which draws them in the view (src/mogli/glview.c) */
-   if(LxGLDraw(ras_p)) return(0);
-
-   if(DoGroups||DoTorsion) /* We do colouring based on group number */
-   {
-      /* For each atom */
-      for(j=0;j<NAtom;j++)
-      {
-         linknum = 0;
-         
-         if(mol[j].unlinked && LX_HIDE(j)) continue;
-         /* If unlinked draw a cross */
-         if(mol[j].unlinked)
-         {
-            /* Linux: the group's colour, darker if behind (LxCue()) */
-            SetAPen(ras_p,LxCue(LxGroupColour(mol[j].group),
-                                mol[j].z < 0.0));
-
-            /* Actually draw it */
-            ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy-2,
-                           mol[j].dispx+2,mol[j].dispy+2,
-                           0,0,ScrWidth-1,ScrHeight-1);
-            ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy+2,
-                           mol[j].dispx+2,mol[j].dispy-2,
-                           0,0,ScrWidth-1,ScrHeight-1);
-         }
-         else
-         {
-            /* For each possible link, while there *is* a link */
-            while((linknum<MAXLINK) && mol[j].link[linknum] != 0)
-            {
-               /* Get the link offset */
-               offset = mol[j].link[linknum];
-               if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
-               {
-                  linknum++;
-                  continue;
-               }
-               /* Linux: in halves, each its atom's group's colour, darker
-                  if that atom is behind (src/mogli/colour.c) */
-               LxDrawBond(ras_p,j,offset,TRUE);
-               linknum++;
-               continue;
-            
-               /* Actually draw it */
-               ClipDraw(ras_p,mol[j].dispx,mol[j].dispy,
-                              mol[j+offset].dispx,mol[j+offset].dispy,
-                              0,0,ScrWidth-1,ScrHeight-1);
-
-               /* Increment the link number */
-               linknum++;
-            }
-         }
-      }
-      /* Linux: Display As > Ball and Stick (ballstick.c) */
-      LxDrawBalls(ras_p);
-      if(DoTorsion) ShowTorAngle(ras_p);
-   }
-   else
-   {
-      /* For each atom */
-      for(j=0;j<NAtom;j++)
-      {
-         linknum = 0;
-         
-         if(mol[j].unlinked && LX_HIDE(j)) continue;
-         /* If unlinked draw a cross */
-         if(mol[j].unlinked)
-         {
-            /* Linux: the atom's colour (the Amiga's took the group number
-               as a pen when not depth cueing), darker if behind */
-            SetAPen(ras_p,LxCue(mol[j].atcol,mol[j].z < 0.0));
-
-            /* Actually draw it */
-            ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy-2,
-                           mol[j].dispx+2,mol[j].dispy+2,
-                           0,0,ScrWidth-1,ScrHeight-1);
-            ClipDraw(ras_p,mol[j].dispx-2,mol[j].dispy+2,
-                           mol[j].dispx+2,mol[j].dispy-2,
-                           0,0,ScrWidth-1,ScrHeight-1);
-         }
-         else
-         {
-            /* For each possible link, while there _is_ a link */
-            while((linknum<MAXLINK) && mol[j].link[linknum] != 0)
-            {
-               /* Get the link offset */
-               offset = mol[j].link[linknum];
-               if(LX_HIDE(j) || LX_HIDE(j+offset))   /* hidden (H, water) */
-               {
-                  linknum++;
-                  continue;
-               }
-               /* Linux: in halves, each the colour of its nearer atom,
-                  darker if that atom is behind (src/mogli/colour.c) */
-               LxDrawBond(ras_p,j,offset,FALSE);
-               linknum++;
-               continue;
-            
-               /* Actually draw it */
-               ClipDraw(ras_p,mol[j].dispx,mol[j].dispy,
-                              mol[j+offset].dispx,mol[j+offset].dispy,
-                              0,0,ScrWidth-1,ScrHeight-1);
-
-               /* Increment the link number */
-               linknum++;
-            }
-         }
-      }
-      /* Linux: Display As > Ball and Stick (ballstick.c) */
-      LxDrawBalls(ras_p);
-   }
-   
+   LxGLDraw(ras_p);
    return(0);
 }
 /***************************************************************************/

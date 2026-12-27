@@ -1,5 +1,5 @@
 /* mog_gl.h: the OpenGL display (mog_gl.c), for mog_gtk.c only; MoGLi's
- * side is in mog_gtk.h (lx_gl(), lx_gl_scene(), lx_gl_view()) */
+ * side is in mog_gtk.h (lx_gl_scene(), lx_gl_view()) */
 #ifndef MOG_GL_H
 #define MOG_GL_H
 #include <gtk/gtk.h>

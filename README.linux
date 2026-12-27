@@ -119,11 +119,10 @@ panel's and status bar's colour).
     make no difference as a window's pixels are square), but no more
     than leaves room on the screen for the whole window, panel and all.
     The molecule stays centred. (MOG_GTK_DEBUG=1 prints the sizes;
-    MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests. With
-    no screen, broadway's, the window opens at its natural size, the
-    display as wide as the menu bar leaves; MOG_GTK_DISPLAY=WxH opens
-    the display at W x H instead, so a test's clicks stay where its
-    atoms are.)
+    MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests;
+    MOG_GTK_DISPLAY=WxH opens the display at W x H whatever the
+    screen (unless MOG_GTK_WORKAREA is set), the panel scrolling if it
+    is taller, so a test's clicks stay where its atoms are.)
   - Lines and labels are drawn at the screen's full resolution (HiDPI
     too), each in its own colour: there are no pens (below).
   - Colours without pens (src/mogli/colour.c): on the Amiga every
@@ -216,17 +215,26 @@ panel's and status bar's colour).
     on atom does for an atom clicked. (src/mogli/recentre.c, added to
     the menu from main.c's OpenDisplay(); ctest
     mog_gtk: moved and recentred, the same picture as recentred alone.)
-  - Display > Display As > Ball and Stick: a small sphere (a filled
-    disc, radius 0.2A, LX_BALL_RADIUS in mog.h, and at least a pixel)
-    on each atom shown, over the bonds, in its atom's colour (or its
-    group's, in Move Group and Torsion), darker if behind with depth
-    cueing; drawn back to front, so nearer spheres cover those behind.
-    Display > Display As > Wireframe goes back to the bonds alone (as
-    MoGLi starts), the view as it is. The spheres are on the display
-    only: not in plots or CPK. With OpenGL they are triangles, scaled
-    by the zoom as it goes on. (src/mogli/ballstick.c; glview.c; ctest
-    mog_gl: the same drawn by OpenGL as by MoGLi, zoomed with it, and
-    Wireframe the picture without them.)
+  - Display > Display As > Ball and Stick: a small sphere (radius
+    0.2A, LX_BALL_RADIUS in mog.h, and at least a pixel) on each atom
+    shown, in its atom's colour (or its group's, in Move Group and
+    Torsion), darker if behind with depth cueing, and shaded: lit from
+    the upper left and in front, with a highlight. OpenGL draws each
+    as a square whose pixels inside its circle are shaded and put at
+    the depth of the sphere's surface there (mog_gl.c's fragment
+    shader), so nearer spheres cover those behind, spheres that meet
+    cut each other along their curve, and bonds run into them.
+    Display > Display As > CPK draws the same, but each sphere its
+    atom's van der Waals radius, by its element (the first letter of
+    its name after any digits, as Colour By > Atom Type takes it):
+    carbon 1.8A, nitrogen 1.65A, oxygen 1.4A, anything else 1.5A
+    (LxBallRadius(); LX_CPK_RADIUS_* in ballstick.c). Display >
+    Display As > Wireframe goes back to the bonds alone (as MoGLi
+    starts), the view as it is. The spheres are on the display only:
+    not in plots or Space Fill's CPK; they are scaled by the zoom as it
+    goes on. (src/mogli/ballstick.c; glview.c; ctest mog_gl: drawn,
+    shaded, zoomed, CPK's bigger, and Wireframe the picture without
+    them; ctest mog_gtk: CPK's radii, measured in the picture.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),
@@ -347,10 +355,10 @@ Every function definition is ANSI, with its parameters' types in the
 parentheses (a bug fix: they were K&R, the names, then their types on
 the lines after; changed as they stood, foo() becoming foo(void)).
 
-The display with OpenGL (src/gtk/mog_gl.c, src/mogli/glview.c): only
-the molecule display is OpenGL (a GtkGLArea, GTK's own OpenGL widget;
-GLFW, which makes windows of its own, cannot go inside a GTK window),
-the menus, panel and status bar as they were. Turning, moving and
+The display with OpenGL (src/gtk/mog_gl.c, src/mogli/glview.c): the
+molecule is drawn by OpenGL alone (a GtkGLArea, GTK's own OpenGL
+widget; GLFW, which makes windows of its own, cannot go inside a GTK
+window); GTK makes the menus, panel, status bar and dialogs. Turning, moving and
 zooming the molecule (the Rotate, Translate and Zoom buttons, drags and
 the wheel: rou2a.c's xrotate1() ... zrotate2(), translate(), magnify()
 and reduce()) change only a view matrix and a zoom
@@ -361,41 +369,47 @@ menu, a button or a click: main.c's LxMenu(), LxGadget() and LxPick())
 the view is given to the atoms once (LxGLBake()), so that everything
 else in MoGLi (picking, Centre on atom, labels, distances, saving, the
 plots and CPK) sees them where they are shown, as before.
-  - The pictures are MoGLi's own: the shader puts each atom on the pixel
-    MakeDispArray() would (an orthographic view, the same rounding),
-    each bond in two halves, coloured by their atoms, the half's colour
-    dim when its atom is behind the middle (depth cue), an unbonded
-    atom as a cross.
-  - Labels, the torsion angle and anything else MoGLi draws on the
-    display go on a picture laid over the molecule (the 2D drawing as
-    before, the background colour clear); while the molecule turns,
+  - The shader puts each atom on the pixel MakeDispArray() would (an
+    orthographic view, the same rounding), each bond in two halves,
+    coloured by their atoms, the half's colour dim when its atom is
+    behind the middle (depth cue), an unbonded atom as a cross, and
+    Display As's spheres (above). A depth buffer puts nearer over
+    further.
+  - Labels, the torsion angle and any other text MoGLi puts on the
+    display go on a picture that OpenGL lays over the molecule (drawn
+    in 2D, the background colour clear); while the molecule turns,
     labels follow their atoms (LxGLProject()).
   - Move Group and Torsion turn only their group, with MoGLi's own
     arithmetic, as before; the view and the rest of the molecule wait.
-  - Where there is no OpenGL (GTK's broadway backend; an X server or
-    driver without OpenGL 3.2; MOG_GL=0 in the environment) the display
-    is MoGLi's own drawing, as before. MOG_GTK_DEBUG=1 prints which
-    ("MoGLi display: OpenGL 4.5 ..., <renderer>" or "MoGLi display:
-    software (...)"); the script command view prints it, then each
-    atom's coordinates and pixel (VIEW:).
+  - MoGLi needs OpenGL 3.2. Where there is none (GTK's broadway
+    backend; an X server or driver without it) it says so, in a message
+    box and on stderr ("MoGLi needs OpenGL to draw the molecule ..."),
+    and stops, exit status 1. (Before, it drew the molecule itself
+    there, and with MOG_GL=0; that drawing is gone.) MOG_GTK_DEBUG=1
+    prints the OpenGL ("MoGLi display: OpenGL 4.5 ..., <renderer>");
+    the script command view prints each atom's coordinates and pixel
+    (VIEW:).
   - png, pngframe and shot (script commands) and File > Plot > PNG
     take the display as OpenGL draws it (drawn again off screen).
   - With Mesa's software OpenGL (llvmpipe) a frame of a 3249-atom
-    protein takes some 30 ms against MoGLi's own 19; a graphics card's
-    OpenGL is faster.
-  (ctest mog_gl: on a headless Xvnc with Mesa's OpenGL, MoGLi with OpenGL
-  and with MOG_GL=0 give the same atoms after each view (to the four
-  places VIEW: prints, and the same pixels), the same pictures but for
-  a pixel of a line here and there, the same labels, depth cue, torsion
-  angles and files saved, picking after a turn, and Move Group. Skipped
+    protein takes some 30 ms; a graphics card's OpenGL is faster.
+  (ctest mog_gl: on a headless Xvnc with Mesa's OpenGL, the atoms after
+  each view the same as MoGLi's own drawing put them (to the four
+  places VIEW: prints, and the same pixels: src/tests/gl/*.view, made
+  by it before it went), and the same torsion angles and files saved
+  (gl/tor.*, gl/group.mog); pictures drawn, labels, depth cue, the
+  spheres, picking after a turn, Move Group, and the message and exit
+  status on an X server without OpenGL (Xvnc -extension GLX). Skipped
   without Xvnc, or where its OpenGL does not suit GTK.)
 
 Testing without a desktop: MOG_GTK_SCRIPT=file runs a script of menu
 choices, button presses, clicks and pictures, with the answers to the
 dialogs given in advance (see the end of gtk/mog_gtk.c). ctest mog_gtk
-runs one on GTK's broadway backend (broadwayd, part of gtk3), which keeps
-the window in memory, and checks what MoGLi did; ctest companions_gtk does
-the same for convert, unconvert and cpk.
+runs one on a headless X server with Mesa's OpenGL (Xvnc with no port:
+src/tests/xvnc.sh), which shows nothing on the desktop, and checks what
+MoGLi did; ctest companions_gtk does the same for convert, unconvert
+and cpk. (They ran on GTK's broadway backend until MoGLi needed
+OpenGL, which broadway has not.)
 
 MoGLi's icon and desktop launcher: src/icons
 --------------------------------------------

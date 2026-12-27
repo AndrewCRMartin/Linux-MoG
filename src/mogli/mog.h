@@ -126,12 +126,9 @@ void LxTorsionButtons(void);
 /* DisplayLabels() on a given rastport: Display()'s frames (atomlabel.c) */
 struct RastPort;
 void LxDisplayLabels(struct RastPort *r);
-/* DrawIt(): atom j's bond to j+offset, in halves split at its middle,
-   each in its nearer atom's colour (groups: its group's), darker if
-   that atom is behind */
-struct RastPort;
-void LxDrawBond(struct RastPort *rp, int j, int offset, int groups);
-/* Its half's colour as DrawIt() draws it (the PDF plot) */
+/* A bond's half's colour as the display draws it (the PDF plot): its
+   nearer atom's colour (groups: its group's), darker if that atom is
+   behind */
 int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
 void LxBackgroundColour(void); /* Colour > Background Colour             */
@@ -151,26 +148,26 @@ int  LxAtomTypeColour(int j);
 */
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
-/* Display > Display As (ballstick.c): Ball and Stick, a sphere of
-   radius LX_BALL_RADIUS (A) on each atom (gBallStick), or Wireframe
+/* Display > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
+   Stick (a sphere of radius LX_BALL_RADIUS, A, on each atom) or CPK
+   (a sphere of its van der Waals radius)
 */
 #define LX_BALL_RADIUS 0.2
-extern int gBallStick;
+#define LX_WIREFRAME   0
+#define LX_BALLSTICK   1
+#define LX_CPK         2
+extern int gDisplayAs;
 void LxBallAndStick(void);
+void LxCPK(void);
 void LxWireframe(void);
-/* The spheres: drawn (DrawIt()), or the atoms shown back to front and
-   a sphere's colour (glview.c)
-*/
-void LxDrawBalls(struct RastPort *rp);
-int  LxBallOrder(int **order);
+/* A sphere's colour (glview.c) */
 int  LxBallColour(int j);
+double LxBallRadius(int j);    /* a sphere's radius (A) */
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():
    LxGLDraw()); LxGLBake() gives it to the atoms when a turn, move or
-   zoom ends (EndDisplay(), RefreshDisplay()). Each does nothing, or
-   returns FALSE, without OpenGL */
-extern int LxGL;
+   zoom ends (EndDisplay(), RefreshDisplay()) */
 void LxGLStart(void);
 int  LxGLRotate(int axis, REAL s, REAL c);
 int  LxGLTranslate(REAL x, REAL y, REAL z);

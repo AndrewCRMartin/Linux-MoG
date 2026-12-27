@@ -12,11 +12,11 @@ directory is `src/build`.
 - GTK3 development files, libepoxy (for the OpenGL display; GTK3's
   development files bring it) and `pkg-config`.
 - Python 3, for some of the tests.
-- `broadwayd` (part of GTK3), for the GTK tests. They run on GTK's
-  in-memory Broadway backend, so no window opens on your desktop. Without
-  it those tests are skipped.
-- `Xvnc` (TigerVNC), for the OpenGL display's test, which runs on a
-  headless X server with Mesa's OpenGL. Without it that test is skipped.
+- OpenGL 3.2 or later: MoGLi draws the molecule with OpenGL, and will
+  not run without it (Mesa's, in software, will do).
+- `Xvnc` (TigerVNC), for the GTK tests, which run on a headless X server
+  with Mesa's OpenGL, so no window opens on your desktop. Without it
+  those tests are skipped.
 - Ghostscript (`gs`), for MoGLi's File > Plot > PDF; only when it is
   used. It is also used by its test, which skips that part without it.
 
@@ -26,9 +26,7 @@ Fedora:
 
 Debian and Ubuntu:
 
-    sudo apt install gcc cmake libgtk-3-dev libepoxy-dev pkg-config python3 libgtk-3-bin ghostscript tigervnc-standalone-server
-
-(`libgtk-3-bin` provides `broadwayd`.)
+    sudo apt install gcc cmake libgtk-3-dev libepoxy-dev pkg-config python3 ghostscript tigervnc-standalone-server
 
 ## Building
 

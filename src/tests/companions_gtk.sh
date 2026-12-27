@@ -1,52 +1,28 @@
 #!/bin/bash
 # convert, unconvert and cpk (the GTK builds) end to end, driven by
-# MOG_GTK_SCRIPTs (see gtk/mog_gtk.c) on GTK's broadway backend, which
-# keeps the windows in memory: nothing appears on the desktop.
+# MOG_GTK_SCRIPTs (see gtk/mog_gtk.c) on a headless X server with
+# OpenGL (xvnc.sh; MoGLi needs OpenGL): nothing appears on the desktop.
 #   companions_gtk.sh bin-dir test.pdb workdir
-# Exit 77 (skipped) if broadwayd is not installed.
+# Exit 77 (skipped) if Xvnc is not installed.
 set -u
 BIN=$1 PDB=$2 WORK=$3
 
-command -v broadwayd >/dev/null || { echo "no broadwayd: skipped"; exit 77; }
+HERE=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$WORK"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
-unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
 # MoGLi's preferences here, not the user's
 export MOG_GTK_PREFS=$WORK/config/mogli/preferences
 mkdir -m 700 run
 
-# A free broadway display (each also takes HTTP port 8080 + n)
-# GTK's broadway backend draws through files in /dev/shm (bdw-*, 3 MB
-# each) that it unlinks only when a window is freed, which a run ended
-# by exit() or a timeout never does: at the end, those made since the
-# start that nothing has open are removed (else /dev/shm fills, and
-# every broadway program then dies of SIGBUS)
-shm_start=$PWD/shm.start
-touch "$shm_start"
-shm_tidy() {
-   kill $bw 2>/dev/null
-   wait $bw 2>/dev/null
-   find /dev/shm -maxdepth 1 -type f -name 'bdw-*' -user "$(id -un)" \
-        -newer "$shm_start" 2>/dev/null |
-      while read -r f; do fuser -s "$f" 2>/dev/null || rm -f "$f"; done
-}
-bw=
-for n in $(seq 41 79); do
-   broadwayd ":$n" >/dev/null 2>&1 &
-   bw=$!
-   sleep 0.5
-   if kill -0 "$bw" 2>/dev/null; then break; fi
-   bw=
-done
-[ -n "$bw" ] || { echo "cannot start broadwayd"; exit 1; }
-trap shm_tidy EXIT
+# A headless X server with OpenGL
+source "$HERE/xvnc.sh"
 
 fail() { echo "FAIL: $*"; cat err.txt; exit 1; }
 # run NAME PROG ARGS...: with script NAME.txt, output in NAME.out
 run() {
    local name=$1; shift
-   GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=$name.txt \
+   MOG_GTK_SCRIPT=$name.txt \
       timeout 120 "$@" > "$name.out" 2> err.txt
    local rc=$?
    echo "--- $name"; cat "$name.out"
@@ -543,8 +519,6 @@ read -r w h c < <(pnginfo batch.png)
 [ "$w $h" = "160 128" ] && [ "$c" -gt 4 ] || fail "batch preview: $w $h $c"
 
 # CPK, as MoGLi: Ctrl-Q quits at once; the window's close button asks.
-# (Before the run below: after it, broadwayd fails when the next
-# program connects, "client_free: assertion failed", a broadwayd bug)
 printf 'menus\nkey <Control>q\nquit 3\n' > cpkq.txt
 run cpkq "$BIN/cpk"
 grep -q 'Are you sure' cpkq.out && fail "cpk: Ctrl-Q asked"

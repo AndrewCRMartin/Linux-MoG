@@ -12,7 +12,7 @@
    zrotate2(), translate(), magnify() and MakeDispArray() did for every
    atom on every frame: it turns, moves and scales each atom, finds its
    pixel as MakeDispArray() did (HalfScrWidth + x / h, HalfScrHeight -
-   Aspect * y / h, truncated), a bond's middle as LxDrawBond() did, and
+   Aspect * y / h, truncated), a bond's middle (the two pixels' mean), and
    picks the half's colour, darker if its atom is behind the centre
    (depth cueing, LxCue()).
 
@@ -20,8 +20,8 @@
    that mog_gtk.c keeps, as a texture, its background colour clear.
 
    lx_gl_available() decides at the start whether OpenGL can be used:
-   not on GTK's broadway backend, nor with MOG_GL=0; the display is then
-   drawn as before, by mog_gtk.c alone.
+   not on GTK's broadway backend, say, where MoGLi then says it needs
+   OpenGL and stops (mog_gtk.c's needOpenGL()).
 
 *************************************************************************/
 #include <stdio.h>
@@ -56,8 +56,13 @@ static GtkWidget       *gl_area = NULL;
 /* Shaders                                                          */
 /* ---------------------------------------------------------------- */
 /* An atom's pixel as MakeDispArray() made it, (int) truncating; a
-   bond's middle as LxDrawBond() did, the two pixels' mean truncated;
-   then the centre of that (logical) pixel, as NDC */
+   bond's middle, the two pixels' mean truncated; then the centre of
+   that (logical) pixel, as NDC. Its depth: the atom's z in the view
+   (or the mean of a and b's), nearer smaller, LX_GL_DEPTH A each way.
+   A sphere's vertex (ball 1) is a corner of the square around it, off
+   (+-r, +-r) in A, scaled as the atom is but at least a pixel across:
+   uv is where in the square (-1 to 1), for the fragment shader */
+#define LX_GL_DEPTH "10000.0"
 static const char *vs_src =
    "#version 150\n"
    "uniform mat4  view;\n"
@@ -70,6 +75,8 @@ static const char *vs_src =
    "in vec3  col; in vec3 dim;\n"
    "in float ball;\n"
    "out vec3 c;\n"
+   "out vec2 uv;\n"
+   "flat out float sphere, cz, rad;\n"
    "vec2 pixel(vec3 p, float h)\n"
    "{\n"
    "   vec4 v = view * vec4(p, 1.0);\n"
@@ -78,26 +85,61 @@ static const char *vs_src =
    "}\n"
    "void main()\n"
    "{\n"
-   "   vec2 p = pixel(a, ha);\n"
-   "   if(mid > 0.5) p = trunc((p + pixel(b, hb)) / 2.0);\n"
-   "   if(ball > 0.5)\n"           /* a sphere: off in A, >= 1 pixel */
+   "   vec2  p = pixel(a, ha);\n"
+   "   float z = (view * vec4(a, 1.0)).z;\n"
+   "   c = z < 0.0 ? dim : col;\n"
+   "   if(mid > 0.5)\n"
    "   {\n"
-   "      float s = zoom / ha, l = length(off);\n"
-   "      if(l > 0.0) s = max(s, 1.0 / l);\n"
-   "      p += off * vec2(1.0, aspect) * s;\n"
+   "      p = trunc((p + pixel(b, hb)) / 2.0);\n"
+   "      z = (z + (view * vec4(b, 1.0)).z) / 2.0;\n"
+   "   }\n"
+   "   sphere = ball;\n"
+   "   rad    = 0.0;\n"
+   "   uv     = vec2(0.0);\n"
+   "   p     += 0.5;\n"
+   "   if(ball > 0.5)\n"
+   "   {\n"
+   "      rad = abs(off.x);\n"
+   "      uv  = off / rad;\n"
+   "      p  += off * vec2(1.0, aspect) * max(zoom / ha, 1.0 / rad);\n"
    "   }\n"
    "   else p += off;\n"
-   "   p += 0.5;\n"
+   "   cz = z;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
-   "                      1.0 - p.y / size.y * 2.0, 0.0, 1.0);\n"
-   "   c = (view * vec4(a, 1.0)).z < 0.0 ? dim : col;\n"
+   "                      1.0 - p.y / size.y * 2.0,\n"
+   "                      -z / " LX_GL_DEPTH ", 1.0);\n"
    "}\n";
 
+/* A line: its colour. A sphere: the square's pixels inside its circle,
+   lit from the upper left and in front (diffuse, with some ambient,
+   and a highlight), at the depth of the sphere's surface there */
 static const char *fs_src =
    "#version 150\n"
    "in vec3 c;\n"
+   "in vec2 uv;\n"
+   "flat in float sphere, cz, rad;\n"
    "out vec4 colour;\n"
-   "void main() { colour = vec4(c, 1.0); }\n";
+   "void main()\n"
+   "{\n"
+   "   if(sphere > 0.5)\n"
+   "   {\n"
+   "      float r2 = dot(uv, uv);\n"
+   "      if(r2 > 1.0) discard;\n"
+   "      vec3  n  = vec3(uv.x, -uv.y, sqrt(1.0 - r2));\n"
+   "      vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
+   "      float d  = max(dot(n, l), 0.0);\n"
+   "      float sp = pow(max(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
+   "                         0.0), 40.0);\n"
+   "      colour = vec4(c * (0.25 + 0.75 * d) + vec3(0.4 * sp), 1.0);\n"
+   "      gl_FragDepth = 0.5 - (cz + n.z * rad) /\n"
+   "                           (2.0 * " LX_GL_DEPTH ");\n"
+   "   }\n"
+   "   else\n"
+   "   {\n"
+   "      colour = vec4(c, 1.0);\n"
+   "      gl_FragDepth = gl_FragCoord.z;\n"
+   "   }\n"
+   "}\n";
 
 /* The overlay: a texture over the whole display, row 0 at the top */
 static const char *ovs_src =
@@ -214,7 +256,8 @@ static void draw_scene(int w, int h, int lw, int lh)
 
    glViewport(0, 0, w, h);
    glClearColor(bg[0], bg[1], bg[2], 1.0f);
-   glClear(GL_COLOR_BUFFER_BIT);
+   glClearDepth(1.0);
+   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
    if(!ready) return;
 
    glBindVertexArray(vao);
@@ -232,9 +275,13 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform1f(glGetUniformLocation(prog, "aspect"), aspect);
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
+   /* nearer over further (spheres where they meet, bonds inside them) */
+   glEnable(GL_DEPTH_TEST);
+   glDepthFunc(GL_LEQUAL);
    if(sLines) glDrawArrays(GL_LINES, 0, sLines);
    if(nverts > sLines)
       glDrawArrays(GL_TRIANGLES, sLines, nverts - sLines);
+   glDisable(GL_DEPTH_TEST);
 
    /* MoGLi's own drawing, its background colour clear */
    if(overlay_fn && (pix = overlay_fn(&ow, &oh)) != NULL)
@@ -301,28 +348,21 @@ static void on_unrealize(GtkWidget *w, gpointer data)
 /* ---------------------------------------------------------------- */
 /* For mog_gtk.c                                                    */
 /* ---------------------------------------------------------------- */
-/* Can the display be OpenGL? Not with MOG_GL=0, nor where GDK cannot
-   make an OpenGL context (broadway) */
+/* Can the display be OpenGL? Not where GDK cannot make an OpenGL
+   context (broadway) */
 int lx_gl_available(void)
 {
    GtkWidget    *probe;
    GdkGLContext *ctx;
    GError       *err = NULL;
    int           ok = 0;
-   const char   *env = g_getenv("MOG_GL");
 
-   if(env && !strcmp(env, "0"))
-   {
-      if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoGLi display: software (MOG_GL=0)\n");
-      return(0);
-   }
    probe = gtk_window_new(GTK_WINDOW_TOPLEVEL);
    gtk_widget_realize(probe);
    ctx = gdk_window_create_gl_context(gtk_widget_get_window(probe), &err);
    if(ctx && gdk_gl_context_realize(ctx, &err)) ok = 1;
-   if(g_getenv("MOG_GTK_DEBUG") && !ok)
-      fprintf(stderr, "MoGLi display: software (no OpenGL: %s)\n",
+   if(!ok)
+      fprintf(stderr, "MoGLi display: no OpenGL: %s\n",
               err ? err->message : "?");
    if(ctx) g_object_unref(ctx);
    if(err) g_error_free(err);
@@ -335,7 +375,7 @@ GtkWidget *lx_gl_area_new(lx_gl_overlay_fn overlay)
    GtkWidget *w = gl_area = gtk_gl_area_new();
    overlay_fn = overlay;
    gtk_gl_area_set_has_alpha(GTK_GL_AREA(w), FALSE);
-   gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(w), FALSE);
+   gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(w), TRUE);
    gtk_gl_area_set_required_version(GTK_GL_AREA(w), 3, 2);
    g_signal_connect(w, "realize", G_CALLBACK(on_realize), NULL);
    g_signal_connect(w, "unrealize", G_CALLBACK(on_unrealize), NULL);
@@ -348,7 +388,7 @@ GtkWidget *lx_gl_area_new(lx_gl_overlay_fn overlay)
    read back. FALSE if OpenGL cannot be used now */
 int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
 {
-   GLuint fbo, rb;
+   GLuint fbo, rb, db;
    GLint  old;
    int    y;
    if(!area || !gtk_widget_get_realized(area)) return(0);
@@ -362,11 +402,17 @@ int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
    glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, w, h);
    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
                              GL_RENDERBUFFER, rb);
+   glGenRenderbuffers(1, &db);
+   glBindRenderbuffer(GL_RENDERBUFFER, db);
+   glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                             GL_RENDERBUFFER, db);
    draw_scene(w, h, lw, lh);
    glPixelStorei(GL_PACK_ALIGNMENT, 4);
    glReadPixels(0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, argb);
    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)old);
    glDeleteRenderbuffers(1, &rb);
+   glDeleteRenderbuffers(1, &db);
    glDeleteFramebuffers(1, &fbo);
    /* GL's rows are bottom up */
    for(y = 0; y < h / 2; y++)

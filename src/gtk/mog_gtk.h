@@ -135,8 +135,8 @@ int              lx_wait_click(int *x, int *y);
 void             LxOnEscape(void (*fn)(void));
 /* The status bar's text (NULL: none) */
 void             lx_status(const char *text);
-/* The OpenGL display (mog_gl.c). lx_gl(): TRUE if the display is
- * OpenGL (else drawn by the rastport calls, as on the Amiga). The
+/* The OpenGL display (mog_gl.c), which draws the molecule; the
+ * rastport calls draw only what goes over it (labels, text). The
  * scene: GL_LINES, each vertex the atom a (its h, MoGLi's ENTRY h), or,
  * with mid 1, the middle of a and b's pixels, moved off pixels (a
  * cross), coloured col, or dim if a is behind the centre (rgb, 0-1).
@@ -147,7 +147,6 @@ typedef struct
 {
    float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3], ball;
 } LxGLVertex;
-int              lx_gl(void);
 void             lx_gl_scene(const LxGLVertex *v, int n, int lines,
                              unsigned long background);
 /* The view: MoGLi's coordinates turned and moved by m (3 x 4: rotation,

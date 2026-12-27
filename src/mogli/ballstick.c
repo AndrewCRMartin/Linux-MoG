@@ -4,9 +4,9 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.0.0
+   \version    V1.2.0
    \date       27.12.26
-   \brief      Display > Display As: Ball and Stick or Wireframe
+   \brief      Display > Display As: Wireframe, Ball and Stick or CPK
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
    \author     Prof. Andrew C. R. Martin
@@ -35,12 +35,13 @@
    ============
    Display > Display As > Ball and Stick draws a small sphere (a disc,
    radius LX_BALL_RADIUS, 0.2A) at each atom shown, over the bonds;
-   Display > Display As > Wireframe goes back to the bonds alone (as
-   MoGLi starts). The spheres are drawn back to front, so nearer ones
-   cover those behind them, each in its atom's colour (or its group's:
-   Move Group, Torsion), darker if behind (depth cueing), as the bonds
-   are. DrawIt() draws them with LxDrawBalls(); with OpenGL, LxGLDraw()
-   hands them to OpenGL (glview.c), in the order LxBallOrder() gives.
+   Display > Display As > CPK draws a sphere of the atom's van der Waals
+   radius instead (LxBallRadius()); Display > Display As > Wireframe
+   goes back to the bonds alone (as MoGLi starts) (gDisplayAs). Each
+   sphere is its atom's colour (or its group's: Move Group, Torsion),
+   darker if behind (depth cueing), as the bonds are, and shaded;
+   OpenGL draws them (LxGLDraw(), glview.c; mog_gl.c's shaders), the
+   nearer over the further.
 
 **************************************************************************
 
@@ -52,13 +53,15 @@
    Revision History:
    =================
 -  V1.0.0    27.12.26 Original
+-  V1.1.0    27.12.26 Display As > CPK
+-  V1.2.0    27.12.26 Shaded, by OpenGL alone: no LxDrawBalls() or
+                      LxBallOrder()
 
 *************************************************************************/
 /* Includes
 */
 #include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
+#include <ctype.h>
 
 #include "includes.h"
 #include "mog.h"
@@ -66,73 +69,22 @@
 /************************************************************************/
 /* Defines and macros
 */
+/* Display As > CPK: van der Waals radii (A), by element */
+#define LX_CPK_RADIUS_C     1.80
+#define LX_CPK_RADIUS_N     1.65
+#define LX_CPK_RADIUS_O     1.40
+#define LX_CPK_RADIUS_OTHER 1.50
 
 /************************************************************************/
 /* Globals
 */
-int gBallStick = FALSE;        /* Display As > Ball and Stick chosen */
+/* Display As: LX_WIREFRAME, LX_BALLSTICK or LX_CPK */
+int gDisplayAs = LX_WIREFRAME;
 
 /************************************************************************/
 /* Prototypes
 */
 int RefreshDisplay(int flag);
-
-/************************************************************************/
-/*>static int compareDepth(const void *p, const void *q)
-   -----------------------------------------------------
-*//**
-
-   \param[in]     p        An atom's index into mol[]
-   \param[in]     q        Another's
-   \return                 <0 if p's atom is further back than q's, >0
-                           if nearer, 0 if level (by index then)
-
-   For qsort(): orders atoms back to front, by z.
-
--  27.12.26 Original   By: CLAUDE
-*/
-static int compareDepth(const void *p, const void *q)
-{
-   int a = *(const int *)p,
-       b = *(const int *)q;
-
-   if(mol[a].z < mol[b].z) return(-1);
-   if(mol[a].z > mol[b].z) return(1);
-   return(a - b);
-}
-
-/************************************************************************/
-/*>int LxBallOrder(int **order)
-   ----------------------------
-*//**
-
-   \param[out]    order    The atoms to draw spheres for, back to
-                           front (indices into mol[]; NULL if none):
-                           malloc()ed, for the caller to free()
-   \return                 How many there are
-
-   The atoms shown (not hidden by Atom Selection or Waters), furthest
-   back first, so that nearer spheres are drawn over those behind.
-
--  27.12.26 Original   By: CLAUDE
-*/
-int LxBallOrder(int **order)
-{
-   int j,
-       n = 0;
-
-   *order = NULL;
-   if(NAtom <= 0) return(0);
-   if((*order = (int *)malloc((size_t)NAtom * sizeof(int))) == NULL)
-      return(0);
-
-   for(j = 0; j < NAtom; j++)
-   {
-      if(!LX_HIDE(j)) (*order)[n++] = j;
-   }
-   qsort(*order, (size_t)n, sizeof(int), compareDepth);
-   return(n);
-}
 
 /************************************************************************/
 /*>int LxBallColour(int j)
@@ -154,68 +106,39 @@ int LxBallColour(int j)
 }
 
 /************************************************************************/
-/*>static void drawBall(struct RastPort *rp, int j)
-   ------------------------------------------------
+/*>double LxBallRadius(int j)
+   --------------------------
 *//**
 
-   \param[in]     rp       Where to draw
-   \param[in]     j        The atom (index into mol[])
+   \param[in]     j        An atom (index into mol[])
+   \return                 The radius of its sphere (A)
 
-   Draws atom j's sphere, a filled disc LX_BALL_RADIUS across at its
-   pixel (dispx, dispy) and at least a pixel, row by row.
+   With Display As > Ball and Stick, LX_BALL_RADIUS for every atom.
+   With CPK, its van der Waals radius by its element, taken from the
+   first letter of its name after any digits, as LxAtomTypeColour()
+   takes it: carbon 1.8A, nitrogen 1.65A, oxygen 1.4A and anything else
+   1.5A.
 
 -  27.12.26 Original   By: CLAUDE
 */
-static void drawBall(struct RastPort *rp, int j)
+double LxBallRadius(int j)
 {
-   double rx = LX_BALL_RADIUS / mol[j].h,
-          ry,
-          f;
-   int    dy,
-          rows,
-          half;
+   char *p;
 
-   if(rx < 1.0) rx = 1.0;
-   ry   = rx * Aspect;
-   rows = (int)ry;
+   if(gDisplayAs != LX_CPK) return(LX_BALL_RADIUS);
 
-   SetAPen(rp, LxCue(LxBallColour(j), mol[j].z < 0.0));
-   for(dy = -rows; dy <= rows; dy++)
+   for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
+   switch(toupper((unsigned char)*p))
    {
-      /* (to the rows' edges, so no lone pixel at top and bottom) */
-      f    = 1.0 - ((double)dy * dy) / ((ry + 0.5) * (ry + 0.5));
-      half = (int)(rx * sqrt(f) + 0.5);
-      RectFill(rp, mol[j].dispx - half, mol[j].dispy + dy,
-                   mol[j].dispx + half, mol[j].dispy + dy);
+   case 'C':
+      return(LX_CPK_RADIUS_C);
+   case 'N':
+      return(LX_CPK_RADIUS_N);
+   case 'O':
+      return(LX_CPK_RADIUS_O);
+   default:
+      return(LX_CPK_RADIUS_OTHER);
    }
-}
-
-/************************************************************************/
-/*>void LxDrawBalls(struct RastPort *rp)
-   -------------------------------------
-*//**
-
-   \param[in]     rp       Where to draw
-
-   With Display As > Ball and Stick chosen, draws a sphere on each atom
-   shown, back to front (DrawIt(), after the bonds).
-
--  27.12.26 Original   By: CLAUDE
-*/
-void LxDrawBalls(struct RastPort *rp)
-{
-   int *order,
-       n,
-       i;
-
-   if(!gBallStick) return;
-
-   n = LxBallOrder(&order);
-   for(i = 0; i < n; i++)
-   {
-      drawBall(rp, order[i]);
-   }
-   free(order);
 }
 
 /************************************************************************/
@@ -227,10 +150,27 @@ void LxDrawBalls(struct RastPort *rp)
    on.
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 Sets gDisplayAs
 */
 void LxBallAndStick(void)
 {
-   gBallStick = TRUE;
+   gDisplayAs = LX_BALLSTICK;
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>void LxCPK(void)
+   ----------------
+*//**
+
+   Display > Display As > CPK: a sphere of its van der Waals radius on
+   each atom from now on (LxBallRadius()).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxCPK(void)
+{
+   gDisplayAs = LX_CPK;
    RefreshDisplay(TRUE);
 }
 
@@ -243,9 +183,10 @@ void LxBallAndStick(void)
    it is.
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 Sets gDisplayAs
 */
 void LxWireframe(void)
 {
-   gBallStick = FALSE;
+   gDisplayAs = LX_WIREFRAME;
    RefreshDisplay(TRUE);
 }
