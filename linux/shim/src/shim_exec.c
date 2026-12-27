@@ -4,7 +4,7 @@
  *             the shim provides (GfxBase, IntuitionBase, ...), counted by
  *             lib_OpenCnt, and logs every request ("LIB: ..." on stderr).
  *             Any other library gives NULL, as on the Amiga, so callers'
- *             fallback paths run (MoG copes without asl.library).
+ *             fallback paths run (MoGLi copes without asl.library).
  *             lib_Version is 40 (OS 3.1), or the version asked for if that
  *             is higher (logged as "version faked").
  * Memory      malloc() with a 16-byte header recording the size, so

@@ -1,7 +1,7 @@
-# Building and installing MoG on Linux
+# Building and installing MoGLi on Linux
 
-MoG and its companion programs are built as GTK3 desktop programs:
-`bin/mog`, `bin/convert`, `bin/unconvert` and `bin/cpk`. The 1991-94 code
+MoGLi and its companion programs are built as GTK3 desktop programs:
+`bin/mogli`, `bin/convert`, `bin/unconvert` and `bin/cpk`. The 1991-94 code
 still makes some AmigaOS calls (files, memory, messages); a small
 compatibility layer in `linux/shim` does them on Linux. The build
 directory is `linux/build`.
@@ -17,7 +17,7 @@ directory is `linux/build`.
   it those tests are skipped.
 - `Xvnc` (TigerVNC), for the OpenGL display's test, which runs on a
   headless X server with Mesa's OpenGL. Without it that test is skipped.
-- Ghostscript (`gs`), for MoG's Project > Plot > PDF; only when it is
+- Ghostscript (`gs`), for MoGLi's Project > Plot > PDF; only when it is
   used. It is also used by its test, which skips that part without it.
 
 Fedora:
@@ -41,7 +41,7 @@ The programs are written to the top-level `bin/` directory:
 
 | Program | What it is |
 |---|---|
-| `bin/mog` | MoG, the molecular graphics program |
+| `bin/mogli` | MoGLi, the molecular graphics program |
 | `bin/convert` | PDB or CSSR file to MoG file |
 | `bin/unconvert` | MoG file to PDB or CSSR file |
 | `bin/cpk` | CPK, the space-filling renderer |
@@ -61,38 +61,38 @@ All 9 tests should pass. They open no windows on your desktop.
 
 Run the programs from `bin/`, for example:
 
-    bin/mog
+    bin/mogli
     bin/convert -q -p structure.pdb      # writes structure.mog, no window
 
 `linux/README` describes the programs, their options and the environment
 variables they read.
 
-MoG and CPK read their setup files, `mog.def` and `cpk.def`, from the
-current directory, or else from `~/.config/amiga/S/`. To keep MoG's files
+MoGLi and CPK read their setup files, `mog.def` and `cpk.def`, from the
+current directory, or else from `~/.config/amiga/S/`. To keep MoGLi's files
 in one directory of your choice instead, set `MOG_DATA`:
 
     export MOG_DATA=~/mog-data
 
 `MOG_DATA` is then checked after the current directory and before the
-`~/.config` directories, and MoG saves its preferences there.
+`~/.config` directories, and MoGLi saves its preferences there.
 
 ## Desktop launcher
 
-To add MoG to your desktop's application menu, with its icon, for your
+To add MoGLi to your desktop's application menu, with its icon, for your
 user only (no root needed):
 
     linux/icons/install.sh              # add --desktop for a desktop icon too
     linux/icons/install.sh --uninstall
 
-The launcher runs this checkout's `bin/mog`, so build first, and keep the
+The launcher runs this checkout's `bin/mogli`, so build first, and keep the
 checkout where it is.
 
 ## Where things are
 
 | Directory | Contents |
 |---|---|
-| `src/` | The sources: `MoG`, `Convert`, `Unconvert`, `cpk`, `routines` (the support library) and `bioplib` (BiopLib, for PDB and CSSR files) |
-| `linux/` | The Linux code: the GTK interface, the AmigaOS compatibility layer, MoG's Linux additions, the build (`CMakeLists.txt`) and the tests |
+| `src/` | The sources: `MoGLi`, `Convert`, `Unconvert`, `cpk`, `routines` (the support library) and `bioplib` (BiopLib, for PDB and CSSR files) |
+| `linux/` | The Linux code: the GTK interface, the AmigaOS compatibility layer, MoGLi's Linux additions, the build (`CMakeLists.txt`) and the tests |
 | `data/` | Sample molecules: `FragLib` (the fragment library, used by the tests) and `Examples` |
 | `amiga/` | The original Amiga programs, distribution and sources, kept as an archive; nothing in it is built |
 | `bin/` | The built programs |

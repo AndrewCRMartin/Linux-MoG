@@ -6,7 +6,7 @@
 #include "MyLib:AmigaSupp.h"
 
 /* Every SAS/C keyword must vanish (except __asm, which GCC and glibc
- * use themselves; MoG never uses it). */
+ * use themselves; MoGLi never uses it). */
 static LONG __saveds sasc_style(register __a0 STRPTR s,
                                       register __d0 LONG n)
 {
@@ -20,7 +20,7 @@ int main(void)
    int   failures = 0;
    char  buf[]    = "x";
    void *p        = buf;
-   BPTR  b        = (BPTR)p;      /* the MoG FileHandle <-> BPTR pattern */
+   BPTR  b        = (BPTR)p;      /* the MoGLi FileHandle <-> BPTR pattern */
 
    farfunc();
 #define CHECK(c) do { if(!(c)) { printf("FAIL: %s\n", #c); failures++; } } while(0)

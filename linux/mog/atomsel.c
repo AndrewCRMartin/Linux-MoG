@@ -1,6 +1,6 @@
 /*************************************************************************
 
-   atomsel.c: MoG's atom selections, Display > Atom Selection (the GTK
+   atomsel.c: MoGLi's atom selections, Display > Atom Selection (the GTK
    build only; linux/README).
 
    A MoG or PDB file, when it is read, is kept as it always was (mol and

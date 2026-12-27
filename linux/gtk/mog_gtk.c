@@ -1,4 +1,4 @@
-/* The GTK3 user interface of the Linux MoG: see mog_gtk.h. */
+/* The GTK3 user interface of the Linux MoGLi: see mog_gtk.h. */
 #define MOG_GTK_NO_REMAP
 #include <gtk/gtk.h>
 #include <glib/gstdio.h>
@@ -32,7 +32,7 @@ static const char    *panel_section = NULL;
 static int            panel_row = 0, panel_col = 0;
 
 static GtkWidget     *menubar;
-static int busy = 0;               /* MoG is inside an operation        */
+static int busy = 0;               /* MoGLi is inside an operation        */
 static int held = 0;               /* a control button is held down     */
 static int waiting = 0;            /* lx_wait_click() is waiting        */
 static int click_x, click_y;
@@ -86,9 +86,9 @@ static void shot(GtkWidget *w, const char *file);
 /* Start-up                                                          */
 /* ================================================================ */
 static int inited = 0;
-static const char *app_name = "MoG";
+static const char *app_name = "MoGLi";
 
-/* MoG's icon (the cat, linux/icons) for every window: from the icon
+/* MoGLi's icon (the cat, linux/icons) for every window: from the icon
    theme if it is installed (linux/icons/install.sh), else the PNGs next
    to the build (bin/../linux/icons/hicolor, or linux/build/../icons/
    hicolor for the build's own mog-gtk), else a stock one. The largest
@@ -100,13 +100,13 @@ static void set_icons(const char *exe)
    static const int sizes[] = { 16, 22, 24, 32, 48, 64, 128, 256 };
    GList *list = NULL;
    int    i;
-   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mog"))
+   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mogli"))
    {
-      gtk_window_set_default_icon_name("mog");
+      gtk_window_set_default_icon_name("mogli");
       mog_logo = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(),
-                                          "mog", 128, 0, NULL);
+                                          "mogli", 128, 0, NULL);
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoG icon: mog, from the icon theme\n");
+         fprintf(stderr, "MoGLi icon: mogli, from the icon theme\n");
       return;
    }
    if(exe)
@@ -119,7 +119,7 @@ static void set_icons(const char *exe)
          int        d;
          for(d = 0; !p && d < (int)G_N_ELEMENTS(dirs); d++)
          {
-            char *f = g_strdup_printf("%s/%s/hicolor/%dx%d/apps/mog.png",
+            char *f = g_strdup_printf("%s/%s/hicolor/%dx%d/apps/mogli.png",
                                       bin, dirs[d], sizes[i], sizes[i]);
             p = gdk_pixbuf_new_from_file(f, NULL);
             g_free(f);
@@ -135,7 +135,7 @@ static void set_icons(const char *exe)
       g_free(bin);
    }
    if(g_getenv("MOG_GTK_DEBUG"))
-      fprintf(stderr, "MoG icon: %u sizes from linux/icons/hicolor%s\n",
+      fprintf(stderr, "MoGLi icon: %u sizes from linux/icons/hicolor%s\n",
               g_list_length(list), list ? "" : ": applications-science");
    if(list)
    {
@@ -149,7 +149,7 @@ static void set_icons(const char *exe)
 void lx_init(void)
 {
    char *exe;
-   /* the program's name (mog, cpk, ...): its windows' class, which the
+   /* the program's name (mogli, cpk, ...): its windows' class, which the
       desktop file's StartupWMClass matches */
    if(!g_get_prgname() &&
       (exe = g_file_read_link("/proc/self/exe", NULL)) != NULL)
@@ -159,8 +159,8 @@ void lx_init(void)
       g_free(base);
       g_free(exe);
    }
-   app_name = g_get_prgname() ? g_get_prgname() : "MoG";
-   g_set_application_name("MoG");
+   app_name = g_get_prgname() ? g_get_prgname() : "MoGLi";
+   g_set_application_name("MoGLi");
    if(!gtk_init_check(NULL, NULL))
    {
       fprintf(stderr, "%s: cannot open the display\n", app_name);
@@ -170,7 +170,7 @@ void lx_init(void)
    exe = g_file_read_link("/proc/self/exe", NULL);
    set_icons(exe);
    g_free(exe);
-   /* MoG runs its companions as mog:cpk and mog:convert: unless
+   /* MoGLi runs its companions as mog:cpk and mog:convert: unless
       AMIGA_ASSIGN_MOG says otherwise, mog: is this program's directory
       (bin/), where they are built */
    if(!g_getenv("AMIGA_ASSIGN_MOG") &&
@@ -478,7 +478,7 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
    data   = cairo_image_surface_get_data(s);
    stride = cairo_image_surface_get_stride(s);
    /* OpenGL: the display drawn again and read back (the buffer is only
-      what MoG draws over it) */
+      what MoGLi draws over it) */
    if(gl_on && b == shown)
    {
       guint32 *px = g_malloc((gsize)B->w * B->h * sizeof(guint32));
@@ -505,7 +505,7 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
    return(s);
 }
 
-/* OpenGL: MoG's own drawing (the shown buffer) to go over the scene,
+/* OpenGL: MoGLi's own drawing (the shown buffer) to go over the scene,
    0xAARRGGBB, clear where it is the background colour */
 static const guint32 *overlay(int *w, int *h)
 {
@@ -577,7 +577,7 @@ int lx_save_png(const char *file)
    return(ok);
 }
 
-/* The display's size has changed: new buffers, and MoG redraws, once
+/* The display's size has changed: new buffers, and MoGLi redraws, once
  * it is not in the middle of something (it may be drawing) */
 static guint resize_source = 0;
 void lx_busy(int on)
@@ -605,7 +605,7 @@ static void on_size(GtkWidget *w, GdkRectangle *a, gpointer data)
 }
 
 /* ================================================================ */
-/* Menus, from MoG's Intuition menus                                 */
+/* Menus, from MoGLi's Intuition menus                                 */
 /* ================================================================ */
 #define MAXMENU 8
 #define MAXITEM 32
@@ -929,7 +929,7 @@ static gboolean drag_idle(gpointer data)
 }
 
 /* Can the molecule be dragged now? Not in the middle of something
-   else, but while MoG waits for an atom to be clicked */
+   else, but while MoGLi waits for an atom to be clicked */
 static int drag_allowed(void)
 {
    return(on_drag && (!busy || waiting) && !drag.running);
@@ -951,7 +951,7 @@ static void drag_motion(double x, double y, GdkModifierType state)
       drag.dragging = 1;
       drag.mode     = mode;
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoG drag: button %d, state 0x%x: %s\n",
+         fprintf(stderr, "MoGLi drag: button %d, state 0x%x: %s\n",
                  drag.button, (unsigned)state, names[mode]);
       drag.x        = drag.x0;
       drag.y        = drag.y0;
@@ -975,7 +975,7 @@ static void drag_motion(double x, double y, GdkModifierType state)
       if(drag.running) return;
       drag.mode = mode;
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoG drag: state 0x%x: now %s\n",
+         fprintf(stderr, "MoGLi drag: state 0x%x: now %s\n",
                  (unsigned)state, names[mode]);
    }
    drag.dx += x - drag.x;
@@ -1144,7 +1144,7 @@ static void tooltip_off(GtkWidget *w)
    char *t = gtk_widget_get_tooltip_text(w);
    if(t == NULL) return;                                  /* none */
    if(g_getenv("MOG_GTK_DEBUG"))
-      fprintf(stderr, "MoG tooltip off: %s\n", t);
+      fprintf(stderr, "MoGLi tooltip off: %s\n", t);
    g_free(t);
    g_object_set_data(G_OBJECT(w), "mog-tooltip-off", GINT_TO_POINTER(1));
    gtk_widget_set_has_tooltip(w, FALSE);
@@ -1156,7 +1156,7 @@ static void tooltip_off(GtkWidget *w)
 static void tooltip_on(GtkWidget *w)
 {
    if(!g_object_get_data(G_OBJECT(w), "mog-tooltip-off")) return;
-   if(g_getenv("MOG_GTK_DEBUG")) fprintf(stderr, "MoG tooltip back on\n");
+   if(g_getenv("MOG_GTK_DEBUG")) fprintf(stderr, "MoGLi tooltip back on\n");
    g_object_set_data(G_OBJECT(w), "mog-tooltip-off", NULL);
    gtk_widget_set_has_tooltip(w, TRUE);
 }
@@ -1167,7 +1167,7 @@ static gboolean on_button_leave(GtkWidget *w, GdkEventCrossing *e,
    GtkAllocation a;
    (void)data;
    if(g_getenv("MOG_GTK_DEBUG"))
-      fprintf(stderr, "MoG leave: mode %d, detail %d, at %.0f,%.0f%s\n",
+      fprintf(stderr, "MoGLi leave: mode %d, detail %d, at %.0f,%.0f%s\n",
               (int)e->mode, (int)e->detail, e->x, e->y,
               held ? ", held" : "");
    /* Only when the pointer has really gone: not onto the button's own
@@ -1296,14 +1296,14 @@ static guint32 logo_ink(void)
    return(LOGO_INK);
 }
 
-/* The panel's logo: MoG's icon (the desktop's, as set_icons() found
+/* The panel's logo: MoGLi's icon (the desktop's, as set_icons() found
    it), LOGO_SIZE pixels square, in black and white (greys) */
 #define LOGO_SIZE 96
 static GdkPixbuf *icon_logo(void)
 {
    GdkPixbuf *pb = NULL;
-   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mog"))
-      pb = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), "mog",
+   if(gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "mogli"))
+      pb = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), "mogli",
                                     LOGO_SIZE, GTK_ICON_LOOKUP_FORCE_SIZE,
                                     NULL);
    if(!pb && mog_logo)
@@ -1313,7 +1313,7 @@ static GdkPixbuf *icon_logo(void)
    return(pb);
 }
 
-/* Under the panel: MoG's icon in black and white; without one (no icon
+/* Under the panel: MoGLi's icon in black and white; without one (no icon
    found), the Amiga's logo, data (planar UWORD data, as ILBM2C wrote
    it) */
 void lx_panel_logo(const unsigned short *data, int width, int height,
@@ -1328,7 +1328,7 @@ void lx_panel_logo(const unsigned short *data, int width, int height,
    if(pb)
    {
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoG logo: the icon, in black and white\n");
+         fprintf(stderr, "MoGLi logo: the icon, in black and white\n");
       goto show;
    }
    pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, width, height);
@@ -1414,7 +1414,7 @@ void lx_window_size(int win_w, int win_h, int *w, int *h)
    *h = MAX(150, win_h - extra_h);
    gtk_widget_set_size_request(area, *w, *h);
    if(g_getenv("MOG_GTK_DEBUG"))
-      fprintf(stderr, "MoG window: work area %d x %d, panel and bars "
+      fprintf(stderr, "MoGLi window: work area %d x %d, panel and bars "
               "%d x %d: display %d x %d\n", wa.width, wa.height,
               extra_w, extra_h, *w, *h);
 }
@@ -1432,7 +1432,7 @@ void lx_fit_display(int *w, int *h)
    *h = MAX(150, MIN(*h, wa.height - FRAME_H - extra_h));
    gtk_widget_set_size_request(area, *w, *h);
    if(g_getenv("MOG_GTK_DEBUG"))
-      fprintf(stderr, "MoG window: work area %d x %d, panel and bars "
+      fprintf(stderr, "MoGLi window: work area %d x %d, panel and bars "
               "%d x %d: display %d x %d\n", wa.width, wa.height,
               extra_w, extra_h, *w, *h);
 }
@@ -1473,8 +1473,9 @@ static GdkDevice *pointer_device(void)
 /* ================================================================ */
 /* Preferences (Project > Preferences), kept in                      */
 /* $MOG_DATA/preferences if MOG_DATA is set, else in                 */
-/* $XDG_CONFIG_HOME/mog/preferences (~/.config/mog/preferences), or  */
-/* the file MOG_GTK_PREFS names                                      */
+/* $XDG_CONFIG_HOME/mogli/preferences (~/.config/mogli/...), or     */
+/* the file MOG_GTK_PREFS names. ~/.config/mog/preferences, from    */
+/* when MoGLi was called MoG, is read until the first save           */
 /* ================================================================ */
 #define FPS_MIN     2
 #define FPS_MAX     50
@@ -1483,8 +1484,8 @@ static int prefs_loaded = 0;
 static int anim_fps     = FPS_DEFAULT;  /* frames a second, buttons held */
 
 /* The preferences file to read (saving = 0) or write (saving = 1).
-   MOG_DATA, MoG's data directory, is read in preference to
-   ~/.config/mog, and written instead of it */
+   MOG_DATA, MoGLi's data directory, is read in preference to
+   ~/.config/mogli, and written instead of it */
 static char *prefs_file(int saving)
 {
    const char *data = g_getenv("MOG_DATA");
@@ -1497,8 +1498,20 @@ static char *prefs_file(int saving)
       if(saving || g_file_test(f, G_FILE_TEST_EXISTS)) return(f);
       g_free(f);
    }
-   return(g_build_filename(g_get_user_config_dir(), "mog", "preferences",
-                           NULL));
+   f = g_build_filename(g_get_user_config_dir(), "mogli", "preferences",
+                        NULL);
+   if(!saving && !g_file_test(f, G_FILE_TEST_EXISTS))
+   {
+      char *old = g_build_filename(g_get_user_config_dir(), "mog",
+                                   "preferences", NULL);
+      if(g_file_test(old, G_FILE_TEST_EXISTS))
+      {
+         g_free(f);
+         return(old);
+      }
+      g_free(old);
+   }
+   return(f);
 }
 
 static void prefs_load(void)
@@ -1525,7 +1538,8 @@ static void prefs_save(void)
             *from = prefs_file(0);
    GError   *err = NULL;
    /* Keep what else the file has: from where it was read, which is
-      ~/.config/mog the first time MOG_DATA's is written */
+      ~/.config/mogli (or ~/.config/mog) the first time MOG_DATA's or
+      ~/.config/mogli's is written */
    g_key_file_load_from_file(k, from, G_KEY_FILE_KEEP_COMMENTS, NULL);
    g_free(from);
    g_key_file_set_integer(k, "Animation", "fps", anim_fps);
@@ -1550,7 +1564,7 @@ void lx_preferences(void)
    int       fps;
    if(!prefs_loaded) prefs_load();
    fps = anim_fps;
-   d = lx_dialog_new("MoG Preferences", NULL);
+   d = lx_dialog_new("MoGLi Preferences", NULL);
    lx_dialog_heading(d, "Animation");
    lx_dialog_scale(d, "Speed", &fps, FPS_MIN, FPS_MAX, "fps");
    if(lx_dialog_run(d, "_OK", NULL) == LX_OK)
@@ -1588,7 +1602,7 @@ static void frame_wait(void)
    {
       prefs_load();
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoG animation: %d fps\n", anim_fps);
+         fprintf(stderr, "MoGLi animation: %d fps\n", anim_fps);
    }
    period = G_USEC_PER_SEC / (frame_fps > 0 ? frame_fps : anim_fps);
    if(next > now && next - now <= period)
@@ -1724,7 +1738,7 @@ int lx_message(int question, const char *s1, const char *s2,
                               question ? GTK_BUTTONS_OK_CANCEL
                                        : GTK_BUTTONS_OK,
                               "%s", text->str);
-   gtk_window_set_title(GTK_WINDOW(d), "MoG");
+   gtk_window_set_title(GTK_WINDOW(d), "MoGLi");
    g_string_free(text, TRUE);
    r = gtk_dialog_run(GTK_DIALOG(d));
    gtk_widget_destroy(d);
@@ -1836,7 +1850,7 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
       g_free(path);
       path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(d));
       if(!path) continue;
-      /* MoG keeps names in 100-character buffers: a long path is given
+      /* MoGLi keeps names in 100-character buffers: a long path is given
        * relative to the current directory if that makes it fit */
       rel = path;
       if((int)strlen(path) >= size && g_str_has_prefix(path, cwd) &&
@@ -1846,7 +1860,7 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
       {
          char most[48];
          g_snprintf(most, sizeof(most), "(at most %d characters).", size - 1);
-         lx_message(0, "That file's name is too long for MoG", most,
+         lx_message(0, "That file's name is too long for MoGLi", most,
                     NULL, NULL);
          continue;
       }
@@ -3002,7 +3016,7 @@ static void script_command(char *line)
    {
       if(!script_menu(arg))
       {
-         fprintf(stderr, "MoG script: no menu item %s\n", arg);
+         fprintf(stderr, "MoGLi script: no menu item %s\n", arg);
          exit(2);
       }
    }
@@ -3167,7 +3181,7 @@ static void script_command(char *line)
       gtk_accelerator_parse(arg, &k, &m);
       if(!k || !gtk_accel_groups_activate(G_OBJECT(win), k, m))
       {
-         fprintf(stderr, "MoG script: no shortcut %s\n", arg);
+         fprintf(stderr, "MoGLi script: no shortcut %s\n", arg);
          exit(2);
       }
    }
@@ -3175,20 +3189,23 @@ static void script_command(char *line)
       exit(a);
    else if(strcmp(cmd, "wait") && line[0] != '#' && line[0])
    {
-      fprintf(stderr, "MoG script: unknown command %s\n", line);
+      fprintf(stderr, "MoGLi script: unknown command %s\n", line);
       exit(2);
    }
 }
 
 /* One command per call. The next is queued before this one runs, so
- * that it can run inside it: a click while MoG waits for one. Otherwise
- * commands wait for the one before to finish. */
+ * that it can run inside it: a click while MoGLi waits for one. Otherwise
+ * commands wait for the one before to finish, and for anything else
+ * MoGLi is busy with: the file named on the command line, read once the
+ * window is up, would otherwise refuse the menus that come while it is
+ * read, and be cut short by a quit (leaving its temporary file). */
 static gboolean script_step(gpointer data)
 {
    char *line;
    int   ms = 10;
    (void)data;
-   if(script_running && !waiting) return(G_SOURCE_CONTINUE);
+   if((script_running || busy) && !waiting) return(G_SOURCE_CONTINUE);
    if(!(line = g_queue_pop_head(&script)))
    {
       if(!script_running) exit(0);     /* the end: as "quit 0" */
@@ -3209,7 +3226,7 @@ static void script_start(const char *file)
    int    i;
    if(!g_file_get_contents(file, &text, NULL, NULL))
    {
-      fprintf(stderr, "MoG: cannot read script %s\n", file);
+      fprintf(stderr, "MoGLi: cannot read script %s\n", file);
       exit(2);
    }
    lines = g_strsplit(text, "\n", -1);

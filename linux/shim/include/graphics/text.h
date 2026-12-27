@@ -17,5 +17,5 @@ struct TextAttr {
    UBYTE  ta_Flags;
 };
 
-struct TextFont;        /* opaque: never dereferenced by MoG */
+struct TextFont;        /* opaque: never dereferenced by MoGLi */
 #endif /* GRAPHICS_TEXT_H */

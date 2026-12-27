@@ -51,7 +51,7 @@ struct RasInfo {
 
 struct ViewPort {
    struct ViewPort *Next;
-   struct ColorMap *ColorMap;   /* MoG: GetRGB4(vp->ColorMap, pen) */
+   struct ColorMap *ColorMap;   /* MoGLi: GetRGB4(vp->ColorMap, pen) */
    struct CopList  *DspIns;
    struct CopList  *SprIns;
    struct CopList  *ClrIns;

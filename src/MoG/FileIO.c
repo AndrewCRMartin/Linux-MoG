@@ -1,6 +1,6 @@
 /****************************************************************************
 
-   Program:    MoG
+   Program:    MoGLi
    File:       FileIO.c
    
    Version:    V1.1
@@ -66,7 +66,7 @@ static void LxTrim(char *s)
 /***************************************************************************/
 /*>ReadCoord(struct FileHandle *fp, int addcoords)
    -----------------------------------------------
-   Reads an AmigaDOS MoG coordinate file. If the addcoords flag is set, the
+   Reads an AmigaDOS MoGLi coordinate file. If the addcoords flag is set, the
    original dataset will not be removed.
    19.05.92 ANSIfied
    08.12.92 Changed terminate() to use macro

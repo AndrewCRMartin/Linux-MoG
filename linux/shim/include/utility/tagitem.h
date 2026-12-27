@@ -10,7 +10,7 @@
  * undefined (on x86-64 the upper half of a stack slot can be garbage).
  * So each tag is read as ULONG, and its data as a pointer (uintptr_t)
  * only for tags whose data is a pointer (SA_PubName, SA_Pens, SA_Title,
- * SA_Font, ...); integer tags are read as ULONG. MoG passes only
+ * SA_Font, ...); integer tags are read as ULONG. MoGLi passes only
  * SA_PubName and SA_Pens (pointers). */
 #ifndef UTILITY_TAGITEM_H
 #define UTILITY_TAGITEM_H

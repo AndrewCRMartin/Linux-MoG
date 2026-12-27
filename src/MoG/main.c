@@ -1,6 +1,6 @@
 /****************************************************************************
 
-   Program:    MoG
+   Program:    MoGLi
    File:       main.c
    
    Version:    V1.4
@@ -491,7 +491,7 @@ static void LxArgs(int argc, char **argv)
       if(!strcmp(argv[i],"-h") || !strcmp(argv[i],"--help"))
       {
          printf("Usage: %s [FILE]\n"
-                "MoG, molecular graphics. FILE, if given, is read at the "
+                "MoGLi, molecular graphics. FILE, if given, is read at the "
                 "start:\n"
                 "a MoG (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, "
                 "as its\nextension says.\n", me);
@@ -643,7 +643,7 @@ OpenDisplay(void)
    }
 
    LxAddConvertMenus();
-   lx_open_display("MoG", ScrWidth, ScrHeight, &Menu1);
+   lx_open_display("MoGLi", ScrWidth, ScrHeight, &Menu1);
    LxGLStart();              /* OpenGL, if the display is (glview.c) */
    rp1 = lx_rastport(1);
    rp2 = lx_rastport(2);

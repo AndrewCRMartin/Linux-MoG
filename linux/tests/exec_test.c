@@ -30,7 +30,7 @@ static void test_libraries(void)
    CloseLibrary(i2);
    CHECK(i1->lib_OpenCnt == 1, "OpenCnt after close %u", i1->lib_OpenCnt);
    CHECK(((struct IntuitionBase *)i1)->LibNode.lib_Version >= 36,
-         "MoG's OS 2.0 test passes");
+         "MoGLi's OS 2.0 test passes");
    CloseLibrary(i1);
 
    /* A too-new version is faked; unknown libraries give NULL */

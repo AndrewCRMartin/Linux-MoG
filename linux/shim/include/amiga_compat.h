@@ -32,13 +32,13 @@
 /* 1. Compiler-specific keywords (SAS/C 6, Lattice 5, DICE, GCC-Amiga) */
 /* ------------------------------------------------------------------ */
 /*
- * The audit found none of these in the MoG sources; they are defined so
+ * The audit found none of these in the MoGLi sources; they are defined so
  * the private library headers (mylib:/MoGlib:), if recovered, also compile.
  */
 #define __saveds
 /* SAS/C's __asm (register parameters) is not defined away: GCC uses
    __asm itself, and glibc's optimised inlines (-O1 and up, e.g. btowc
-   in <wchar.h>) need it. MoG never uses it. */
+   in <wchar.h>) need it. MoGLi never uses it. */
 #define __stdargs
 #define __regargs
 #define __chip
@@ -96,7 +96,7 @@ typedef uint16_t        UWORD;
 typedef int32_t         LONG;
 typedef uint32_t        ULONG;
 
-typedef int16_t         SHORT;      /* obsolete NDK aliases, used by MoG */
+typedef int16_t         SHORT;      /* obsolete NDK aliases, used by MoGLi */
 typedef uint16_t        USHORT;
 typedef int16_t         COUNT;
 typedef uint16_t        UCOUNT;
@@ -119,7 +119,7 @@ typedef int32_t         RPTR;       /* relative offset, genuinely 32-bit */
 
 /*
  * BPTR / BSTR: on the Amiga a BCPL pointer is a LONG holding address>>2.
- * MoG only ever uses BPTR as an opaque file handle, cast to and from
+ * MoGLi only ever uses BPTR as an opaque file handle, cast to and from
  * `struct FileHandle *` (see the audit, section 4), and never BADDR()s it.
  * An intptr_t round-trips a host pointer losslessly on LP64, so the shim's
  * Open() can return a real host handle in it.

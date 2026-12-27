@@ -1,5 +1,5 @@
 /* Shim <exec/ports.h>: message ports and messages.
- * MoG uses: Window->UserPort->mp_SigBit, and GetMsg()/ReplyMsg() on
+ * MoGLi uses: Window->UserPort->mp_SigBit, and GetMsg()/ReplyMsg() on
  * struct IntuiMessage, which starts with an embedded struct Message. */
 #ifndef EXEC_PORTS_H
 #define EXEC_PORTS_H

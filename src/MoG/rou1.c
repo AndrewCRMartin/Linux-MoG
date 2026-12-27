@@ -1,6 +1,6 @@
 /****************************************************************************
 
-   Program:    MoG
+   Program:    MoGLi
    File:       rou1.c
    
    Version:    V1.5
@@ -306,7 +306,7 @@ About(APTR object)
 #endif
 
    /* Do requester */
-   lx_about("MoG","V2.0",
+   lx_about("MoGLi","V2.0",
             "Molecular Graphics\n(for the Amiga, now for Linux)");
 
    RefreshDisplay(0);
@@ -771,7 +771,7 @@ DepthCue(APTR object)
 /***************************************************************************/
 /*>ToBackScreen(APTR object)
    -------------------------
-   Send the MoG screen to the back
+   Send the MoGLi screen to the back
    19.05.92 ANSIed
 */
 ToBackScreen(APTR object)
@@ -1464,7 +1464,7 @@ static int LxImportFile(char *file, int type)
 /***************************************************************************/
 /*>LxLoadFile(char *file)
    ----------------------
-   GTK: the file given on the command line (mog FILE): a MoG, PDB or CSSR
+   GTK: the file given on the command line (mogli FILE): a MoG, PDB or CSSR
    file, as its extension says (.mog; .pdb or .ent; .cssr; any case).
    Returns TRUE if atoms were read.
 */
@@ -1480,7 +1480,7 @@ int LxLoadFile(char *file)
       ok = LxImportFile(file,MC_CSSR);
    else
       ReqMessage(DWindow,
-                 "Unknown file type: MoG reads .mog, .pdb, .ent and "
+                 "Unknown file type: MoGLi reads .mog, .pdb, .ent and "
                  ".cssr files",0);
    if(!ok) RefreshDisplay(0);
    return(ok);

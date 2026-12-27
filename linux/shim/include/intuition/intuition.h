@@ -5,7 +5,7 @@
  * PowerWindows) and src/MoG/gadgets.c fill these structs with positional
  * initialisers, so reordering any field silently corrupts them.
  *
- * One deliberate deviation: text fields that MoG initialises from string
+ * One deliberate deviation: text fields that MoGLi initialises from string
  * literals (IntuiText.IText, Menu.MenuName, NewWindow.Title, ...) are
  * STRPTR (char *) instead of UBYTE * / BYTE *. Same size and position, but
  * no signedness warnings on hundreds of initialisers.
@@ -117,7 +117,7 @@ struct Border {
    UBYTE          FrontPen, BackPen;
    UBYTE          DrawMode;
    BYTE           Count;        /* number of XY pairs */
-   WORD          *XY;           /* MoG declares these arrays as SHORT */
+   WORD          *XY;           /* MoGLi declares these arrays as SHORT */
    struct Border *NextBorder;
 };
 
@@ -201,7 +201,7 @@ struct StringExtend;    /* opaque (V36) */
 struct KeyMap;          /* opaque */
 
 struct StringInfo {
-   UBYTE               *Buffer;      /* UBYTE * as in the NDK: MoG's */
+   UBYTE               *Buffer;      /* UBYTE * as in the NDK: MoGLi's */
    UBYTE               *UndoBuffer;  /* buffers are UBYTE arrays     */
    WORD                 BufferPos;
    WORD                 MaxChars;
@@ -386,7 +386,7 @@ struct Window {
    struct Requester    *DMRequest;
    WORD                 ReqCount;
    struct Screen       *WScreen;
-   struct RastPort     *RPort;       /* MoG draws through this */
+   struct RastPort     *RPort;       /* MoGLi draws through this */
    BYTE                 BorderLeft, BorderTop, BorderRight, BorderBottom;
    struct RastPort     *BorderRPort;
    struct Gadget       *FirstGadget;

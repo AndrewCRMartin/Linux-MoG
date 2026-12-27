@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""64-bit truncation audit for the MoG Linux build.
+"""64-bit truncation audit for the MoGLi Linux build.
 
 Recompiles every translation unit in <build>/compile_commands.json with
 -fsyntax-only plus extra warnings and -aux-info, and fails if any of these

@@ -1,5 +1,5 @@
-# MoG for Linux: builds MoG (../src/MoG) and its companions Convert,
-# UnConvert and CPK with a GTK3 user interface, as ../bin/mog,
+# MoGLi for Linux: builds MoGLi (../src/MoG) and its companions Convert,
+# UnConvert and CPK with a GTK3 user interface, as ../bin/mogli,
 # ../bin/convert, ../bin/unconvert and ../bin/cpk. The 1991-94 code
 # still makes AmigaOS calls for files, memory and messages: a small
 # compatibility layer (shim/) does them on Linux, and gtk/mog_gtk.h
@@ -60,7 +60,7 @@ function(shim_depends_on_headers target)
 endfunction()
 
 # ---------------------------------------------------------------------
-# Settings shared by the shim, its tests and MoG's sources: shim include
+# Settings shared by the shim, its tests and MoGLi's sources: shim include
 # paths, forced amiga_compat.h, and warnings. -Wpointer-to-int-cast /
 # -Wint-to-pointer-cast catch the 32-bit pointer/integer assumptions
 # (BPTR, APTR, ULONG tag data) on LP64.
@@ -100,7 +100,7 @@ target_link_libraries(amigashim PUBLIC amiga_compat Threads::Threads m)
 # line because amiga_compat.h is force-included before any source line.
 target_compile_definitions(amigashim PRIVATE _GNU_SOURCE)
 target_compile_options(amigashim PRIVATE -Wextra -Wno-unused-parameter)
-# system() in MoG's code takes AmigaDOS command lines (SAS/C): route
+# system() in MoGLi's code takes AmigaDOS command lines (SAS/C): route
 # every call through shim_system.c's __wrap_system.
 target_link_options(amigashim INTERFACE -Wl,--wrap=system)
 
@@ -140,7 +140,7 @@ endif()
 
 
 # ---------------------------------------------------------------------
-# Settings for MoG's 1991-94 SAS/C code (src/): implicit int, so gnu89.
+# Settings for MoGLi's 1991-94 SAS/C code (src/): implicit int, so gnu89.
 # FPU is deliberately left undefined (it selects the 68881 code paths).
 # ---------------------------------------------------------------------
 function(original_sasc_code target)
@@ -150,7 +150,7 @@ function(original_sasc_code target)
 endfunction()
 
 # ---------------------------------------------------------------------
-# moglib: MoG's support routines (src/routines): maths, parsing, text
+# moglib: MoGLi's support routines (src/routines): maths, parsing, text
 # input, PostScript and HP-GL plotting, plus linux/moglib's replacement
 # for AMLib and the "%f"-into-double scanf for UnConvert.
 # ---------------------------------------------------------------------
@@ -224,8 +224,8 @@ target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY m)
 
 # mogconvert: the conversions themselves, Convert's and UnConvert's
 # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
-# shared by convert, unconvert and MoG (Project > Open, Save, Save As),
-# with convert/mog_convert.c, the file-to-file interface MoG uses.
+# shared by convert, unconvert and MoGLi (Project > Open, Save, Save As),
+# with convert/mog_convert.c, the file-to-file interface MoGLi uses.
 # UnConvert's rou2.c was written when the PDB/CSSR coordinates were
 # float, so it reads them with "%f"; in the library here they are
 # double (see moglib/moglib_scanf_double.c).
@@ -244,14 +244,14 @@ original_sasc_code(mogconvert)
 set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 
 # ---------------------------------------------------------------------
-# MoG: bin/mog. src/MoG/includes.h brings in gtk/mog_gtk.h, which sends
+# MoGLi: bin/mogli. src/MoG/includes.h brings in gtk/mog_gtk.h, which sends
 # the user interface calls to the GTK layer. linux/mog: Display > Atom
 # Selection (atomsel.c), Project > Plot > PDF (pdfplot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
 # Display > Recentre (recentre.c) and the view with OpenGL (glview.c).
 # ---------------------------------------------------------------------
-add_executable(mog
+add_executable(mogli
     ${MOG_SRC_DIR}/main.c
     ${MOG_SRC_DIR}/interface.c
     ${MOG_SRC_DIR}/gadgets.c
@@ -263,7 +263,7 @@ add_executable(mog
     ${MOG_SRC_DIR}/UserSource.c
     mog/atomsel.c mog/pdfplot.c mog/atomlabel.c mog/colzone.c
     mog/colour.c mog/recentre.c mog/glview.c)
-target_include_directories(mog PRIVATE mog ${MOG_SRC_DIR})
+target_include_directories(mogli PRIVATE mog ${MOG_SRC_DIR})
 
 # ---------------------------------------------------------------------
 # Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB): a dialog, or with
@@ -289,7 +289,7 @@ add_executable(cpk
 target_compile_options(cpk PRIVATE
     -include ${CMAKE_CURRENT_SOURCE_DIR}/rt/rt_compat.h)
 
-foreach(_p mog convert unconvert cpk)
+foreach(_p mogli convert unconvert cpk)
   set_target_properties(${_p} PROPERTIES
       RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
   target_link_libraries(${_p} PRIVATE mogconvert moggtk bioplib moglib amigashim)
@@ -300,16 +300,16 @@ endforeach()
 # menus, dialogs, buttons, picking atoms, plots, saving, quitting
 add_test(NAME mog_gtk
          COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gtk.sh
-                 $<TARGET_FILE:mog>
+                 $<TARGET_FILE:mogli>
                  ${DATA_DIR}/FragLib/naphthalene.mog
                  ${CMAKE_CURRENT_BINARY_DIR}/mog_gtk)
 set_tests_properties(mog_gtk PROPERTIES SKIP_RETURN_CODE 77)
-# The OpenGL display against MoG's own drawing (MOG_GL=0), on a headless
+# The OpenGL display against MoGLi's own drawing (MOG_GL=0), on a headless
 # Xvnc with Mesa's OpenGL: views, pictures, labels, depth cue, picking,
 # torsion, Move Group and saving
 add_test(NAME mog_gl
          COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/mog_gl.sh
-                 $<TARGET_FILE:mog>
+                 $<TARGET_FILE:mogli>
                  ${DATA_DIR}/FragLib/butane.mog
                  ${CMAKE_CURRENT_BINARY_DIR}/mog_gl)
 set_tests_properties(mog_gl PROPERTIES SKIP_RETURN_CODE 77)
@@ -331,17 +331,17 @@ add_test(NAME companions_gtk
                  ${CMAKE_CURRENT_BINARY_DIR}/companions_gtk)
 set_tests_properties(companions_gtk PROPERTIES SKIP_RETURN_CODE 77)
 
-foreach(_t compat_test exec_test dos_test timer_test amigashim moglib moggtk mogconvert mog convert unconvert cpk)
+foreach(_t compat_test exec_test dos_test timer_test amigashim moglib moggtk mogconvert mogli convert unconvert cpk)
   shim_depends_on_headers(${_t})
 endforeach()
 
 # No test may open a window on the desktop or wait for a person, or use
-# the user's MoG data directory (MOG_DATA, empty is unset).
+# the user's MoGLi data directory (MOG_DATA, empty is unset).
 get_property(_tests DIRECTORY PROPERTY TESTS)
 set_tests_properties(${_tests} PROPERTIES
     ENVIRONMENT "MOG_DATA="
     TIMEOUT 60)
-# mog_gtk runs MoG some 100 times (each dialog, menu and colour; two
+# mog_gtk runs MoGLi some 100 times (each dialog, menu and colour; two
 # under valgrind, where there is one): longer
 set_tests_properties(mog_gtk PROPERTIES TIMEOUT 300)
 set_tests_properties(mog_gl PROPERTIES TIMEOUT 180)

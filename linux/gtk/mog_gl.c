@@ -1,13 +1,13 @@
 /*************************************************************************
 
-   mog_gl.c: MoG's molecule display drawn with OpenGL (the GTK build;
+   mog_gl.c: MoGLi's molecule display drawn with OpenGL (the GTK build;
    linux/README).
 
    The display is a GtkGLArea, GTK's own OpenGL widget: the only part of
-   the window that is OpenGL. MoG hands it (lx_gl_scene()) the bonds,
-   each as two halves, and the crosses of unbonded atoms, in MoG's own
+   the window that is OpenGL. MoGLi hands it (lx_gl_scene()) the bonds,
+   each as two halves, and the crosses of unbonded atoms, in MoGLi's own
    coordinates, and (lx_gl_view()) the view: a rotation and translation
-   (3 x 4) and a zoom. The vertex shader does what MoG's xrotate1() ...
+   (3 x 4) and a zoom. The vertex shader does what MoGLi's xrotate1() ...
    zrotate2(), translate(), magnify() and MakeDispArray() did for every
    atom on every frame: it turns, moves and scales each atom, finds its
    pixel as MakeDispArray() did (HalfScrWidth + x / h, HalfScrHeight -
@@ -15,7 +15,7 @@
    picks the half's colour, darker if its atom is behind the centre
    (depth cueing, LxCue()).
 
-   On top goes MoG's own drawing (atom labels, text): the double buffer
+   On top goes MoGLi's own drawing (atom labels, text): the double buffer
    that mog_gtk.c keeps, as a texture, its background colour clear.
 
    lx_gl_available() decides at the start whether OpenGL can be used:
@@ -117,7 +117,7 @@ static GLuint shader(GLenum type, const char *src)
    {
       char log[1024];
       glGetShaderInfoLog(s, sizeof(log), NULL, log);
-      fprintf(stderr, "MoG OpenGL: shader: %s\n", log);
+      fprintf(stderr, "MoGLi OpenGL: shader: %s\n", log);
    }
    return(s);
 }
@@ -135,7 +135,7 @@ static GLuint program(const char *vs, const char *fs)
    {
       char log[1024];
       glGetProgramInfoLog(p, sizeof(log), NULL, log);
-      fprintf(stderr, "MoG OpenGL: program: %s\n", log);
+      fprintf(stderr, "MoGLi OpenGL: program: %s\n", log);
    }
    glDeleteShader(v);
    glDeleteShader(f);
@@ -222,7 +222,7 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
    if(nverts) glDrawArrays(GL_LINES, 0, nverts);
 
-   /* MoG's own drawing, its background colour clear */
+   /* MoGLi's own drawing, its background colour clear */
    if(overlay_fn && (pix = overlay_fn(&ow, &oh)) != NULL)
    {
       glBindVertexArray(ovao);
@@ -259,13 +259,13 @@ static void on_realize(GtkWidget *w, gpointer data)
    gtk_gl_area_make_current(GTK_GL_AREA(w));
    if(gtk_gl_area_get_error(GTK_GL_AREA(w)))
    {
-      fprintf(stderr, "MoG OpenGL: %s\n",
+      fprintf(stderr, "MoGLi OpenGL: %s\n",
               gtk_gl_area_get_error(GTK_GL_AREA(w))->message);
       return;
    }
    make_objects();
    if(g_getenv("MOG_GTK_DEBUG"))
-      fprintf(stderr, "MoG display: OpenGL %s, %s\n",
+      fprintf(stderr, "MoGLi display: OpenGL %s, %s\n",
               (const char *)glGetString(GL_VERSION),
               (const char *)glGetString(GL_RENDERER));
 }
@@ -300,7 +300,7 @@ int lx_gl_available(void)
    if(env && !strcmp(env, "0"))
    {
       if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoG display: software (MOG_GL=0)\n");
+         fprintf(stderr, "MoGLi display: software (MOG_GL=0)\n");
       return(0);
    }
    probe = gtk_window_new(GTK_WINDOW_TOPLEVEL);
@@ -308,7 +308,7 @@ int lx_gl_available(void)
    ctx = gdk_window_create_gl_context(gtk_widget_get_window(probe), &err);
    if(ctx && gdk_gl_context_realize(ctx, &err)) ok = 1;
    if(g_getenv("MOG_GTK_DEBUG") && !ok)
-      fprintf(stderr, "MoG display: software (no OpenGL: %s)\n",
+      fprintf(stderr, "MoGLi display: software (no OpenGL: %s)\n",
               err ? err->message : "?");
    if(ctx) g_object_unref(ctx);
    if(err) g_error_free(err);
@@ -377,7 +377,7 @@ unsigned long lx_gl_background(void)
 }
 
 /* ---------------------------------------------------------------- */
-/* For MoG (mog_gtk.h)                                              */
+/* For MoGLi (mog_gtk.h)                                              */
 /* ---------------------------------------------------------------- */
 void lx_gl_scene(const LxGLVertex *v, int n, unsigned long background)
 {

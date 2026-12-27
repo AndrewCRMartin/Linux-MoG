@@ -2,11 +2,11 @@
 
    glview.c: the view with OpenGL (the GTK build only; linux/README).
 
-   MoG turned, moved and zoomed the molecule by changing every atom's
+   MoGLi turned, moved and zoomed the molecule by changing every atom's
    coordinates (x, y, z: xrotate1() ... zrotate2(), translate(), rou2a.c)
    or scale (h: magnify(), reduce()), and drew it by working out each
    atom's pixel (MakeDispArray()) and drawing each bond (DrawIt()), all
-   in MoG, on every frame of a turn.
+   in MoGLi, on every frame of a turn.
 
    With an OpenGL display (lx_gl()) those routines call LxGLRotate(),
    LxGLTranslate() and LxGLZoom() instead, which change only the view: a
@@ -16,17 +16,17 @@
    OpenGL turns, moves, scales, projects and depth-cues them (mog_gl.c's
    vertex shader).
 
-   The rest of MoG (plots, CPK, picking, measuring, Save, Atom
+   The rest of MoGLi (plots, CPK, picking, measuring, Save, Atom
    Selection, Move Group, Torsion) reads the atoms' x, y, z, h and their
    pixels (dispx, dispy) as they are seen. So when a turn, move or zoom
    ends (EndDisplay(), RefreshDisplay(), a menu, a click), LxGLBake()
-   gives the atoms the view once, as MoG's own routines would have, and
+   gives the atoms the view once, as MoGLi's own routines would have, and
    starts the view again from none; then their pixels (MakeDispArray()).
    While it is going on, the atom labels are put where OpenGL shows
    their atoms (LxGLProject()).
 
    Without OpenGL (GTK's broadway backend, MOG_GL=0) all of this does
-   nothing, and MoG draws as before.
+   nothing, and MoGLi draws as before.
 
 *************************************************************************/
 #include <stdio.h>
@@ -55,7 +55,7 @@ void LxGLStart(void)
    lx_set_view_report(LxGLReport);
 }
 
-/* m times the view: the view turned (m 3 x 3) about the centre, as MoG's
+/* m times the view: the view turned (m 3 x 3) about the centre, as MoGLi's
    coordinates were */
 static void Turn(double m[3][3])
 {
@@ -119,7 +119,7 @@ REAL LxGLScale(void)
    return(LxGL ? LxZoom : 1.0);
 }
 
-/* The view given to the atoms, as MoG's own routines would have, and
+/* The view given to the atoms, as MoGLi's own routines would have, and
    started again from none; then their pixels. At the end of a turn,
    move or zoom, before a menu or click */
 void LxGLBake(void)

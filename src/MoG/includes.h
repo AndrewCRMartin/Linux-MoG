@@ -1,6 +1,6 @@
 /***************************************************************************
 
-   Program:    MoG
+   Program:    MoGLi
    File:       includes.h
    
    Version:    V1.0
@@ -42,7 +42,7 @@
 #include "mylib:fit.h"
 #include "mylib:hpgl.h"
 
-/* The GTK3 version: the library headers MoG's files include after this
+/* The GTK3 version: the library headers MoGLi's files include after this
    one, then the GTK interface (linux/gtk/mog_gtk.h), which turns the
    Amiga user-interface calls declared in them into GTK ones
 */

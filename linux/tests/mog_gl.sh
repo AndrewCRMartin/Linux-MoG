@@ -1,9 +1,9 @@
 #!/bin/bash
-# MoG's OpenGL display (gtk/mog_gl.c, mog/glview.c) against its own
+# MoGLi's OpenGL display (gtk/mog_gl.c, mog/glview.c) against its own
 # drawing (MOG_GL=0), driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on a
 # headless X server (Xvnc with no port: nothing appears on the desktop,
 # and nothing can connect to it) with OpenGL (Mesa's, in software):
-# every turn, move and zoom must leave the atoms where MoG's own maths
+# every turn, move and zoom must leave the atoms where MoGLi's own maths
 # puts them, the pictures must match but for the odd pixel of a line,
 # and picking, labels, depth cue, torsion, Move Group and saving must
 # work as before.
@@ -20,7 +20,7 @@ mkdir -p "$WORK" && cd "$WORK" || exit 1
 cp "$SAMPLE" butane.mog
 unset WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
-export MOG_GTK_PREFS=$WORK/config/mog/preferences
+export MOG_GTK_PREFS=$WORK/config/mogli/preferences
 mkdir -m 700 run
 
 # A free X display
@@ -45,7 +45,7 @@ export DISPLAY=:$n GDK_BACKEND=x11
 fails=0
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 
-# run SCRIPT OUT [VAR=VALUE...]: MoG, with SCRIPT
+# run SCRIPT OUT [VAR=VALUE...]: MoGLi, with SCRIPT
 run() {
    local script=$1 out=$2
    shift 2
@@ -84,7 +84,7 @@ print(sum(p == c for r in rows for p in r))
 EOS
 }
 # pictures NAME K BACKGROUND: NAME.gl.K.png and NAME.sw.K.png: lines
-# drawn, and the same but for a few pixels (llvmpipe's lines and MoG's
+# drawn, and the same but for a few pixels (llvmpipe's lines and MoGLi's
 # own can step at a different pixel, most where two bonds run close:
 # under 1 in 10)
 pictures() {
@@ -108,14 +108,14 @@ EOS
 # ---- OpenGL there, and not with MOG_GL=0
 printf 'file butane.mog\nmenu Project/Open/MoG File\nwait\nview\nquit 0\n' > start.txt
 both start
-grep -q '^MoG display: OpenGL' start.gl.out || {
+grep -q '^MoGLi display: OpenGL' start.gl.out || {
    echo "no OpenGL on this X server: skipped"
-   grep '^MoG display' start.gl.out
+   grep '^MoGLi display' start.gl.out
    exit 77
 }
 grep -q '^VIEW: OpenGL, 14 atoms' start.gl.out || fail "VIEW: OpenGL: $(grep '^VIEW: [a-zA-Z]' start.gl.out)"
-grep -q '^MoG display: software (MOG_GL=0)' start.sw.out ||
-   fail "MOG_GL=0: $(grep '^MoG display' start.sw.out)"
+grep -q '^MoGLi display: software (MOG_GL=0)' start.sw.out ||
+   fail "MOG_GL=0: $(grep '^MoGLi display' start.sw.out)"
 grep -q '^VIEW: software, 14 atoms' start.sw.out || fail "VIEW: software"
 views start
 
@@ -176,7 +176,7 @@ c=$(colours look.gl.0.png look.sw.0.png 4) || fail "depth cue on: colours $c"
 c=$(colours look.gl.1.png look.sw.1.png 3) || fail "depth cue off: colours $c"
 
 # ---- Picking after a turn with OpenGL, and Torsion: the four atoms
-# picked where MoG's own maths shows them, a turn about the bond, the
+# picked where MoGLi's own maths shows them, a turn about the bond, the
 # torsion angle and the file saved
 printf '%s\n' 'file butane.mog' 'menu Project/Open/MoG File' 'wait' \
    'button 1 3' 'button 9 2' 'view' 'quit 0' > where.txt
@@ -222,4 +222,4 @@ saved() { grep -v '^VERSION' "$1" | sed -n "$2p" | awk '{print $1, $2, $3}'; }
    fail "Move Group: butane moved in the file"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
-echo "OpenGL display: all the same as MoG's own"
+echo "OpenGL display: all the same as MoGLi's own"

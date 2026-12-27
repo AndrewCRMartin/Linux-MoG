@@ -5,7 +5,7 @@
 #define SHIM_REAL_GENERAL_H
 /*
  * AMLib's index() returns the OFFSET of ch in string (-1 if absent);
- * glibc's index() returns a char *. MoG (rou2a.c:1106) and src/routines/
+ * glibc's index() returns a char *. MoGLi (rou2a.c:1106) and src/routines/
  * use AMLib's, so redirect the name before general.h declares it. The C
  * standard headers were all included earlier by amiga_compat.h, so
  * glibc's own declaration is unaffected. src/routines/general.c includes

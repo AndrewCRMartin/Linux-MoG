@@ -3,7 +3,7 @@
    atomlabel.c: an atom's label, as a click on it shows it (the GTK
    build only; linux/README).
 
-   MoG labels an atom with its residue name, residue number and atom
+   MoGLi labels an atom with its residue name, residue number and atom
    name ("HIS  215-CA"): on the screen (DisplayLabels(), rou2a.c), in
    the PostScript, HPGL and PDF plots, and, with Show Coordinates on,
    in the "Atom:" message (PickAtom(), rou2a.c). When the atom has a

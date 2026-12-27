@@ -1,5 +1,5 @@
 /* Shim <clib/intuition_protos.h>: intuition.library functions used by
- * MoG, Build, Convert, UnConvert, ColWindow and MakeMoG. */
+ * MoGLi, Build, Convert, UnConvert, ColWindow and MakeMoG. */
 #ifndef CLIB_INTUITION_PROTOS_H
 #define CLIB_INTUITION_PROTOS_H
 #include <intuition/intuition.h>

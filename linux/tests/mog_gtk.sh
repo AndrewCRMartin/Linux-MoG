@@ -1,5 +1,5 @@
 #!/bin/bash
-# MoG end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on
+# MoGLi end to end, driven by a MOG_GTK_SCRIPT (see gtk/mog_gtk.c) on
 # GTK's broadway backend: broadwayd keeps the windows in memory (only a
 # web browser could show them), so nothing appears on the desktop.
 #   mog_gtk.sh path/to/mog sample.mog workdir
@@ -13,8 +13,8 @@ mkdir -p "$WORK" && cd "$WORK" || exit 1
 cp "$SAMPLE" mol.mog
 unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
-# MoG's preferences here, not the user's
-export MOG_GTK_PREFS=$WORK/config/mog/preferences
+# MoGLi's preferences here, not the user's
+export MOG_GTK_PREFS=$WORK/config/mogli/preferences
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)
@@ -142,7 +142,7 @@ done
 ! cmp -s start.png rotated.png || fail "X+ button did not rotate"
 cmp -s start.png view.png      || fail "Set View (identity) != start view"
 ! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
-# (MoG writes version 2 of the format; mol.mog is version 1)
+# (MoGLi writes version 2 of the format; mol.mog is version 1)
 [ "$(head -1 out.mog)" = "VERSION 2.0" ] || fail "Save As: not version 2"
 python3 -I "$(dirname "$0")/mog1.py" out.mog | cmp -s mol.mog - ||
    fail "Save As changed the molecule"
@@ -264,7 +264,7 @@ EOS
 [ "$(colours two.png)" = "$(colours tor1.png)" ] ||
    fail "Torsion colours with a second molecule: $(colours two.png), butane alone: $(colours tor1.png)"
 rm -f two.mog two.txt two.out two.png
-# Turned or zoomed while Torsion waits for its atoms (MoG's first
+# Turned or zoomed while Torsion waits for its atoms (MoGLi's first
 # Torsion: no group or torsion atoms yet): drawn as usual, not black on
 # black (group 0) with "Tor: nan"; then Torsion as usual
 cat > nan.txt <<'EOF'
@@ -300,7 +300,7 @@ GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=k.txt \
    timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
 vg=""
 # (only invalid reads and writes count: valgrind also reports GTK's
-# broadway socket sending uninitialised bytes, not MoG's)
+# broadway socket sending uninitialised bytes, not MoGLi's)
 command -v valgrind > /dev/null && vg="valgrind -q"
 for k in k1 k2; do
    printf 'file %s.mog\nmenu Project/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu Project/Save As/MoG File\nquit 0\n' $k $k > k.txt
@@ -357,7 +357,7 @@ prun() {
       MOG_GTK_SCRIPT=$1 timeout 60 "$PROG" 2>&1
 }
 # (the time has a floor, 19 frame gaps; how far above depends on how
-# busy the machine is, so a faster speed is checked by the speed MoG
+# busy the machine is, so a faster speed is checked by the speed MoGLi
 # says it is using)
 hold() {
    printf 'file mol.mog\nmenu Project/Open/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
@@ -372,38 +372,55 @@ prun menus.txt | grep -A2 '^MENU: Project/User$' | tr '\n' ' ' |
    fail "no Project/Preferences before Quit"
 ms=$(hold); echo "20 frames at 10 fps: $ms ms"
 [ "$ms" -ge 1800 ] || fail "10 fps too fast"
-grep -qx 'MoG animation: 10 fps' hold.out || fail "10 fps not in use"
+grep -qx 'MoGLi animation: 10 fps' hold.out || fail "10 fps not in use"
 printf 'entry 0 50\ndialog cancel\nmenu Project/Preferences\nquit 0\n' > p.txt
-prun p.txt | grep -qx 'DIALOG: MoG Preferences -> Cancel' || fail "Cancel"
-[ ! -e config/mog/preferences ] || fail "Cancel saved the preferences"
+prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> Cancel' || fail "Cancel"
+[ ! -e config/mogli/preferences ] || fail "Cancel saved the preferences"
 printf 'entry 0 50\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
-prun p.txt | grep -qx 'DIALOG: MoG Preferences -> OK' || fail "OK"
-grep -qx 'fps=50' config/mog/preferences || fail "fps not saved"
+prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' || fail "OK"
+grep -qx 'fps=50' config/mogli/preferences || fail "fps not saved"
 ms=$(hold); echo "20 frames at 50 fps: $ms ms"
 [ "$ms" -ge 360 ] || fail "50 fps too fast"
-grep -qx 'MoG animation: 50 fps' hold.out || fail "50 fps not in use"
+grep -qx 'MoGLi animation: 50 fps' hold.out || fail "50 fps not in use"
 printf 'entry 0 99\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
 prun p.txt > /dev/null
-grep -qx 'fps=50' config/mog/preferences || fail "fps over 50 accepted"
+grep -qx 'fps=50' config/mogli/preferences || fail "fps over 50 accepted"
 rm -r config
-# Without MOG_GTK_PREFS: ~/.config/mog/preferences, or with MOG_DATA set
+# Without MOG_GTK_PREFS: ~/.config/mogli/preferences, or with MOG_DATA set
 # that directory's preferences, read first and always written
 printf 'entry 0 30\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
-grep -qx 'fps=30' xdg/mog/preferences || fail "not saved in ~/.config/mog"
+grep -qx 'fps=30' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
+[ ! -e xdg/mog ] || fail "saved in ~/.config/mog"
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
-grep -qx 'MoG animation: 30 fps' hold.out ||
-   fail "~/.config/mog's preferences not read with no MOG_DATA ones"
+grep -qx 'MoGLi animation: 30 fps' hold.out ||
+   fail "~/.config/mogli's preferences not read with no MOG_DATA ones"
 printf 'entry 0 20\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    prun p.txt > /dev/null)
 grep -qx 'fps=20' data/preferences  || fail "not saved in MOG_DATA"
-grep -qx 'fps=30' xdg/mog/preferences || fail "~/.config/mog's changed"
+grep -qx 'fps=30' xdg/mogli/preferences || fail "~/.config/mogli's changed"
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
-grep -qx 'MoG animation: 20 fps' hold.out || fail "MOG_DATA's not read first"
+grep -qx 'MoGLi animation: 20 fps' hold.out || fail "MOG_DATA's not read first"
 rm -r xdg data
+# ~/.config/mogli/preferences, from before MoG was renamed MoGLi: read
+# while there is no ~/.config/mogli, and left as it is when MoGLi saves
+mkdir -p xdg/mog && printf '[Animation]\nfps=40\n' > xdg/mog/preferences
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_GTK_DEBUG=1 \
+   prun hold.txt > hold.out)
+grep -qx 'MoGLi animation: 40 fps' hold.out ||
+   fail "~/.config/mog's preferences not read with no ~/.config/mogli"
+printf 'entry 0 25\ndialog ok\nmenu Project/Preferences\nquit 0\n' > p.txt
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
+grep -qx 'fps=25' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
+grep -qx 'fps=40' xdg/mog/preferences || fail "~/.config/mog's changed"
+(unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_GTK_DEBUG=1 \
+   prun hold.txt > hold.out)
+grep -qx 'MoGLi animation: 25 fps' hold.out ||
+   fail "~/.config/mogli's preferences not read before ~/.config/mog's"
+rm -r xdg
 
 # Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
 # EHB are Amiga screen modes), and a Run button that takes the settings
@@ -1011,14 +1028,14 @@ cmp -s h_on.png h_back.png      || fail "Hydrogens back on: not as before"
 [ "$(wc -l < off.ps)" -lt "$(wc -l < on.ps)" ] ||
    fail "Hydrogens off: still in the PostScript plot"
 
-# MoG's own icon (linux/icons) on its windows: from the icon theme if
+# MoGLi's own icon (linux/icons) on its windows: from the icon theme if
 # it is installed, else all 8 sizes beside the build
-icon=$(MOG_GTK_DEBUG=1 prun menus.txt | grep '^MoG icon:')
+icon=$(MOG_GTK_DEBUG=1 prun menus.txt | grep '^MoGLi icon:')
 echo "$icon"
 case $icon in
-   "MoG icon: 8 sizes from linux/icons/hicolor"|\
-   "MoG icon: mog, from the icon theme") ;;
-   *) fail "MoG's icon" ;;
+   "MoGLi icon: 8 sizes from linux/icons/hicolor"|\
+   "MoGLi icon: mogli, from the icon theme") ;;
+   *) fail "MoGLi's icon" ;;
 esac
 
 # A panel button's tooltip goes when it is pressed, and comes back once
@@ -1036,7 +1053,7 @@ for wa in 3840x2100 1920x1055 1024x600; do
    echo quit 0 > size.txt
    line=$(AMIGA_ROOT=$PWD/amiga MOG_GTK_DEBUG=1 MOG_GTK_WORKAREA=$wa \
           GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=size.txt \
-          timeout 30 "$PROG" 2>&1 >/dev/null | grep '^MoG window: work area')
+          timeout 30 "$PROG" 2>&1 >/dev/null | grep '^MoGLi window: work area')
    echo "$wa: $line"
    read -r W H ew eh w h < <(echo "$line" |
       sed 's/.*area \([0-9]*\) x \([0-9]*\), panel and bars \([0-9]*\) x \([0-9]*\): display \([0-9]*\) x \([0-9]*\)/\1 \2 \3 \4 \5 \6/')
@@ -1048,7 +1065,7 @@ for wa in 3840x2100 1920x1055 1024x600; do
    { [ $((h + eh)) = 600 ] || [ $((h + eh + 48)) = "$H" ]; } ||
       fail "window smaller than need be for $wa"
 done
-# The logo under the panel: MoG's icon (here linux/icons', the user's
+# The logo under the panel: MoGLi's icon (here linux/icons', the user's
 # installed one hidden by XDG_DATA_HOME) in black and white: greys,
 # about 96 pixels square, its foot a few pixels above the display's
 mkdir -p logoi/data
@@ -1057,8 +1074,8 @@ printf 'shot %s/logoi/win.png\nquit 0\n' "$PWD" > logoi/s.txt
    MOG_GTK_DEBUG=1 GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n \
    MOG_GTK_SCRIPT=s.txt timeout 30 "$PROG" > out.txt 2>&1) ||
    fail "icon logo run"
-grep -q '^MoG logo: the icon, in black and white$' logoi/out.txt ||
-   fail "logo: not the icon: $(grep '^MoG' logoi/out.txt | tr '\n' '/')"
+grep -q '^MoGLi logo: the icon, in black and white$' logoi/out.txt ||
+   fail "logo: not the icon: $(grep '^MoGLi' logoi/out.txt | tr '\n' '/')"
 python3 -I - logoi/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys, collections
 exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
@@ -1089,8 +1106,8 @@ sys.exit(0 if len(logo) > 6000 and not colour and 88 <= lw <= 100 and
          88 <= lh <= 100 and 0 <= foot <= 8 and dark > 200 and light > 200
          else 1)
 EOS
-   fail "logo not MoG's icon in black and white, at the foot of the panel"
-# Without MoG's icon (a copy of mog-gtk with no linux/icons beside it,
+   fail "logo not MoGLi's icon in black and white, at the foot of the panel"
+# Without MoGLi's icon (a copy of mog-gtk with no linux/icons beside it,
 # none installed): the Amiga's logo under the panel, lettering the
 # panel's background colour on black, whatever the palette (mog.def's pens make pen 15, its
 # lettering, pale blue). Found by its edge's dark grey (pen 14: its
@@ -1105,7 +1122,7 @@ printf 'shot %s/logo/win.png\nquit 0\n' "$PWD" > logo/s.txt
    MOG_GTK_WORKAREA=800x700 MOG_GTK_DEBUG=1 \
    GDK_BACKEND=broadway BROADWAY_DISPLAY=:$n MOG_GTK_SCRIPT=s.txt \
    timeout 30 ./bin/mog-gtk > out.txt 2>&1) || fail "logo run"
-grep -q '^MoG logo: the icon' logo/out.txt && fail "logo: an icon found for a lone mog-gtk"
+grep -q '^MoGLi logo: the icon' logo/out.txt && fail "logo: an icon found for a lone mog-gtk"
 python3 -I - logo/win.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys, collections
 exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])

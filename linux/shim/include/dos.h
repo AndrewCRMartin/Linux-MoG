@@ -1,5 +1,5 @@
 /* Shim for SAS/C <dos.h> (current/rou1.c:65), NOT the MS-DOS header.
- * SAS/C's version declares Amiga-flavoured C library extras. MoG uses
+ * SAS/C's version declares Amiga-flavoured C library extras. MoGLi uses
  * getcd(); stpcpy() comes from glibc <string.h>. */
 #ifndef SHIM_SASC_DOS_H
 #define SHIM_SASC_DOS_H

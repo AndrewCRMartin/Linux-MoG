@@ -12,8 +12,8 @@ rm -rf "$WORK"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
 unset DISPLAY WAYLAND_DISPLAY
 export XDG_RUNTIME_DIR=$WORK/run
-# MoG's preferences here, not the user's
-export MOG_GTK_PREFS=$WORK/config/mog/preferences
+# MoGLi's preferences here, not the user's
+export MOG_GTK_PREFS=$WORK/config/mogli/preferences
 mkdir -m 700 run
 
 # A free broadway display (each also takes HTTP port 8080 + n)
@@ -118,7 +118,7 @@ run unconvert "$BIN/unconvert"
 [ "$(grep -c '^ATOM' test.pdb)" = 119 ] || fail "test.pdb not written"
 cd ..
 
-# ---- MoG's Project > Open, Save and Save As > PDB/CSSR File (the
+# ---- MoGLi's Project > Open, Save and Save As > PDB/CSSR File (the
 # same conversion code):
 # PDB in, PDB and CSSR out, the same files as convert then unconvert
 mkdir mog && cp "$PDB" mog/test.pdb && cd mog || exit 1
@@ -145,18 +145,18 @@ menu Project/Save As/MoG File
 answer ok
 close
 EOF
-run mog "$BIN/mog"
-grep -qx 'FILE: Read PDB File -> test.pdb' mog.out    || fail "MoG open PDB"
-grep -qx 'FILE: Read CSSR File -> out.cssr' mog.out   || fail "MoG open CSSR"
+run mog "$BIN/mogli"
+grep -qx 'FILE: Read PDB File -> test.pdb' mog.out    || fail "MoGLi open PDB"
+grep -qx 'FILE: Read CSSR File -> out.cssr' mog.out   || fail "MoGLi open CSSR"
 grep -q '^MESSAGE: File does not have' mog.out && fail "extension asked"
 # Save > PDB File: no file chooser, the name Save As last gave
 [ "$(grep -c '^FILE: Write PDB File' mog.out)" = 2 ] || fail "Save asked"
-cmp -s again.pdb out.pdb        || fail "MoG's .ent file (Save)"
+cmp -s again.pdb out.pdb        || fail "MoGLi's .ent file (Save)"
 grep -qx 'FILE: Write MOG File -> ent.mog' mog.out    || fail "Save As MoG"
 [ "$(head -1 ent.mog)" = "VERSION 2.0" ] &&
    [ "$(sed -n 2p ent.mog | tr -d ' ')" = 119 ] || fail "ent.mog"
-cmp -s out.pdb tools/test.pdb   || fail "MoG's PDB is not unconvert's"
-cmp -s out.cssr tools/s.cssr    || fail "MoG's CSSR is not unconvert's"
+cmp -s out.pdb tools/test.pdb   || fail "MoGLi's PDB is not unconvert's"
+cmp -s out.cssr tools/s.cssr    || fail "MoGLi's CSSR is not unconvert's"
 # Through CSSR and back: the same atoms and coordinates
 atoms() { grep -E '^(ATOM|HETATM)' "$1" | cut -c13-16,31-54; }
 [ "$(atoms again.pdb)" = "$(atoms test.pdb)" ] || fail "CSSR round trip"
@@ -187,7 +187,7 @@ mogs() { cp "$1" "$2" && "$BIN/unconvert" -q "$3" "$2"; }
 "$BIN/convert" -q -p far.pdb && "$BIN/convert" -q -p cut.pdb ||
    fail "convert -q far.pdb"
 cmp -s far.mog cut.mog || fail "PDB -> MoG with far atoms"
-# A MoG file with its 4th atom's x 9999.000 (as MoG writes it)
+# A MoG file with its 4th atom's x 9999.000 (as MoGLi writes it)
 python3 -I - <<'EOF'
 l = open('cut.mog').read().splitlines(True)
 i = 6 if l[0].startswith('VERSION') else 5
@@ -219,7 +219,7 @@ cp cuts.cssr cutc.cssr
    fail "convert -q -s"
 [ "$(bonds farc.mog)" = "$(bonds cutc.mog | gone)" ] ||
    fail "CSSR -> MoG with a far atom"
-# MoG's Open and Save As do the same
+# MoGLi's Open and Save As do the same
 cat > farmog.txt <<'EOF'
 file far.pdb
 menu Project/Open/PDB File
@@ -236,43 +236,43 @@ menu Project/Save As/CSSR File
 answer ok
 close
 EOF
-run farmog "$BIN/mog"
-cmp -s fromfar.pdb fromcut.pdb || fail "MoG: Open PDB with far atoms"
-cmp -s mog.cssr farms.cssr || fail "MoG: Save As CSSR with a far atom"
+run farmog "$BIN/mogli"
+cmp -s fromfar.pdb fromcut.pdb || fail "MoGLi: Open PDB with far atoms"
+cmp -s mog.cssr farms.cssr || fail "MoGLi: Save As CSSR with a far atom"
 cd ..
 
-# ---- mog FILE: read at the start, as its extension says; the same
+# ---- mogli FILE: read at the start, as its extension says; the same
 # molecule as Project > Open gives
 mkdir cmdline && cd cmdline || exit 1
 cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
    cp ../far/cuts.cssr c.cssr && cp ../far/cut.mog m.mog &&
    cp ../far/cut.pdb x.xyz || fail "cmdline files"
-"$BIN/mog" --help | grep -q '^Usage: mog \[FILE\]' || fail "mog --help"
-"$BIN/mog" -x 2>/dev/null && fail "mog -x accepted"
-"$BIN/mog" a.mog b.mog 2>/dev/null && fail "mog with two files"
+"$BIN/mogli" --help | grep -q '^Usage: mogli \[FILE\]' || fail "mogli --help"
+"$BIN/mogli" -x 2>/dev/null && fail "mogli -x accepted"
+"$BIN/mogli" a.mog b.mog 2>/dev/null && fail "mogli with two files"
 printf 'file %s\nmenu Project/Save As/MoG File\nanswer ok\nclose\n' \
    arg.mog > save.txt
 for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
    file=${f%%:*} type=${f#*:}
    rm -f arg.mog
-   run save "$BIN/mog" "$file"
-   mv arg.mog "$file.arg.mog" 2>/dev/null || fail "mog $file read nothing"
+   run save "$BIN/mogli" "$file"
+   mv arg.mog "$file.arg.mog" 2>/dev/null || fail "mogli $file read nothing"
    printf 'file %s\nmenu Project/Open/%s File\nfile arg.mog\nmenu Project/Save As/MoG File\nanswer ok\nclose\n' \
       "$file" "$type" > open.txt
-   run open "$BIN/mog"
-   cmp -s arg.mog "$file.arg.mog" || fail "mog $file differs from Open"
+   run open "$BIN/mogli"
+   cmp -s arg.mog "$file.arg.mog" || fail "mogli $file differs from Open"
 done
 printf 'answer ok\nclose\n' > quit.txt
-run quit "$BIN/mog" x.xyz
-grep -q '^MESSAGE: Unknown file type' quit.out || fail "mog x.xyz"
-run quit "$BIN/mog" missing.mog
-grep -q '^MESSAGE: Unable to open file' quit.out || fail "mog missing.mog"
+run quit "$BIN/mogli" x.xyz
+grep -q '^MESSAGE: Unknown file type' quit.out || fail "mogli x.xyz"
+run quit "$BIN/mogli" missing.mog
+grep -q '^MESSAGE: Unable to open file' quit.out || fail "mogli missing.mog"
 cd ..
 
 # ---- MoG files, version 2: a first line "VERSION 2.0" and 8
 # connection columns (version 1, the old format: no VERSION line, 4).
 # Written by default (convert -o, or Write As in Convert's window, writes
-# version 1); MoG, UnConvert and CPK read both
+# version 1); MoGLi, UnConvert and CPK read both
 mkdir mog2 && cd mog2 || exit 1
 python3 -I - <<'EOF'
 import math
@@ -325,7 +325,7 @@ sed '1s/^VERSION 2.0$/VERSION mog2/' sf6.mog > old2.mog
 [ "$(head -1 old2.mog)" = "VERSION mog2" ] || fail "old2.mog not made"
 mogs old2.mog p3.mog -p || fail "unconvert VERSION mog2"
 cmp -s p3.pdb p2.pdb || fail "PDB from VERSION mog2 != from VERSION 2.0"
-# MoG: reads both, writes version 2 (as it read it), and PDB and CSSR
+# MoGLi: reads both, writes version 2 (as it read it), and PDB and CSSR
 # through UnConvert
 cat > mog.txt <<'EOF'
 file sf6.mog
@@ -348,18 +348,18 @@ menu Project/Save As/MoG File
 answer ok
 close
 EOF
-run mog "$BIN/mog"
-cmp -s out2.mog sf6.mog || fail "MoG: version 2 saved differently"
-cmp -s out3.mog sf6.mog || fail "MoG: VERSION mog2 not read as 2.0"
-[ "$(head -1 out1.mog)" = "VERSION 2.0" ] || fail "MoG: saved version 1"
+run mog "$BIN/mogli"
+cmp -s out2.mog sf6.mog || fail "MoGLi: version 2 saved differently"
+cmp -s out3.mog sf6.mog || fail "MoGLi: VERSION mog2 not read as 2.0"
+[ "$(head -1 out1.mog)" = "VERSION 2.0" ] || fail "MoGLi: saved version 1"
 python3 -I "$(dirname "$0")/mog1.py" out1.mog | cmp -s sf6o.mog - ||
-   fail "MoG: version 1 saved differently"
-[ "$(bonds out.cssr)" = "$(bonds sf6.mog)" ] || fail "MoG 2 -> CSSR in MoG"
+   fail "MoGLi: version 1 saved differently"
+[ "$(bonds out.cssr)" = "$(bonds sf6.mog)" ] || fail "MoG 2 -> CSSR in MoGLi"
 # A version not known
 printf 'VERSION 9.0\n    1\n   0.000   0.000   0.000   0.000   0.000   0.000\n   0.000   0.000   0.000    0    0    0    0    0    0    0    0 C    MOL     1 A\n' > bad.mog
 printf 'answer ok\nclose\n' > quit.txt
-run quit "$BIN/mog" bad.mog
-grep -qx 'MESSAGE: Unknown MoG file version -> OK' quit.out || fail "mog bad.mog"
+run quit "$BIN/mogli" bad.mog
+grep -qx 'MESSAGE: Unknown MoG file version -> OK' quit.out || fail "mogli bad.mog"
 "$BIN/unconvert" -q -p bad.mog 2> bad.err
 grep -q 'Unknown MoG file version' bad.err && [ ! -e bad.pdb ] ||
    fail "unconvert bad.mog"
@@ -443,7 +443,7 @@ menu Project/Open/CSSR File
 menus
 close
 EOF
-run sel "$BIN/mog"
+run sel "$BIN/mogli"
 grep '^SELECTION: [CN]' sel.out | head -3 > got.txt
 command diff want.txt got.txt || fail "Atom Selection: not Convert's"
 grep -A2 'SELECTION: All atoms, 119 atoms' sel.out | head -1 | grep -q . ||
@@ -473,7 +473,7 @@ button 9 3
 png direct.png
 close
 EOF
-run direct "$BIN/mog"
+run direct "$BIN/mogli"
 cmp -s back.png direct.png || fail "the view, carried back to all atoms"
 cd ..
 
@@ -518,9 +518,9 @@ menu Display/Waters
 png back.png
 close
 EOF
-run wat "$BIN/mog"
+run wat "$BIN/mogli"
 printf 'file prot.pdb\nmenu Project/Open/PDB File\npng prot.png\nclose\n' > prot.txt
-run prot "$BIN/mog"
+run prot "$BIN/mogli"
 [ "$(grep '^MENU: Display/Waters' wat.out | tr '\n' ' ')" = \
   "MENU: Display/Waters [x] MENU: Display/Waters [ ] " ] ||
    fail "Waters: on at first, then off"
@@ -542,7 +542,7 @@ run batch "$BIN/cpk" test.cpk
 read -r w h c < <(pnginfo batch.png)
 [ "$w $h" = "160 128" ] && [ "$c" -gt 4 ] || fail "batch preview: $w $h $c"
 
-# CPK, as MoG: Ctrl-Q quits at once; the window's close button asks.
+# CPK, as MoGLi: Ctrl-Q quits at once; the window's close button asks.
 # (Before the run below: after it, broadwayd fails when the next
 # program connects, "client_free: assertion failed", a broadwayd bug)
 printf 'menus\nkey <Control>q\nquit 3\n' > cpkq.txt

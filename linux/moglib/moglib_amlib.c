@@ -6,7 +6,7 @@
  *    Input/Output:   char  *string       A character string
  *    This routine terminates a string at the first '\n'
  *
- * MoG itself moved to the TERMINATE() macro (src/routines/macros.h) in 1992;
+ * MoGLi itself moved to the TERMINATE() macro (src/routines/macros.h) in 1992;
  * UnConvert still calls the function. This is that macro as a function.
  * The return type is int, as the callers (no prototype) assume. */
 int terminate(char *string)

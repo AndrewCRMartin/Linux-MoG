@@ -5,7 +5,7 @@
 # Editor backups
 *~
 # The programs built into bin/ (linux/CMakeLists.txt)
-/bin/mog
+/bin/mogli
 /bin/convert
 /bin/unconvert
 /bin/cpk

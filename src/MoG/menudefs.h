@@ -1,6 +1,6 @@
 /***************************************************************************
 
-   Program:    MoG
+   Program:    MoGLi
    File:       menudefs.h
    
    Version:    V1.0

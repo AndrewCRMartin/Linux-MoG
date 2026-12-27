@@ -1,7 +1,7 @@
 /* The PDB/CSSR <-> MoG conversions of Convert (../../src/Convert/rou2.c) and
  * UnConvert (../../UnConvert/rou2.c), shared: those two files are built
  * once into the library mogconvert, which the GTK convert, unconvert and
- * MoG all link. This is the interface MoG uses, file to file; convert
+ * MoGLi all link. This is the interface MoGLi uses, file to file; convert
  * and unconvert keep calling PDB2MOG(), MOG2PDB(), ... as they always
  * did.
  *

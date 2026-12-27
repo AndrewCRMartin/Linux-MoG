@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
-Name=MoG
+Name=MoGLi
 GenericName=Molecular Graphics
 Comment=Display and manipulate molecules (the Amiga MoG, ported to Linux)
-Exec=@BIN@/mog %f
-TryExec=@BIN@/mog
-Icon=mog
+Exec=@BIN@/mogli %f
+TryExec=@BIN@/mogli
+Icon=mogli
 Terminal=false
 Categories=Education;Graphics;Science;Chemistry;
 Keywords=molecule;molecular;graphics;chemistry;PDB;CSSR;protein;
 MimeType=chemical/x-pdb;
-StartupWMClass=mog
+StartupWMClass=mogli
 StartupNotify=true

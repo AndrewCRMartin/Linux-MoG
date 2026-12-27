@@ -548,7 +548,7 @@ LONG Execute(CONST_STRPTR string, BPTR input, BPTR output)
 
 /* 64-bit invariant: every BPTR the shim hands out (file handles 1..64,
  * locks 0x4000..0x407F) is a small positive number, so it survives being
- * kept in 32 bits. MoG's code relies on this: it keeps file handles in
+ * kept in 32 bits. MoGLi's code relies on this: it keeps file handles in
  * LONGs and in struct FileHandle pointers. Never make a BPTR a pointer. */
 _Static_assert(SHIM_MAX_FILES < LOCK_BASE, "file and lock handles overlap");
 _Static_assert(LOCK_BASE + MAX_LOCKS <= 0x7FFF,

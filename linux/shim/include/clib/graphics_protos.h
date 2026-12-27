@@ -1,5 +1,5 @@
 /* Shim <clib/graphics_protos.h>: graphics.library functions used by the
- * MoG tools. Colours are 12-bit 0x0RGB; r, g, b arguments are 0-15. */
+ * MoGLi tools. Colours are 12-bit 0x0RGB; r, g, b arguments are 0-15. */
 #ifndef CLIB_GRAPHICS_PROTOS_H
 #define CLIB_GRAPHICS_PROTOS_H
 #include <graphics/gfx.h>

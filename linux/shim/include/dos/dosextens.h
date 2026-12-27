@@ -1,6 +1,6 @@
 /* Shim <dos/dosextens.h>.
  *
- * struct FileHandle is deliberately left INCOMPLETE. MoG stores the BPTR
+ * struct FileHandle is deliberately left INCOMPLETE. MoGLi stores the BPTR
  * returned by Open() in a `struct FileHandle *` and casts it back with
  * Close((BPTR)fh) without ever dereferencing it (see the audit, section 4).
  * In the shim that value is a small handle number (an index into the

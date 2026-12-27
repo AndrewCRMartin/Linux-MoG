@@ -1,4 +1,4 @@
-/* The PDB/CSSR <-> MoG conversions shared by MoG, convert and unconvert:
+/* The PDB/CSSR <-> MoG conversions shared by MoGLi, convert and unconvert:
  * see mog_convert.h. The work is done by Convert's and UnConvert's own
  * routines (WritePDBAsMOG, WriteCSSRAsMOG, ReadMOGAsPDB, ReadMOGAsCSSR)
  * with BiopLib's blReadPDB, blReadCSSR, blWritePDB and blWriteCSSR

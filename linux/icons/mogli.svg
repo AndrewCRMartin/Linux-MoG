@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- MoG's icon: the Amiga MoG.info cat, in colour, with a molecule.
-     For 48 pixels and up; mog-small.svg is drawn for 16 to 32. -->
+<!-- MoGLi's icon: the Amiga MoG.info cat, in colour, with a molecule.
+     For 48 pixels and up; mogli-small.svg is drawn for 16 to 32. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"
      viewBox="0 0 256 256">
   <defs>
@@ -69,10 +69,13 @@
              stroke="#1f3a7a" stroke-width="3"/>
     <ellipse cx="138" cy="235" rx="15" ry="7" fill="#f4f7ff"
              stroke="#1f3a7a" stroke-width="3"/>
-    <text x="116" y="214" text-anchor="middle"
+    <text text-anchor="middle"
           font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif"
-          font-weight="bold" font-size="40" fill="#ffe06a"
-          stroke="#1f3a7a" stroke-width="2.5" paint-order="stroke">MoG</text>
+          font-weight="bold" fill="#ffe06a"
+          stroke="#1f3a7a" stroke-width="2.5" paint-order="stroke">
+      <tspan x="116" y="191" font-size="34">MoG</tspan>
+      <tspan x="116" y="222" font-size="30">Li</tspan>
+    </text>
 
     <!-- ears -->
     <path d="M66 82 L70 22 L112 58 Z" fill="url(#fur)" stroke="#1f3a7a"

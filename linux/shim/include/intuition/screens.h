@@ -30,7 +30,7 @@ struct Screen {
    struct Screen   *NextScreen;
    struct Window   *FirstWindow;
    WORD             LeftEdge, TopEdge;
-   WORD             Width, Height;   /* MoG reads these from GetScreenData */
+   WORD             Width, Height;   /* MoGLi reads these from GetScreenData */
    WORD             MouseY, MouseX;
    UWORD            Flags;
    STRPTR           Title;
@@ -39,10 +39,10 @@ struct Screen {
                     MenuHBorder;
    BYTE             WBorTop, WBorLeft, WBorRight, WBorBottom;
    struct TextAttr *Font;
-   struct ViewPort  ViewPort;        /* MoG uses &screen->ViewPort */
+   struct ViewPort  ViewPort;        /* MoGLi uses &screen->ViewPort */
    struct RastPort  RastPort;
    struct BitMap    BitMap;
-   /* struct Layer_Info LayerInfo omitted: private, unused by MoG */
+   /* struct Layer_Info LayerInfo omitted: private, unused by MoGLi */
    struct Gadget   *FirstGadget;
    UBYTE            DetailPen, BlockPen;
    UWORD            SaveColor0;

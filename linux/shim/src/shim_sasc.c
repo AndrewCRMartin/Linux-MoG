@@ -3,7 +3,7 @@
 #include <unistd.h>
 #include <dos.h>
 
-/* getcd(): the current directory. MoG's smallest buffer for it is
+/* getcd(): the current directory. MoGLi's smallest buffer for it is
  * SMALLBUFF (101) bytes; a longer path is returned as "" (which also
  * means the current directory to AmigaDOS and to the shim), so the
  * caller's buffer is never overrun. Returns 0. */

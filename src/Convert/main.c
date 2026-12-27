@@ -206,7 +206,7 @@ main(int argc,
 
 
 /**************************************************************************/
-/* Open up the display putting the window on the MoG screen if we're running
+/* Open up the display putting the window on the MoGLi screen if we're running
    V2.0 and the screen's available.
 */
 

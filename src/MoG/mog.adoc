@@ -50,7 +50,7 @@
 */
 /*>DisplayLogo(void)
    -----------------
-   This routine displays the MoG logo graphics
+   This routine displays the MoGLi logo graphics
    19.05.92 ANSIed and documented
 */
 /*>GetScreenSizes(void)
@@ -183,7 +183,7 @@
 */
 /*>ToBackScreen(APTR object)
    -------------------------
-   Send the MoG screen to the back
+   Send the MoGLi screen to the back
    19.05.92 ANSIed
 */
 /*>SetPaper(APTR object)
@@ -723,7 +723,7 @@
 */
 /*>ReadCoord(struct FileHandle *fp, int addcoords)
    -----------------------------------------------
-   Reads an AmigaDOS MoG coordinate file. If the addcoords flag is set, the
+   Reads an AmigaDOS MoGLi coordinate file. If the addcoords flag is set, the
    original dataset will not be removed.
    19.05.92 ANSIfied
 */

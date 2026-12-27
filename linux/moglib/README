@@ -1,4 +1,4 @@
-moglib: the routines from src/routines/ (MoG's support library) that
+moglib: the routines from src/routines/ (MoGLi's support library) that
 the Linux programs use, compiled by linux/CMakeLists.txt, plus two
 Linux additions:
 

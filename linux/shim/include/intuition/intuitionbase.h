@@ -1,5 +1,5 @@
 /* Shim <intuition/intuitionbase.h>.
- * MoG reads IntuitionBase->LibNode.lib_Version (>= 36 means OS 2.0, which
+ * MoGLi reads IntuitionBase->LibNode.lib_Version (>= 36 means OS 2.0, which
  * enables the public-screen path); the shim reports version 40. */
 #ifndef INTUITION_INTUITIONBASE_H
 #define INTUITION_INTUITIONBASE_H

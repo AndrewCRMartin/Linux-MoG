@@ -1,8 +1,8 @@
-MoG for Linux
+MoGLi for Linux
 =============
 
-MoG (../src/MoG), the molecular graphics program, and its companions
-Convert (../src/Convert) and UnConvert (../src/Unconvert), MoG's file
+MoGLi (../src/MoG), the molecular graphics program, and its companions
+Convert (../src/Convert) and UnConvert (../src/Unconvert), MoGLi's file
 converters, and CPK (../src/cpk), the space-filling molecule renderer,
 as GTK3 desktop programs for 64-bit Linux. They were written for the
 Amiga (1991-94); the Amiga user interface has been replaced by GTK
@@ -18,18 +18,18 @@ top-level directory (linux/build is the build directory):
 
     cmake -S linux -B linux/build && cmake --build linux/build
     ctest --test-dir linux/build
-    bin/mog      bin/convert      bin/unconvert      bin/cpk
+    bin/mogli    bin/convert      bin/unconvert      bin/cpk
 
-MoG with GTK3: bin/mog
+MoGLi with GTK3: bin/mogli
 ----------------------
-bin/mog is MoG as a Linux desktop program: one GTK3 window with a menu
+bin/mogli is MoGLi as a Linux desktop program: one GTK3 window with a menu
 bar, the molecule display, and a panel of buttons (Rotate, Translate,
 Zoom) where the Amiga had its control window; GTK dialogs for the
-requesters, the GTK file chooser for files, message dialogs for MoG's
-messages, and a status bar ("Click on an atom") when MoG waits for one.
+requesters, the GTK file chooser for files, message dialogs for MoGLi's
+messages, and a status bar ("Click on an atom") when MoGLi waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel), and needs libepoxy
 (libepoxy-devel, which gtk3-devel brings) for its OpenGL display.
-Under the panel is MoG's icon (the cat of linux/icons, as the desktop
+Under the panel is MoGLi's icon (the cat of linux/icons, as the desktop
 shows it), 96 pixels square, in black and white (greys), its bottom
 level with the display's, on the status bar (the panel has no margin
 below): lx_panel_logo(), from the icon theme if installed, else
@@ -42,7 +42,7 @@ black). (ctest mog_gtk, both.)
 To the display's left are 10 pixels of the window's background (the
 panel's and status bar's colour).
 
-  - Menus are MoG's own (interface.c), read when the window opens: the
+  - Menus are MoGLi's own (interface.c), read when the window opens: the
     same items, tick marks (Depth Cue, Show Coordinates, Torsion, Move
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
@@ -54,7 +54,7 @@ panel's and status bar's colour).
     the colour it is drawn in on the screen (depth cueing's darker
     colours too), and the labels and outline are in the label colour.
     It is made a PDF by Ghostscript (gs, which must be installed: if it
-    is not, MoG says so). With EPSF set, the page is cropped to the picture, as
+    is not, MoGLi says so). With EPSF set, the page is cropped to the picture, as
     an EPS file's bounding box would crop it (gs -dEPSCrop). The
     PostScript goes through a temporary file, which is removed.
     (ctest mog_gtk.)
@@ -64,17 +64,18 @@ panel's and status bar's colour).
     first). A button's tooltip goes once it is pressed, until the
     pointer leaves it.
   - Quitting: Project > Quit, or its shortcut Ctrl-Q, quits at once,
-    in MoG and CPK; only the window's close button asks "Quit-Are you
+    in MoGLi and CPK; only the window's close button asks "Quit-Are you
     sure?" (on the Amiga both ask). QuitProgram() in src/MoG/main.c
     and src/cpk/main.c. (ctest mog_gtk and
     companions_gtk; scripts press a shortcut with "key <Control>q".)
   - Project > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the animation
     speed with a slider, 2 to 50 fps. OK keeps it, in
-    $MOG_DATA/preferences if MOG_DATA is set (see "MoG's data
+    $MOG_DATA/preferences if MOG_DATA is set (see "MoGLi's data
     directory" below), else in $XDG_CONFIG_HOME/mog/preferences
-    (~/.config/mog/preferences). They are read from $MOG_DATA if there,
-    else from ~/.config/mog. (The tests use MOG_GTK_PREFS=file.)
+    (~/.config/mogli/preferences). They are read from $MOG_DATA if there,
+    else from ~/.config/mogli (or ~/.config/mog, from before MoG was
+    renamed MoGLi, until they are first saved). (The tests use MOG_GTK_PREFS=file.)
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 
@@ -92,7 +93,7 @@ panel's and status bar's colour).
     pixel (up zooms in), a wheel notch as 10 pixels (up zooms in). As
     with the buttons, a drag moves only the group in Move Group mode;
     in Torsion mode drags (and the Z buttons) move the whole molecule.
-    The molecule can be turned while MoG waits for an atom to be
+    The molecule can be turned while MoGLi waits for an atom to be
     clicked.
   - The panel has a Torsion section, after Rotate: two buttons, - and +,
     that spin the torsion group about its bond (a step at a time while
@@ -195,7 +196,7 @@ panel's and status bar's colour).
     UserSource.c, main.c; ctest mog_gtk.)
   - Modify > Kill Unlinked no longer corrupts the heap: removing an
     atom, it blanked a row past the end of its list of bonds (row NAtom
-    of NAtom), which could end MoG later with "corrupted size vs.
+    of NAtom), which could end MoGLi later with "corrupted size vs.
     prev_size" and a core dump; it blanks the last row: a bug fix in
     src/MoG/rou1.c's KillUnlinked(). (ctest mog_gtk: a lone atom first or last killed, under
     valgrind where there is one.)
@@ -215,7 +216,7 @@ panel's and status bar's colour).
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),
     atoms and bonds (C-alphas bonded along each chain; the backbone by
-    distance). When a MoG or PDB file is read (Open, Add Fragment, mog
+    distance). When a MoG or PDB file is read (Open, Add Fragment, mogli
     FILE), the three are made from it, each its own atom array (written
     out, made a PDB file by UnConvert's code and that a MoG file by
     Convert's, then read), and kept with the full one; choosing a tick
@@ -252,12 +253,12 @@ panel's and status bar's colour).
     zoomed meanwhile, and any other menu command starts the measurement
     afresh. Ctrl+D, Ctrl+A and Ctrl+T tick and untick them too. (On the
     Amiga each measured once.)
-  - mog FILE reads FILE at the start, as Project > Open would: a MoG
+  - mogli FILE reads FILE at the start, as Project > Open would: a MoG
     (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, as its extension
     says (in any case). An unknown extension or a file that cannot be
-    read gives a message, and MoG starts empty. mog --help says so.
+    read gives a message, and MoGLi starts empty. mogli --help says so.
     The launcher passes a file too
-    (Open With > MoG), and offers MoG for PDB files.
+    (Open With > MoGLi), and offers MoGLi for PDB files.
     It is read as busy, as a menu's Open is (lx_busy() around it in
     main.c): reading lets GTK run (the busy pointer), and a resize of
     the new window then redrew while Display > Atom Selection's versions
@@ -286,17 +287,17 @@ panel's and status bar's colour).
     beside Cancel and OK: it keeps the settings, as OK does, then runs
     CPK, as Space Fill > Run CPK (still there) does (ctest mog_gtk).
 
-How it fits together: MoG's sources (src/MoG) include gtk/mog_gtk.h
+How it fits together: MoGLi's sources (src/MoG) include gtk/mog_gtk.h
 (from includes.h), which sends the Amiga drawing, requester, pointer and
-menu calls MoG makes everywhere (SetAPen, Draw, ReqMessage, GetAFile,
+menu calls MoGLi makes everywhere (SetAPen, Draw, ReqMessage, GetAFile,
 OnMenu, ...) to the GTK layer, gtk/mog_gtk.c. What could not be mapped
 call for call is Linux code in the sources themselves: the event loop
 (gtk_main), opening the display, the requesters (each a GTK dialog
-filling the same string buffers, so MoG's own code reads the answers),
+filling the same string buffers, so MoGLi's own code reads the answers),
 waiting for a click on an atom, and the button loops (a button's
-release ends them). The menus and panel buttons are still MoG's own
+release ends them). The menus and panel buttons are still MoGLi's own
 Intuition structures (interface.c, gadgets.c), which the GTK layer
-reads to build its own. MoG's further Linux additions are in linux/mog.
+reads to build its own. MoGLi's further Linux additions are in linux/mog.
 
 This is a Linux-only version. Until it, the same sources also built the
 Amiga programs, with the Linux code in #ifdef __linux__ blocks, and
@@ -326,35 +327,35 @@ zooming the molecule (the Rotate, Translate and Zoom buttons, drags and
 the wheel: rou2a.c's xrotate1() ... zrotate2(), translate(), magnify()
 and reduce()) change only a view matrix and a zoom
 (glview.c); OpenGL turns each atom and bond by them as it draws
-(a vertex shader), not MoG's own arithmetic on every atom each frame.
+(a vertex shader), not MoGLi's own arithmetic on every atom each frame.
 When the movement ends (EndDisplay(), RefreshDisplay(); and before a
 menu, a button or a click: main.c's LxMenu(), LxGadget() and LxPick())
 the view is given to the atoms once (LxGLBake()), so that everything
-else in MoG (picking, Centre on atom, labels, distances, saving, the
+else in MoGLi (picking, Centre on atom, labels, distances, saving, the
 plots and CPK) sees them where they are shown, as before.
-  - The pictures are MoG's own: the shader puts each atom on the pixel
+  - The pictures are MoGLi's own: the shader puts each atom on the pixel
     MakeDispArray() would (an orthographic view, the same rounding),
     each bond in two halves, coloured by their atoms, the half's colour
     dim when its atom is behind the middle (depth cue), an unbonded
     atom as a cross.
-  - Labels, the torsion angle and anything else MoG draws on the
+  - Labels, the torsion angle and anything else MoGLi draws on the
     display go on a picture laid over the molecule (the 2D drawing as
     before, the background colour clear); while the molecule turns,
     labels follow their atoms (LxGLProject()).
-  - Move Group and Torsion turn only their group, with MoG's own
+  - Move Group and Torsion turn only their group, with MoGLi's own
     arithmetic, as before; the view and the rest of the molecule wait.
   - Where there is no OpenGL (GTK's broadway backend; an X server or
     driver without OpenGL 3.2; MOG_GL=0 in the environment) the display
-    is MoG's own drawing, as before. MOG_GTK_DEBUG=1 prints which
-    ("MoG display: OpenGL 4.5 ..., <renderer>" or "MoG display:
+    is MoGLi's own drawing, as before. MOG_GTK_DEBUG=1 prints which
+    ("MoGLi display: OpenGL 4.5 ..., <renderer>" or "MoGLi display:
     software (...)"); the script command view prints it, then each
     atom's coordinates and pixel (VIEW:).
   - png, pngframe and shot (script commands) and Project > Plot > PNG
     take the display as OpenGL draws it (drawn again off screen).
   - With Mesa's software OpenGL (llvmpipe) a frame of a 3249-atom
-    protein takes some 30 ms against MoG's own 19; a graphics card's
+    protein takes some 30 ms against MoGLi's own 19; a graphics card's
     OpenGL is faster.
-  (ctest mog_gl: on a headless Xvnc with Mesa's OpenGL, MoG with OpenGL
+  (ctest mog_gl: on a headless Xvnc with Mesa's OpenGL, MoGLi with OpenGL
   and with MOG_GL=0 give the same atoms after each view (to the four
   places VIEW: prints, and the same pixels), the same pictures but for
   a pixel of a line here and there, the same labels, depth cue, torsion
@@ -365,40 +366,41 @@ Testing without a desktop: MOG_GTK_SCRIPT=file runs a script of menu
 choices, button presses, clicks and pictures, with the answers to the
 dialogs given in advance (see the end of gtk/mog_gtk.c). ctest mog_gtk
 runs one on GTK's broadway backend (broadwayd, part of gtk3), which keeps
-the window in memory, and checks what MoG did; ctest companions_gtk does
+the window in memory, and checks what MoGLi did; ctest companions_gtk does
 the same for convert, unconvert and cpk.
 
-MoG's icon and desktop launcher: linux/icons
+MoGLi's icon and desktop launcher: linux/icons
 --------------------------------------------
 The Amiga MoG.info cat, redrawn in colour with a small ball-and-stick
-molecule: mog.svg (48 pixels and up) and mog-small.svg (a simpler head
-for 16 to 32: taskbars and menus). render.py makes the PNGs from them,
-in the freedesktop layout, hicolor/NxN/apps/mog.png for 16, 22, 24, 32,
-48, 64, 128 and 256, plus hicolor/scalable/apps/mog.svg; they are kept
+molecule and the name, MoG over Li, on its body: mogli.svg (48 pixels
+and up) and mogli-small.svg (a simpler head, no name, for 16 to 32:
+taskbars and menus). render.py makes the PNGs from them,
+in the freedesktop layout, hicolor/NxN/apps/mogli.png for 16, 22, 24, 32,
+48, 64, 128 and 256, plus hicolor/scalable/apps/mogli.svg; they are kept
 in git, so run it again only after changing an SVG.
 
-    linux/icons/install.sh              icons, and a MoG launcher in the
+    linux/icons/install.sh              icons, and a MoGLi launcher in the
                                         applications menu, for this user
                                         (~/.local/share; no root)
     linux/icons/install.sh --desktop    the launcher on the desktop too
     linux/icons/install.sh --uninstall  take them out again
 
-The launcher (mog.desktop.in) runs this checkout's bin/mog; it is in
+The launcher (mogli.desktop.in) runs this checkout's bin/mogli; it is in
 Education and Graphics (with Science and Chemistry, as PyMOL is), as
 some menus, Cinnamon's for one, have no Science section. The GTK
 programs show the icon on their windows and taskbar entries (and in
 About): from the icon theme once installed, else the PNGs beside the
 build (bin/../linux/icons/hicolor); MOG_GTK_DEBUG=1 says which. Their
-windows' class is the program's name (mog), which the launcher's
+windows' class is the program's name (mogli), which the launcher's
 StartupWMClass matches.
 
 Convert, UnConvert and CPK with GTK3: bin/convert, bin/unconvert, bin/cpk
 ------------------------------------------------------------------------
-Their conversion code is shared with MoG: src/Convert/rou2.c and
+Their conversion code is shared with MoGLi: src/Convert/rou2.c and
 src/Unconvert/rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB,
 ...) are built once, into the library mogconvert, which the GTK convert,
-unconvert and mog all link, with convert/mog_convert.[ch]: the
-file-to-file interface MoG calls (mc_to_mog, mc_from_mog).
+unconvert and mogli all link, with convert/mog_convert.[ch]: the
+file-to-file interface MoGLi calls (mc_to_mog, mc_from_mog).
 
 Atoms with an x, y or z over 9998.0 (9999.000 is how a PDB file marks
 an atom with no position) are left out of every conversion, both ways,
@@ -406,17 +408,17 @@ as if they were not in the file: in WritePDBAsMOG and WriteCSSRAsMOG
 (src/Convert/rou2.c, with DropFarPDB and DropFarCSSR), ReadMOGAsPDB and
 ReadMOGAsCSSR (src/Unconvert/rou2.c); FARCOORD in each file. A bug fix
 (also made in the Amiga copies, amiga/src/Convert/new/rou2.c and
-amiga/exe/Distribution/MakeMoG/makemog.c); convert, unconvert and MoG's
-Open and Save all do it. A CSSR file written from MoG is renumbered to match, without the
+amiga/exe/Distribution/MakeMoG/makemog.c); convert, unconvert and MoGLi's
+Open and Save all do it. A CSSR file written from MoGLi is renumbered to match, without the
 links to the atoms left out. With "no hydrogens", leading H's of a CSSR
 list are now passed over, not freed (freeing them left the caller's
 list pointing at freed memory). (mog_convert.h's MC_FAR is the same
-limit, for MoG's own check that a file has atoms left.)
+limit, for MoGLi's own check that a file has atoms left.)
 
 A MoG file's atom count (its first line, after any VERSION line) is
 the number of atoms written. Convert gave all the file's atoms there for
 -h (if it had H's), -b and -m from a PDB file, and -h from a CSSR file,
-fewer being written (MoG read such files anyway, stopping at the last
+fewer being written (MoGLi read such files anyway, stopping at the last
 atom): a bug fix in src/Convert/rou2.c (and its Amiga copies) (ctest
 companions_gtk checks every selection).
 
@@ -428,7 +430,7 @@ changed in src/Convert/rou2.c (and its Amiga copies) (ctest companions_gtk: 1.85
 With C-alphas only (-c), Convert bonds each CA to the next residue's in
 the same chain only if they are at most 5A apart (CACUTSQ 25.0; there
 was no limit, so a chain break was drawn as a long bond) (ctest companions_gtk: 3.8A bonded, 6A
-not). MoG's Display > Atom Selection > CA atoms uses this code.
+not). MoGLi's Display > Atom Selection > CA atoms uses this code.
 
 src/Convert/rou2.c warns "Too many connections!" only when an atom has more
 than MAXCON (4) bonds to later atoms in its residue (nconnect > MAXCON);
@@ -458,13 +460,13 @@ insertion code and then its chain, both optional (a space when blank):
 
 (Version 1 ends with the chain only, "0" when blank, read as words.)
 
-  - MoG, UnConvert (and so MoG's Save As PDB or CSSR) and CPK read both
+  - MoGLi, UnConvert (and so MoGLi's Save As PDB or CSSR) and CPK read both
     versions; any other VERSION gives "Unknown MoG file version".
     Version 2 files written before the line was "VERSION 2.0" start
     "VERSION mog2", and are read the same. (Version 2 files written
     before the insertion code came in have the chain in column 81:
     read now, it is taken for an insertion code. Convert them again.)
-  - MoG writes version 2 always, and Convert by default: convert -o, or
+  - MoGLi writes version 2 always, and Convert by default: convert -o, or
     Write As "MoG 1" in its window, writes version 1, which the Amiga
     programs (and makemog, which writes it too) read.
   - Convert warns "Too many connections!" beyond 8 bonds to later atoms
@@ -473,23 +475,23 @@ insertion code and then its chain, both optional (a space when blank):
     rather than written past the end of its array.
   - A CSSR atom's 8 links all reach a version 2 file (version 1: the
     first 4, as before).
-  - MoG keeps 8 bonds an atom (MAXLINK 8, was 5, of which a file held
+  - MoGLi keeps 8 bonds an atom (MAXLINK 8, was 5, of which a file held
     4: a 5th made with Make Bond was lost on saving).
   - Insertion codes and chains: Convert writes a PDB file's insertion
     code (PDB column 27, as in 52A) and chain to columns 81 and 83,
     each a space when blank (a CSSR file has neither); version 1 has
-    no insertion code, and its blank chain is "0", as before. MoG
+    no insertion code, and its blank chain is "0", as before. MoGLi
     keeps them in each atom's ENTRY (insert[2] is new: "" for none; a
     blank chain is "", "0" from version 1) and writes them back;
-    UnConvert (and so MoG's Save As PDB) puts them back in PDB columns
+    UnConvert (and so MoGLi's Save As PDB) puts them back in PDB columns
     27 and 22. CPK reads the columns it uses in the same fixed way.
     (ctest convert_roundtrip: HIS 216 made 215A, through Convert
     and UnConvert; mog_gtk: chains and insertion codes, each there or
-    not, read and saved by MoG.)
+    not, read and saved by MoGLi.)
   - Space Fill > Run CPK gave every atom black, and Project > Defaults
     > Write wrote every pen as 0 0 0, until Colour > Set Palette or
     Display > Depth Cue had been used: both read Pen[], the pens'
-    colours, which nothing set when MoG started (only PEN commands in
+    colours, which nothing set when MoGLi started (only PEN commands in
     mog.def, for their pens). OpenDisplay() now sets it from the
     palette: a bug fix in src/MoG/main.c's OpenDisplay(). (ctest
     mog_gtk: Run CPK's colours and Write Defaults' pens.)
@@ -539,7 +541,7 @@ insertion code and then its chain, both optional (a space when blank):
     specification: "HIS L215A-CA" (the message: "CA  HIS L215A"); a
     numeric chain has a '.' after it: "HIS 1.214A-CA". With
     neither, they are as before ("HIS  215-CA"). A version 1 file's
-    chain "0" is how version 1 writes a blank chain, so MoG reads it
+    chain "0" is how version 1 writes a blank chain, so MoGLi reads it
     as blank. (linux/mog/atomlabel.c, from rou2a.c's DisplayLabels()
     and PickAtom() and rou2b.c's plots; ctest mog_gtk.)
 
@@ -578,37 +580,38 @@ includes.h, main.c, rou1.c, rou2.c and rt.c).
 
 Setup files: mog.def and cpk.def
 --------------------------------
-MoG reads mog.def from the current directory, else S:mog.def; CPK reads
-cpk.def the same way. On the Amiga S:mog.def was installed with MoG; here
+MoGLi reads mog.def from the current directory, else S:mog.def; CPK reads
+cpk.def the same way. On the Amiga S:mog.def was installed with MoGLi; here
 S: is $MOG_DATA, if set and the file is there, else $AMIGA_ROOT/S
 (~/.config/amiga/S), so install them with
 
     mkdir -p ~/.config/amiga/S
     cp src/MoG/mog.def src/cpk/cpk.def ~/.config/amiga/S/
 
-MoG's data directory: MOG_DATA
+MoGLi's data directory: MOG_DATA
 ------------------------------
-MOG_DATA=dir names one directory for MoG's own files, in place of
-~/.config/amiga/S, ~/.config/amiga/MOG and ~/.config/mog:
+MOG_DATA=dir names one directory for MoGLi's own files, in place of
+~/.config/amiga/S, ~/.config/amiga/MOG and ~/.config/mogli:
 
   - S: and MOG: look in $MOG_DATA first, then in $AMIGA_ROOT/S and
-    $AMIGA_ROOT/MOG as before (MoG and CPK try the current directory
+    $AMIGA_ROOT/MOG as before (MoGLi and CPK try the current directory
     before S:, so mog.def is ./mog.def, else $MOG_DATA/mog.def, else
     ~/.config/amiga/S/mog.def). A file created through S: or MOG: goes
     in $MOG_DATA. AMIGA_ASSIGN_S or AMIGA_ASSIGN_MOG, if set, still
     decide on their own (the GTK programs set AMIGA_ASSIGN_MOG to their
     own directory, for mog:convert and mog:cpk).
-  - MoG's preferences are read from $MOG_DATA/preferences if it
-    exists, else ~/.config/mog/preferences, and saved in
+  - MoGLi's preferences are read from $MOG_DATA/preferences if it
+    exists, else ~/.config/mogli/preferences (or
+    ~/.config/mog/preferences, until the first save), and saved in
     $MOG_DATA/preferences (made if need be).
   - The file requester lists $MOG_DATA among its places.
 
 Other assigns (PLTDATA:, T:, ...) are unchanged. The tests run with
 MOG_DATA unset.
 
-Without mog.def MoG starts with its built-in display and palette
+Without mog.def MoGLi starts with its built-in display and palette
 (Palette[] in main.c). (Until the Pen[] bug fix above, Space Fill then
-wrote every atom to the .cpk file as black, as MoG did on the Amiga.)
+wrote every atom to the .cpk file as black, as MoGLi did on the Amiga.)
 current/mog.def also sets DISPLAY 640 200, DEPTHCUE, and "dispose"
 (delete the .cpk file once CPK has run).
 
@@ -657,7 +660,7 @@ dos.library    real (POSIX file descriptors): Open/Close/Read/Write/Seek,
                dos_test).
 SAS/C extras   real: getcd(), system() (takes AmigaDOS command lines).
 
-The Amiga's headers (shim/include) are kept for the types MoG's code
+The Amiga's headers (shim/include) are kept for the types MoGLi's code
 still uses (Menu, Gadget, RastPort, IntuiText, ...); its user interface
 calls are macros in gtk/mog_gtk.h, so none of them is a real Intuition
 or graphics.library function any more.
@@ -686,7 +689,7 @@ line) and gives "Error in command file", as it would on the Amiga.
 
 PLT: (HP-GL plotting)
 ---------------------
-MoG's Plot > HPGL offers PLT: as the file name: on the Amiga that was
+MoGLi's Plot > HPGL offers PLT: as the file name: on the Amiga that was
 PLT: (../amiga/PLT), a device handler by Rich Champeaux and Jimmy Miller that
 printed HP-GL on any Preferences printer. It is a 68000 binary with no
 source, so the shim provides a PLT: device instead (shim_dos.c). What is
@@ -708,7 +711,7 @@ and fails on any pointer/integer cast of a different size, any narrowing
 of a 64-bit value (long, BPTR, size_t, ...), and any function that
 returns or takes a pointer or BPTR but is declared elsewhere, or called
 undeclared, as int. All BPTRs the shim hands out (file handles, locks)
-are small numbers below 0x7FFF, so MoG's code may keep them in a LONG.
+are small numbers below 0x7FFF, so MoGLi's code may keep them in a LONG.
 
 AmigaDOS names
 --------------
@@ -725,10 +728,10 @@ File names are AmigaDOS names, translated by shim/src/shim_dospath.c:
                       T:, RAM: = $TMPDIR or /tmp; PRT:, PAR:, SER: none;
                       any other NAME: = $AMIGA_ROOT/NAME, where
                       AMIGA_ROOT defaults to ~/.config/amiga.
-                      So MoG's defaults file s:mog.def is
+                      So MoGLi's defaults file s:mog.def is
                       ~/.config/amiga/S/mog.def (./mog.def is tried first).
                       S: and MOG: look in $MOG_DATA first, if set (see
-                      "MoG's data directory").
+                      "MoGLi's data directory").
   a//b                AmigaDOS parent: a/../b
   /abs/path           a Linux absolute path (on AmigaDOS a leading "/"
                       would mean the parent directory)

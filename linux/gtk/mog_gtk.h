@@ -1,13 +1,13 @@
-/* The GTK3 user interface of the Linux MoG, Convert, UnConvert and CPK
+/* The GTK3 user interface of the Linux MoGLi, Convert, UnConvert and CPK
  * (linux/gtk/mog_gtk.c).
  *
  * Their sources include this from includes.h (CPK defining LX_CPK
  * first: its drawing calls go to the picture window). The functions
  * below are what their Linux code calls; the macros at the end send the
- * Amiga user-interface calls MoG makes all over (requesters, pointers,
+ * Amiga user-interface calls MoGLi makes all over (requesters, pointers,
  * menu on/off, pens, lines and text) to them.
  *
- * The window: a GTK menu bar built from MoG's own Intuition menus
+ * The window: a GTK menu bar built from MoGLi's own Intuition menus
  * (interface.c), the molecule in a drawing area, the rotation /
  * translation / zoom buttons beside it, and a status bar. Requesters are
  * GTK dialogs, file requesters GtkFileChooser, messages GtkMessageDialog.
@@ -33,7 +33,7 @@ struct Screen;
  * name for messages */
 void             lx_init(void);
 void             lx_set_program(const char *name);
-/* What MoG does on: a menu item (HandleEvent), a control button being
+/* What MoGLi does on: a menu item (HandleEvent), a control button being
  * pressed (HandleGadget), a click in the display (PickAtom), the display
  * changing size (after ScrWidth/ScrHeight... are set), the window's
  * close button (QuitProgram) */
@@ -61,8 +61,8 @@ void             lx_panel_button(const char *section, struct Gadget *gadget,
                                  const char *tooltip);
 /* A panel button active (on) or greyed out (off) */
 void             lx_panel_sensitive(struct Gadget *gadget, int on);
-/* The logo under the panel: MoG's icon in black and white; the Amiga's
- * MoG logo (planar UWORD data, as ILBM2C wrote it) if there is no icon */
+/* The logo under the panel: MoGLi's icon in black and white; the Amiga's
+ * MoGLi logo (planar UWORD data, as ILBM2C wrote it) if there is no icon */
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);
 /* The display at most *w x *h, smaller if the window would not fit on
@@ -93,7 +93,7 @@ int              lx_image_save(const char *file);
 int              lx_image_export(const char *file, const char *format);
 void             lx_main(void);                  /* never returns */
 
-/* Stand-ins for MoG's Screen and Windows, which nothing should use */
+/* Stand-ins for MoGLi's Screen and Windows, which nothing should use */
 struct Screen   *lx_screen(void);
 struct Window   *lx_window(void);
 
@@ -132,7 +132,7 @@ int              lx_wait_click(int *x, int *y);
 void             lx_status(const char *text);
 /* The OpenGL display (mog_gl.c). lx_gl(): TRUE if the display is
  * OpenGL (else drawn by the rastport calls, as on the Amiga). The
- * scene: GL_LINES, each vertex the atom a (its h, MoG's ENTRY h), or,
+ * scene: GL_LINES, each vertex the atom a (its h, MoGLi's ENTRY h), or,
  * with mid 1, the middle of a and b's pixels, moved off pixels (a
  * cross), coloured col, or dim if a is behind the centre (rgb, 0-1) */
 typedef struct
@@ -142,12 +142,12 @@ typedef struct
 int              lx_gl(void);
 void             lx_gl_scene(const LxGLVertex *v, int n,
                              unsigned long background);
-/* The view: MoG's coordinates turned and moved by m (3 x 4: rotation,
+/* The view: MoGLi's coordinates turned and moved by m (3 x 4: rotation,
  * then translation in column 3), zoom times larger; the pixel as
  * MakeDispArray() makes it, with half the display's size and Aspect */
 void             lx_gl_view(const double m[3][4], double zoom,
                             double halfw, double halfh, double aspect);
-/* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoG prints its
+/* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoGLi prints its
  * view coordinates */
 void             lx_set_view_report(void (*fn)(void));
 /* Work outside a menu, button or click (a file read at the start):
@@ -257,7 +257,7 @@ void             lx_menu_remove(int menu, const char *label);
 void             lx_dialog_free(LxDialog *d);
 
 /* ---------------------------------------------------------------- */
-/* The Amiga calls MoG makes, sent to the above                      */
+/* The Amiga calls MoGLi makes, sent to the above                      */
 /* ---------------------------------------------------------------- */
 #ifndef MOG_GTK_NO_REMAP
 #ifdef LX_CPK

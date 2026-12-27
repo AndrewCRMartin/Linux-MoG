@@ -1,8 +1,8 @@
 /* Shim <graphics/gfx.h>: planar bitmaps.
- * MoG builds BitMaps by hand (InitBitMap + AllocRaster + movewords of
+ * MoGLi builds BitMaps by hand (InitBitMap + AllocRaster + movewords of
  * planar UWORD data) and blits them with BltBitMap(). Plane data is kept
  * in Amiga planar layout: one bit per pixel per plane, rows of
- * BytesPerRow bytes, most significant bit = leftmost pixel. Since MoG
+ * BytesPerRow bytes, most significant bit = leftmost pixel. Since MoGLi
  * copies it as UWORDs (not bytes) the values, not the byte order, carry
  * over; the backend converts plane rows to chunky pixels on blit. */
 #ifndef GRAPHICS_GFX_H

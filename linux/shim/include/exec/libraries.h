@@ -1,5 +1,5 @@
 /* Shim <exec/libraries.h>.
- * MoG checks IntuitionBase->LibNode.lib_Version >= 36 (OS 2.0). */
+ * MoGLi checks IntuitionBase->LibNode.lib_Version >= 36 (OS 2.0). */
 #ifndef EXEC_LIBRARIES_H
 #define EXEC_LIBRARIES_H
 #include <exec/nodes.h>

@@ -1,4 +1,4 @@
-/* Shim <proto/graphics.h>. GfxBase is declared extern only: MoG's mog.h
+/* Shim <proto/graphics.h>. GfxBase is declared extern only: MoGLi's mog.h
  * defines the variable itself. */
 #ifndef PROTO_GRAPHICS_H
 #define PROTO_GRAPHICS_H

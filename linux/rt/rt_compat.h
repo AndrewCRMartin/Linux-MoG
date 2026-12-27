@@ -16,7 +16,7 @@
  *              returns (char *)1 for a line, as the test only needs
  *              success; CPK uses fgets nowhere else.
  * parse        CPK's floatparam[] is float (cpk.h), as parse() took in
- *              1991; src/routines/parse.c, shared with MoG, now writes
+ *              1991; src/routines/parse.c, shared with MoGLi, now writes
  *              doubles, which would overrun it. rt_parse() (rt_parse.c)
  *              calls it with a double array and copies the values back.
  *              parse.h is included first, so its prototype keeps the

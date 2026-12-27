@@ -34,7 +34,7 @@ struct TmpRas {
 
 struct RastPort {
    struct Layer    *Layer;
-   struct BitMap   *BitMap;     /* MoG reads rp->BitMap for BltBitMap */
+   struct BitMap   *BitMap;     /* MoGLi reads rp->BitMap for BltBitMap */
    UWORD           *AreaPtrn;
    struct TmpRas   *TmpRas;
    struct AreaInfo *AreaInfo;

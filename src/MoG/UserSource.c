@@ -1,6 +1,6 @@
 /****************************************************************************
 
-   Program:    MoG
+   Program:    MoGLi
    File:       UserSource.c
    
    Version:    V1.07
@@ -22,7 +22,7 @@
    Description:
    ============
    This file contains source for routines which the user may need to alter
-   when adding code to MoG with the MoG linkable version.
+   when adding code to MoGLi with the MoGLi linkable version.
 
 *****************************************************************************
 
@@ -82,7 +82,7 @@
 #include "menudefs.h"
 
 /***************************************************************************/
-/* These point to a directory in which the MoG library file includes are
+/* These point to a directory in which the MoGLi library file includes are
    stored.
 */
 #include "M:AmigaSupp.h"

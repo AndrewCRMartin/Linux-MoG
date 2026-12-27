@@ -15,7 +15,7 @@
  *                                    (e.g. s:mog.def ->
  *                                     ~/.config/amiga/S/mog.def)
  *                          S:, MOG:  $MOG_DATA first, if set, then as
- *                                    others (MoG's data directory: so
+ *                                    others (MoGLi's data directory: so
  *                                    s:mog.def is $MOG_DATA/mog.def if
  *                                    that exists, else as above)
  *                        PRT:, PAR:, SER: have no default (ENODEV).
@@ -201,7 +201,7 @@ static int assign_dirs(const char *name, size_t namelen, char *buf,
       errno = ENODEV;                   /* no default for real devices */
       return(-1);
    }
-   /* S: and MOG:, MoG's own: its data directory, $MOG_DATA, comes first
+   /* S: and MOG:, MoGLi's own: its data directory, $MOG_DATA, comes first
       (a multi-directory assign: an object is found in the first place
       that has it, and created in the first that exists) */
    if(!strcmp(up, "S") || !strcmp(up, "MOG"))
