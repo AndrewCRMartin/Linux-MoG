@@ -132,6 +132,11 @@
       V1.9AMIGA    26.02.91
       PSInit() now also requires offsets for EPSF.
 
+      V1.10LINUX   27.12.26
+      PSInit() writes a PostScript 3.0 header (EPSF 3.0 for EPSF) and
+      %%LanguageLevel: 3: MoGLi's spheres need LanguageLevel 3
+      (shfill: src/mogli/psballs.c). By: CLAUDE
+
 ***************************************************************************/
 #define PSMAIN 1
 
@@ -159,10 +164,11 @@ PSInit(char  *FName,
    long   time_value;
    
    /* Header information */
+   /* Linux: PostScript 3.0, LanguageLevel 3 (shfill) */
    if(EPSF)
-      myputs(PSFile,"%!PS-Adobe-2.0 EPSF-1.2\n");
+      myputs(PSFile,"%!PS-Adobe-3.0 EPSF-3.0\n");
    else
-      myputs(PSFile,"%!PS-Adobe-2.0\n");
+      myputs(PSFile,"%!PS-Adobe-3.0\n");
    myputs(PSFile,"%%Creator: ");
    myputs(PSFile,creator);
    myputs(PSFile,"\n");
@@ -174,6 +180,7 @@ PSInit(char  *FName,
    sprintf(PS_pbuf,"%%%%CreationDate: %s",asctime(time_struc));
    myputs(PSFile,PS_pbuf);
    myputs(PSFile,"%%Pages: 1\n");
+   myputs(PSFile,"%%LanguageLevel: 3\n");
    if(EPSF)
    {
       sprintf(PS_pbuf,"%%%%BoundingBox: 0 0 %d %d\n",

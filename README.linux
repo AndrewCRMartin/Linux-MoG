@@ -233,7 +233,9 @@ panel's and status bar's colour).
     starts), the view as it is. The spheres are scaled by the zoom as
     it goes on. File > Plot > PostScript and PDF draw them too
     (src/mogli/psballs.c): each a radial shading (PostScript's shfill,
-    LanguageLevel 3), lit as on the display, from a highlight through
+    LanguageLevel 3, so every PostScript plot's header now says
+    "%!PS-Adobe-3.0", or "EPSF-3.0", and "%%LanguageLevel: 3":
+    PSInit(), src/routines/PSRoutines.c), lit as on the display, from a highlight through
     its colour to a dark rim, in the screen's colours, depth-cued, as
     are Ball and Stick's bonds (the PostScript plot on its white paper,
     each sphere outlined in black too, so light ones show, and a

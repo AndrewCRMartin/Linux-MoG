@@ -913,6 +913,12 @@ if command -v gs >/dev/null; then
       'file sc.pdf' 'menu File/Plot/PDF' 'quit 0' > sp.txt
    prun sp.txt > sp.out || fail "spheres plot run"
    grep -q shfill sw.ps && fail "Plot, Wireframe: spheres"
+   # PostScript 3.0, LanguageLevel 3 (shfill), Wireframe's too
+   for f in sw.ps sb.ps; do
+      [ "$(head -1 $f)" = '%!PS-Adobe-3.0' ] &&
+      grep -qx '%%LanguageLevel: 3' $f ||
+         fail "Plot, $f: header $(head -1 $f)"
+   done
    for f in sb.ps sb.pdf sc.ps sc.pdf; do
       grep -q shfill "$f" 2>/dev/null || [ "${f##*.}" = pdf ] ||
          fail "Plot, $f: no spheres"
