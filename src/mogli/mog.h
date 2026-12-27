@@ -45,8 +45,8 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 45        /* Linux: BACKCOLOUR, CHAIN, DIMMING,
-                           BALLRADIUS, STICKRADIUS */
+#define NCOMM 46        /* Linux: BACKCOLOUR, CHAIN, DIMMING,
+                           BALLRADIUS, STICKRADIUS, DIMSTYLE */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -122,6 +122,15 @@ int  LxGroupColour(int group); /* Groups and Torsion: group's colour    */
 int  LxCue(int colour, int behind);  /* darker, if depth cueing and
                                         behind: by LxDimming%           */
 extern int LxDimming;          /* Set Colours' Dimming: 0-100% (33)     */
+/* Set Colours' Gradual dimming: depth cueing darker with depth, from
+   none (nearest) to LxDimming% (farthest), not a step; the depths for
+   it (before a plot), a depth's place between them (0-1), and a
+   colour depth-cued at a depth (colour.c)
+*/
+extern int gGradualDim;
+void   LxCueRange(void);
+double LxCueFraction(double z, double zNear, double zFar);
+int    LxCueDepth(int colour, double z);
 /* The panel's Torsion buttons: active only in Torsion mode (main.c) */
 void LxTorsionButtons(void);
 /* DisplayLabels() on a given rastport: Display()'s frames (atomlabel.c) */

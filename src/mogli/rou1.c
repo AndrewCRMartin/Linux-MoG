@@ -1107,6 +1107,7 @@ ReadCol(APTR object)
    Displays a requester to set colours of atoms. Also builds list of atom
    colour specifications which have been used.
    19.05.92 ANSIed
+   27.12.26 Linux: Gradual dimming (By: CLAUDE)
 */
 extern UBYTE            ColourColourRes1SIBuff[8];
 extern UBYTE            ColourColourAtm1SIBuff[8];
@@ -1141,13 +1142,15 @@ SetColours(APTR object)
          any of 16.7M colours), kept from one Set Colours to the next.
          No Link: (bonds are drawn in halves, in their atoms' colours).
          A script's entries: Atom 0-1, Type 2-3, Zone 4-6, Chain 7-8,
-         Background 9, Dimming 10 */
+         Background 9, Dimming 10; toggles: CPK colours 0, Gradual
+         dimming 1 */
       static int lxcol[4],
                  lxset = FALSE,
                  lxZoneCPK = FALSE;      /* Zone by element         */
       static char lxchain[8];                   /* Chain: (empty: none) */
       int         lxback,                       /* Background:          */
-                  lxdim;                        /* Dimming: (%)         */
+                  lxdim,                        /* Dimming: (%)      */
+                  lxgrad;                       /* Gradual dimming   */
       static const char *const atnames[1] = {"Atom Type"};
       static const char *const tynames[1] = {"Residue Type"};
       static const char *const zonames[2] = {"Res1","Res2"};
@@ -1194,6 +1197,11 @@ SetColours(APTR object)
       */
       lxdim = LxDimming;
       lx_dialog_scale(d,"Dimming:",&lxdim,0,100,"%");
+      /* The dimming graded by depth, none for the nearest atom and
+         Dimming's for the farthest, not a step at the centre */
+      lxgrad = gGradualDim;
+      lx_dialog_toggle(d,"Gradual dimming (darker with depth)",&lxgrad,
+                       -1,-1);
       /* Buttons Reset, Apply (the Amiga's Do It!), Cancel (close, not
          applying what is in the dialog) and OK (Apply, then close) */
       lx_dialog_button(d,"_Reset",LX_USER);
@@ -1234,7 +1242,8 @@ SetColours(APTR object)
             lxchain[0] = '\0';
             lx_dialog_reload(d);
          }
-         LxDimming = lxdim;
+         LxDimming   = lxdim;
+         gGradualDim = lxgrad;
          if(lxback != LxColour(LxBackground))
          {
             LxBackground = lxback;

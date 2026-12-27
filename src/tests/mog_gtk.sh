@@ -792,6 +792,46 @@ printf 'DIMMING 150\n' > dimdef/mog.def
 ( cd dimdef && dim '' ) > dimdef/got || true
 [ "$(cat dimdef/got)" = "$a1 0 0" ] || fail "mog.def DIMMING 150: $(cat dimdef/got)"
 rm -rf dimdef dim.def dim2.def
+# Set Colours' Gradual dimming (toggle 1): five bonds at depths 5, 2.5,
+# 0, -2.5 and -5A, Dimming 50%: graded, 100%, 87.5%, 75%, 62.5% and
+# 50% of #C06030, alike in size; as a step (unticked, at first), the
+# two in front and the middle as they are, those behind 50%; Cancel
+# keeps the step; DIMSTYLE GRADUAL (Defaults > Write, mog.def at the
+# start); the PDF plot graded too
+{ printf 'VERSION 2.0\n   10\n   0.000   0.000   0.000   0.000   0.000   0.000\n'
+  n=1
+  for z in 5.000 2.500 0.000 -2.500 -5.000; do
+     y=$((n / 2))
+     printf '   0.000   %d.000  %6s    1    0    0    0    0    0    0    0 CA   ALA %5d    \n' $y $z $n
+     printf '   3.000   %d.000  %6s    0    0    0    0    0    0    0    0 CA   ALA %5d    \n' $y $z $((n + 1))
+     n=$((n + 2))
+  done; } > gd.mog
+GD='C06030 A8542A 904824 783C1E 603018'
+gd() {
+   printf 'file gd.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\nentry 10 50\ndialog ok\nmenu Colour/Set Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
+   prun gd.txt > gd.out
+   for c in $GD; do printf '%s ' "$(count gd.png $c)"; done
+}
+g=$(gd 'toggle 1 1\ndialog ok\nmenu Colour/Set Colours\nfile gd.def\nmenu File/Defaults/Write\nfile gd.pdf\nmenu File/Plot/PDF')
+set -- $g
+[ "$1" -gt 0 ] && [ "$1" = "$2" ] && [ "$2" = "$3" ] && [ "$3" = "$4" ] &&
+   [ "$4" = "$5" ] || fail "Gradual dimming: $g"
+st=$(gd '')
+[ "$st" = "$(( $1 * 3 )) 0 0 0 $(( $1 * 2 )) " ] || fail "step dimming: $st"
+[ "$(gd 'toggle 1 1\ndialog cancel\nmenu Colour/Set Colours')" = "$st" ] ||
+   fail "Gradual dimming, Cancel"
+grep -qx 'DIMSTYLE GRADUAL' gd.def || fail "Write Defaults: $(grep DIMSTYLE gd.def)"
+mkdir -p gddef && cp gd.mog gddef/ && printf 'DIMSTYLE GRADUAL\n' > gddef/mog.def
+( cd gddef && gd '' ) > gddef/got || true
+[ "$(cat gddef/got)" = "$g" ] || fail "mog.def DIMSTYLE GRADUAL: $(cat gddef/got)"
+if command -v gs >/dev/null; then
+   gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=png16m -r72 \
+      -sOutputFile=gdp.png gd.pdf
+   for c in $GD; do
+      [ "$(count gdp.png $c)" -gt 0 ] || fail "PDF plot: no #$c (graded)"
+   done
+fi
+rm -rf gd.mog gd.txt gd.out gd.png gd.def gd.pdf gdp.png gddef
 # Bonds in halves: each half in its nearer atom's colour. One bond, N
 # (front, z +5, where the bond is stored) to C (behind, z -5): N red
 # makes half red, half orange (C's, colour 1); C red, the other half;

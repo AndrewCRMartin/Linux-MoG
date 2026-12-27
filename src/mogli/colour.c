@@ -18,6 +18,12 @@
    Colours' Dimming slider; at first 33%, 2/3 of its own colour, as the
    Amiga's pens 7-12 were), whatever the colour (LxCue()).
 
+   With Set Colours' Gradual dimming ticked (gGradualDim; mog.def's
+   DIMSTYLE GRADUAL), the dimming grows with depth instead: none for
+   the nearest atom shown, LxDimming% for the farthest, in between in
+   proportion (LxCueDepth(), the plots; the display's vertex shader,
+   mog_gl.c). 27.12.26 By: CLAUDE
+
 *************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,6 +38,13 @@ extern int RefreshDisplay(int);
 
 int LxBackground = 0;          /* standard colour 0 until chosen */
 int LxDimming    = 33;         /* depth cueing: % less (2/3 left) */
+
+/* Depth cueing's dimming graded by depth, not a step at the centre;
+   and the depths (z) of the nearest and farthest atoms shown, for it
+   (LxCueRange()) */
+int           gGradualDim = FALSE;
+static double sCueNear    = 0.0,
+              sCueFar     = 0.0;
 
 int LxColour(int colour)
 {
@@ -65,13 +78,89 @@ int LxCue(int colour, int behind)
                           (((v)       & 0xFF) * k / 100)));
 }
 
+/************************************************************************/
+/*>void LxCueRange(void)
+   ---------------------
+*//**
+
+   The depths (z) of the nearest and farthest atoms shown (not hidden
+   by Atom Selection or Waters), for LxCueDepth(): before a plot.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxCueRange(void)
+{
+   int j, first = TRUE;
+
+   sCueNear = sCueFar = 0.0;
+   for(j = 0; j < NAtom; j++)
+   {
+      if(LX_HIDE(j)) continue;
+      if(first || mol[j].z > sCueNear) sCueNear = mol[j].z;
+      if(first || mol[j].z < sCueFar)  sCueFar  = mol[j].z;
+      first = FALSE;
+   }
+}
+
+/************************************************************************/
+/*>double LxCueFraction(double z, double zNear, double zFar)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     z        A depth
+   \param[in]     zNear    The nearest atom's (the greatest z)
+   \param[in]     zFar     The farthest's
+   \return                 How far back z is, 0 (nearest) to 1
+                           (farthest); 0 if all are at one depth
+
+-  27.12.26 Original   By: CLAUDE
+*/
+double LxCueFraction(double z, double zNear, double zFar)
+{
+   double f;
+
+   if(zNear <= zFar) return(0.0);
+   f = (zNear - z) / (zNear - zFar);
+   return((f < 0.0) ? 0.0 : ((f > 1.0) ? 1.0 : f));
+}
+
+/************************************************************************/
+/*>int LxCueDepth(int colour, double z)
+   ------------------------------------
+*//**
+
+   \param[in]     colour   A colour
+   \param[in]     z        The depth it is at (an atom's z)
+   \return                 It depth-cued: as LxCue() (darker behind
+                           the centre) or, with gGradualDim, darker by
+                           LxDimming% times how far back z is between
+                           the nearest and farthest atoms (LxCueRange())
+
+-  27.12.26 Original   By: CLAUDE
+*/
+int LxCueDepth(int colour, double z)
+{
+   unsigned long v;
+   double        k;
+
+   if(!DepthCueFlag || !gGradualDim) return(LxCue(colour, z < 0.0));
+   k = 1.0 - (LxDimming < 0 ? 0 : (LxDimming > 100 ? 100 : LxDimming)) /
+             100.0 * LxCueFraction(z, sCueNear, sCueFar);
+   v = lx_rgb(colour);
+   return(LX_RGB |
+          ((int)(((v >> 16) & 0xFF) * k + 0.5) << 16) |
+          ((int)(((v >> 8)  & 0xFF) * k + 0.5) << 8)  |
+           (int)(( v        & 0xFF) * k + 0.5));
+}
+
 /* Bonds in halves: each half in the colour of its nearer atom (Groups
    and Torsion: its group's), darker if that atom is behind the centre
-   (depth cueing) */
+   (depth cueing; graded by depth, LxCueDepth())
+   27.12.26 LxCueDepth() (By: CLAUDE) */
 int LxHalfColour(int atom, int groups)
 {
-   return(LxCue(groups ? LxGroupColour(mol[atom].group) : mol[atom].atcol,
-                mol[atom].z < 0.0));
+   return(LxCueDepth(groups ? LxGroupColour(mol[atom].group)
+                            : mol[atom].atcol, mol[atom].z));
 }
 
 /* "#RRGGBB" (any case), or a number, kept to 0-15 as the Amiga's MoG

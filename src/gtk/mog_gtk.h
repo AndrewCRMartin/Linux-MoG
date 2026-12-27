@@ -157,6 +157,11 @@ void             lx_gl_scene(const LxGLVertex *v, int n, int lines,
  * MakeDispArray() makes it, with half the display's size and Aspect */
 void             lx_gl_view(const double m[3][4], double zoom,
                             double halfw, double halfh, double aspect);
+/* Depth cueing graded by depth (gradual TRUE: col at zNear to dim at
+   zFar, the view's depths of the nearest and farthest atoms) or a
+   step at the centre */
+void             lx_gl_depth_cue(int gradual, double zNear,
+                                 double zFar);
 /* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoGLi prints its
  * view coordinates */
 void             lx_set_view_report(void (*fn)(void));

@@ -169,6 +169,9 @@ SetupParser(void)
       Preferences' Ball size and Stick size) */
    MAKEKEY(keywords[43],"BALLRADIUS",  NUMBER,1);
    MAKEKEY(keywords[44],"STICKRADIUS", NUMBER,1);
+   /* Linux: depth cueing's dimming GRADUAL (by depth) or STEP (Set
+      Colours' Gradual dimming) */
+   MAKEKEY(keywords[45],"DIMSTYLE",    STRING,1);
 
 /***********************
 >>>>>                                                             <<<<<
@@ -227,6 +230,7 @@ User(APTR object)
    19.05.92 ANSIed and documented
    13.07.93 Changed terminate() to TERMAINATE() macro
    27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
+   27.12.26 Linux: DIMSTYLE (By: CLAUDE)
 */
 extern USHORT Palette[16];  /* This is used for the default colours */
 
@@ -418,6 +422,11 @@ Interpret(struct FileHandle *fh,
             if(key == 43) LxSetBallRadius(floatparam[0]);
             else          LxSetBondRadius(floatparam[0]);
             if(!setup) LxSizesChanged();
+            break;
+         case 45: /* DIMSTYLE GRADUAL | STEP */
+            gGradualDim = (toupper((unsigned char)strparam[0][0])
+                           == 'G');
+            if(!setup) RefreshDisplay(0);
             break;
          case 21: /* PREVIEW */
             CPKMode = 1;

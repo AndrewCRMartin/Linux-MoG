@@ -228,6 +228,7 @@ int LxNearWhite(const double c[3])
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too (was white to grey)
 -  27.12.26 style for paper: grey again for Black & White
+-  27.12.26 LxCueDepth(): Gradual dimming too
 */
 static void psSphere(int j, double ppa, int style)
 {
@@ -240,7 +241,7 @@ static void psSphere(int j, double ppa, int style)
    if(style == LX_PLOT_MONO)
       c[0] = c[1] = c[2] = 1.0;
    else
-      rgb(LxCue(LxBallColour(j), mol[j].z < 0.0), c);
+      rgb(LxCueDepth(LxBallColour(j), mol[j].z), c);
    for(k = 0; k < 3; k++)
    {
       hi[k] = 0.4 * c[k] + 0.6;
@@ -392,6 +393,7 @@ static int collectItems(LXPSITEM *items)
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too: colour became paper
 -  27.12.26 paper became style: Colour or Black & White PostScript
+-  27.12.26 Gradual dimming: LxCueRange()
 */
 int LxPSSpheres(int style)
 {
@@ -407,6 +409,7 @@ int LxPSSpheres(int style)
    if(items == NULL) return(FALSE);   /* as Wireframe, then */
    n   = collectItems(items);
    qsort(items, (size_t)n, sizeof(LXPSITEM), compareDepth);
+   LxCueRange();                         /* Gradual dimming's depths */
    ppa = pointsPerAngstrom();
 
    myputs(PSFile, "gsave newpath 0 xunits 0 yunits moveto "

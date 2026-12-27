@@ -1126,6 +1126,7 @@ doHPGLPlot(void)
    Actually write an AmigaDOS defaults file
    19.05.92 ANSIed
    27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
+   27.12.26 Linux: DIMSTYLE (By: CLAUDE)
 */
 doWriteDef(struct FileHandle *fh)
 {
@@ -1205,7 +1206,8 @@ doWriteDef(struct FileHandle *fh)
    sprintf(buffer,"BACKCOLOUR #%06lX\n",lx_rgb(LxBackground));
    myputs(fh,buffer);
    /* and depth cueing's dimming (Set Colours' Dimming:) */
-   sprintf(buffer,"DIMMING %d\n",LxDimming);
+   sprintf(buffer,"DIMMING %d\nDIMSTYLE %s\n",LxDimming,
+           gGradualDim ? "GRADUAL" : "STEP");
    myputs(fh,buffer);
    /* and the ball and stick sizes (File > Preferences) */
    sprintf(buffer,"BALLRADIUS %.2f\nSTICKRADIUS %.2f\n",gBallRadius,

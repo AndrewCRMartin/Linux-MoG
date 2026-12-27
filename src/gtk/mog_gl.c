@@ -50,6 +50,12 @@ static float  bg[3];
 static unsigned long bg_rgb = 0;
 
 static lx_gl_overlay_fn overlay_fn = NULL;
+
+/* Gradual dimming (lx_gl_depth_cue()): on, and the view's depths of
+   the nearest and farthest atoms shown */
+static int   sGradual = 0;
+static float sCueNear = 0.0f,
+             sCueFar  = 0.0f;
 static GtkWidget       *gl_area = NULL;
 
 /* ---------------------------------------------------------------- */
@@ -64,6 +70,8 @@ static GtkWidget       *gl_area = NULL;
    uv is where in the square (-1 to 1), for the fragment shader. A
    joint's (ball 3) is the same, but none (the square of no size)
    under 3 pixels across, where the bonds are plain lines.
+   With gradual, each vertex's colour is from col to dim, as its depth
+   is from cuenear to cuefar (Gradual dimming; 27.12.26 By: CLAUDE).
    A cylinder's vertex (ball 2: a bond's half, cylinder()) is a corner
    of the rectangle from atom a's pixel to the bond's middle (off.x 0
    or 1), off.y (-1 or 1) its side: as wide as the cylinder (radius,
@@ -81,6 +89,7 @@ static const char *vs_src =
    "#version 150\n"
    "uniform mat4  view;\n"
    "uniform float zoom, aspect;\n"
+   "uniform float gradual, cuenear, cuefar;\n"
    "uniform vec2  halfsize, size;\n"
    "in vec3  a;   in float ha;\n"
    "in vec3  b;   in float hb;\n"
@@ -152,6 +161,10 @@ static const char *vs_src =
    "   if(ball > 1.5 && ball < 2.5) cylinder(p, z);\n"
    "   cz = z;\n"
    "   vz = z;\n"
+   "   if(gradual > 0.5)\n"
+   "      c = mix(col, dim, cuenear > cuefar ?\n"
+   "              clamp((cuenear - z) / (cuenear - cuefar), 0.0, 1.0)\n"
+   "              : 0.0);\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0,\n"
    "                      -z / " LX_GL_DEPTH ", 1.0);\n"
@@ -333,6 +346,10 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniformMatrix4fv(glGetUniformLocation(prog, "view"), 1, GL_FALSE, view);
    glUniform1f(glGetUniformLocation(prog, "zoom"), zoom);
    glUniform1f(glGetUniformLocation(prog, "aspect"), aspect);
+   glUniform1f(glGetUniformLocation(prog, "gradual"),
+               sGradual ? 1.0f : 0.0f);
+   glUniform1f(glGetUniformLocation(prog, "cuenear"), sCueNear);
+   glUniform1f(glGetUniformLocation(prog, "cuefar"),  sCueFar);
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
    /* nearer over further (spheres where they meet, bonds inside them) */
@@ -532,4 +549,28 @@ void lx_gl_view(const double m[3][4], double z, double hw, double hh,
    halfw  = (float)hw;
    halfh  = (float)hh;
    aspect = (float)asp;
+}
+
+/************************************************************************/
+/*>void lx_gl_depth_cue(int gradual, double zNear, double zFar)
+   ------------------------------------------------------------
+*//**
+
+   \param[in]     gradual  TRUE: each vertex's colour from col (at
+                           zNear) to dim (at zFar), in proportion to its
+                           depth; FALSE: col, or dim if its atom is
+                           behind the centre
+   \param[in]     zNear    The view's depth (z) of the nearest atom
+   \param[in]     zFar     Of the farthest
+
+   Depth cueing's dimming, graded or a step (Set Colours' Gradual
+   dimming), for the next draw.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void lx_gl_depth_cue(int gradual, double zNear, double zFar)
+{
+   sGradual = gradual;
+   sCueNear = (float)zNear;
+   sCueFar  = (float)zFar;
 }

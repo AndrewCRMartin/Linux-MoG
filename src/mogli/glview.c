@@ -338,6 +338,33 @@ static void glBalls(void)
    }
 }
 
+/************************************************************************/
+/*>static void glCueRange(void)
+   ----------------------------
+*//**
+
+   For Gradual dimming: the depths, in the view as it is now, of the
+   nearest and farthest atoms shown, to OpenGL (lx_gl_depth_cue()).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void glCueRange(void)
+{
+   int    j, first = TRUE;
+   double z, zNear = 0.0, zFar = 0.0;
+
+   for(j = 0; j < NAtom && gGradualDim; j++)
+   {
+      if(LX_HIDE(j)) continue;
+      z = LxView[2][0] * mol[j].x + LxView[2][1] * mol[j].y +
+          LxView[2][2] * mol[j].z + LxView[2][3];
+      if(first || z > zNear) zNear = z;
+      if(first || z < zFar)  zFar  = z;
+      first = FALSE;
+   }
+   lx_gl_depth_cue(gGradualDim && DepthCueFlag, zNear, zFar);
+}
+
 /* DrawIt(): a cross (lines) for each unbonded atom, the bonds as
    cylinders (glBonds()) and the spheres of Display As (glBalls());
    hidden atoms (Atom Selection) left out. TRUE
@@ -361,6 +388,7 @@ int LxGLDraw(struct RastPort *ras_p)
    lines = NVerts;
    glBonds();                    /* cylinders                     */
    glBalls();                    /* Display As's spheres; joints  */
+   glCueRange();                 /* Gradual dimming               */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);

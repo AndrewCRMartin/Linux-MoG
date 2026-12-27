@@ -623,8 +623,17 @@ insertion code and then its chain, both optional (a space when blank):
     and Apply or OK sets it (LxDimming, src/mogli/colour.c; the PDF plot
     too). mog.def (and Defaults > Read) sets it with DIMMING percent (a
     new command; beyond 0-100, kept to it), which Defaults > Write
-    writes. (rou1.c's SetColours();
-    LxSetChainColour(), src/mogli/colzone.c; ctest mog_gtk.)
+    writes. Below it, Gradual dimming (darker with depth), a tick box
+    (a script's toggle 1; unticked at first): ticked, the dimming is
+    graded by depth instead of a step at the centre, none for the
+    nearest atom shown and Dimming's for the farthest, in proportion
+    in between (a bond graded along its length, a sphere by its
+    centre's depth), on the display and in the PDF plot and PostScript
+    > Colour. mog.def's DIMSTYLE GRADUAL or STEP (new) sets it, and
+    Defaults > Write writes it. (rou1.c's SetColours();
+    LxSetChainColour(), src/mogli/colzone.c; LxCueDepth(), colour.c;
+    lx_gl_depth_cue(), mog_gl.c; ctest mog_gtk: the five colours of
+    bonds at five depths, Cancel, DIMSTYLE, the PDF plot.)
   - Colour > Set Colours' Zone: Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),
     L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is

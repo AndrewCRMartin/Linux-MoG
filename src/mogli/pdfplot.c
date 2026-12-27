@@ -119,6 +119,7 @@ static void ps_square(void)
 
 -  16.12.26 Original (colour_plot(), the PDF plot's)   By: CLAUDE
 -  27.12.26 LxColourPlot(): paper too, for PostScript > Colour
+-  27.12.26 Gradual dimming (LxCueRange())
 */
 void LxColourPlot(char *FName, int paper)
 {
@@ -128,6 +129,7 @@ void LxColourPlot(char *FName, int paper)
    sPaper = paper;
    PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
    ScaleForPlot();
+   LxCueRange();                      /* Gradual dimming's depths */
 
    /* The background (not on paper) */
    if(!paper)
