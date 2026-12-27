@@ -97,7 +97,8 @@ int  LxHasChainOrInsert(int j);
 void LxResidueSpec(int j, char *buf, int size);
 void LxAtomLabel(int j, char *buf, int size);
 /* Linux: Colour > Set Colours' Zone: from residue specification spec1
-   to spec2 ("24", "L24", "1.24A"; src/mogli/colzone.c)
+   to spec2 ("24", "L24", "1.24A"; src/mogli/colzone.c), in colour, or
+   with LX_ATOMTYPE each atom by its element
 */
 int  LxSetZoneColour(char *spec1, char *spec2, int colour);
 /* The same without a message: 0, or 1 if either is not a residue
@@ -138,6 +139,11 @@ void LxLabelColour(void);      /* Colour > Label Colour                  */
 void LxColourByChain(void);    /* Colour > Colour By > Chain             */
 void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
 void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
+int  LxAtomTypeColour(int j);  /* atom j's colour by element (CPK)      */
+/* A colour that is not one: colour each atom by its element
+   (LxAtomTypeColour()), as Set Colours' Zone does when its CPK colours
+   box is ticked (LxZoneColour()) */
+#define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change

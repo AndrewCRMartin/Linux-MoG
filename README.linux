@@ -534,6 +534,16 @@ insertion code and then its chain, both optional (a space when blank):
     residue specifications (24 30 is as before), and a colour (above).
     (src/mogli/colzone.c, from rou1.c's SetColours() and UserSource.c;
     ctest mog_gtk.)
+  - Colour > Set Colours' CPK colours (by atom type), a check box under
+    Zone: while it is ticked, Apply colours the zone's atoms and bonds
+    by element, as Colour > Colour By > Atom Type does (carbon white on
+    a dark background, black on a light one, nitrogen blue, oxygen red,
+    sulphur yellow, phosphorus magenta, anything else green), in place
+    of Zone's colour, whose button is greyed out. It stays ticked or
+    unticked from one Set Colours to the next, as the colours do. A
+    script ticks it with toggle 0 1 (unticks it with toggle 0 0).
+    (LxAtomTypeColour(), src/mogli/colour.c; LX_ATOMTYPE in
+    LxZoneColour(), src/mogli/colzone.c; ctest mog_gtk.)
   - Atom labels: an atom's label (clicked on, or Display > Labels > All
     Atoms; on the screen and in the PostScript, HPGL and PDF plots),
     and Show Coordinates' "Atom:" message, give its residue with the

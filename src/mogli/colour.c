@@ -188,35 +188,40 @@ void LxColourByResidue(void)
    RefreshDisplay(0);
 }
 
-/* Colour > Colour By > Atom Type: each atom, and its bonds, by its
-   element, from its name's first letter (after any digits: 1HB is a
-   hydrogen), as Run CPK takes it for the radius: carbon white on a dark
-   background, black on a light one (as the background is now: a later
-   change of background does not change them), nitrogen blue, oxygen
-   red, sulphur yellow, phosphorus magenta, anything else green */
-void LxColourByAtomType(void)
+/* Atom j's colour by its element (CPK colours), from its name's first
+   letter (after any digits: 1HB is a hydrogen), as Run CPK takes it
+   for the radius: carbon white on a dark background, black on a light
+   one (as the background is now), nitrogen blue, oxygen red, sulphur
+   yellow, phosphorus magenta, anything else green */
+int LxAtomTypeColour(int j)
 {
    unsigned long bg = lx_rgb(LxBackground);
    int  dark = (299 * ((bg >> 16) & 0xFF) + 587 * ((bg >> 8) & 0xFF) +
-                114 * (bg & 0xFF)) < 128 * 1000,
-        j, k, colour;
+                114 * (bg & 0xFF)) < 128 * 1000;
    char *p;
+   for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
+   switch(toupper((unsigned char)*p))
+   {
+   case 'C': return(dark ? (LX_RGB | 0xFFFFFF) : (LX_RGB | 0x000000));
+   case 'N': return(C_BLUE);
+   case 'O': return(C_RED);
+   case 'S': return(C_YELLOW);
+   case 'P': return(C_MAGENTA);
+   default:  return(C_GREEN);
+   }
+}
+
+/* Colour > Colour By > Atom Type: each atom, and its bonds, by its
+   element (LxAtomTypeColour()). A later change of background does not
+   change them */
+void LxColourByAtomType(void)
+{
+   int j, k;
    for(j = 0; j < NAtom; j++)
    {
-      for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
-      switch(toupper((unsigned char)*p))
-      {
-      case 'C': colour = dark ? (LX_RGB | 0xFFFFFF) : (LX_RGB | 0x000000);
-                break;
-      case 'N': colour = C_BLUE;    break;
-      case 'O': colour = C_RED;     break;
-      case 'S': colour = C_YELLOW;  break;
-      case 'P': colour = C_MAGENTA; break;
-      default:  colour = C_GREEN;   break;
-      }
-      mol[j].atcol = colour;
+      mol[j].atcol = LxAtomTypeColour(j);
       for(k = 0; k < MAXLINK && mol[j].link[k]; k++)
-         mol[j].colour[k] = colour;
+         mol[j].colour[k] = mol[j].atcol;
    }
    RefreshDisplay(0);
 }

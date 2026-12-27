@@ -700,7 +700,23 @@ at_want() { echo "3584E4 $1 $1 E01B24 F6D32D FF00FF 33D17A 33D17A E01B24 $1 "; }
    fail "Colour By Atom Type, white background: $(chain 'entry 0 #FFFFFF' 'menu Colour/Background Colour' 'menu Colour/Colour By/Atom Type')"
 [ "$(chain 'entry 0 #FFFFFF' 'menu Colour/Background Colour' 'menu Colour/Colour By/Atom Type' 'entry 0 #000000' 'menu Colour/Background Colour')" = "$(at_want 000000)" ] ||
    fail "Colour By Atom Type: carbons changed with the background"
+# Set Colours' Zone with CPK colours ticked (toggle 0): the zone by
+# element as Colour By > Atom Type, Zone's colour (entry 6) not used;
+# unticked, Zone's colour
+z=('entry 4 A1' 'entry 5 A1' 'entry 6 #0000AA')
+[ "$(chain "${z[@]}" 'toggle 0 1' 'dialog apply' 'menu Colour/Set Colours')" = "$(at_want FFFFFF)" ] ||
+   fail "Zone in CPK colours: $(chain "${z[@]}" 'toggle 0 1' 'dialog apply' 'menu Colour/Set Colours')"
+[ "$(chain "${z[@]}" 'toggle 0 0' 'dialog apply' 'menu Colour/Set Colours')" = "$(printf '0000AA %.0s' 1 2 3 4 5 6 7 8 9 10)" ] ||
+   fail "Zone unticked: $(chain "${z[@]}" 'toggle 0 0' 'dialog apply' 'menu Colour/Set Colours')"
+# Kept ticked from one Set Colours to the next, as the colours are
+[ "$(chain "${z[@]}" 'toggle 0 1' 'dialog ok' 'menu Colour/Set Colours' 'entry 0 #FFFFFF' 'menu Colour/Background Colour' "${z[@]}" 'dialog ok' 'menu Colour/Set Colours')" = "$(at_want 000000)" ] ||
+   fail "Zone's CPK colours not kept ticked"
 mv zone0.mog zone.mog
+# Only the zone: L24-L30's CA atoms white (carbon, on black), the rest
+# colour 1 (orange, as loaded)
+[ "$(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Colour/Set Colours')" = \
+  "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
+   fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Colour/Set Colours')"
 # The Colour menu: no palette (Set, Save, Load Palette); the background's
 # and labels' colours
 printf 'menus\nquit 0\n' > cm.txt

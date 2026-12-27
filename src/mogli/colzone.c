@@ -36,8 +36,10 @@ static int ResCompare(int j, int resnum, char insert)
    return(ins < insert ? -1 : 1);
 }
 
-/* Colour the zone spec1 to spec2: 0, or 1 (nothing coloured) if either
-   is not a residue specification, 2 if they give different chains.
+/* Colour the zone spec1 to spec2 in colour, or with LX_ATOMTYPE each
+   atom by its element (CPK colours): 0, or 1 (nothing coloured) if
+   either is not a residue specification, 2 if they give different
+   chains.
    (mog.def's and colour files' ZONE: UserSource.c) */
 int LxZoneColour(char *spec1, char *spec2, int colour)
 {
@@ -57,11 +59,12 @@ int LxZoneColour(char *spec1, char *spec2, int colour)
       if(ResCompare(j, res1, ins1[0]) < 0 ||
          ResCompare(j, res2, ins2[0]) > 0)       continue;
       /* As SetZoneColour() (rou2a.c) colours an atom */
-      mol[j].atcol = colour;
+      mol[j].atcol = (colour == LX_ATOMTYPE) ? LxAtomTypeColour(j)
+                                             : colour;
       k = 0;
       while(k<MAXLINK && mol[j].link[k])
       {
-         mol[j].colour[k] = colour;
+         mol[j].colour[k] = mol[j].atcol;
          k++;
       }
    }
