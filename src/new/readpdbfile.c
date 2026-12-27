@@ -23,6 +23,7 @@
 
 typedef struct
 {
+   REAL radius;
    PDB  *all_Plink[MAXLINKS],
         *noH_Plink[MAXLINKS],
         *Ca_Plink[MAXLINKS],
