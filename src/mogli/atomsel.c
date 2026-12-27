@@ -349,7 +349,7 @@ static void ViewChange(REAL r[3][3], REAL t[3])
 }
 
 /* Show reduced version s: its atoms take their full atoms' view,
-   labels and colours */
+   labels, colours and Set Style styles */
 static int Enter(int s)
 {
    ENTRY *v;
@@ -373,6 +373,9 @@ static int Enter(int s)
       v[i].dispy = f->dispy;
       v[i].label = f->label;
       v[i].atcol = f->atcol;
+      v[i].style  = f->style;           /* Display > Set Style */
+      v[i].sel    = f->sel;
+      v[i].hidden = f->hidden;
       for(k=0; k<MAXLINK && v[i].link[k]; k++)
          if((c = BondColour(mol,m[i],m[i+v[i].link[k]])) != NULL)
             v[i].colour[k] = *c;
@@ -390,7 +393,7 @@ static int Enter(int s)
 }
 
 /* Back to the full version, in the view the reduced one had, with the
-   labels and colours set on it */
+   labels, colours and Set Style styles set on it */
 static void Leave(void)
 {
    ENTRY *v = mol;
@@ -409,8 +412,11 @@ static void Leave(void)
    }
    for(i=0; i<n; i++)
    {
-      Full[m[i]].label = v[i].label;
-      Full[m[i]].atcol = v[i].atcol;
+      Full[m[i]].label  = v[i].label;
+      Full[m[i]].atcol  = v[i].atcol;
+      Full[m[i]].style  = v[i].style;   /* Display > Set Style */
+      Full[m[i]].sel    = v[i].sel;
+      Full[m[i]].hidden = v[i].hidden;
       for(k=0; k<MAXLINK && v[i].link[k]; k++)
          if((c = BondColour(Full,m[i],m[i+v[i].link[k]])) != NULL)
             *c = v[i].colour[k];

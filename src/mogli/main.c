@@ -768,6 +768,10 @@ OpenDisplay(void)
    lx_submenu_add(1,"Display As",NULL,"Ball and Stick",LxBallAndStick);
    lx_submenu_add(1,"Display As",NULL,"CPK",LxCPK);
    lx_submenu_add(1,"Display As",NULL,"Wireframe",LxWireframe);
+   /* Display > Set Style: a style and atoms shown for atom types,
+      residue types, zones and chains, after Display As (setstyle.c;
+      27.12.26 By: CLAUDE) */
+   lx_menu_add(1,"Depth Cue","Set Style",LxSetStyle);
    lx_show();
    return(0);
 }

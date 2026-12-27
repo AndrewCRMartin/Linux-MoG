@@ -2436,7 +2436,8 @@ void lx_about(const char *name, const char *version, const char *comments)
 /* ================================================================ */
 /* Dialogs built field by field                                      */
 /* ================================================================ */
-enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE, F_SCALE, F_COLOUR };
+enum { F_ENTRY, F_CHOICE, F_TOGGLE, F_VALUE, F_SCALE, F_COLOUR,
+       F_COMBO };
 typedef struct {
    int         kind;
    GtkWidget  *w;              /* entry, check button              */
@@ -2567,22 +2568,41 @@ void lx_dialog_entries(LxDialog *d, const char *label, int n,
    the row's label, (name, field) up to twice (columns 1-4), then cname
    and the colour button (5 and 6) */
 #define LX_COLOUR_COL 5
-void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
-                              void *const *bufs, const int *sizes,
-                              const char *const *names, const char *cname,
-                              int *colour)
+/************************************************************************/
+/*>static void rowEntries(LxDialog *d, const char *label, int n,
+                          void *const *bufs, const int *sizes,
+                          const char *const *names, int wide)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in]     d        The dialog
+   \param[in]     label    The row's label (or NULL)
+   \param[in]     n        Its text fields (at most 2)
+   \param[in]     bufs     Their buffers
+   \param[in]     sizes    Their sizes
+   \param[in]     names    The name before each (or NULL)
+   \param[in]     wide     The grid's columns these rows need
+
+   The start of a row of lx_dialog_entries_colour() or
+   LxDialogEntriesChoices(): its label, then (name, field) up to twice,
+   in columns 1-4, so that such rows line up.
+
+-  27.12.26 Original (lx_dialog_entries_colour()'s)   By: CLAUDE
+*/
+static void rowEntries(LxDialog *d, const char *label, int n,
+                       void *const *bufs, const int *sizes,
+                       const char *const *names, int wide)
 {
-   GtkWidget *cb, *w;
-   Field     *f;
-   GdkRGBA    c;
+   GtkWidget *w;
    int        i;
+
    if(label) row_label(d, label);
-   if(d->wide < LX_COLOUR_COL + 1)
+   if(d->wide < wide)
    {
       /* the grid at its own width, at the left: any spare width of the
          dialog's goes after it, not between the fields */
       gtk_widget_set_halign(d->grid, GTK_ALIGN_START);
-      d->wide = LX_COLOUR_COL + 1;
+      d->wide = wide;
       /* the rows, not the text above them, make the dialog's width (the
          text wraps to it), so the buttons below end where they do */
       if(d->text) gtk_label_set_max_width_chars(GTK_LABEL(d->text), 20);
@@ -2600,6 +2620,17 @@ void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
       gtk_widget_set_halign(w, GTK_ALIGN_START);
       gtk_grid_attach(GTK_GRID(d->grid), w, 2 + 2 * i, d->row, 1, 1);
    }
+}
+
+void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
+                              void *const *bufs, const int *sizes,
+                              const char *const *names, const char *cname,
+                              int *colour)
+{
+   GtkWidget *cb, *w;
+   Field     *f;
+   GdkRGBA    c;
+   rowEntries(d, label, n, bufs, sizes, names, LX_COLOUR_COL + 1);
    if(cname)
    {
       w = gtk_label_new(cname);
@@ -2617,6 +2648,71 @@ void lx_dialog_entries_colour(LxDialog *d, const char *label, int n,
    f = &d->f[d->nf++];
    f->kind = F_COLOUR; f->w = cb; f->value = colour;
    if(d->nentry < 64) d->entry[d->nentry++] = cb;
+   d->row++;
+}
+
+/************************************************************************/
+/*>void LxDialogEntriesChoices(LxDialog *d, const char *label, int n,
+                               void *const *bufs, const int *sizes,
+                               const char *const *names, int nChoice,
+                               const char *const *choiceNames,
+                               const char *const *const *items,
+                               int *const *values)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     d           The dialog
+   \param[in]     label       The row's label (or NULL)
+   \param[in]     n           Its text fields (at most 2)
+   \param[in]     bufs        Their buffers
+   \param[in]     sizes       Their sizes
+   \param[in]     names       The name before each (or NULL)
+   \param[in]     nChoice     Its drop-down lists
+   \param[in]     choiceNames The name before each
+   \param[in]     items       Each list's items, NULL after the last
+   \param[in,out] values      The item chosen in each (from 0): set
+                              when the dialog's OK (or Apply) is
+                              pressed
+
+   A row as lx_dialog_entries_colour()'s, its text fields lined up
+   with theirs, then, in place of a colour, nChoice drop-down lists,
+   each after its name. Each list is numbered as an entry, after the
+   text fields: a script sets it with the item's number.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxDialogEntriesChoices(LxDialog *d, const char *label, int n,
+                            void *const *bufs, const int *sizes,
+                            const char *const *names, int nChoice,
+                            const char *const *choiceNames,
+                            const char *const *const *items,
+                            int *const *values)
+{
+   GtkWidget *w;
+   Field     *f;
+   int        c, k;
+
+   rowEntries(d, label, n, bufs, sizes, names,
+              LX_COLOUR_COL + 2 * nChoice);
+   for(c = 0; c < nChoice; c++)
+   {
+      w = gtk_label_new(choiceNames[c]);
+      gtk_widget_set_halign(w, GTK_ALIGN_END);
+      gtk_widget_set_margin_start(w, 4);
+      gtk_grid_attach(GTK_GRID(d->grid), w, LX_COLOUR_COL + 2 * c,
+                      d->row, 1, 1);
+      w = gtk_combo_box_text_new();
+      for(k = 0; items[c][k]; k++)
+         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(w),
+                                        items[c][k]);
+      gtk_combo_box_set_active(GTK_COMBO_BOX(w), *values[c]);
+      gtk_widget_set_halign(w, GTK_ALIGN_FILL);
+      gtk_grid_attach(GTK_GRID(d->grid), w, LX_COLOUR_COL + 2 * c + 1,
+                      d->row, 1, 1);
+      f = &d->f[d->nf++];
+      f->kind = F_COMBO; f->w = w; f->value = values[c];
+      if(d->nentry < 64) d->entry[d->nentry++] = w;
+   }
    d->row++;
 }
 
@@ -2863,6 +2959,9 @@ void lx_dialog_reload(LxDialog *d)
             gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(f->w), &c);
          }
          break;
+      case F_COMBO:
+         gtk_combo_box_set_active(GTK_COMBO_BOX(f->w), *f->value);
+         break;
       }
    }
 }
@@ -2937,6 +3036,10 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
                gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(d->entry[n]), &c);
             }
          }
+         else if(n >= 0 && n < d->nentry &&
+                 GTK_IS_COMBO_BOX(d->entry[n]))        /* item number */
+            gtk_combo_box_set_active(GTK_COMBO_BOX(d->entry[n]),
+                                     atoi(t));
          else if(n >= 0 && n < d->nentry)
             gtk_entry_set_text(GTK_ENTRY(d->entry[n]), t);
          g_free(e);
@@ -3038,6 +3141,10 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
             gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(f->w), &c);
             *f->value = colour_of(&c);
          }
+         break;
+      case F_COMBO:
+         if(gtk_combo_box_get_active(GTK_COMBO_BOX(f->w)) >= 0)
+            *f->value = gtk_combo_box_get_active(GTK_COMBO_BOX(f->w));
          break;
       }
    }

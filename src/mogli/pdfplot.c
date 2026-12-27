@@ -146,7 +146,8 @@ void LxColourPlot(char *FName, int paper)
       myputs(PSFile, "stroke\n");
    }
 
-   /* Display As > Ball and Stick or CPK: spheres, drawn here */
+   /* Display As > Ball and Stick or CPK, or Set Style's styles and CA
+      backbones: drawn by LxPSSpheres(); all Wireframe here */
    for(j = (LxPSSpheres(paper ? LX_PLOT_PAPER : LX_PLOT_SCREEN) ?
             NAtom : 0);
        j < NAtom; j++)

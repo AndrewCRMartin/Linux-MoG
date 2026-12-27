@@ -152,6 +152,10 @@ ReadCoord(struct FileHandle *fp,
          j = oldsize;
       }
       if(!mol) Die("allocating space for structure");
+      /* Linux: the new atoms' fields clear, so their Display > Set
+         Style is none: Display As's style, all shown (27.12.26 By:
+         CLAUDE) */
+      memset(&mol[j], 0, (size_t)(NAtom - j) * sizeof(ENTRY));
 
       /* Read limits of display */
       mygetsbuff(fp,buffer,SMALLBUFF,&iobuff);

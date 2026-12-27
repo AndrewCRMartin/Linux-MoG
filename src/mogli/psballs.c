@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       27.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
@@ -33,11 +33,14 @@
 
    Description:
    ============
-   With Display > Display As > Ball and Stick or CPK, File > Plot >
-   PostScript (doPSPlot(), rou2b.c) and File > Plot > PDF (pdfplot.c)
-   draw the molecule as the display does: a sphere on each atom shown,
-   of its radius (LxBallRadius(), ballstick.c), and, for Ball and Stick,
-   the bonds between them (CPK's are inside its spheres).
+   With Display > Display As > Ball and Stick or CPK, or atoms given a
+   style or a CA trace by Display > Set Style, File > Plot > PostScript
+   (doPSPlot(), rou2b.c) and File > Plot > PDF (pdfplot.c) draw the
+   molecule as the display does: a sphere on each Ball and Stick or CPK
+   atom shown, of its radius (LxBallRadius(), ballstick.c), and the
+   bonds, each half by its atom's style (a CPK atom's is inside its
+   sphere; a Wireframe atom's starts at its centre, and an unbonded one
+   is a cross), with the CA traces' links as bonds.
 
    Each sphere is a radial shading (PostScript's shfill, LanguageLevel
    3), lit from the upper left as on the display: from a highlight to
@@ -68,6 +71,10 @@
 -  V1.1.0    27.12.26 Three styles (LX_PLOT_*): PDF, PostScript > Colour
                       and PostScript > Black & White (grey again)
 -  V1.2.0    27.12.26 Ball and Stick's bonds as wide as Stick size
+-  V1.3.0    27.12.26 Each atom by its own style (Display > Set Style):
+                      Wireframe atoms among the others (their bonds
+                      from their centres, a cross if unbonded), and the
+                      CA traces' links
 
 *************************************************************************/
 /* Includes
@@ -85,6 +92,7 @@
 */
 #define LX_PS_SPHERE 0             /* a sphere: one atom              */
 #define LX_PS_HALF   1             /* a bond's half: a's to b         */
+#define LX_PS_CROSS  2             /* an unbonded Wireframe atom      */
 
 /************************************************************************/
 /* Globals
@@ -295,12 +303,14 @@ static void psSphere(int j, double ppa, int style)
             black on paper
 -  27.12.26 style: black again for Black & White
 -  27.12.26 As wide as the bonds' cylinders (Stick size), if wider
+-  27.12.26 From a Wireframe atom's centre (Set Style)
 */
 static void psHalf(int a, int b, double ppa, int style)
 {
    char   buf[512];
    double xa, ya, xb, yb, dx, dy, len, width,
-          r = LxBallRadius(a) * ppa,
+          r = (LxAtomStyle(a) == LX_WIREFRAME) ? 0.0
+                                               : LxBallRadius(a) * ppa,
           c[3];
 
    atomPoints(a, &xa, &ya);
@@ -328,20 +338,87 @@ static void psHalf(int a, int b, double ppa, int style)
 }
 
 /************************************************************************/
+/*>static void psCross(int j, int style)
+   -------------------------------------
+*//**
+
+   \param[in]     j        An unbonded Wireframe atom (index into mol[])
+   \param[in]     style    LX_PLOT_SCREEN, LX_PLOT_PAPER (near-white
+                           drawn black) or LX_PLOT_MONO (black)
+
+   Paints atom j's cross, as the plots draw an unbonded atom: in its
+   colour, thinner if behind, with depth cueing.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void psCross(int j, int style)
+{
+   char   buf[128];
+   double c[3];
+
+   rgb(LxHalfColour(j, DoGroups || DoTorsion), c);
+   if(style == LX_PLOT_MONO ||
+      (style == LX_PLOT_PAPER && LxNearWhite(c)))
+   {
+      c[0] = c[1] = c[2] = 0.0;      /* black (white on white)        */
+   }
+   snprintf(buf, sizeof(buf),
+            "%.6g %.6g %.6g setrgbcolor %.6g setlinewidth newpath\n",
+            c[0], c[1], c[2],
+            (DepthCueFlag && mol[j].z < 0.0) ? 0.5 : 1.0);
+   myputs(PSFile, buf);
+   PSCross(mol[j].PSx, mol[j].PSy, 4.0);
+}
+
+/************************************************************************/
+/*>static int addHalves(LXPSITEM *items, int n, int a, int b)
+   ----------------------------------------------------------
+*//**
+
+   \param[in,out] items    The things to paint
+   \param[in]     n        How many there are so far
+   \param[in]     a        A bond's (or a CA trace link's) atom
+   \param[in]     b        Its other atom
+   \return                 How many there are now
+
+   The bond a-b's two halves, each at the depth of its middle, but not
+   a CPK atom's (inside its sphere).
+
+-  27.12.26 Original (from collectItems())   By: CLAUDE
+*/
+static int addHalves(LXPSITEM *items, int n, int a, int b)
+{
+   int k, from, to;
+
+   for(k = 0; k < 2; k++)
+   {
+      from = k ? b : a;
+      to   = k ? a : b;
+      if(LxAtomStyle(from) == LX_CPK) continue;
+      items[n].z    = (3.0 * mol[from].z + mol[to].z) / 4.0;
+      items[n].kind = LX_PS_HALF;
+      items[n].a    = from;
+      items[n].b    = to;
+      n++;
+   }
+   return(n);
+}
+
+/************************************************************************/
 /*>static int collectItems(LXPSITEM *items)
    ----------------------------------------
 *//**
 
-   \param[out]    items    The spheres and, for Ball and Stick, the
-                           bond halves to paint, room for NAtom * (1 +
-                           2 * MAXLINK)
+   \param[out]    items    The spheres, crosses and bond halves to
+                           paint, room for NAtom * (3 + 2 * MAXLINK)
    \return                 How many there are
 
-   A sphere for each atom shown, at its depth; for Ball and Stick, each
-   bond between two atoms shown as two halves, at the depth of each
-   half's middle.
+   For each atom shown: a sphere at its depth (Ball and Stick, CPK) or,
+   if it is Wireframe and unbonded, a cross; its bonds to atoms shown,
+   and its CA trace link (Set Style), each as two halves.
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 By each atom's style; crosses; the CA traces
 */
 static int collectItems(LXPSITEM *items)
 {
@@ -351,23 +428,20 @@ static int collectItems(LXPSITEM *items)
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j)) continue;
-      items[n].z    = mol[j].z;
-      items[n].kind = LX_PS_SPHERE;
-      items[n].a    = items[n].b = j;
-      n++;
-      if(gDisplayAs != LX_BALLSTICK || mol[j].unlinked) continue;
+      if(LxAtomStyle(j) != LX_WIREFRAME || mol[j].unlinked)
+      {
+         items[n].z    = mol[j].z;
+         items[n].kind = (LxAtomStyle(j) != LX_WIREFRAME)
+                         ? LX_PS_SPHERE : LX_PS_CROSS;
+         items[n].a    = items[n].b = j;
+         n++;
+      }
+      if((i = LxTraceNext(j)) >= 0) n = addHalves(items, n, j, i);
+      if(mol[j].unlinked) continue;
       for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
       {
          i = j + mol[j].link[k];
-         if(LX_HIDE(i)) continue;
-         items[n].z = (3.0 * mol[j].z + mol[i].z) / 4.0;
-         items[n].kind = LX_PS_HALF;
-         items[n].a = j; items[n].b = i;
-         n++;
-         items[n].z = (3.0 * mol[i].z + mol[j].z) / 4.0;
-         items[n].kind = LX_PS_HALF;
-         items[n].a = i; items[n].b = j;
-         n++;
+         if(!LX_HIDE(i)) n = addHalves(items, n, j, i);
       }
    }
    return(n);
@@ -382,18 +456,21 @@ static int collectItems(LXPSITEM *items)
                            background colour; LX_PLOT_PAPER: PostScript
                            > Colour, on white paper; LX_PLOT_MONO:
                            PostScript > Black & White (mog.h)
-   \return                 TRUE if it drew the molecule (Display As >
-                           Ball and Stick or CPK); FALSE for Wireframe,
-                           which the plot draws itself, as before
+   \return                 TRUE if it drew the molecule (any atom
+                           shown Ball and Stick or CPK, or in a CA
+                           trace: LxAnyStyled()); FALSE for all
+                           Wireframe, which the plot draws itself, as
+                           before
 
-   With Ball and Stick or CPK, writes the molecule to PSFile after
-   ScaleForPlot(): its spheres and (Ball and Stick) bonds, back to
-   front, clipped to the picture. The labels are the caller's.
+   Unless all is Wireframe, writes the molecule to PSFile after
+   ScaleForPlot(): its spheres, crosses and bonds, back to front,
+   clipped to the picture. The labels are the caller's.
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too: colour became paper
 -  27.12.26 paper became style: Colour or Black & White PostScript
 -  27.12.26 Gradual dimming: LxCueRange()
+-  27.12.26 Each atom by its own style (Set Style)
 */
 int LxPSSpheres(int style)
 {
@@ -401,10 +478,10 @@ int LxPSSpheres(int style)
    double   ppa;
    int      n, i;
 
-   if(gDisplayAs == LX_WIREFRAME) return(FALSE);
+   if(!LxAnyStyled()) return(FALSE);
    if(NAtom <= 0) return(TRUE);
 
-   items = (LXPSITEM *)malloc((size_t)NAtom * (1 + 2 * MAXLINK) *
+   items = (LXPSITEM *)malloc((size_t)NAtom * (3 + 2 * MAXLINK) *
                               sizeof(LXPSITEM));
    if(items == NULL) return(FALSE);   /* as Wireframe, then */
    n   = collectItems(items);
@@ -420,6 +497,8 @@ int LxPSSpheres(int style)
    {
       if(items[i].kind == LX_PS_SPHERE)
          psSphere(items[i].a, ppa, style);
+      else if(items[i].kind == LX_PS_CROSS)
+         psCross(items[i].a, style);
       else
          psHalf(items[i].a, items[i].b, ppa, style);
    }

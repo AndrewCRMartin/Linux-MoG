@@ -269,35 +269,58 @@ static void bondVertices(int a, int b, int colour)
 }
 
 /************************************************************************/
+/*>static void bondHalf(int a, int b)
+   ----------------------------------
+*//**
+
+   \param[in]     a        The atom whose half of the bond a-b this is
+   \param[in]     b        Its other atom
+
+   The half of bond a-b nearer a, in a's colour (or its group's: Move
+   Group, Torsion), unless a is drawn as CPK: its sphere hides it.
+
+-  27.12.26 Original (from glBonds())   By: CLAUDE
+*/
+static void bondHalf(int a, int b)
+{
+   if(LxAtomStyle(a) == LX_CPK) return;
+   bondVertices(a, b, (DoGroups || DoTorsion)
+                         ? LxGroupColour(mol[a].group) : mol[a].atcol);
+}
+
+/************************************************************************/
 /*>static void glBonds(void)
    -------------------------
 *//**
 
    The bonds (Wireframe and Ball and Stick), as cylinders, each in two
    halves, each its atom's colour (or its group's: Move Group,
-   Torsion); none to a hidden atom (Atom Selection, Waters). CPK's are
-   inside its spheres, so left out.
+   Torsion); none to a hidden atom (Atom Selection, Waters, Set
+   Style). A CPK atom's half is inside its sphere, so left out. Then
+   Set Style's CA traces: each CA joined to the next, the same way.
 
 -  27.12.26 Original (the bonds of LxGLDraw(), as lines)   By: CLAUDE
+-  27.12.26 Each half by its atom's style; the CA traces
 */
 static void glBonds(void)
 {
-   int groups = DoGroups || DoTorsion,
-       j, k, i;
-
-   if(gDisplayAs == LX_CPK) return;
+   int j, k, i;
 
    for(j = 0; j < NAtom; j++)
    {
-      if(mol[j].unlinked || LX_HIDE(j)) continue;
+      if(LX_HIDE(j)) continue;
+      if((i = LxTraceNext(j)) >= 0)
+      {
+         bondHalf(j, i);
+         bondHalf(i, j);
+      }
+      if(mol[j].unlinked) continue;
       for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
       {
          i = j + mol[j].link[k];
          if(LX_HIDE(i)) continue;
-         bondVertices(j, i, groups ? LxGroupColour(mol[j].group)
-                                   : mol[j].atcol);
-         bondVertices(i, j, groups ? LxGroupColour(mol[i].group)
-                                   : mol[i].atcol);
+         bondHalf(j, i);
+         bondHalf(i, j);
       }
    }
 }
@@ -307,8 +330,8 @@ static void glBonds(void)
    -------------------------
 *//**
 
-   With Display As > Ball and Stick or CPK chosen, the spheres of the
-   atoms shown (not hidden by Atom Selection or Waters), after the
+   The spheres of the atoms shown (not hidden by Atom Selection,
+   Waters or Set Style) that are Ball and Stick or CPK, after the
    bonds (OpenGL's depth buffer puts the nearer over the further).
    Where the bonds are thicker than that (or Wireframe has no
    spheres), each bonded atom gets a joint: a sphere of the bonds'
@@ -318,6 +341,7 @@ static void glBonds(void)
 -  27.12.26 CPK too
 -  27.12.26 Not sorted: the depth buffer does it
 -  27.12.26 Joints, for thick bonds
+-  27.12.26 By each atom's style (Set Style)
 */
 static void glBalls(void)
 {
@@ -328,7 +352,7 @@ static void glBalls(void)
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j)) continue;
-      ball = (gDisplayAs == LX_WIREFRAME) ? 0.0 : LxBallRadius(j);
+      ball = (LxAtomStyle(j) == LX_WIREFRAME) ? 0.0 : LxBallRadius(j);
       if(ball > 0.0 && ball >= stick)
          ballVertices(j, ball, LX_GL_SPHERE);
       else if(stick > 0.0 && !mol[j].unlinked)

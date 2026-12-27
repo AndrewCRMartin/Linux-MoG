@@ -1466,4 +1466,68 @@ sys.exit(0 if logo[b'\0\0\0'] > 5000 and logo[panel] > 500 and
          else 1)
 EOS
    fail "logo not in the panel's colour on black, level with the display; or not 10 pixels left of the display"
+# Display > Set Style: a style and atoms shown for an atom type, a
+# residue type, a zone and a chain, on a 13-residue peptide (residues
+# 7-19, no chain). Counted in the PostScript > Colour plot (a shfill
+# for each sphere, a "lineto stroke" for each bond half it draws) and
+# the HPGL plot (a PD for each line, 4 for the frame). Entries: Atom
+# 0-2, Type 3-5, Zone 6-9, Chain 10-12, each row's Style (1 Wireframe,
+# 2 Ball and Stick, 3 CPK) and Atoms (1 All, 2 No waters, 3 No
+# hydrogens, 4 CA backbone, 5 N, CA, C, 6 N, CA, C, O) last
+cp "$(dirname "$SAMPLE")/../Examples/test.mog" pep.mog
+stylerun() {
+   printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' "$@" \
+      'file st.ps' 'menu File/Plot/PostScript/Colour' \
+      'file st.hpgl' 'menu File/Plot/HPGL' 'quit 0' > st.txt
+   prun st.txt > st.out || fail "Set Style run: $*"
+   echo "$(grep -c shfill st.ps) $(grep -c 'lineto stroke$' st.ps)" \
+        "$(grep -o PD st.hpgl | wc -l)"
+}
+grep -qx 'MENU: Display/Set Style' out.txt || fail "no Display > Set Style"
+# Zone 7-9 (20 atoms) CPK, the rest Wireframe
+r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog ok' \
+             'menu Display/Set Style')
+[ "${r%% *}" = 20 ] || fail "Set Style zone CPK: $r"
+# The whole peptide a CA backbone in Ball and Stick: 13 CAs, 12 links
+# in halves; in Wireframe, 12 lines in the HPGL plot
+r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 2' 'entry 9 4' \
+             'dialog ok' 'menu Display/Set Style')
+[ "$r" = "13 24 16" ] || fail "Set Style CA backbone: $r"
+r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 1' 'entry 9 4' \
+             'dialog ok' 'menu Display/Set Style')
+[ "${r##* }" = 16 ] || fail "Set Style CA backbone, HPGL: $r"
+# ... kept by Display > Atom Selection's CA atoms
+r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 2' 'entry 9 4' \
+             'dialog ok' 'menu Display/Set Style' \
+             'menu Display/Atom Selection/CA atoms')
+[ "${r%% *}" = 13 ] || fail "Set Style, then Atom Selection: $r"
+# Type ARG (2 residues) Ball and Stick, N, CA, C only: 6 spheres
+r=$(stylerun 'entry 3 arg' 'entry 4 2' 'entry 5 5' 'dialog ok' \
+             'menu Display/Set Style')
+[ "${r%% *}" = 6 ] || fail "Set Style residue type: $r"
+# Atom C* (a wildcard; 65 atoms) Ball and Stick
+r=$(stylerun 'entry 0 C*' 'entry 1 2' 'dialog ok' \
+             'menu Display/Set Style')
+[ "${r%% *}" = 65 ] || fail "Set Style atom type: $r"
+# Zone, then Type, then Atom: zone 7-19 CPK (103 atoms), Type ARG
+# Wireframe (22 atoms), Atom CA Ball and Stick (13): 103 - 22 + 2
+r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 3' 'entry 3 ARG' \
+             'entry 4 1' 'entry 0 CA' 'entry 1 2' 'dialog ok' \
+             'menu Display/Set Style')
+[ "${r%% *}" = 83 ] || fail "Set Style, Zone then Type then Atom: $r"
+# Reset, and Display As, take the styles away
+r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog apply' \
+             'dialog 10' 'dialog ok' 'menu Display/Set Style')
+[ "${r%% *}" = 0 ] || fail "Set Style Reset: $r"
+r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog ok' \
+             'menu Display/Set Style' 'menu Display/Display As/Wireframe')
+[ "${r%% *}" = 0 ] || fail "Set Style, then Display As: $r"
+# A chain with no atoms, a zone in two chains: messages
+stylerun 'entry 10 X' 'entry 11 3' 'entry 6 L24' 'entry 7 H25' \
+         'entry 8 3' 'dialog ok' 'menu Display/Set Style' > /dev/null
+grep -q '^MESSAGE: Chain: no atoms in chain X' st.out ||
+   fail "Set Style: no message for chain X"
+grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' st.out ||
+   fail "Set Style: no message for zone L24-H25"
+rm -f pep.mog st.txt st.out st.ps st.hpgl
 echo "mog: all checks passed"

@@ -228,6 +228,19 @@ void             lx_dialog_entries_colour(LxDialog *d, const char *label,
                                           const int *sizes,
                                           const char *const *names,
                                           const char *cname, int *colour);
+/* A row as lx_dialog_entries_colour()'s, its fields lined up with
+   theirs, then nChoice drop-down lists in place of the colour, each
+   after its name, of items (NULL after the last), *values[c] the item
+   chosen (from 0). Each list is numbered as an entry, after the text
+   fields: the script sets it with the item's number */
+void             LxDialogEntriesChoices(LxDialog *d, const char *label,
+                                        int n, void *const *bufs,
+                                        const int *sizes,
+                                        const char *const *names,
+                                        int nChoice,
+                                        const char *const *choiceNames,
+                                        const char *const *const *items,
+                                        int *const *values);
 /* One of n choices (radio buttons) */
 void             lx_dialog_choice(LxDialog *d, const char *label,
                                   int *value, int n,

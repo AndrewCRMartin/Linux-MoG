@@ -915,12 +915,43 @@ ScaleForPlot(void)
    return(0);
 }
 
+/************************************************************************/
+/*>static void hpglTraces(void)
+   ----------------------------
+*//**
+
+   Display > Set Style's CA traces in the HPGL plot: each CA shown
+   joined to the next (LxTraceNext()), clipped to the picture as the
+   bonds are, with the thinner pen if either is behind (depth cueing).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void hpglTraces(void)
+{
+   int j, i, x1, y1, x2, y2;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      if(LX_HIDE(j) || (i = LxTraceNext(j)) < 0) continue;
+      x1 = (int)(100000.0 * mol[j].PSx);
+      y1 = (int)(100000.0 * mol[j].PSy);
+      x2 = (int)(100000.0 * mol[i].PSx);
+      y2 = (int)(100000.0 * mol[i].PSy);
+      if(CSClip(&x1, &y1, &x2, &y2, 0, 0, 100000, 100000)) continue;
+      HPGLPen((DepthCueFlag && (mol[j].z < 0.0 || mol[i].z < 0.0))
+              ? 2 : 1);
+      HPGLMove(x1 / 100000.0, y1 / 100000.0);
+      HPGLDraw(x2 / 100000.0, y2 / 100000.0);
+   }
+}
+
 /***************************************************************************/
 /*>doHPGLPlot(void)
    ----------------
    Actually plots an HPGL file. Calls ScaleForPlot().
    19.05.92 ANSIed
    08.12.92 Added support for crosses on unlinked atoms (oops!).
+   27.12.26 Linux: Set Style's CA traces (hpglTraces()) (By: CLAUDE)
 */
 doHPGLPlot(void)
 {
@@ -1099,6 +1130,8 @@ doHPGLPlot(void)
          }
       }
    }
+   /* Linux: Display > Set Style's CA traces */
+   hpglTraces();
 
 
    /* Do HPGL labels */

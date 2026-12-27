@@ -299,6 +299,41 @@ panel's and status bar's colour).
     without them; ctest mog_gtk: CPK's radii, measured in the picture,
     and the plots: rendered by Ghostscript, shaded, Colour and PDF in
     colour, Black & White in greys, CPK's bigger.)
+  - Display > Set Style (after Display As): a requester laid out as
+    Colour > Set Colours is, with rows for an atom type (a trailing *
+    a wildcard, as Set Colours' Atom has it), a residue type, a zone
+    (Res1 to Res2, residue specifications as Set Colours' Zone takes
+    them) and a chain. In place of a colour, each row has a Style
+    (Wireframe, Ball and Stick or CPK) and the Atoms shown (All, No
+    waters, No hydrogens, CA backbone, "N, CA, C" or "N, CA, C, O"),
+    either of which may be left Unchanged (as each is at first; the
+    choices are kept from one Set Style to the next). Apply (and OK)
+    gives each row's atoms its choices, the chain first, then the
+    zone, the residue type and the atom type, as Set Colours does, so
+    each may change part of the one before; Reset gives every atom
+    Display As's style and shows them all again. An atom's style is
+    then its own, else Display As's; Display As gives the whole
+    molecule its style again, but leaves what is shown. An atom its
+    Atoms leaves out is hidden as Atom Selection's Hydrogens hides one
+    (LX_HIDE(): not drawn, labelled or picked, nor its bonds); a CA
+    backbone's CA atoms are joined, each to the next CA of its chain
+    if no more than 4.2A away (consecutive residues), and drawn as a
+    bond in the CA's style. Each bond is drawn in halves, each by its
+    atom's style (none inside a CPK sphere), so styles can meet along
+    a chain. The plots follow: PostScript and PDF draw spheres, bonds,
+    crosses and the CA backbones as the display does whenever any atom
+    shown is not Wireframe or is in a CA backbone (all Wireframe is
+    plotted as before), and HPGL adds the backbones' links to its
+    lines. Atom Selection's reduced arrays take the atoms' styles with
+    them, and hand them back. Not saved in MoG files or mog.def.
+    (src/mogli/setstyle.c; its rows' drop-down lists are
+    LxDialogEntriesChoices(), src/gtk/mog_gtk.c, a script setting each
+    as an entry by its item's number; Set Colours' zones and chains are
+    read by colzone.c's LxZoneForEach() and LxChainName(). ctest
+    mog_gtk: spheres, bond halves and HPGL lines counted for a zone in
+    CPK, a CA backbone, a residue type, an atom type with a wildcard,
+    the order of the rows, Atom Selection, Reset, Display As and the
+    messages for a chain with no atoms and a zone in two chains.)
   - Display > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

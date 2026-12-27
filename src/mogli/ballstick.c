@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.4.0
+   \version    V1.5.0
    \date       27.12.26
    \brief      Display > Display As: Wireframe, Ball and Stick or CPK
 
@@ -37,7 +37,9 @@
    radius LX_BALL_RADIUS, 0.2A) at each atom shown, over the bonds;
    Display > Display As > CPK draws a sphere of the atom's van der Waals
    radius instead (LxBallRadius()); Display > Display As > Wireframe
-   goes back to the bonds alone (as MoGLi starts) (gDisplayAs). Each
+   goes back to the bonds alone (as MoGLi starts) (gDisplayAs), for the
+   whole molecule: Display > Set Style gives atoms styles of their own
+   (LxAtomStyle(), setstyle.c), and Display As takes them away. Each
    sphere is its atom's colour (or its group's: Move Group, Torsion),
    darker if behind (depth cueing), as the bonds are, and shaded;
    OpenGL draws them (LxGLDraw(), glview.c; mog_gl.c's shaders), the
@@ -60,6 +62,9 @@
 -  V1.4.0    27.12.26 gBallRadius (0.3A at first); both set by File >
                       Preferences and mog.def (LxSetBallRadius(),
                       LxSetBondRadius(), LxSizesChanged())
+-  V1.5.0    27.12.26 Each atom's own style (Display > Set Style:
+                      LxAtomStyle()); Display As sets every atom's
+                      (LxClearStyles())
 
 *************************************************************************/
 /* Includes
@@ -141,20 +146,21 @@ double LxBondRadius(void)
    \param[in]     j        An atom (index into mol[])
    \return                 The radius of its sphere (A)
 
-   With Display As > Ball and Stick, gBallRadius for every atom.
-   With CPK, its van der Waals radius by its element, taken from the
-   first letter of its name after any digits, as LxAtomTypeColour()
-   takes it: carbon 1.8A, nitrogen 1.65A, oxygen 1.4A and anything else
-   1.5A.
+   With Ball and Stick (or Wireframe), gBallRadius. With CPK (the
+   atom's style, LxAtomStyle()), its van der Waals radius by its
+   element, taken from the first letter of its name after any digits,
+   as LxAtomTypeColour() takes it: carbon 1.8A, nitrogen 1.65A, oxygen
+   1.4A and anything else 1.5A.
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 gBallRadius, not LX_BALL_RADIUS
+-  27.12.26 By the atom's own style (Set Style)
 */
 double LxBallRadius(int j)
 {
    char *p;
 
-   if(gDisplayAs != LX_CPK) return(gBallRadius);
+   if(LxAtomStyle(j) != LX_CPK) return(gBallRadius);
 
    for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
    switch(toupper((unsigned char)*p))
@@ -180,10 +186,12 @@ double LxBallRadius(int j)
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 Sets gDisplayAs
+-  27.12.26 For every atom: none keeps a Set Style style
 */
 void LxBallAndStick(void)
 {
    gDisplayAs = LX_BALLSTICK;
+   LxClearStyles();                 /* the whole molecule */
    RefreshDisplay(TRUE);
 }
 
@@ -196,10 +204,12 @@ void LxBallAndStick(void)
    each atom from now on (LxBallRadius()).
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 For every atom: none keeps a Set Style style
 */
 void LxCPK(void)
 {
    gDisplayAs = LX_CPK;
+   LxClearStyles();                 /* the whole molecule */
    RefreshDisplay(TRUE);
 }
 
@@ -213,10 +223,12 @@ void LxCPK(void)
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 Sets gDisplayAs
+-  27.12.26 For every atom: none keeps a Set Style style
 */
 void LxWireframe(void)
 {
    gDisplayAs = LX_WIREFRAME;
+   LxClearStyles();                 /* the whole molecule */
    RefreshDisplay(TRUE);
 }
 

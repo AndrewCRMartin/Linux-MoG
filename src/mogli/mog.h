@@ -79,6 +79,11 @@ typedef struct
          chain[2];         /* Chain name                    */
    char  insert[2];        /* Linux: insertion code ("" for none), from
                               a version 2 MoG file's last column      */
+   int   style,            /* Linux: Display > Set Style: 0 as Display
+                              As, else LX_WIREFRAME + 1, LX_BALLSTICK
+                              + 1 or LX_CPK + 1 (setstyle.c)          */
+         sel,              /* Set Style's Atoms: LX_SEL_ALL ...      */
+         hidden;           /* Not shown, by sel                      */
 } ENTRY;
 /* Linux: Display > Atom Selection > Hydrogens and Display > Waters
    (src/mogli/atomsel.c). When off, hydrogens (an atom name starting H,
@@ -89,8 +94,30 @@ typedef struct
 extern int LxShowH,
            LxShowWater;
 int LxIsWater(char *resnam);
-#define LX_HIDE(j) ((!LxShowH && mol[(j)].atnam[0] == 'H') || \
+#define LX_HIDE(j) (mol[(j)].hidden ||                              \
+                    (!LxShowH && mol[(j)].atnam[0] == 'H') ||        \
                     (!LxShowWater && LxIsWater(mol[(j)].resnam)))
+/* Linux: Display > Set Style (src/mogli/setstyle.c): a style
+   (LX_WIREFRAME, LX_BALLSTICK, LX_CPK) and atom selection for atom
+   types, residue types, zones and chains. Its Atoms: all, no waters,
+   no hydrogens, a CA trace (CA atoms, each joined to the next
+   residue's), N, CA, C or N, CA, C, O. An atom's style (its own, else
+   Display As's); the next CA of a CA trace from atom j (-1 if none);
+   TRUE if any atom shown is not Wireframe or is in a trace (so that
+   the plots draw it as the display does); every atom back to Display
+   As's style (Display As does this); the menu item
+*/
+#define LX_SEL_ALL     0
+#define LX_SEL_NOWATER 1
+#define LX_SEL_NOH     2
+#define LX_SEL_CA      3
+#define LX_SEL_NCAC    4
+#define LX_SEL_NCACO   5
+int  LxAtomStyle(int j);
+int  LxTraceNext(int j);
+int  LxAnyStyled(void);
+void LxClearStyles(void);
+void LxSetStyle(void);
 /* Linux: an atom's label with its chain and insertion code, if it has
    either: "HIS L215A-CA" (src/mogli/atomlabel.c)
 */
@@ -105,6 +132,11 @@ int  LxSetZoneColour(char *spec1, char *spec2, int colour);
 /* The same without a message: 0, or 1 if either is not a residue
    specification, 2 if they give different chains */
 int  LxZoneColour(char *spec1, char *spec2, int colour);
+/* Each atom j of the zone spec1 to spec2, fn(j, data): its result as
+   LxZoneColour()'s; a chain's name as typed, without spaces around */
+int  LxZoneForEach(char *spec1, char *spec2,
+                   void (*fn)(int j, void *data), void *data);
+void LxChainName(const char *chain, char *name, int size);
 /* Set Colours' Chain: every atom of the chain and its bonds (FALSE, and
    a message, if there are none; src/mogli/colzone.c) */
 int  LxSetChainColour(char *chain, int colour);
