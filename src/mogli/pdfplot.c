@@ -8,7 +8,9 @@
    colour fills the picture, each bond and cross is drawn in the colour
    DrawIt() (rou2a.c) draws it in, darker if depth cueing makes it so,
    and the labels and the outline in the label colour (Colour > Set
-   Colours, Background Colour, Label Colour; src/mogli/colour.c).
+   Colours, Background Colour, Label Colour; src/mogli/colour.c). With
+   Display As > Ball and Stick or CPK, shaded spheres in those colours
+   (LxPSSpheres(), psballs.c).
 
    It is written, as PostScript, to a temporary file, which Ghostscript
    (gs, its pdfwrite device) makes the PDF file. With EPSF set in
@@ -101,7 +103,8 @@ static void colour_plot(char *FName)
       myputs(PSFile, "stroke\n");
    }
 
-   for(j = 0; j < NAtom; j++)
+   /* Display As > Ball and Stick or CPK: spheres, drawn here */
+   for(j = (LxPSSpheres(FALSE) ? NAtom : 0); j < NAtom; j++)
    {
       if(mol[j].unlinked)
       {

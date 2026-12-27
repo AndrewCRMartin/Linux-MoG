@@ -1,0 +1,392 @@
+/************************************************************************/
+/**
+
+   Program:    MoGLi
+   \file       psballs.c
+
+   \version    V1.0.1
+   \date       27.12.26
+   \brief      Display As's spheres in the PostScript and PDF plots
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   With Display > Display As > Ball and Stick or CPK, File > Plot >
+   PostScript (doPSPlot(), rou2b.c) and File > Plot > PDF (pdfplot.c)
+   draw the molecule as the display does: a sphere on each atom shown,
+   of its radius (LxBallRadius(), ballstick.c), and, for Ball and Stick,
+   the bonds between them (CPK's are inside its spheres).
+
+   Each sphere is a radial shading (PostScript's shfill, LanguageLevel
+   3), lit from the upper left as on the display: from a highlight to
+   its colour to a dark rim, in the screen's colours (darker if behind,
+   with depth cueing), as are Ball and Stick's bonds. In the PostScript
+   plot, on white paper, each sphere is outlined in black too, so that
+   light ones (white carbons) show, and a near-white bond is black.
+   With no depth buffer on paper, the spheres and bond halves are
+   painted back to front, each half from the rim of its own sphere, so
+   that nearer ones cover those behind. All of it is clipped to the
+   picture.
+
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    27.12.26 Original
+-  V1.0.1    27.12.26 The PostScript plot's spheres and bonds in colour,
+                      not grey
+
+*************************************************************************/
+/* Includes
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+#include "includes.h"
+#include "mog.h"
+#include "mylib:ps.h"
+
+/************************************************************************/
+/* Defines and macros
+*/
+#define LX_PS_SPHERE 0             /* a sphere: one atom              */
+#define LX_PS_HALF   1             /* a bond's half: a's to b         */
+
+/************************************************************************/
+/* Globals
+*/
+/* One thing to paint: a sphere or a bond's half, at depth z */
+typedef struct
+{
+   REAL z;
+   int  kind,
+        a,
+        b;
+}  LXPSITEM;
+
+/************************************************************************/
+/* Prototypes
+*/
+
+/************************************************************************/
+/*>static double pointsPerAngstrom(void)
+   -------------------------------------
+*//**
+
+   \return                 Points on the page for an Angstrom
+
+   The plot's scale, as ScaleForPlot() (rou2b.c) makes it: the part of
+   the molecule on the display, squared up, across the picture's larger
+   side.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static double pointsPerAngstrom(void)
+{
+   double width  = 2.0 * HalfScrWidth  * mol[0].h,
+          height = 2.0 * HalfScrHeight * mol[0].h / Aspect,
+          scale  = (width > height) ? width : height,
+          side   = (PSxpicsize > PSypicsize) ? PSxpicsize : PSypicsize;
+
+   return((scale > 0.0) ? side * 72.0 / scale : 0.0);
+}
+
+/************************************************************************/
+/*>static void atomPoints(int j, double *x, double *y)
+   ---------------------------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \param[out]    x        Its place on the page, in points
+   \param[out]    y
+
+   Where atom j is on the page (its PSx, PSy from ScaleForPlot(), as the
+   prologue's xunits and yunits make them).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void atomPoints(int j, double *x, double *y)
+{
+   double xoff = EPSF ? 0.0 : PSxoffset,
+          yoff = EPSF ? 0.0 : PSyoffset;
+
+   *x = (mol[j].PSx * PSxpicsize + xoff) * 72.0;
+   *y = (mol[j].PSy * PSypicsize + yoff) * 72.0;
+}
+
+/************************************************************************/
+/*>static int compareDepth(const void *p, const void *q)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     p        A thing to paint (LXPSITEM)
+   \param[in]     q        Another
+   \return                 <0 if p is further back than q, >0 if nearer
+
+   For qsort(): back to front; at the same depth, a bond's half before
+   a sphere, so that the sphere covers the half's end.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static int compareDepth(const void *p, const void *q)
+{
+   const LXPSITEM *a = (const LXPSITEM *)p,
+                  *b = (const LXPSITEM *)q;
+
+   if(a->z < b->z) return(-1);
+   if(a->z > b->z) return(1);
+   if(a->kind != b->kind) return((a->kind == LX_PS_HALF) ? -1 : 1);
+   return(a->a - b->a);
+}
+
+/************************************************************************/
+/*>static void rgb(int colour, double c[3])
+   ----------------------------------------
+*//**
+
+   \param[in]     colour   A colour (LX_RGB | 0xRRGGBB, or a standard
+                           colour)
+   \param[out]    c        Its red, green and blue, 0 to 1
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void rgb(int colour, double c[3])
+{
+   unsigned long v = lx_rgb(colour);
+
+   c[0] = ((v >> 16) & 0xFF) / 255.0;
+   c[1] = ((v >> 8)  & 0xFF) / 255.0;
+   c[2] = (v & 0xFF) / 255.0;
+}
+
+/************************************************************************/
+/*>static void psSphere(int j, double ppa, int paper)
+   --------------------------------------------------
+*//**
+
+   \param[in]     j        The atom (index into mol[])
+   \param[in]     ppa      Points for an Angstrom
+   \param[in]     paper    TRUE: outlined in black (the PostScript
+                           plot, on white paper)
+
+   Paints atom j's sphere: a radial shading from a highlight up and to
+   the left of its centre, through its colour (the screen's, darker if
+   behind), to a dark rim.
+
+-  27.12.26 Original   By: CLAUDE
+-  27.12.26 In colour for PostScript too (was white to grey)
+*/
+static void psSphere(int j, double ppa, int paper)
+{
+   char   buf[1024];
+   double x, y, r = LxBallRadius(j) * ppa,
+          c[3],
+          hi[3], lo[3];
+   int    k;
+
+   rgb(LxCue(LxBallColour(j), mol[j].z < 0.0), c);
+   for(k = 0; k < 3; k++)
+   {
+      hi[k] = 0.4 * c[k] + 0.6;
+      lo[k] = 0.25 * c[k];
+   }
+   atomPoints(j, &x, &y);
+
+   snprintf(buf, sizeof(buf),
+            "gsave %.6g %.6g translate %.6g dup scale\n"
+            "<< /ShadingType 3 /ColorSpace /DeviceRGB "
+            "/Coords [-0.35 0.35 0 0 0 1]\n"
+            "   /Function << /FunctionType 3 /Domain [0 1] "
+            "/Bounds [0.3] /Encode [0 1 0 1]\n"
+            "      /Functions [<< /FunctionType 2 /Domain [0 1] "
+            "/N 1 /C0 [%.6g %.6g %.6g] /C1 [%.6g %.6g %.6g] >>\n"
+            "                  << /FunctionType 2 /Domain [0 1] "
+            "/N 1 /C0 [%.6g %.6g %.6g] /C1 [%.6g %.6g %.6g] >>] >>\n"
+            ">> shfill\n",
+            x, y, r, hi[0], hi[1], hi[2], c[0], c[1], c[2],
+            c[0], c[1], c[2], lo[0], lo[1], lo[2]);
+   myputs(PSFile, buf);
+   if(paper)                         /* outlined, on white paper      */
+   {
+      snprintf(buf, sizeof(buf),
+               "newpath 0 0 1 0 360 arc %.6g setlinewidth 0 setgray "
+               "stroke\n", (r > 0.0) ? 0.5 / r : 0.0);
+      myputs(PSFile, buf);
+   }
+   myputs(PSFile, "grestore\n");
+}
+
+/************************************************************************/
+/*>static void psHalf(int a, int b, double ppa, int paper)
+   -------------------------------------------------------
+*//**
+
+   \param[in]     a        The bond's atom whose half this is
+   \param[in]     b        Its other atom
+   \param[in]     ppa      Points for an Angstrom
+   \param[in]     paper    TRUE: on white paper (PostScript), where a
+                           near-white half is drawn black instead
+
+   Paints the half of the bond a-b nearer a, from the rim of a's sphere
+   to the bond's middle (nothing if the sphere covers it), in its
+   atom's screen colour: thinner if a is behind, with depth cueing, as
+   the plots draw bonds.
+
+-  27.12.26 Original   By: CLAUDE
+-  27.12.26 In colour for PostScript too (was black), near-white
+            black on paper
+*/
+static void psHalf(int a, int b, double ppa, int paper)
+{
+   char   buf[512];
+   double xa, ya, xb, yb, dx, dy, len,
+          r = LxBallRadius(a) * ppa,
+          c[3];
+
+   atomPoints(a, &xa, &ya);
+   atomPoints(b, &xb, &yb);
+   dx  = (xb - xa) / 2.0;
+   dy  = (yb - ya) / 2.0;
+   len = sqrt(dx * dx + dy * dy);
+   if(len <= r) return;
+
+   rgb(LxHalfColour(a, DoGroups || DoTorsion), c);
+   if(paper && 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 0.85)
+   {
+      c[0] = c[1] = c[2] = 0.0;      /* white on white: black, then */
+   }
+   snprintf(buf, sizeof(buf),
+            "%.6g %.6g %.6g setrgbcolor %.6g setlinewidth newpath\n"
+            "%.6g %.6g moveto %.6g %.6g lineto stroke\n",
+            c[0], c[1], c[2],
+            (DepthCueFlag && mol[a].z < 0.0) ? 0.5 : 1.0,
+            xa + dx * r / len, ya + dy * r / len, xa + dx, ya + dy);
+   myputs(PSFile, buf);
+}
+
+/************************************************************************/
+/*>static int collectItems(LXPSITEM *items)
+   ----------------------------------------
+*//**
+
+   \param[out]    items    The spheres and, for Ball and Stick, the
+                           bond halves to paint, room for NAtom * (1 +
+                           2 * MAXLINK)
+   \return                 How many there are
+
+   A sphere for each atom shown, at its depth; for Ball and Stick, each
+   bond between two atoms shown as two halves, at the depth of each
+   half's middle.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static int collectItems(LXPSITEM *items)
+{
+   int  j, k, i,
+        n = 0;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      if(LX_HIDE(j)) continue;
+      items[n].z    = mol[j].z;
+      items[n].kind = LX_PS_SPHERE;
+      items[n].a    = items[n].b = j;
+      n++;
+      if(gDisplayAs != LX_BALLSTICK || mol[j].unlinked) continue;
+      for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
+      {
+         i = j + mol[j].link[k];
+         if(LX_HIDE(i)) continue;
+         items[n].z = (3.0 * mol[j].z + mol[i].z) / 4.0;
+         items[n].kind = LX_PS_HALF;
+         items[n].a = j; items[n].b = i;
+         n++;
+         items[n].z = (3.0 * mol[i].z + mol[j].z) / 4.0;
+         items[n].kind = LX_PS_HALF;
+         items[n].a = i; items[n].b = j;
+         n++;
+      }
+   }
+   return(n);
+}
+
+/************************************************************************/
+/*>int LxPSSpheres(int paper)
+   --------------------------
+*//**
+
+   \param[in]     paper    TRUE: the PostScript plot, on white paper
+                           (the spheres outlined in black); FALSE: the
+                           PDF plot, on the background colour
+   \return                 TRUE if it drew the molecule (Display As >
+                           Ball and Stick or CPK); FALSE for Wireframe,
+                           which the plot draws itself, as before
+
+   With Ball and Stick or CPK, writes the molecule to PSFile after
+   ScaleForPlot(): its spheres and (Ball and Stick) bonds, back to
+   front, clipped to the picture, in the screen's colours. The labels
+   are the caller's.
+
+-  27.12.26 Original   By: CLAUDE
+-  27.12.26 In colour for PostScript too: colour became paper
+*/
+int LxPSSpheres(int paper)
+{
+   LXPSITEM *items;
+   double   ppa;
+   int      n, i;
+
+   if(gDisplayAs == LX_WIREFRAME) return(FALSE);
+   if(NAtom <= 0) return(TRUE);
+
+   items = (LXPSITEM *)malloc((size_t)NAtom * (1 + 2 * MAXLINK) *
+                              sizeof(LXPSITEM));
+   if(items == NULL) return(FALSE);   /* as Wireframe, then */
+   n   = collectItems(items);
+   qsort(items, (size_t)n, sizeof(LXPSITEM), compareDepth);
+   ppa = pointsPerAngstrom();
+
+   myputs(PSFile, "gsave newpath 0 xunits 0 yunits moveto "
+                  "1 xunits 0 yunits lineto\n"
+                  "1 xunits 1 yunits lineto 0 xunits 1 yunits lineto "
+                  "closepath clip newpath 1 setlinecap\n");
+   for(i = 0; i < n; i++)
+   {
+      if(items[i].kind == LX_PS_SPHERE)
+         psSphere(items[i].a, ppa, paper);
+      else
+         psHalf(items[i].a, items[i].b, ppa, paper);
+   }
+   myputs(PSFile, "grestore\n");
+
+   free(items);
+   return(TRUE);
+}

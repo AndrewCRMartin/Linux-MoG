@@ -896,6 +896,70 @@ sys.exit(1 if missing else 0)
 EOS
    rm -f pl.pdf pl.ppm ep.pdf ep.def
 fi
+# Display As > Ball and Stick and CPK in the PostScript and PDF plots
+# (psballs.c): shaded spheres, which Ghostscript renders without
+# error; both in the screen's colours (many: shaded), PostScript on
+# white paper, PDF on the black background; CPK's
+# spheres cover more than Ball and Stick's; Wireframe's plots have no
+# spheres, as before
+if command -v gs >/dev/null; then
+   printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+      'file sw.ps' 'menu File/Plot/PostScript' \
+      'menu Display/Display As/Ball and Stick' \
+      'file sb.ps' 'menu File/Plot/PostScript' \
+      'file sb.pdf' 'menu File/Plot/PDF' \
+      'menu Display/Display As/CPK' \
+      'file sc.ps' 'menu File/Plot/PostScript' \
+      'file sc.pdf' 'menu File/Plot/PDF' 'quit 0' > sp.txt
+   prun sp.txt > sp.out || fail "spheres plot run"
+   grep -q shfill sw.ps && fail "Plot, Wireframe: spheres"
+   for f in sb.ps sb.pdf sc.ps sc.pdf; do
+      grep -q shfill "$f" 2>/dev/null || [ "${f##*.}" = pdf ] ||
+         fail "Plot, $f: no spheres"
+      gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 \
+         -sOutputFile="$f.ppm" "$f" > "$f.gs" 2>&1 ||
+         fail "Plot, $f: Ghostscript: $(head -3 "$f.gs" | tr '\n' '/')"
+   done
+   python3 -I - sb.ps.ppm sc.ps.ppm sb.pdf.ppm sc.pdf.ppm <<'EOS' ||
+import sys
+def ppm(f):
+    d = open(f, 'rb').read()
+    head, n = [], 0
+    while len(head) < 4:
+        e = d.index(b'\n', n)
+        line = d[n:e]; n = e + 1
+        if not line.startswith(b'#'): head += line.split()
+    w, h = int(head[1]), int(head[2])
+    px = d[n:n + w * h * 3]
+    return [bytes(px[i:i + 3]) for i in range(0, len(px), 3)]
+bad = []
+counts = {}
+for f in sys.argv[1:]:
+    p = ppm(f)
+    c = {}
+    for q in p:
+        c[q] = c.get(q, 0) + 1
+    many = [q for q, n in c.items() if n > 3]
+    counts[f] = c
+    if len(many) < 20:
+        bad.append('%s: %d colours, not shaded' % (f, len(many)))
+    if not any(q[0] != q[1] or q[1] != q[2] for q in many):
+        bad.append('%s: no colour, only greys' % f)
+    if '.pdf.' in f and b'\0\0\0' not in c:
+        bad.append('%s: no black background' % f)
+# drawn: not the paper's white (PostScript) or the background (PDF)
+def drawn(f, bg):
+    return sum(n for q, n in counts[f].items() if q != bg)
+if drawn('sc.ps.ppm', b'\xff\xff\xff') <= drawn('sb.ps.ppm', b'\xff\xff\xff'):
+    bad.append('PostScript: CPK no bigger than Ball and Stick')
+if drawn('sc.pdf.ppm', b'\0\0\0') <= drawn('sb.pdf.ppm', b'\0\0\0'):
+    bad.append('PDF: CPK no bigger than Ball and Stick')
+print('\n'.join(bad)) if bad else None
+sys.exit(1 if bad else 0)
+EOS
+      fail "Plot with spheres: pictures"
+   rm -f sp.txt sp.out sw.ps sb.ps sb.pdf sc.ps sc.pdf ./*.ppm ./*.gs
+fi
 # No Ghostscript: a message, no PDF and no .ps left
 printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
 AMIGA_ROOT=$PWD/amiga \

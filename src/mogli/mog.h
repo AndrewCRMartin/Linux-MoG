@@ -160,6 +160,11 @@ extern int gDisplayAs;
 void LxBallAndStick(void);
 void LxCPK(void);
 void LxWireframe(void);
+/* The PostScript and PDF plots: Display As's spheres (and Ball and
+   Stick's bonds) in colour, TRUE if drawn; paper TRUE outlined, for
+   PostScript's white paper (psballs.c)
+*/
+int  LxPSSpheres(int paper);
 /* A sphere's colour (glview.c) */
 int  LxBallColour(int j);
 double LxBallRadius(int j);    /* a sphere's radius (A) */

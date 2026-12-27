@@ -639,10 +639,14 @@ SpinTorTrue(int step)
    Actually plots a PostScript file. Calls ScaleForPlot().
    19.05.92 ANSIed
    08.12.92 Added support for crosses on unlinked atoms (oops!).
+   27.12.26 Linux: Display As > Ball and Stick or CPK: shaded spheres
+            (and bonds), in colour, in place of the bonds and crosses
+            (LxPSSpheres(), psballs.c) (By: CLAUDE)
 */
 doPSPlot(char *FName)
 {
-   int   linknum,
+   int   lxSpheres,
+         linknum,
          offset,
          behind   = FALSE,
          first    = TRUE,
@@ -671,9 +675,11 @@ doPSPlot(char *FName)
    }
    myputs(PSFile,"newpath\n");
    ScaleForPlot();
+   /* Linux: the spheres of Display As, if chosen, drawn here */
+   lxSpheres = LxPSSpheres(TRUE);
    
    /* For each atom */
-   for(j=0;j<NAtom;j++)
+   for(j=0;j<NAtom && !lxSpheres;j++)
    {
       linknum = 0;
 
