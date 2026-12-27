@@ -87,7 +87,19 @@ panel's and status bar's colour).
     directory" below), else in $XDG_CONFIG_HOME/mog/preferences
     (~/.config/mogli/preferences). They are read from $MOG_DATA if there,
     else from ~/.config/mogli (or ~/.config/mog, from before MoG was
-    renamed MoGLi, until they are first saved). (The tests use MOG_GTK_PREFS=file.)
+    renamed MoGLi, until they are first saved). (The tests use
+    MOG_GTK_PREFS=file.) Under Display, its Ball size slider sets Ball
+    and Stick's spheres' radius, 0.10A to 0.75A (0.30A at first), and
+    Stick size the bonds' (cylinders') radius, in Wireframe and Ball
+    and Stick, 0.00A to 0.75A (0.00A at first): at 0.00A, and whenever
+    a bond would be thinner, it is drawn a pixel across. Both go in
+    hundredths of an Angstrom; OK redraws the display with them. They
+    are not kept with the speed but in mog.def, as BALLRADIUS r and
+    STICKRADIUS r (A): File > Defaults > Write writes them, and mog.def
+    (at the start) and Defaults > Read read them, kept to those ranges.
+    (LxPreferenceSizes(), LxDialogScalePlaces(): src/gtk/mog_gtk.c;
+    gBallRadius, gBondRadius: src/mogli/ballstick.c; ctest mog_gtk:
+    measured in the picture, written, read, kept to their ranges.)
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 
@@ -229,21 +241,27 @@ panel's and status bar's colour).
     mog_gtk: moved and recentred, the same picture as recentred alone.)
   - The bonds (Wireframe and Ball and Stick) are cylinders, each half
     in its atom's colour (or its group's), darker if behind with depth
-    cueing. Their radius (gBondRadius, LX_BOND_RADIUS in mog.h) is 0A
-    for now, which draws them a pixel across, as the lines were: one
-    pixel for each step along the bond's longer axis, its halves
-    meeting with no gap. Whatever the radius, a cylinder is never
-    drawn thinner than that, and under 3 pixels across it is plain
+    cueing. Their radius (gBondRadius: File > Preferences' Stick size,
+    mog.def's STICKRADIUS) is 0A at first, which draws them a pixel
+    across, as the lines were: one pixel for each step along the
+    bond's longer axis, its halves meeting with no gap. Whatever the
+    radius, a cylinder is never drawn thinner than that, and under 3 pixels across it is plain
     (as a line); wider, it is shaded as the spheres are, and at the
     depth of its surface, so that it runs into the spheres. OpenGL
     draws each half as a rectangle from its atom to the bond's middle
     (glview.c's bondVertices(); mog_gl.c's shaders). CPK's bonds,
     inside its spheres, are left out; an unbonded atom's cross is
-    still lines. (ctest mog_gl and mog_gtk pass unchanged; the
-    pictures are not pixel for pixel those of the lines: where a bond
-    passes exactly between two pixels, a cylinder may take the other.)
+    still lines. Where the bonds are thicker than the spheres (or in
+    Wireframe), each bonded atom has a sphere of the bonds' radius, a
+    joint, rounding off where they meet (none under 3 pixels across).
+    Ball and Stick's plots (File > Plot) draw the bonds as wide too.
+    (ctest mog_gl and mog_gtk; at 0A the pictures are not pixel for
+    pixel those of the lines: where a bond passes exactly between two
+    pixels, a cylinder may take the other.)
   - Display > Display As > Ball and Stick: a small sphere (radius
-    0.2A, LX_BALL_RADIUS in mog.h, and at least a pixel) on each atom
+    0.3A at first, LX_BALL_RADIUS in mog.h: gBallRadius, File >
+    Preferences' Ball size, mog.def's BALLRADIUS; and at least a pixel)
+    on each atom
     shown, in its atom's colour (or its group's, in Move Group and
     Torsion), darker if behind with depth cueing, and shaded: lit from
     the upper left and in front, with a highlight. OpenGL draws each

@@ -45,7 +45,8 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 43        /* Linux: BACKCOLOUR, CHAIN, DIMMING */
+#define NCOMM 45        /* Linux: BACKCOLOUR, CHAIN, DIMMING,
+                           BALLRADIUS, STICKRADIUS */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -149,10 +150,15 @@ int  LxAtomTypeColour(int j);
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
 /* Display > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
-   Stick (a sphere of radius LX_BALL_RADIUS, A, on each atom) or CPK
-   (a sphere of its van der Waals radius)
+   Stick (a sphere of radius gBallRadius, A, on each atom: at first
+   LX_BALL_RADIUS; File > Preferences' Ball size and mog.def's
+   BALLRADIUS, LX_BALL_RADIUS_MIN to _MAX) or CPK (a sphere of its van
+   der Waals radius)
 */
-#define LX_BALL_RADIUS 0.2
+#define LX_BALL_RADIUS     0.3
+#define LX_BALL_RADIUS_MIN 0.1
+#define LX_BALL_RADIUS_MAX 0.75
+extern double gBallRadius;
 #define LX_WIREFRAME   0
 #define LX_BALLSTICK   1
 #define LX_CPK         2
@@ -177,12 +183,18 @@ int  LxNearWhite(const double c[3]);
 int  LxBallColour(int j);
 double LxBallRadius(int j);    /* a sphere's radius (A) */
 /* The bonds' cylinders (Wireframe and Ball and Stick): their radius
-   (A), gBondRadius; LX_BOND_RADIUS, 0, is a pixel across, as thin as
-   can be seen (ballstick.c)
+   (A), gBondRadius (File > Preferences' Stick size and mog.def's
+   STICKRADIUS, up to LX_BOND_RADIUS_MAX); LX_BOND_RADIUS, 0, is a
+   pixel across, as thin as can be seen (ballstick.c). A radius set
+   (Preferences, mog.def), within its range, and the display redrawn
 */
-#define LX_BOND_RADIUS 0.0
+#define LX_BOND_RADIUS     0.0
+#define LX_BOND_RADIUS_MAX 0.75
 extern double gBondRadius;
 double LxBondRadius(void);
+void   LxSetBallRadius(double r);
+void   LxSetBondRadius(double r);
+void   LxSizesChanged(void);
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():

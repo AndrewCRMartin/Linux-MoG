@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       27.12.26
    \brief      Display > Display As: Wireframe, Ball and Stick or CPK
 
@@ -57,6 +57,9 @@
 -  V1.2.0    27.12.26 Shaded, by OpenGL alone: no LxDrawBalls() or
                       LxBallOrder()
 -  V1.3.0    27.12.26 The bonds' cylinders: gBondRadius, LxBondRadius()
+-  V1.4.0    27.12.26 gBallRadius (0.3A at first); both set by File >
+                      Preferences and mog.def (LxSetBallRadius(),
+                      LxSetBondRadius(), LxSizesChanged())
 
 *************************************************************************/
 /* Includes
@@ -85,6 +88,9 @@ int gDisplayAs = LX_WIREFRAME;
 /* The radius (A) of the bonds' cylinders: 0, as thin as can be seen
    (a pixel), as the lines were */
 double gBondRadius = LX_BOND_RADIUS;
+
+/* Ball and Stick's spheres' radius (A) */
+double gBallRadius = LX_BALL_RADIUS;
 
 /************************************************************************/
 /* Prototypes
@@ -135,19 +141,20 @@ double LxBondRadius(void)
    \param[in]     j        An atom (index into mol[])
    \return                 The radius of its sphere (A)
 
-   With Display As > Ball and Stick, LX_BALL_RADIUS for every atom.
+   With Display As > Ball and Stick, gBallRadius for every atom.
    With CPK, its van der Waals radius by its element, taken from the
    first letter of its name after any digits, as LxAtomTypeColour()
    takes it: carbon 1.8A, nitrogen 1.65A, oxygen 1.4A and anything else
    1.5A.
 
 -  27.12.26 Original   By: CLAUDE
+-  27.12.26 gBallRadius, not LX_BALL_RADIUS
 */
 double LxBallRadius(int j)
 {
    char *p;
 
-   if(gDisplayAs != LX_CPK) return(LX_BALL_RADIUS);
+   if(gDisplayAs != LX_CPK) return(gBallRadius);
 
    for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
    switch(toupper((unsigned char)*p))
@@ -210,5 +217,58 @@ void LxCPK(void)
 void LxWireframe(void)
 {
    gDisplayAs = LX_WIREFRAME;
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>void LxSetBallRadius(double r)
+   ------------------------------
+*//**
+
+   \param[in]     r        Ball and Stick's spheres' radius (A)
+
+   Sets gBallRadius, within LX_BALL_RADIUS_MIN to LX_BALL_RADIUS_MAX
+   (mog.def's BALLRADIUS).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxSetBallRadius(double r)
+{
+   if(r < LX_BALL_RADIUS_MIN) r = LX_BALL_RADIUS_MIN;
+   if(r > LX_BALL_RADIUS_MAX) r = LX_BALL_RADIUS_MAX;
+   gBallRadius = r;
+}
+
+/************************************************************************/
+/*>void LxSetBondRadius(double r)
+   ------------------------------
+*//**
+
+   \param[in]     r        The bonds' cylinders' radius (A)
+
+   Sets gBondRadius, within 0 (a pixel across) to LX_BOND_RADIUS_MAX
+   (mog.def's STICKRADIUS).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxSetBondRadius(double r)
+{
+   if(r < 0.0)                r = 0.0;
+   if(r > LX_BOND_RADIUS_MAX) r = LX_BOND_RADIUS_MAX;
+   gBondRadius = r;
+}
+
+/************************************************************************/
+/*>void LxSizesChanged(void)
+   -------------------------
+*//**
+
+   The ball or stick size has changed (File > Preferences, mog.def read
+   by File > Defaults > Read): the display redrawn.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxSizesChanged(void)
+{
    RefreshDisplay(TRUE);
 }

@@ -1785,19 +1785,124 @@ static void prefs_save(void)
    g_key_file_free(k);
 }
 
+/* The sizes (LxPreferenceSizes()): the ball's and stick's radii (A),
+   their ranges, and what is called when OK changes them */
+static double *sBallSize   = NULL,
+              *sStickSize  = NULL;
+static double  sBallRange[2], sStickRange[2];
+static void  (*sSizesChanged)(void) = NULL;
+
+/************************************************************************/
+/*>void LxPreferenceSizes(double *ball, double ballMin, double ballMax,
+                          double *stick, double stickMin,
+                          double stickMax, void (*changed)(void))
+   -----------------------------------------------------------------
+*//**
+
+   \param[in,out] ball     The ball's radius (A)
+   \param[in]     ballMin  Its least
+   \param[in]     ballMax  Its greatest
+   \param[in,out] stick    The stick's radius (A)
+   \param[in]     stickMin Its least
+   \param[in]     stickMax Its greatest
+   \param[in]     changed  Called when File > Preferences' OK changes
+                           them (to redraw)
+
+   File > Preferences gets a Display heading with sliders for these,
+   Ball size and Stick size, to a hundredth of an Angstrom.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxPreferenceSizes(double *ball, double ballMin, double ballMax,
+                       double *stick, double stickMin, double stickMax,
+                       void (*changed)(void))
+{
+   sBallSize      = ball;
+   sBallRange[0]  = ballMin;
+   sBallRange[1]  = ballMax;
+   sStickSize     = stick;
+   sStickRange[0] = stickMin;
+   sStickRange[1] = stickMax;
+   sSizesChanged  = changed;
+}
+
+/* An Angstrom size in hundredths, and back */
+#define LX_CENTI(a)   ((int)floor((a) * 100.0 + 0.5))
+#define LX_UNCENTI(c) ((c) / 100.0)
+
+/************************************************************************/
+/*>static void sizeSliders(LxDialog *d, int *ball, int *stick)
+   -----------------------------------------------------------
+*//**
+
+   \param[in]     d        File > Preferences' dialog
+   \param[out]    ball     The ball's radius, in hundredths of an A
+   \param[out]    stick    The stick's
+
+   The Display heading and its Ball size and Stick size sliders, if
+   LxPreferenceSizes() gave them (script entries 1 and 2).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void sizeSliders(LxDialog *d, int *ball, int *stick)
+{
+   if(!sBallSize || !sStickSize) return;
+   *ball  = LX_CENTI(*sBallSize);
+   *stick = LX_CENTI(*sStickSize);
+   lx_dialog_heading(d, "Display");
+   LxDialogScalePlaces(d, "Ball size", ball, LX_CENTI(sBallRange[0]),
+                       LX_CENTI(sBallRange[1]), 2, "\xc3\x85");
+   LxDialogScalePlaces(d, "Stick size", stick, LX_CENTI(sStickRange[0]),
+                       LX_CENTI(sStickRange[1]), 2, "\xc3\x85");
+}
+
+/************************************************************************/
+/*>static void setSizes(int ball, int stick)
+   -----------------------------------------
+*//**
+
+   \param[in]     ball     The ball's radius, in hundredths of an A
+   \param[in]     stick    The stick's
+
+   After File > Preferences' OK: the sizes set (within their ranges)
+   and, if either changed, the function LxPreferenceSizes() gave
+   called.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void setSizes(int ball, int stick)
+{
+   double b, s;
+
+   if(!sBallSize || !sStickSize) return;
+   b = CLAMP(LX_UNCENTI(ball),  sBallRange[0],  sBallRange[1]);
+   s = CLAMP(LX_UNCENTI(stick), sStickRange[0], sStickRange[1]);
+   if(LX_CENTI(b) == LX_CENTI(*sBallSize) &&
+      LX_CENTI(s) == LX_CENTI(*sStickSize)) return;
+   *sBallSize  = b;
+   *sStickSize = s;
+   if(sSizesChanged) sSizesChanged();
+}
+
+/* File > Preferences: the animation speed, kept in the preferences
+   file; and the ball and stick sizes (LxPreferenceSizes()), kept in
+   mog.def by File > Defaults > Write
+   27.12.26 Ball size and Stick size (By: CLAUDE) */
 void lx_preferences(void)
 {
    LxDialog *d;
-   int       fps;
+   int       fps, ball = 0, stick = 0;
    if(!prefs_loaded) prefs_load();
    fps = anim_fps;
    d = lx_dialog_new("MoGLi Preferences", NULL);
    lx_dialog_heading(d, "Animation");
    lx_dialog_scale(d, "Speed", &fps, FPS_MIN, FPS_MAX, "fps");
+   sizeSliders(d, &ball, &stick);
    if(lx_dialog_run(d, "_OK", NULL) == LX_OK)
    {
       anim_fps = CLAMP(fps, FPS_MIN, FPS_MAX);
       prefs_save();
+      setSizes(ball, stick);
    }
    lx_dialog_free(d);
 }
@@ -2401,9 +2506,14 @@ void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
    own label (the scale's own value is grey, and apart from the unit) */
 static void scale_value(GtkRange *r, gpointer l)
 {
-   const char *unit = g_object_get_data(G_OBJECT(l), "unit");
-   char *t = g_strdup_printf("%d%s%s", (int)(gtk_range_get_value(r) + 0.5),
-                             unit && *unit != ' ' ? " " : "", unit ? unit : "");
+   const char *unit   = g_object_get_data(G_OBJECT(l), "unit");
+   int         places = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(l),
+                                                          "places"));
+   char *t = g_strdup_printf("%.*f%s%s", places,
+                             (int)(gtk_range_get_value(r) + 0.5) /
+                                pow(10.0, places),
+                             unit && *unit != ' ' ? " " : "",
+                             unit ? unit : "");
    gtk_label_set_text(GTK_LABEL(l), t);
    g_free(t);
 }
@@ -2413,11 +2523,42 @@ static void scale_value(GtkRange *r, gpointer l)
 int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
                     int max, const char *unit)
 {
+   return(LxDialogScalePlaces(d, label, value, min, max, 0, unit));
+}
+
+/************************************************************************/
+/*>int LxDialogScalePlaces(LxDialog *d, const char *label, int *value,
+                           int min, int max, int places,
+                           const char *unit)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     d        The dialog
+   \param[in]     label    The slider's label (or NULL)
+   \param[in,out] value    Its value, in whole steps: set when the
+                           dialog's OK (or Apply) is pressed
+   \param[in]     min      The least value, in steps
+   \param[in]     max      The greatest
+   \param[in]     places   Decimal places: each step is 10^-places,
+                           and the value shown so ("0.30" for 30 with
+                           places 2)
+   \param[in]     unit     Shown after the value
+   \return                 Its entry number, by which a script sets it
+                           (in steps)
+
+   lx_dialog_scale() (places 0), shown with decimal places.
+
+-  27.12.26 Original (lx_dialog_scale()'s body)   By: CLAUDE
+*/
+int LxDialogScalePlaces(LxDialog *d, const char *label, int *value,
+                        int min, int max, int places, const char *unit)
+{
    GtkWidget *sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
                                             min, max, 1);
    GtkWidget *l;
    Field     *f = &d->f[d->nf++];
    char      *t;
+   double     unitStep = pow(10.0, places);
    if(label) row_label(d, label);
    gtk_scale_set_digits(GTK_SCALE(sc), 0);
    gtk_scale_set_draw_value(GTK_SCALE(sc), FALSE);
@@ -2425,10 +2566,10 @@ int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
    /* filling the dialog, unless lined up with colour rows (their empty
       column at the right takes the spare width) */
    gtk_widget_set_hexpand(sc, d->wide <= 2);
-   t = g_strdup_printf("%d", min);
+   t = g_strdup_printf("%.*f", places, min / unitStep);
    gtk_scale_add_mark(GTK_SCALE(sc), min, GTK_POS_BOTTOM, t);
    g_free(t);
-   t = g_strdup_printf("%d", max);
+   t = g_strdup_printf("%.*f", places, max / unitStep);
    gtk_scale_add_mark(GTK_SCALE(sc), max, GTK_POS_BOTTOM, t);
    g_free(t);
    f->kind = F_SCALE; f->w = sc; f->value = value;
@@ -2438,6 +2579,7 @@ int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
    l = gtk_label_new(NULL);
    g_object_set_data_full(G_OBJECT(l), "unit", g_strdup(unit ? unit : ""),
                           g_free);
+   g_object_set_data(G_OBJECT(l), "places", GINT_TO_POINTER(places));
    gtk_widget_set_halign(l, GTK_ALIGN_START);
    gtk_widget_set_valign(l, GTK_ALIGN_START);
    gtk_widget_set_margin_top(l, 5);

@@ -61,7 +61,9 @@ static GtkWidget       *gl_area = NULL;
    (or the mean of a and b's), nearer smaller, LX_GL_DEPTH A each way.
    A sphere's vertex (ball 1) is a corner of the square around it, off
    (+-r, +-r) in A, scaled as the atom is but at least a pixel across:
-   uv is where in the square (-1 to 1), for the fragment shader.
+   uv is where in the square (-1 to 1), for the fragment shader. A
+   joint's (ball 3) is the same, but none (the square of no size)
+   under 3 pixels across, where the bonds are plain lines.
    A cylinder's vertex (ball 2: a bond's half, cylinder()) is a corner
    of the rectangle from atom a's pixel to the bond's middle (off.x 0
    or 1), off.y (-1 or 1) its side: as wide as the cylinder (radius,
@@ -133,19 +135,21 @@ static const char *vs_src =
    "      p = trunc((p + pixel(b, hb)) / 2.0);\n"
    "      z = (z + (view * vec4(b, 1.0)).z) / 2.0;\n"
    "   }\n"
-   "   sphere = ball;\n"
+   "   sphere = ball > 2.5 ? 1.0 : ball;\n"
    "   rad    = 0.0;\n"
    "   uv     = vec2(0.0);\n"
    "   p     += 0.5;\n"
-   "   if(ball > 0.5 && ball < 1.5)\n"
+   "   if((ball > 0.5 && ball < 1.5) || ball > 2.5)\n"
    "   {\n"
    "      rad = abs(off.x);\n"
    "      uv  = off / rad;\n"
-   "      p  += off * vec2(1.0, aspect) * max(zoom / ha, 1.0 / rad);\n"
+   "      if(ball < 2.5 || 2.0 * rad * zoom / ha >= 3.0)\n"
+   "         p += off * vec2(1.0, aspect) *\n"
+   "              max(zoom / ha, 1.0 / rad);\n"
    "   }\n"
    "   else if(ball < 0.5) p += off;\n"
    "   side = vec2(0.0);\n"
-   "   if(ball > 1.5) cylinder(p, z);\n"
+   "   if(ball > 1.5 && ball < 2.5) cylinder(p, z);\n"
    "   cz = z;\n"
    "   vz = z;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"

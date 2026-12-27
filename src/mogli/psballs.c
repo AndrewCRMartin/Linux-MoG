@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       27.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
@@ -67,6 +67,7 @@
                       not grey
 -  V1.1.0    27.12.26 Three styles (LX_PLOT_*): PDF, PostScript > Colour
                       and PostScript > Black & White (grey again)
+-  V1.2.0    27.12.26 Ball and Stick's bonds as wide as Stick size
 
 *************************************************************************/
 /* Includes
@@ -292,11 +293,12 @@ static void psSphere(int j, double ppa, int style)
 -  27.12.26 In colour for PostScript too (was black), near-white
             black on paper
 -  27.12.26 style: black again for Black & White
+-  27.12.26 As wide as the bonds' cylinders (Stick size), if wider
 */
 static void psHalf(int a, int b, double ppa, int style)
 {
    char   buf[512];
-   double xa, ya, xb, yb, dx, dy, len,
+   double xa, ya, xb, yb, dx, dy, len, width,
           r = LxBallRadius(a) * ppa,
           c[3];
 
@@ -313,11 +315,13 @@ static void psHalf(int a, int b, double ppa, int style)
    {
       c[0] = c[1] = c[2] = 0.0;      /* black (white on white)        */
    }
+   width = (DepthCueFlag && mol[a].z < 0.0) ? 0.5 : 1.0;
+   if(2.0 * LxBondRadius() * ppa > width)       /* Stick size */
+      width = 2.0 * LxBondRadius() * ppa;
    snprintf(buf, sizeof(buf),
             "%.6g %.6g %.6g setrgbcolor %.6g setlinewidth newpath\n"
             "%.6g %.6g moveto %.6g %.6g lineto stroke\n",
-            c[0], c[1], c[2],
-            (DepthCueFlag && mol[a].z < 0.0) ? 0.5 : 1.0,
+            c[0], c[1], c[2], width,
             xa + dx * r / len, ya + dy * r / len, xa + dx, ya + dy);
    myputs(PSFile, buf);
 }

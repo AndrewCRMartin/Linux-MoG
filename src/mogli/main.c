@@ -730,6 +730,10 @@ OpenDisplay(void)
    HalfScrHeight = ScrHeight/2.0;
    /* File > Preferences, before Quit */
    lx_menu_add(0,"Quit","Preferences",lx_preferences);
+   /* Its Ball size and Stick size (ballstick.c; 27.12.26 By: CLAUDE) */
+   LxPreferenceSizes(&gBallRadius,LX_BALL_RADIUS_MIN,
+                     LX_BALL_RADIUS_MAX,&gBondRadius,0.0,
+                     LX_BOND_RADIUS_MAX,LxSizesChanged);
    /* File > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
    lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
    /* File > Plot > PostScript: Colour (Ctrl+P) or Black & White

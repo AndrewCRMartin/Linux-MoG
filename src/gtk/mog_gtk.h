@@ -248,10 +248,21 @@ void             lx_dialog_reload(LxDialog *d);   /* buffers -> fields   */
  * returns) */
 int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
                                  int min, int max, const char *unit);
+/* The same, each step 10^-places, shown with those decimal places */
+int              LxDialogScalePlaces(LxDialog *d, const char *label,
+                                     int *value, int min, int max,
+                                     int places, const char *unit);
 /* File > Preferences: the animation speed (frames a second while a
  * panel button is held, 2 to 50, 10 at first), kept in
  * $XDG_CONFIG_HOME/mog/preferences */
 void             lx_preferences(void);
+/* File > Preferences' Display sliders, Ball size and Stick size: the
+   radii (A) they set, their ranges, and what is called (to redraw)
+   when OK changes them */
+void             LxPreferenceSizes(double *ball, double ballMin,
+                                   double ballMax, double *stick,
+                                   double stickMin, double stickMax,
+                                   void (*changed)(void));
 /* A GTK-only item in menu number menu, before the item labelled before
  * (NULL: at the end); the Amiga menus' item numbers stay as they were.
  * With fn NULL, the item has a sub-menu, which lx_submenu_add() fills */

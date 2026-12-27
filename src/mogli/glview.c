@@ -170,6 +170,7 @@ static void Rgb(int colour, float c[3])
 #define LX_GL_LINE     0.0f
 #define LX_GL_SPHERE   1.0f
 #define LX_GL_CYLINDER 2.0f
+#define LX_GL_CAP      3.0f   /* a sphere, unless under 3 pixels   */
 static float sKind   = LX_GL_LINE,
              sRadius = 0.0f;
 
@@ -199,30 +200,34 @@ static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
 }
 
 /************************************************************************/
-/*>static void ballVertices(int j)
-   -------------------------------
+/*>static void ballVertices(int j, double radius, float kind)
+   ----------------------------------------------------------
 *//**
 
    \param[in]     j        An atom (index into mol[])
+   \param[in]     radius   Its sphere's radius (A)
+   \param[in]     kind     LX_GL_SPHERE, or LX_GL_CAP: a bonds' joint,
+                           not drawn under 3 pixels across
 
-   Atom j's sphere (Display As > Ball and Stick or CPK) for OpenGL: the
-   square around it, radius LxBallRadius() (A), as two triangles; the
-   fragment shader keeps its circle, shaded, at the depth of the
-   sphere's surface (mog_gl.c).
+   Atom j's sphere (Display As > Ball and Stick or CPK, or a joint)
+   for OpenGL: the square around it, as two triangles; the fragment
+   shader keeps its circle, shaded, at the depth of the sphere's
+   surface (mog_gl.c).
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 The radius from LxBallRadius()
 -  27.12.26 A square, shaded by OpenGL, in place of a flat disc
+-  27.12.26 radius and kind given: joints too
 */
-static void ballVertices(int j)
+static void ballVertices(int j, double radius, float kind)
 {
    static const float corner[6][2] = {{-1,-1}, {1,-1}, {1,1},
                                       {-1,-1}, {1,1},  {-1,1}};
    int   k,
          colour = LxBallColour(j);
-   float r      = (float)LxBallRadius(j);
+   float r      = (float)radius;
 
-   sKind = LX_GL_SPHERE;
+   sKind = kind;
    for(k = 0; k < 6; k++)
    {
       Vertex(j, j, 0, r * corner[k][0], r * corner[k][1], colour);
@@ -305,20 +310,31 @@ static void glBonds(void)
    With Display As > Ball and Stick or CPK chosen, the spheres of the
    atoms shown (not hidden by Atom Selection or Waters), after the
    bonds (OpenGL's depth buffer puts the nearer over the further).
+   Where the bonds are thicker than that (or Wireframe has no
+   spheres), each bonded atom gets a joint: a sphere of the bonds'
+   radius, rounding off where they meet (none if too small to see).
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 CPK too
 -  27.12.26 Not sorted: the depth buffer does it
+-  27.12.26 Joints, for thick bonds
 */
 static void glBalls(void)
 {
-   int j;
-
-   if(gDisplayAs == LX_WIREFRAME) return;
+   int    j;
+   double ball,
+          stick = LxBondRadius();
 
    for(j = 0; j < NAtom; j++)
    {
-      if(!LX_HIDE(j)) ballVertices(j);
+      if(LX_HIDE(j)) continue;
+      ball = (gDisplayAs == LX_WIREFRAME) ? 0.0 : LxBallRadius(j);
+      if(ball > 0.0 && ball >= stick)
+         ballVertices(j, ball, LX_GL_SPHERE);
+      else if(stick > 0.0 && !mol[j].unlinked)
+         ballVertices(j, stick, LX_GL_CAP);
+      else if(ball > 0.0)
+         ballVertices(j, ball, LX_GL_SPHERE);
    }
 }
 
@@ -344,7 +360,7 @@ int LxGLDraw(struct RastPort *ras_p)
    }
    lines = NVerts;
    glBonds();                    /* cylinders                     */
-   glBalls();                    /* Display As > Ball and Stick   */
+   glBalls();                    /* Display As's spheres; joints  */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);

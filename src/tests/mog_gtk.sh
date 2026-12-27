@@ -1157,6 +1157,77 @@ EOS
    fail "CPK: the spheres' radii"
 rm -f cpk4.mog cpk4.txt cpk4.png
 
+# File > Preferences' Ball size and Stick size (entries 1 and 2, in
+# hundredths of an A), and mog.def's BALLRADIUS and STICKRADIUS. One
+# horizontal bond: Ball and Stick's spheres 0.3A at first, its bond a
+# pixel thick (Stick size 0); set to 0.6A and 0.25A, measured in the
+# picture (to within a pixel), Wireframe's bond as thick; Defaults >
+# Write writes them, mog.def (at start) and Defaults > Read read them,
+# kept to 0.1-0.75A and 0-0.75A; Cancel changes nothing
+printf '%s\n' '    2' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
+   '  -1.500   0.000   0.000    1    0    0    0 CA   Xx      1 0' \
+   '   1.500   0.000   0.000    0    0    0    0 CB   Xx      1 0' \
+   > bs2.mog
+printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Display As/Ball and Stick' 'png bsa.png' 'view' \
+   'entry 1 60' 'entry 2 25' 'dialog cancel' 'menu File/Preferences' \
+   'png bsn.png' \
+   'entry 1 60' 'entry 2 25' 'dialog ok' 'menu File/Preferences' \
+   'png bsb.png' 'menu Display/Display As/Wireframe' 'png bsc.png' \
+   'file bs.def' 'menu File/Defaults/Write' 'quit 0' > bs2.txt
+prun bs2.txt > bs2.out || fail "Ball and Stick sizes run"
+grep -qx 'BALLRADIUS 0.60' bs.def && grep -qx 'STICKRADIUS 0.25' bs.def ||
+   fail "Defaults > Write: $(grep RADIUS bs.def | tr '\n' ' ')"
+cmp -s bsa.png bsn.png || fail "Preferences Cancel changed the sizes"
+python3 -I - bs2.out "$(dirname "$0")/pngdiff.py" <<'EOS' ||
+import sys
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+at = {}
+for l in open(sys.argv[1]):
+    f = l.split()
+    if l.startswith('VIEW: ') and f[1].isdigit():
+        at[int(f[1])] = (float(f[5]), int(f[6]), int(f[7]))
+s, x0, y = at[0]
+x1 = at[1][1]
+def run(f, x, y):
+    # the drawn pixels up and down from (x, y), in column x
+    w, h, rows = pixels(f)
+    bg = rows[0][0]
+    a = b = y
+    while a > 0 and rows[a - 1][x] != bg: a -= 1
+    while b < h - 1 and rows[b + 1][x] != bg: b += 1
+    return b - a + 1
+bad = []
+mid = (x0 + x1) // 2
+for f, ball, stick in [('bsa.png', 0.3, 0.0), ('bsb.png', 0.6, 0.25),
+                       ('bsc.png', None, 0.25)]:
+    if ball is not None:
+        got = (run(f, x0, y) - 1) / 2 * s
+        if abs(got - ball) > s:
+            bad.append('%s: ball %.2f, not %.2f' % (f, got, ball))
+    want = max(1, 2 * stick / s)
+    got = run(f, mid, y)
+    if abs(got - want) > 1.01:
+        bad.append('%s: stick %d pixels, not %.1f' % (f, got, want))
+print('\n'.join(bad)) if bad else None
+sys.exit(1 if bad else 0)
+EOS
+   fail "Ball size and Stick size: the picture"
+mkdir -p bsdef && cp bs2.mog bsdef/ && grep RADIUS bs.def > bsdef/mog.def
+printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Display As/Ball and Stick' 'png bsd.png' 'quit 0' \
+   > bsdef/d.txt
+( cd bsdef && prun d.txt > d.out ) || fail "mog.def sizes run"
+cmp -s bsb.png bsdef/bsd.png || fail "mog.def BALLRADIUS, STICKRADIUS"
+printf 'BALLRADIUS 0.01\nSTICKRADIUS 2\n' > bsl.def
+printf '%s\n' 'file bsl.def' 'menu File/Defaults/Read' 'file bsl2.def' \
+   'menu File/Defaults/Write' 'quit 0' > bsl.txt
+prun bsl.txt > /dev/null
+grep -qx 'BALLRADIUS 0.10' bsl2.def && grep -qx 'STICKRADIUS 0.75' bsl2.def ||
+   fail "Sizes not kept to their ranges: $(grep RADIUS bsl2.def | tr '\n' ' ')"
+rm -rf bs2.mog bs2.txt bs2.out bs.def bs[abcn].png bsdef bsl.txt bsl.def \
+   bsl2.def
+
 # Save and Save As with no molecule loaded: a message for each, no file
 # and no crash (Save As MoG File crashed in WriteCoords())
 cat > empty.txt <<'EOF'

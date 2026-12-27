@@ -165,6 +165,10 @@ SetupParser(void)
    MAKEKEY(keywords[41],"CHAIN",       STRING,2);
    /* Linux: depth cueing's dimming, 0-100% (Set Colours' Dimming:) */
    MAKEKEY(keywords[42],"DIMMING",     NUMBER,1);
+   /* Linux: Ball and Stick's spheres' and the bonds' radii, A (File >
+      Preferences' Ball size and Stick size) */
+   MAKEKEY(keywords[43],"BALLRADIUS",  NUMBER,1);
+   MAKEKEY(keywords[44],"STICKRADIUS", NUMBER,1);
 
 /***********************
 >>>>>                                                             <<<<<
@@ -222,6 +226,7 @@ User(APTR object)
    will be processed; else they will be ignored.
    19.05.92 ANSIed and documented
    13.07.93 Changed terminate() to TERMAINATE() macro
+   27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
 */
 extern USHORT Palette[16];  /* This is used for the default colours */
 
@@ -407,6 +412,12 @@ Interpret(struct FileHandle *fh,
             LxDimming = (int)(floatparam[0] + 0.5);
             if(LxDimming < 0)   LxDimming = 0;
             if(LxDimming > 100) LxDimming = 100;
+            break;
+         case 43: /* BALLRADIUS radius (A) */
+         case 44: /* STICKRADIUS radius (A) */
+            if(key == 43) LxSetBallRadius(floatparam[0]);
+            else          LxSetBondRadius(floatparam[0]);
+            if(!setup) LxSizesChanged();
             break;
          case 21: /* PREVIEW */
             CPKMode = 1;
