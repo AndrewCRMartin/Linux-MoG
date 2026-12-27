@@ -126,8 +126,13 @@ void            *lx_control_poll(void);
 void             lx_frame_rate(int fps);
 /* Seconds from some fixed time (monotonic): how long things take */
 double           lx_seconds(void);
-/* Wait for a click in the display; FALSE if the window is closing */
+/* Wait for a click in the display; FALSE (and -1, -1) if the Escape
+   key cancelled it
+*/
 int              lx_wait_click(int *x, int *y);
+/* What the Escape key does when no click is waited for (NULL: nothing)
+*/
+void             LxOnEscape(void (*fn)(void));
 /* The status bar's text (NULL: none) */
 void             lx_status(const char *text);
 /* The OpenGL display (mog_gl.c). lx_gl(): TRUE if the display is

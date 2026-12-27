@@ -509,11 +509,17 @@ CalcDist(APTR object)
          
    if(NAtom)
    {
-      TwoPointer(DWindow);
-      atom1 = WaitAndFindAtom(&x1,&y1,&z1);
-      OnePointer(DWindow);
-      atom2 = WaitAndFindAtom(&x2,&y2,&z2);
-      ClearPointerV2(DWindow);
+      /* Linux: Escape cancels it (LxPickAtoms()) */
+      int lxAtoms[2];
+      if(!LxPickAtoms(2,lxAtoms)) return(0);
+      atom1 = lxAtoms[0];
+      atom2 = lxAtoms[1];
+      x1 = mol[atom1].truex;
+      y1 = mol[atom1].truey;
+      z1 = mol[atom1].truez;
+      x2 = mol[atom2].truex;
+      y2 = mol[atom2].truey;
+      z2 = mol[atom2].truez;
       
       if(atom1 != atom2)
       {
@@ -547,13 +553,21 @@ CalcAngle(APTR object)
          
    if(NAtom)
    {
-      ThreePointer(DWindow);
-      atom1 = WaitAndFindAtom(&x1,&y1,&z1);
-      TwoPointer(DWindow);
-      atom2 = WaitAndFindAtom(&x2,&y2,&z2);
-      OnePointer(DWindow);
-      atom3 = WaitAndFindAtom(&x3,&y3,&z3);
-      ClearPointerV2(DWindow);
+      /* Linux: Escape cancels it (LxPickAtoms()) */
+      int lxAtoms[3];
+      if(!LxPickAtoms(3,lxAtoms)) return(0);
+      atom1 = lxAtoms[0];
+      atom2 = lxAtoms[1];
+      atom3 = lxAtoms[2];
+      x1 = mol[atom1].truex;
+      y1 = mol[atom1].truey;
+      z1 = mol[atom1].truez;
+      x2 = mol[atom2].truex;
+      y2 = mol[atom2].truey;
+      z2 = mol[atom2].truez;
+      x3 = mol[atom3].truex;
+      y3 = mol[atom3].truey;
+      z3 = mol[atom3].truez;
    
       if((atom1 != atom2) && (atom1 != atom3) && (atom2 != atom3))
       {
@@ -592,15 +606,25 @@ CalcTorsion(APTR object)
          
    if(NAtom)
    {
-      FourPointer(DWindow);
-      atom1 = WaitAndFindAtom(&x1,&y1,&z1);
-      ThreePointer(DWindow);
-      atom2 = WaitAndFindAtom(&x2,&y2,&z2);
-      TwoPointer(DWindow);
-      atom3 = WaitAndFindAtom(&x3,&y3,&z3);
-      OnePointer(DWindow);
-      atom4 = WaitAndFindAtom(&x4,&y4,&z4);
-      ClearPointerV2(DWindow);
+      /* Linux: Escape cancels it (LxPickAtoms()) */
+      int lxAtoms[4];
+      if(!LxPickAtoms(4,lxAtoms)) return(0);
+      atom1 = lxAtoms[0];
+      atom2 = lxAtoms[1];
+      atom3 = lxAtoms[2];
+      atom4 = lxAtoms[3];
+      x1 = mol[atom1].truex;
+      y1 = mol[atom1].truey;
+      z1 = mol[atom1].truez;
+      x2 = mol[atom2].truex;
+      y2 = mol[atom2].truey;
+      z2 = mol[atom2].truez;
+      x3 = mol[atom3].truex;
+      y3 = mol[atom3].truey;
+      z3 = mol[atom3].truez;
+      x4 = mol[atom4].truex;
+      y4 = mol[atom4].truey;
+      z4 = mol[atom4].truez;
       
       if((atom1 != atom2) && (atom1 != atom3) && (atom1 != atom4) &&
          (atom2 != atom3) && (atom2 != atom4) && (atom3 != atom4))
@@ -656,11 +680,17 @@ BondMake(APTR object)
    {
       doit = TRUE;
       
-      TwoPointer(DWindow);
-      atom1 = WaitAndFindAtom(&x1,&y1,&z1);
-      OnePointer(DWindow);
-      atom2 = WaitAndFindAtom(&x2,&y2,&z2);
-      ClearPointerV2(DWindow);
+      /* Linux: Escape cancels it (LxPickAtoms()) */
+      int lxAtoms[2];
+      if(!LxPickAtoms(2,lxAtoms)) return(0);
+      atom1 = lxAtoms[0];
+      atom2 = lxAtoms[1];
+      x1 = mol[atom1].truex;
+      y1 = mol[atom1].truey;
+      z1 = mol[atom1].truez;
+      x2 = mol[atom2].truex;
+      y2 = mol[atom2].truey;
+      z2 = mol[atom2].truez;
 
       if((dist = sqrt((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2) + (z1-z2)*(z1-z2))) > MaxLen)
       {
@@ -692,15 +722,14 @@ BondBreak(APTR object)
 {
    int   atom1,
          atom2;
-   REAL x,y,z;
        
    if(NAtom)
    {
-      TwoPointer(DWindow);
-      atom1 = WaitAndFindAtom(&x,&y,&z);
-      OnePointer(DWindow);
-      atom2 = WaitAndFindAtom(&x,&y,&z);
-      ClearPointerV2(DWindow);
+      /* Linux: Escape cancels it (LxPickAtoms()) */
+      int lxAtoms[2];
+      if(!LxPickAtoms(2,lxAtoms)) return(0);
+      atom1 = lxAtoms[0];
+      atom2 = lxAtoms[1];
    
       if(!DoBreak(atom1,atom2)) ReqMessage(DWindow,"Unable to find link",0);
    
@@ -1597,7 +1626,13 @@ MoveAtoms(APTR object)
          /* Wait for a mouse click to see which group we're handling */
          OnePointer(DWindow);
          centreatom  = WaitAndFindAtom(&x,&y,&z);
-         if(centreatom >= 0)
+         if(centreatom < 0)
+         {
+            /* Linux: Escape cancelled it: not in Move Group mode */
+            DoGroups = FALSE;
+            Uncheck(&MenuGroup);
+         }
+         else
          {
             GroupMenusOff(1);
             group = mol[centreatom].group;
@@ -1725,6 +1760,11 @@ CentreAtom(APTR object)
    {
       OnePointer(DWindow);
       atom = WaitAndFindAtom(&x,&y,&z);
+      if(atom < 0)                 /* Linux: Escape cancelled it */
+      {
+         ClearPointerV2(DWindow);
+         return(0);
+      }
       x = mol[atom].x;
       y = mol[atom].y;
       z = mol[atom].z;
@@ -1758,7 +1798,6 @@ SetTor(APTR object)
          atom2,
          ok,
          j;
-   REAL x,y,z;
    
    TOGGLE(DoTorsion);
    
@@ -1776,41 +1815,52 @@ SetTor(APTR object)
          angle is NaN, and, before any group is made, every atom is in
          group 0, colour 0, the background's) */
       DoTorsion = FALSE;
-      FourPointer(DWindow);
-      tor3 = WaitAndFindAtom(&x,&y,&z);
-      ThreePointer(DWindow);
-      atom1 = WaitAndFindAtom(&x,&y,&z);
-      TwoPointer(DWindow);
-      atom2 = WaitAndFindAtom(&x,&y,&z);
-      OnePointer(DWindow);
-      tor4 = WaitAndFindAtom(&x,&y,&z);
-      ClearPointerV2(DWindow);
-      DoTorsion = TRUE;
-
-      /* Check these atoms are linked */
-      ok = FALSE;
-      for(j=0;j<MAXLINK && mol[atom1].link[j];j++)
-         if(atom1 + mol[atom1].link[j] == atom2) ok = TRUE;
-      if(!ok)
-         for(j=0;j<MAXLINK && mol[atom2].link[j];j++)
-            if(atom2 + mol[atom2].link[j] == atom1) ok = TRUE;
-            
-      /* If not give a message to abort */
-      if(!ok)
       {
-         ReqMessage(DWindow,"Atoms are not linked.",0);
-         DoTorsion = FALSE;
-         Uncheck(&MenuTorsion);
-      }
-      else
-      {
-         /* Work out which atoms are in the group */
-         if(!MakeTorsionGroup(atom1,atom2))
+         /* Linux: Escape cancels it (LxPickAtoms()): no Torsion mode,
+            and the checks below are not made
+         */
+         int lxAtoms[4];
+         if(LxPickAtoms(4,lxAtoms))
          {
-            ReqMessage(DWindow,"Unable to define torsion group.",0);
-            DoTorsion = FALSE;
-            group = 0;
+            tor3  = lxAtoms[0];
+            atom1 = lxAtoms[1];
+            atom2 = lxAtoms[2];
+            tor4  = lxAtoms[3];
+            DoTorsion = TRUE;
+         }
+         else
+         {
             Uncheck(&MenuTorsion);
+         }
+      }
+
+      if(DoTorsion)
+      {
+         /* Check these atoms are linked */
+         ok = FALSE;
+         for(j=0;j<MAXLINK && mol[atom1].link[j];j++)
+            if(atom1 + mol[atom1].link[j] == atom2) ok = TRUE;
+         if(!ok)
+            for(j=0;j<MAXLINK && mol[atom2].link[j];j++)
+               if(atom2 + mol[atom2].link[j] == atom1) ok = TRUE;
+
+         /* If not give a message to abort */
+         if(!ok)
+         {
+            ReqMessage(DWindow,"Atoms are not linked.",0);
+            DoTorsion = FALSE;
+            Uncheck(&MenuTorsion);
+         }
+         else
+         {
+            /* Work out which atoms are in the group */
+            if(!MakeTorsionGroup(atom1,atom2))
+            {
+               ReqMessage(DWindow,"Unable to define torsion group.",0);
+               DoTorsion = FALSE;
+               group = 0;
+               Uncheck(&MenuTorsion);
+            }
          }
       }
    }
@@ -2444,6 +2494,7 @@ ChangeLabel(APTR object)
       OnePointer(DWindow);
       atnum = WaitAndFindAtom(&x,&y,&z);
       ClearPointerV2(DWindow);
+      if(atnum < 0) return(0);     /* Linux: Escape cancelled it */
    
       /* Copy in the current values */
       sprintf(ChangeChangeAtNamSIBuff, "%s",mol[atnum].atnam);

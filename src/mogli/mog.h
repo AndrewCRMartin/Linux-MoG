@@ -139,6 +139,10 @@ void LxLabelColour(void);      /* Colour > Label Colour                  */
 void LxColourByChain(void);    /* Colour > Colour By > Chain             */
 void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
 void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
+/* Wait for clicks on n atoms (1-4) into atoms[]: FALSE if the Escape
+   key cancelled it, the labels then as they were (rou2a.c)
+*/
+int  LxPickAtoms(int n, int *atoms);
 /* Atom j's colour by its element: CPK colours (colour.c) */
 int  LxAtomTypeColour(int j);
 /* A colour that is not one: colour each atom by its element

@@ -257,6 +257,17 @@ panel's and status bar's colour).
     zoomed meanwhile, and any other menu command starts the measurement
     afresh. Ctrl+D, Ctrl+A and Ctrl+T tick and untick them too. (On the
     Amiga each measured once.)
+  - The Escape key cancels picking atoms. With Calculate > Distance,
+    Angle or Torsion ticked, it drops the atoms picked so far and
+    unticks it. While MoGLi waits for atoms to be clicked (Modify >
+    Torsion, Move Group, Make Bond and Break Bond, Change Label,
+    Display > Centre on atom), it stops waiting and does nothing:
+    Torsion and Move Group are left off. Either way the atoms picked
+    lose the labels picking gave them (labels they had before stay),
+    and the status bar says so while it waits ("Escape cancels"). A
+    script presses it with "key Escape". (LxPickAtoms(), rou2a.c;
+    measCancel(), main.c; escapePressed(), gtk/mog_gtk.c; ctest
+    mog_gtk.)
   - mogli FILE reads FILE at the start, as File > Open would: a MoG
     (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, as its extension
     says (in any case). An unknown extension or a file that cannot be

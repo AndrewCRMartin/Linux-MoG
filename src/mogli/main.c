@@ -188,13 +188,18 @@ static void LxAddConvertMenus(void)
 /* GTK: Calculate > Distance, Angle and Torsion are ticks, one at a time.
    While one is ticked, clicks in the display pick its atoms (2, 3 or 4);
    then the result is shown, and the next clicks start a new one, until
-   the item is chosen again (or another of the three). The molecule can
-   be turned and moved meanwhile. */
+   the item is chosen again (or another of the three), or the Escape key
+   cancels it (measCancel()). The molecule can be turned and moved
+   meanwhile. */
 static struct MenuItem *LxMeasItem[3] = {&MenuItem15,&MenuItem16,&MenuItem17};
 static const char      *LxMeasName[3] = {"Distance","Angle","Torsion"};
 static int LxMeasure = 0,        /* atoms a measurement takes; 0: off    */
            LxMeasN   = 0,        /* how many picked so far               */
            LxMeasAtom[4];
+/* The labels of the atoms picked so far as they were before (put back
+   if the Escape key cancels the measurement: measCancel())
+*/
+static int sMeasLabel[4];
 
 static void LxMeasPrompt(void)
 {
@@ -207,7 +212,8 @@ static void LxMeasPrompt(void)
       return;
    }
    lx_pointer(left);
-   sprintf(buffer,"%s: click on %d %satom%s (Calculate > %s again to stop)",
+   sprintf(buffer,"%s: click on %d %satom%s (Escape or Calculate > %s "
+           "again to stop)",
            LxMeasName[LxMeasure-2], left, LxMeasN ? "more " : "",
            left > 1 ? "s" : "", LxMeasName[LxMeasure-2]);
    lx_status(buffer);
@@ -236,6 +242,7 @@ static void LxMeasPick(int mousex, int mousey)
    if(j == NAtom) return;
    for(k=0; k<LxMeasN; k++)        /* each atom once in a measurement  */
       if(LxMeasAtom[k] == j) return;
+   sMeasLabel[LxMeasN] = mol[j].label;   /* for measCancel() */
    mol[j].label = 1;
    RefreshDisplay(0);
    LxMeasAtom[LxMeasN++] = j;
@@ -268,6 +275,32 @@ static void LxMeasPick(int mousex, int mousey)
       RefreshDisplay(0);
    }
    LxMeasPrompt();
+}
+
+/************************************************************************/
+/*>static void measCancel(void)
+   ----------------------------
+*//**
+
+   The Escape key, while Calculate > Distance, Angle or Torsion is
+   ticked: the measurement is cancelled. The atoms picked for it so far
+   are dropped, their labels as they were before they were picked, and
+   the item is unticked, as choosing it again would.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void measCancel(void)
+{
+   int k;
+
+   if(!LxMeasure) return;
+
+   for(k = 0; k < LxMeasN; k++)
+   {
+      mol[LxMeasAtom[k]].label = sMeasLabel[k];
+   }
+   LxMeasSet(0);
+   RefreshDisplay(TRUE);               /* erased: labels taken off */
 }
 
 static void LxMenuItem(void *item);
@@ -530,6 +563,7 @@ main(int argc, char **argv)
    LxArgs(argc,argv);
    lx_init();
    lx_set_handlers(LxMenu, LxGadget, LxPick, LxResized, LxQuit);
+   LxOnEscape(measCancel);      /* Escape cancels a measurement */
    lx_set_drag(LxDrag);
 
    /* Setup the command parser */

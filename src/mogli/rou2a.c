@@ -43,6 +43,7 @@
 /* C includes
 */
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
@@ -922,6 +923,8 @@ PickAtom(int mousex,
    This routine waits for a mouse click & outputs the coordinates of a
    picked atom. Also returns the index in the mol[] array to the found atom.
    19.05.92 ANSIed and documented
+   27.12.26 Linux: -1, and *x, *y, *z unset, if the Escape key cancels
+            it (By: CLAUDE)
 */
 WaitAndFindAtom(REAL *x,
                 REAL *y,
@@ -943,7 +946,11 @@ WaitAndFindAtom(REAL *x,
    do
    {
       j = NAtom;
-      lx_wait_click(&mousex, &mousey);
+      if(!lx_wait_click(&mousex, &mousey))
+      {
+         j = -1;                             /* Escape: cancelled */
+         break;
+      }
       for(j=0;j<NAtom;j++)
       {
          if(LX_HIDE(j)) continue;            /* hidden (H, water) */
@@ -971,6 +978,62 @@ WaitAndFindAtom(REAL *x,
    OnMenu(DWindow,MenuNumSpaceFill);
 
    return(j);
+}
+
+/************************************************************************/
+/*>int LxPickAtoms(int n, int *atoms)
+   ----------------------------------
+*//**
+
+   \param[in]     n        How many atoms to pick (1 to 4)
+   \param[out]    atoms    The atoms picked, in order (indices into
+                           mol[]): n of them
+   \return                 TRUE if all n were picked, FALSE if the
+                           Escape key cancelled it
+
+   Waits for n clicks on atoms (WaitAndFindAtom()), the pointer
+   counting down the atoms left. Each atom picked is labelled, as
+   WaitAndFindAtom() does. If Escape cancels it, the atoms' labels are
+   as they were before, and the display shows them so.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+int LxPickAtoms(int n, int *atoms)
+{
+   int  *labels,
+        i,
+        picked = TRUE;
+   REAL x, y, z;
+
+   /* The labels as they are, to put back if cancelled */
+   labels = (int *)malloc((size_t)(NAtom > 0 ? NAtom : 1) *
+                          sizeof(int));
+   for(i = 0; labels && i < NAtom; i++)
+   {
+      labels[i] = mol[i].label;
+   }
+
+   for(i = 0; i < n; i++)
+   {
+      lx_pointer(n - i);
+      if((atoms[i] = WaitAndFindAtom(&x, &y, &z)) < 0)
+      {
+         picked = FALSE;
+         break;
+      }
+   }
+   lx_pointer(0);
+
+   if(!picked)
+   {
+      for(i = 0; labels && i < NAtom; i++)
+      {
+         mol[i].label = labels[i];
+      }
+      RefreshDisplay(TRUE);            /* erased: labels taken off */
+   }
+   free(labels);
+   return(picked);
 }
 
 

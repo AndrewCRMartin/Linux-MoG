@@ -991,6 +991,75 @@ grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
 [ "$(cat measure.ticks)" = "MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [x] MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [ ] " ] ||
    { cat measure.ticks; fail "Calculate ticks"; }
 
+# The Escape key cancels picking atoms: Calculate's Torsion (a tick:
+# the atoms picked so far dropped, the tick off), and those that wait
+# for their atoms (Modify > Torsion, Make Bond, Centre on atom, Change
+# Label, Move Group): nothing done, no mode left on. Each time the
+# picture is as before (the picked atoms' labels taken off), labels
+# that were there before stay, and measuring still works after
+cat > esc.txt <<'EOF'
+file butane.mog
+menu File/Open/MoG File
+wait
+png esc0.png
+menu Calculate/Torsion
+click 114 31
+click 113 63
+key Escape
+status
+png esc1.png
+menu Modify/Torsion
+click 114 31
+click 113 63
+key Escape
+status
+sensitive
+png esc2.png
+menu Modify/Make Bond
+click 114 31
+key Escape
+menu Display/Centre on atom
+key Escape
+menu Modify/Change Label
+key Escape
+menu Modify/Move Group
+key Escape
+status
+menus
+png esc3.png
+file esc.mog
+menu File/Save As/MoG File
+menu Display/Labels/All Atoms
+png esc4.png
+menu Calculate/Distance
+click 114 31
+key Escape
+menu Modify/Make Bond
+click 114 31
+key Escape
+png esc5.png
+menu Calculate/Distance
+click 114 31
+click 113 63
+quit 0
+EOF
+prun esc.txt > esc.out || fail "Escape run"
+[ "$(grep '^STATUS:' esc.out | tr '\n' '|')" = 'STATUS: |STATUS: |STATUS: |' ] ||
+   fail "Escape: status bar not cleared: $(grep '^STATUS:' esc.out | tr '\n' '|')"
+grep '^MENU: \(Calculate/\(Distance\|Angle\|Torsion\)\|Modify/\(Torsion\|Move Group\)\) ' esc.out |
+   grep -v '\[ \]$' && fail "Escape: a mode left on"
+[ "$(grep '^SENSITIVE:' esc.out | cut -d' ' -f8-9)" = "0 0" ] ||
+   fail "Escape: Torsion buttons not greyed after Modify > Torsion cancelled"
+for k in 1 2 3; do
+   cmp -s esc0.png esc$k.png || fail "Escape: picture $k not as before"
+done
+cmp -s esc4.png esc5.png || fail "Escape: labels there before taken off"
+[ "$(python3 -I "$(dirname "$0")/bonds.py" esc.mog)" = \
+  "$(python3 -I "$(dirname "$0")/bonds.py" butane.mog)" ] ||
+   fail "Escape: the molecule changed"
+grep -q '^MESSAGE: Distance = ' esc.out || fail "Escape: no measuring after"
+rm -f esc*.png esc.txt esc.mog
+
 # Save and Save As with no molecule loaded: a message for each, no file
 # and no crash (Save As MoG File crashed in WriteCoords())
 cat > empty.txt <<'EOF'

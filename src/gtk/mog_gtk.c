@@ -35,6 +35,10 @@ static GtkWidget     *menubar;
 static int busy = 0;               /* MoGLi is inside an operation        */
 static int held = 0;               /* a control button is held down     */
 static int waiting = 0;            /* lx_wait_click() is waiting        */
+/* Escape ended lx_wait_click()'s wait (escapePressed()) */
+static int sClickCancelled = 0;
+/* What Escape does when no click is waited for (LxOnEscape()) */
+static void (*sOnEscape)(void) = NULL;
 static int click_x, click_y;
 
 /* The double buffer at device resolution: each pixel a colour, as
@@ -846,6 +850,65 @@ static gboolean on_delete(GtkWidget *w, GdkEvent *e, gpointer data)
    return(TRUE);
 }
 
+/************************************************************************/
+/*>static gboolean escapePressed(GtkAccelGroup *group, GObject *object,
+                                guint key, GdkModifierType mods,
+                                gpointer data)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     group    The accelerator group (unused)
+   \param[in]     object   The window (unused)
+   \param[in]     key      The key, Escape (unused)
+   \param[in]     mods     Its modifiers, none (unused)
+   \param[in]     data     Unused
+   \return                 TRUE: the key is handled
+
+   The Escape key in MoGLi's window (or a script's "key Escape"): if
+   lx_wait_click() is waiting for a click on an atom, it stops waiting,
+   cancelled; else, unless MoGLi is busy, the function LxOnEscape()
+   gave is called.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static gboolean escapePressed(GtkAccelGroup *group, GObject *object,
+                              guint key, GdkModifierType mods,
+                              gpointer data)
+{
+   (void)group; (void)object; (void)key; (void)mods; (void)data;
+
+   if(waiting)
+   {
+      sClickCancelled = TRUE;
+      waiting         = 0;
+   }
+   else if(sOnEscape && !busy)
+   {
+      busy++;
+      sOnEscape();
+      busy--;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxOnEscape(void (*fn)(void))
+   ---------------------------------
+*//**
+
+   \param[in]     fn       What the Escape key does, when no click on
+                           an atom is waited for (NULL: nothing)
+
+   Sets what the Escape key does in MoGLi's window when lx_wait_click()
+   is not waiting (it always cancels that wait).
+
+-  27.12.26 Original   By: CLAUDE
+*/
+void LxOnEscape(void (*fn)(void))
+{
+   sOnEscape = fn;
+}
+
 static void do_click(int x, int y)
 {
    if(waiting)
@@ -1075,6 +1138,10 @@ void lx_open_display(const char *title, int width, int height,
    g_signal_connect(win, "delete-event", G_CALLBACK(on_delete), NULL);
    accel = gtk_accel_group_new();
    gtk_window_add_accel_group(GTK_WINDOW(win), accel);
+   /* Escape cancels picking atoms (escapePressed()) */
+   gtk_accel_group_connect(accel, GDK_KEY_Escape, 0, 0,
+                           g_cclosure_new(G_CALLBACK(escapePressed),
+                                          NULL, NULL));
 
    vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
    gtk_container_add(GTK_CONTAINER(win), vbox);
@@ -1680,12 +1747,18 @@ void *lx_control_poll(void)
 int lx_wait_click(int *x, int *y)
 {
    waiting = 1;
+   sClickCancelled = FALSE;
    if(panel) gtk_widget_set_sensitive(panel, FALSE);
    while(waiting) gtk_main_iteration();
    if(panel) gtk_widget_set_sensitive(panel, TRUE);
+   if(sClickCancelled)                /* Escape: no click */
+   {
+      *x = *y = -1;
+      return(FALSE);
+   }
    *x = click_x;
    *y = click_y;
-   return(1);
+   return(TRUE);
 }
 
 static char *status_text = NULL;      /* what the status bar says */
@@ -1726,9 +1799,11 @@ void lx_pointer(int n)
       c = gdk_cursor_new_from_name(gdk_display_get_default(), "crosshair");
       if(ww) gdk_window_set_cursor(ww, NULL);
       if(gw) gdk_window_set_cursor(gw, c);
-      if(n == 1) g_snprintf(text, sizeof(text), "Click on an atom");
+      if(n == 1) g_snprintf(text, sizeof(text),
+                            "Click on an atom (Escape cancels)");
       else       g_snprintf(text, sizeof(text),
-                            "Click on an atom (%d atoms to pick)", n);
+                            "Click on an atom (%d atoms to pick; "
+                            "Escape cancels)", n);
       status(text);
    }
    if(c) g_object_unref(c);
