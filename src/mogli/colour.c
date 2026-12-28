@@ -243,6 +243,37 @@ static const struct { const char *resnam; int colour; } ResColours[] =
    {"TRP", C_MAGENTA},   {"TYR", C_PALEMAGENTA}
 };
 
+/************************************************************************/
+/*>int LxIsAminoAcid(const char *resnam)
+   -------------------------------------
+*//**
+
+   \param[in]     resnam   A residue name
+   \return                 TRUE if it is one of the 20 amino acids
+                           (ResColours'), in any case, spaces ignored
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxIsAminoAcid(const char *resnam)
+{
+   char name[8];
+   int  k, length, r;
+
+   for(k = length = 0; resnam[k] && length < (int)sizeof(name) - 1; k++)
+   {
+      if(resnam[k] != ' ')
+      {
+         name[length++] = (char)toupper((unsigned char)resnam[k]);
+      }
+   }
+   name[length] = '\0';
+   for(r = 0; r < (int)(sizeof(ResColours) / sizeof(ResColours[0])); r++)
+   {
+      if(!strcmp(name, ResColours[r].resnam)) return(TRUE);
+   }
+   return(FALSE);
+}
+
 void LxColourByResidue(void)
 {
    char name[8];
@@ -338,7 +369,7 @@ void LxColourByAtomType(void)
    RefreshDisplay(0);
 }
 
-/* Render > Background Colour */
+/* Display > Background Colour */
 void LxBackgroundColour(void)
 {
    int c = LxBackground;

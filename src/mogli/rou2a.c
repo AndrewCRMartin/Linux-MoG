@@ -175,7 +175,7 @@ MakeDispArray(void)
 */
 Erase(struct RastPort *ras_p)
 {
-   SetAPen(ras_p,LxBackground);   /* Render > Background Colour */
+   SetAPen(ras_p,LxBackground);   /* Display > Background Colour */
    RectFill(ras_p,0,0,ScrWidth-1,ScrHeight-1);
 
    return(0);

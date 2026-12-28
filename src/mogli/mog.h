@@ -124,6 +124,14 @@ void LxSetStyle(void);
 int  LxHasChainOrInsert(int j);
 void LxResidueSpec(int j, char *buf, int size);
 void LxAtomLabel(int j, char *buf, int size);
+/* Linux: ENTRY's label: an atom's own (as a click or All Atoms puts
+   it), or its residue's alone, on its CA (Display > Labels > All
+   residues: LxLabelResidues(); 28.12.26 By: CLAUDE)
+*/
+#define LX_LABEL_ATOM    1
+#define LX_LABEL_RESIDUE 2
+void LxLabelResidues(void);
+int  LxIsAminoAcid(const char *resnam);   /* colour.c                 */
 /* Linux: Render > Set Colours' Zone: from residue specification spec1
    to spec2 ("24", "L24", "1.24A"; src/mogli/colzone.c), in colour, or
    with LX_ATOMTYPE each atom by its element
@@ -146,7 +154,7 @@ int  LxChainColour(char *chain, int colour);
    (mog_gtk.h), any of 16.7M; numbers 0-15, where read (mog.def, colour
    files), are the 16 standard colours (PEN lines), taken as LxColour()
    gives them */
-extern int LxBackground;       /* the display's background: Render >
+extern int LxBackground;       /* the display's background: Display >
                                   Background Colour, BACKCOLOUR; at first
                                   standard colour 0 (PEN 0) */
 int  LxColour(int colour);     /* a number 0-15 as LX_RGB | 0xRRGGBB    */
@@ -173,7 +181,7 @@ void LxDisplayLabels(struct RastPort *r);
    behind */
 int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
-void LxBackgroundColour(void); /* Render > Background Colour             */
+void LxBackgroundColour(void); /* Display > Background Colour            */
 void LxLabelStyle(void);       /* Display > Labels > Style (labelstyle.c)*/
 void LxLabelFontApply(void);   /* the screen text: labelfont, labelsize  */
 void LxColourByChain(void);    /* Render > Colour By > Chain             */

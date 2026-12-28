@@ -8,7 +8,8 @@
    colour fills the picture, each bond and cross is drawn in the colour
    DrawIt() (rou2a.c) draws it in, darker if depth cueing makes it so,
    and the labels and the outline in the label colour (Render > Set
-   Colours, Background Colour, Label Colour; src/mogli/colour.c). With
+   Colours, Display > Background Colour, Display > Labels > Style;
+   src/mogli/colour.c). With
    Display As > Ball and Stick or CPK, shaded spheres in those colours
    (LxPSSpheres(), psballs.c).
 

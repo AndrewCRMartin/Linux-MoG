@@ -827,8 +827,14 @@ OpenDisplay(void)
                   LxColourByResidue);
    lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Atom Type",
                   LxColourByAtomType);
-   lx_menu_add(MENU_RENDER,"Atom Selection","Background Colour",
+   /* Display > Background Colour (Render's, and Set Colours'
+      Background:, before 28.12.26 By: CLAUDE) */
+   lx_menu_add(MENU_DISPLAY,"Depth Cue","Background Colour",
                LxBackgroundColour);
+   /* Display > Labels > All residues: each amino acid's CA labelled
+      with its residue (atomlabel.c; 28.12.26 By: CLAUDE) */
+   lx_submenu_add(MENU_DISPLAY,"Labels","Off","All residues",
+                  LxLabelResidues);
    /* Display > Labels > Style: the labels' colour, font and size
       (labelstyle.c; Render > Label Colour, then Display > Labels >
       Colour, before 28.12.26 By: CLAUDE) */

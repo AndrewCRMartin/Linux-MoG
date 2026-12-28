@@ -675,9 +675,9 @@ cp zone.mog zone0.mog
 at_want() { echo "3584E4 $1 $1 E01B24 F6D32D FF00FF 33D17A 33D17A E01B24 $1 "; }
 [ "$(chain 'menu Render/Colour By/Atom Type')" = "$(at_want FFFFFF)" ] ||
    fail "Colour By Atom Type, black background: $(chain 'menu Render/Colour By/Atom Type')"
-[ "$(chain 'entry 0 #FFFFFF' 'menu Render/Background Colour' 'menu Render/Colour By/Atom Type')" = "$(at_want 000000)" ] ||
-   fail "Colour By Atom Type, white background: $(chain 'entry 0 #FFFFFF' 'menu Render/Background Colour' 'menu Render/Colour By/Atom Type')"
-[ "$(chain 'entry 0 #FFFFFF' 'menu Render/Background Colour' 'menu Render/Colour By/Atom Type' 'entry 0 #000000' 'menu Render/Background Colour')" = "$(at_want 000000)" ] ||
+[ "$(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type')" = "$(at_want 000000)" ] ||
+   fail "Colour By Atom Type, white background: $(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type')"
+[ "$(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type' 'entry 0 #000000' 'menu Display/Background Colour')" = "$(at_want 000000)" ] ||
    fail "Colour By Atom Type: carbons changed with the background"
 # Set Colours' Zone with CPK colours ticked (toggle 0): the zone by
 # element as Colour By > Atom Type, Zone's colour (entry 6) not used;
@@ -688,7 +688,7 @@ z=('entry 4 A1' 'entry 5 A1' 'entry 6 #0000AA')
 [ "$(chain "${z[@]}" 'toggle 0 0' 'dialog apply' 'menu Render/Set Colours')" = "$(printf '0000AA %.0s' 1 2 3 4 5 6 7 8 9 10)" ] ||
    fail "Zone unticked: $(chain "${z[@]}" 'toggle 0 0' 'dialog apply' 'menu Render/Set Colours')"
 # Kept ticked from one Set Colours to the next, as the colours are
-[ "$(chain "${z[@]}" 'toggle 0 1' 'dialog ok' 'menu Render/Set Colours' 'entry 0 #FFFFFF' 'menu Render/Background Colour' "${z[@]}" 'dialog ok' 'menu Render/Set Colours')" = "$(at_want 000000)" ] ||
+[ "$(chain "${z[@]}" 'toggle 0 1' 'dialog ok' 'menu Render/Set Colours' 'entry 0 #FFFFFF' 'menu Display/Background Colour' "${z[@]}" 'dialog ok' 'menu Render/Set Colours')" = "$(at_want 000000)" ] ||
    fail "Zone's CPK colours not kept ticked"
 mv zone0.mog zone.mog
 # Only the zone: L24-L30's CA atoms white (carbon, on black), the rest
@@ -698,12 +698,12 @@ mv zone0.mog zone.mog
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
 # colour, then Display As, Set Style, Atom Selection and Waters (Label
-# Colour is Display > Labels > Colour)
+# Colour is Display > Labels > Style; Background Colour is Display)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
-   'Background Colour' 'Display As/Ball and Stick' \
+   'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' 'Set Style' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
@@ -712,24 +712,46 @@ rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
 echo "$rmenu" |
    cmp -s - colmenu.txt || fail "Render menu: $(tr '\n' ' ' < colmenu.txt)"
 # Background Colour and Label Style's colour (entry 0)
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Style\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Display/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Style\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 grep -q '^DIALOG: Background Colour -> OK' bl.out &&
 grep -q '^DIALOG: Label Style -> OK' bl.out || fail "Background, Label Style: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
 [ "$(count bl.png 203040)" -gt 20000 ] || fail "Background Colour: not the background"
 [ "$(count bl.png 000000)" = 0 ] || fail "Background Colour: black left"
 [ "$(count bl.png C08040)" -gt 50 ] || fail "Label Style: no labels in it"
-# Set Colours' Background: (entry 9) starts as the background now
-# (black), which Apply keeps; Apply with another sets it; Cancel does
-# not
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 #C06030\ndialog apply\nmenu Render/Set Colours\npng sb0.png\nentry 9 #304050\ndialog apply\nmenu Render/Set Colours\npng sb1.png\nentry 9 #FFFFFF\ndialog cancel\nmenu Render/Set Colours\npng sb2.png\nquit 0\n' > sb.txt
+# Display > Background Colour (Render's before). Set Colours has no
+# Background: now (its Dimming is entry 9, below)
+printf 'menus\nquit 0\n' > sb.txt
 prun sb.txt > sb.out
-[ "$(count sb0.png 000000)" -gt 20000 ] && [ "$(count sb0.png C06030)" -gt 0 ] ||
-   fail "Set Colours Background: not kept black"
-[ "$(count sb1.png 304050)" -gt 20000 ] && [ "$(count sb1.png 000000)" = 0 ] ||
-   fail "Set Colours Background: #304050 not the background"
-cmp -s sb1.png sb2.png || fail "Set Colours Background: Close changed it"
-rm -f sb.txt sb.out sb0.png sb1.png sb2.png
+grep -q '^MENU: Display/Background Colour$' sb.out &&
+   ! grep -q '^MENU: Render/Background Colour' sb.out ||
+   fail "Background Colour: not in Display"
+rm -f sb.txt sb.out
+# Display > Labels > All residues: each amino acid's CA labelled with
+# its residue alone (not a calcium, an atom CA in a residue CA), in the
+# plots too; All Atoms after it labels every atom with its own
+cat > res.mog <<'EOS'
+VERSION 2.0
+    5
+   0.000   0.000   0.000   0.000   0.000   0.000
+   0.000   0.000   0.000    2    0    0    0    0    0    0    0 N    ALA     1   L
+   1.400   0.000   0.000    1    3    0    0    0    0    0    0 CA   ALA     1   L
+   2.400   1.000   0.000    2    4    0    0    0    0    0    0 C    ALA     1   L
+   3.600   1.000   0.000    3    0    0    0    0    0    0    0 CA   GLY     2
+   6.000   0.000   0.000    0    0    0    0    0    0    0    0 CA   CA    101   L
+EOS
+printf '%s\n' 'file res.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Labels/All residues' 'png res0.png' 'file res0.ps' \
+   'menu File/Plot/PostScript/Colour' 'menu Display/Labels/Off' \
+   'png res1.png' 'menu Display/Labels/All Atoms' 'file res2.ps' \
+   'menu File/Plot/PostScript/Colour' 'quit 0' > res.txt
+prun res.txt > res.out || fail "All residues: run"
+[ "$(grep -o '^(.*) show' res0.ps | tr '\n' '/')" = "(ALA L1) show/(GLY    2) show/" ] ||
+   fail "All residues: $(grep -o '^(.*) show' res0.ps | tr '\n' '/')"
+cmp -s res0.png res1.png && fail "All residues: no labels on the screen"
+[ "$(grep -c '^(.*-.*) show' res2.ps)" = 5 ] ||
+   fail "All residues, All Atoms: $(grep -o '^(.*) show' res2.ps | tr '\n' '/')"
+rm -f res.mog res.txt res.out res0.png res1.png res0.ps res2.ps
 # ... and the same from mog.def's BACKCOLOUR and LABELPEN, at the start
 mkdir -p bldef && cp mol.mog bldef/ &&
    printf 'LABELPEN #C08040\nBACKCOLOUR #203040\n' > bldef/mog.def
@@ -812,7 +834,7 @@ a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
 a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 [ "$b0" = 0 ] && [ "$a1" -gt 0 ] && [ "$b1" -gt 0 ] && [ $((a1 + b1)) = "$a0" ] ||
    fail "depth cue: off $a0 + $b0, on $a1 + $b1"
-# Set Colours' Dimming (entry 10, 0-100%, 33% at first: 2/3 above): 50%
+# Set Colours' Dimming (entry 9, 0-100%, 33% at first: 2/3 above): 50%
 # (#603018 behind), 0% (as no depth cueing), 100% (black); Cancel keeps
 # what was set; the slider starts where it is set (an Apply with it as
 # it opens keeps 50%. Not a shot: that crashed broadwayd, once used)
@@ -821,15 +843,15 @@ dim() {
    prun dc.txt > dc.out
    echo "$(count dd.png C06030) $(count dd.png 603018) $(count dd.png 804020)"
 }
-[ "$(dim 'entry 10 50\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
-   fail "Dimming 50%: $(dim 'entry 10 50\ndialog apply\nmenu Render/Set Colours')"
-[ "$(dim 'entry 10 0\ndialog ok\nmenu Render/Set Colours')" = "$a0 0 0" ] ||
-   fail "Dimming 0%: $(dim 'entry 10 0\ndialog ok\nmenu Render/Set Colours')"
-[ "$(dim 'entry 10 100\ndialog ok\nmenu Render/Set Colours')" = "$a1 0 0" ] ||
-   fail "Dimming 100%: $(dim 'entry 10 100\ndialog ok\nmenu Render/Set Colours')"
-[ "$(dim 'entry 10 0\ndialog cancel\nmenu Render/Set Colours')" = "$a1 0 $b1" ] ||
-   fail "Dimming, Cancel: $(dim 'entry 10 0\ndialog cancel\nmenu Render/Set Colours')"
-[ "$(dim 'entry 10 50\ndialog ok\nmenu Render/Set Colours\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
+[ "$(dim 'entry 9 50\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
+   fail "Dimming 50%: $(dim 'entry 9 50\ndialog apply\nmenu Render/Set Colours')"
+[ "$(dim 'entry 9 0\ndialog ok\nmenu Render/Set Colours')" = "$a0 0 0" ] ||
+   fail "Dimming 0%: $(dim 'entry 9 0\ndialog ok\nmenu Render/Set Colours')"
+[ "$(dim 'entry 9 100\ndialog ok\nmenu Render/Set Colours')" = "$a1 0 0" ] ||
+   fail "Dimming 100%: $(dim 'entry 9 100\ndialog ok\nmenu Render/Set Colours')"
+[ "$(dim 'entry 9 0\ndialog cancel\nmenu Render/Set Colours')" = "$a1 0 $b1" ] ||
+   fail "Dimming, Cancel: $(dim 'entry 9 0\ndialog cancel\nmenu Render/Set Colours')"
+[ "$(dim 'entry 9 50\ndialog ok\nmenu Render/Set Colours\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
    fail "Dimming: the slider did not start at 50%"
 # DIMMING percent (mog.def, at the start); beyond 0-100, kept to it
 mkdir -p dimdef && cp dc.mog dimdef/ && printf 'DIMMING 50\n' > dimdef/mog.def
@@ -855,7 +877,7 @@ rm -rf dimdef
   done; } > gd.mog
 GD='C06030 A8542A 904824 783C1E 603018'
 gd() {
-   printf 'file gd.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\nentry 10 50\ndialog ok\nmenu Render/Set Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
+   printf 'file gd.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\nentry 9 50\ndialog ok\nmenu Render/Set Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
    prun gd.txt > gd.out
    for c in $GD; do printf '%s ' "$(count gd.png $c)"; done
 }

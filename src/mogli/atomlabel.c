@@ -13,6 +13,11 @@
    followed by a '.', to keep it apart from the number ("HIS 1.214A-CA").
    With neither, the label is the original one.
 
+   Display > Labels > All residues (LxLabelResidues()) labels each
+   amino acid's CA with its residue alone ("HIS L215A"): ENTRY's label
+   LX_LABEL_RESIDUE, where a click or All Atoms makes it
+   LX_LABEL_ATOM. 28.12.26 By: CLAUDE
+
 *************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -41,18 +46,55 @@ void LxResidueSpec(int j, char *buf, int size)
 }
 
 /* Atom j's label: "HIS  215-CA", or with a chain or insertion code
-   "HIS L215A-CA" */
+   "HIS L215A-CA"; a residue's label (LX_LABEL_RESIDUE) without the
+   atom: "HIS  215", "HIS L215A" (28.12.26 By: CLAUDE) */
 void LxAtomLabel(int j, char *buf, int size)
 {
    char res[24];
+   int  atom = (mol[j].label != LX_LABEL_RESIDUE);
    if(!LxHasChainOrInsert(j))
    {
-      snprintf(buf, (size_t)size, "%s%5d-%s",
-               mol[j].resnam, mol[j].resnum, mol[j].atnam);
+      snprintf(buf, (size_t)size, "%s%5d%s%s",
+               mol[j].resnam, mol[j].resnum, atom ? "-" : "",
+               atom ? mol[j].atnam : "");
       return;
    }
    LxResidueSpec(j, res, sizeof(res));
-   snprintf(buf, (size_t)size, "%s %s-%s", mol[j].resnam, res, mol[j].atnam);
+   snprintf(buf, (size_t)size, "%s %s%s%s", mol[j].resnam, res,
+            atom ? "-" : "", atom ? mol[j].atnam : "");
+}
+
+/************************************************************************/
+/*>void LxLabelResidues(void)
+   --------------------------
+*//**
+
+   Display > Labels > All residues: as All Atoms (LabAllAtoms(),
+   rou1.c), but a label on each amino acid's CA (an atom named CA in a
+   residue LxIsAminoAcid() knows: not a calcium), its residue's alone.
+   Other labels stay as they are.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxLabelResidues(void)
+{
+   char name[8];
+   int  j, k, length;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      for(k = length = 0; mol[j].atnam[k] &&
+                          length < (int)sizeof(name) - 1; k++)
+      {
+         if(mol[j].atnam[k] != ' ') name[length++] = mol[j].atnam[k];
+      }
+      name[length] = '\0';
+      if(!strcmp(name, "CA") && LxIsAminoAcid(mol[j].resnam))
+      {
+         mol[j].label = LX_LABEL_RESIDUE;
+      }
+   }
+   RefreshDisplay(0);
 }
 
 /* The atom labels, as DisplayLabels() (rou2a.c) puts them up on rp1, on

@@ -54,7 +54,8 @@ panel's and status bar's colour).
     Display As (Wireframe, Ball and Stick, CPK), Set Style, Atom
     Selection and Waters, moved there from Display. File > Save and
     Save As are called Export and Export As. Label Colour is Display >
-    Labels > Style (below); Display > Labels > Show Coordinates is
+    Labels > Style (below), and Render > Background Colour is Display
+    > Background Colour; Display > Labels > Show Coordinates is
     Calculate > Coordinates, a tick that, as Distance, Angle and
     Torsion are, is one of the four at a time; File > Add Fragment is
     at the end of Modify (greyed in Move Group and Torsion, as File is) and Modify > Set View at the
@@ -204,9 +205,17 @@ panel's and status bar's colour).
     #F6D32D, phosphorus magenta #FF00FF, anything else green #33D17A.
     (With no element column, a name such as CL or CU is taken as a
     carbon.) (LxColourByAtomType().)
-      Render > Background Colour and Display > Labels > Style's colour
-    (the colour chooser) take the place of Set, Save and Load Palette,
-    which are not in the menu.
+      Display > Background Colour and Display > Labels > Style's
+    colour (the colour chooser) take the place of Set, Save and Load
+    Palette, which are not in the menu.
+      Display > Labels > All residues (new; LxLabelResidues(),
+    src/mogli/atomlabel.c) works as All Atoms does, but labels each
+    amino acid's CA alone, with its residue: "ALA   24", or "ALA L24A"
+    with a chain or insertion code, on the screen and in the plots. An
+    amino acid is one of the 20 that Colour By > Residue knows, so a
+    calcium (an atom CA in a residue CA) is not labelled. Other labels
+    stay; Off clears them all; a click on a labelled CA, or All Atoms,
+    gives it its atom label again.
       Display > Labels > Style (src/mogli/labelstyle.c): the labels'
     (and the torsion angle's) colour, font, style and size, on the
     screen and in the PostScript and PDF plots alike (HPGL: the size).
@@ -671,18 +680,17 @@ insertion code and then its chain, both optional (a space when blank):
     Reset did before stays). Reset makes every atom and bond colour 1. Its colours are colour buttons (below),
     which keep their colours from one Set Colours to the next. A
     script's entries: Atom 0 and 1, Type 2 and 3, Zone 4 to 6, Chain 7
-    and 8, Background 9, Dimming 10 (there is no Link: row).
+    and 8, Dimming 9 (there is no Link: row).
     Its fields, Colour labels and colour buttons are in columns, so
     they line up (Atom Type, Residue Type, Res1 and Chain; Res2; the
-    colours, Background's too).
+    colours).
     Chain: (a chain name and a colour button) colours a whole chain,
     its atoms and bonds. Apply colours the chain first, then the zone,
     type and atom as the Amiga did, so those may colour part of it. A
-    chain with no atoms is refused with a message. Below it,
-    Background: (a colour button) is the display's background, as it is
-    when the
-    dialog opens (black at first); Apply sets it, as Render >
-    Background Colour does. Last, Dimming: a slider, 0-100%, how much
+    chain with no atoms is refused with a message. (Its Background:
+    row, the display's background, is now Display > Background
+    Colour's, which opens the colour chooser.) Last, Dimming: a
+    slider, 0-100%, how much
     darker depth cueing (Display > Depth Cue, which still
     turns it on and off) draws what is behind the centre: 0% as without
     depth cueing, 100% black; it opens where it is set (33% at first),

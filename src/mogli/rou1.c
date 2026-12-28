@@ -1150,14 +1150,14 @@ SetColours(APTR object)
          any of 16.7M colours), kept from one Set Colours to the next.
          No Link: (bonds are drawn in halves, in their atoms' colours).
          A script's entries: Atom 0-1, Type 2-3, Zone 4-6, Chain 7-8,
-         Background 9, Dimming 10; toggles: CPK colours 0, Gradual
-         dimming 1 */
+         Dimming 9; toggles: CPK colours 0, Gradual dimming 1. (Its
+         Background: row went to Display > Background Colour 28.12.26
+         By: CLAUDE) */
       static int lxcol[4],
                  lxset = FALSE,
                  lxZoneCPK = FALSE;      /* Zone by element         */
       static char lxchain[8];                   /* Chain: (empty: none) */
-      int         lxback,                       /* Background:          */
-                  lxdim,                        /* Dimming: (%)      */
+      int         lxdim,                        /* Dimming: (%)      */
                   lxgrad;                       /* Gradual dimming   */
       static const char *const atnames[1] = {"Atom Type"};
       static const char *const tynames[1] = {"Residue Type"};
@@ -1196,12 +1196,7 @@ SetColours(APTR object)
       lxchain[0] = '\0';
       lx_dialog_entries_colour(d,"Chain:",1,chain,size1,chnames,"Colour",
                                &lxcol[3]);
-      /* The display's background (entry 9): as it is now, at first
-         black (Render > Background Colour the same) */
-      lxback = LxColour(LxBackground);
-      lx_dialog_entries_colour(d,"Background:",0,NULL,NULL,NULL,NULL,
-                               &lxback);
-      /* How much darker depth cueing makes what is behind (entry 10):
+      /* How much darker depth cueing makes what is behind (entry 9):
          0% as no depth cueing, 100% black; as it is now (33% at first)
       */
       lxdim = LxDimming;
@@ -1253,15 +1248,7 @@ SetColours(APTR object)
          }
          LxDimming   = lxdim;
          gGradualDim = lxgrad;
-         if(lxback != LxColour(LxBackground))
-         {
-            LxBackground = lxback;
-            RefreshDisplay(TRUE);           /* erased in the new colour */
-         }
-         else
-         {
-            RefreshDisplay(0);
-         }
+         RefreshDisplay(0);
          if(lxr == LX_OK) break;
       }
       lx_dialog_free(d);
