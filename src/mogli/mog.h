@@ -209,6 +209,7 @@ const char *const *LxLabelStyles(void);
    window 800 x 600 on this screen (main.c). 28.12.26 By: CLAUDE
 */
 void LxReadPreferences(void);
+void LxMacrosMenu(void);       /* the Macros menu (macros.c)             */
 void LxPreferences(void);
 extern int gDrawColour;
 extern int gDefaultDisplayWidth, gDefaultDisplayHeight;

@@ -822,6 +822,8 @@ OpenDisplay(void)
       after it (28.12.26 By: CLAUDE)
    */
    LxMenuPathAdd("File","Paper","Print",LxPrintPlot,"p");
+   /* The Macros menu, before Space Fill (macros.c; 28.12.26 By: CLAUDE) */
+   LxMacrosMenu();
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c) */
    lx_menu_remove(MENU_RENDER,"Set Palette");

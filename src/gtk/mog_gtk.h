@@ -338,6 +338,9 @@ void             LxMenuPathAdd(const char *path, const char *before,
                                const char *label, void (*fn)(void),
                                const char *key);
 void             LxMenuPathRemove(const char *path);
+/* A GTK-only menu in the menu bar, before the menu labelled before
+   (NULL: at the end), for LxMenuPathAdd() to fill (28.12.26) */
+void             LxMenuBarAdd(const char *before, const char *label);
 void             lx_dialog_free(LxDialog *d);
 /* A picture bigger (or smaller) than the window, for File > Plot's
    PNG (src/mogli/plot.c): MoGLi draws it after LxRenderBegin(), at

@@ -32,6 +32,7 @@ static const char    *panel_section = NULL;
 static int            panel_row = 0, panel_col = 0;
 
 static GtkWidget     *menubar;
+static void           clipTestMenuBar(void);  /* MOG_GTK_DISPLAY       */
 static int busy = 0;               /* MoGLi is inside an operation        */
 static int held = 0;               /* a control button is held down     */
 static int waiting = 0;            /* lx_wait_click() is waiting        */
@@ -1050,6 +1051,30 @@ void LxMenuPathAdd(const char *path, const char *before,
 }
 
 /************************************************************************/
+/*>void LxMenuBarAdd(const char *before, const char *label)
+   --------------------------------------------------------
+*//**
+
+   \param[in]     before   The label of the menu it goes before (NULL:
+                           at the end)
+   \param[in]     label    Its label
+
+   A GTK-only menu in the menu bar, empty: LxMenuPathAdd(label, ...)
+   fills it. Not in the Amiga menus, so their numbers are unchanged.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxMenuBarAdd(const char *before, const char *label)
+{
+   GtkWidget *item;
+
+   if(!menubar) return;
+   item = menu_insert(menubar, before, label, NULL);
+   gtk_menu_set_accel_group(
+      GTK_MENU(gtk_menu_item_get_submenu(GTK_MENU_ITEM(item))), accel);
+}
+
+/************************************************************************/
 /*>void LxMenuPathRemove(const char *path)
    ---------------------------------------
 *//**
@@ -2018,9 +2043,43 @@ static int setTestDisplaySize(void)
       if(scroll)
          gtk_scrolled_window_set_propagate_natural_height(
             GTK_SCROLLED_WINDOW(scroll), FALSE);
+      clipTestMenuBar();
       return(TRUE);
    }
    return(FALSE);
+}
+
+/************************************************************************/
+/*>static void clipTestMenuBar(void)
+   ---------------------------------
+*//**
+
+   For tests (MOG_GTK_DISPLAY): the menu bar in a scrolled window that
+   lets it be narrower than its menus (cut off at the right, with no
+   scroll bar), so that the window is as wide as the display and panel
+   need, however many menus there are (the Macros menu made it wider
+   than a 270-pixel display's). Its menus still work by a script's
+   menu command.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void clipTestMenuBar(void)
+{
+   GtkWidget *box = menubar ? gtk_widget_get_parent(menubar) : NULL,
+             *scroll;
+
+   if(!box || !GTK_IS_BOX(box)) return;
+   scroll = gtk_scrolled_window_new(NULL, NULL);
+   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+                                  GTK_POLICY_EXTERNAL, GTK_POLICY_NEVER);
+   gtk_scrolled_window_set_propagate_natural_height(
+      GTK_SCROLLED_WINDOW(scroll), TRUE);
+   g_object_ref(menubar);
+   gtk_container_remove(GTK_CONTAINER(box), menubar);
+   gtk_container_add(GTK_CONTAINER(scroll), menubar);
+   g_object_unref(menubar);
+   gtk_box_pack_start(GTK_BOX(box), scroll, FALSE, FALSE, 0);
+   gtk_box_reorder_child(GTK_BOX(box), scroll, 0);
 }
 
 void lx_show(void)

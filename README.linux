@@ -192,6 +192,15 @@ panel's and status bar's colour).
     ctest mog_gtk: saved as given, read at the start, the Resets, taken
     effect now, other lines kept, mog.def overriding; the sizes
     measured in the picture.)
+  - A Macros menu (GTK only, before Space Fill; not in the Amiga menus,
+    so their numbers are unchanged): Macros > Setup and Macros > Run,
+    for now placeholders. Setup's requester says it is still to come;
+    Run's file requester ("Run Macro") takes a file but does not yet
+    run it. Items of the macros' own, made as MoGLi runs, are to follow.
+    (src/mogli/macros.c; LxMenuBarAdd(): src/gtk/mog_gtk.c; ctest
+    mog_gtk. Under MOG_GTK_DISPLAY the tests' menu bar may be cut off
+    at the right, so that the window stays as narrow as the display and
+    panel need.)
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 

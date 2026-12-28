@@ -570,6 +570,21 @@ set -- $(pngcol pf/dir/s.png)
 [ "$2" = 203040 ] || fail "Preferences: mog.def does not override ($2)"
 rm -r pf pf.txt
 
+# The Macros menu, before Space Fill: Setup (for now a requester with
+# Close alone) and Run (a file requester; the file not yet run)
+printf 'menus\nmenu Macros/Setup\nfile x.mac\nmenu Macros/Run\nquit 0\n' \
+   > mac.txt
+prun mac.txt > mac.out
+[ "$(grep -o '^MENU: [^/]*' mac.out | uniq | tr '\n' '|')" = \
+  "MENU: File|MENU: Display|MENU: Calculate|MENU: Modify|MENU: Render|MENU: Macros|MENU: Space Fill|" ] ||
+   fail "Macros: not before Space Fill"
+[ "$(grep '^MENU: Macros/' mac.out | tr '\n' '|')" = \
+  "MENU: Macros/Setup|MENU: Macros/Run|" ] || fail "Macros: not Setup, Run"
+grep -qx 'DIALOG: Macro Setup -> Cancel' mac.out &&
+   grep -qx 'FILE: Run Macro -> x.mac' mac.out ||
+   fail "Macros: Setup or Run"
+rm -f mac.txt mac.out
+
 # Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
 # EHB are Amiga screen modes), and a Run button that takes the settings
 # as OK does, then runs CPK as Space Fill > Run CPK does. mog:cpk is a
