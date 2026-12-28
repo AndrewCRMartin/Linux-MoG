@@ -211,6 +211,8 @@ UserCleanup(void)
    Dummy for user interface. This routine is called when the File/User
    menu item is selected from the main menu.
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 User(APTR object)
 {

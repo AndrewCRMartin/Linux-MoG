@@ -5,7 +5,7 @@
 # must leave the atoms where MoGLi's own maths put them before OpenGL
 # drew alone (gl/*.view: the atoms' coordinates and pixels, as MoGLi's
 # software drawing made them), torsion and Move Group must turn and
-# save as they did (gl/tor.*, gl/group.mog), and the pictures, labels,
+# save as they did (gl/tor.*, gl/group.pdb), and the pictures, labels,
 # depth cue and Display As's spheres (shaded, zoomed, CPK) be drawn.
 # Without OpenGL (an X server with no GLX) MoGLi must say so and stop.
 #   mog_gl.sh path/to/mog butane.mog workdir
@@ -221,16 +221,16 @@ printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    "click $(at 0)" "click $(at 1)" "click $(at 2)" "click $(at 3)" 'view' \
    'button 7 4' 'status' 'button 3 3' 'drag left 20 10' 'button 6 2' 'status' \
    'png @OUT@.0.png' 'view' 'menu Modify/Torsion' \
-   'file @OUT@.mog' 'menu File/Export As/MoG File' 'quit 0' > tor.txt
+   'file @OUT@.pdb' 'menu File/Export As/PDB File' 'quit 0' > tor.txt
 one tor
 views tor
 pictures tor 0 000000
 [ "$(grep '^STATUS: Torsion angle' tor.out)" = "$(cat "$GOLD/tor.status")" ] ||
    fail "torsion: $(grep '^STATUS: Torsion angle' tor.out | tr '\n' '/')"
-cmp -s tor.mog "$GOLD/tor.mog" || fail "torsion: the file saved differs"
+cmp -s tor.pdb "$GOLD/tor.pdb" || fail "torsion: the file saved differs"
 
 # ---- Move Group: a second molecule (an atom), picked, turned and
-# moved alone; its new place saved (gl/group.mog)
+# moved alone; its new place saved (gl/group.pdb)
 { echo "   15"; sed -n 2,16p butane.mog
   echo '  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'; } > two.mog
 printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' 'view' 'quit 0' > where.txt
@@ -239,18 +239,19 @@ printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" 'button 9 5' 'button 11 3' \
    'button 1 4' 'drag right 40 -60' 'wheel -2' 'png @OUT@.0.png' 'view' \
    'menu Modify/Move Group' 'button 3 6' 'png @OUT@.1.png' 'view' \
-   'file @OUT@.mog' 'menu File/Export As/MoG File' 'quit 0' > group.txt
+   'file @OUT@.pdb' 'menu File/Export As/PDB File' 'quit 0' > group.txt
 one group
 views group
 pictures group 0 000000
 pictures group 1 000000
-cmp -s group.mog "$GOLD/group.mog" || fail "Move Group: the file saved differs"
-# saved FILE LINES: atoms' coordinates (the file saved has a VERSION
-# line, and more link columns)
-saved() { grep -v '^VERSION' "$1" | sed -n "$2p" | awk '{print $1, $2, $3}'; }
-[ "$(saved group.mog 17)" != "$(saved two.mog 17)" ] ||
-   fail "Move Group: the atom did not move"
-[ "$(saved group.mog 3,16)" = "$(saved two.mog 3,16)" ] ||
+cmp -s group.pdb "$GOLD/group.pdb" || fail "Move Group: the file saved differs"
+# ATOMS: the coordinates of those atoms (sed's line numbers), in the
+# PDB file saved and in two.mog (after its 2 header lines)
+saved() { grep '^ATOM' group.pdb | sed -n "$1p" | cut -c31-54 |
+             awk '{print $1, $2, $3}'; }
+mog() { sed 1,2d two.mog | sed -n "$1p" | awk '{print $1, $2, $3}'; }
+[ "$(saved 15)" != "$(mog 15)" ] || fail "Move Group: the atom did not move"
+[ "$(saved 1,14)" = "$(mog 1,14)" ] ||
    fail "Move Group: butane moved in the file"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }

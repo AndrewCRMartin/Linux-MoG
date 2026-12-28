@@ -116,9 +116,6 @@ menu File/Export As/PDB File
 file test.ent
 menu File/Open/PDB File
 menu File/Export/PDB File
-file ent.mog
-menu File/Export As/MoG File
-answer ok
 close
 EOF
 run mog "$BIN/mogli"
@@ -128,9 +125,6 @@ grep -q '^MESSAGE: File does not have' mog.out && fail "extension asked"
 # Save > PDB File: no file chooser, the name Save As last gave
 [ "$(grep -c '^FILE: Write PDB File' mog.out)" = 2 ] || fail "Save asked"
 cmp -s again.pdb out.pdb        || fail "MoGLi's .ent file (Save)"
-grep -qx 'FILE: Write MOG File -> ent.mog' mog.out    || fail "Save As MoG"
-[ "$(head -1 ent.mog)" = "VERSION 2.0" ] &&
-   [ "$(sed -n 2p ent.mog | tr -d ' ')" = 119 ] || fail "ent.mog"
 cmp -s out.pdb tools/test.pdb   || fail "MoGLi's PDB is not unconvert's"
 cmp -s out.cssr tools/s.cssr    || fail "MoGLi's CSSR is not unconvert's"
 # Through CSSR and back: the same atoms and coordinates
@@ -226,17 +220,17 @@ cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
 "$BIN/mogli" --help | grep -q '^Usage: mogli \[FILE\]' || fail "mogli --help"
 "$BIN/mogli" -x 2>/dev/null && fail "mogli -x accepted"
 "$BIN/mogli" a.mog b.mog 2>/dev/null && fail "mogli with two files"
-printf 'file %s\nmenu File/Export As/MoG File\nanswer ok\nclose\n' \
-   arg.mog > save.txt
+printf 'file %s\nmenu File/Export As/PDB File\nanswer ok\nclose\n' \
+   arg.pdb > save.txt
 for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
    file=${f%%:*} type=${f#*:}
-   rm -f arg.mog
+   rm -f arg.pdb
    run save "$BIN/mogli" "$file"
-   mv arg.mog "$file.arg.mog" 2>/dev/null || fail "mogli $file read nothing"
-   printf 'file %s\nmenu File/Open/%s File\nfile arg.mog\nmenu File/Export As/MoG File\nanswer ok\nclose\n' \
+   mv arg.pdb "$file.arg.pdb" 2>/dev/null || fail "mogli $file read nothing"
+   printf 'file %s\nmenu File/Open/%s File\nfile arg.pdb\nmenu File/Export As/PDB File\nanswer ok\nclose\n' \
       "$file" "$type" > open.txt
    run open "$BIN/mogli"
-   cmp -s arg.mog "$file.arg.mog" || fail "mogli $file differs from Open"
+   cmp -s arg.pdb "$file.arg.pdb" || fail "mogli $file differs from Open"
 done
 printf 'answer ok\nclose\n' > quit.txt
 run quit "$BIN/mogli" x.xyz
@@ -301,36 +295,32 @@ sed '1s/^VERSION 2.0$/VERSION mog2/' sf6.mog > old2.mog
 [ "$(head -1 old2.mog)" = "VERSION mog2" ] || fail "old2.mog not made"
 mogs old2.mog p3.mog -p || fail "unconvert VERSION mog2"
 cmp -s p3.pdb p2.pdb || fail "PDB from VERSION mog2 != from VERSION 2.0"
-# MoGLi: reads both, writes version 2 (as it read it), and PDB and CSSR
-# through UnConvert
+# MoGLi: reads both versions (and VERSION mog2), and writes CSSR (and
+# PDB) through UnConvert
 cat > mog.txt <<'EOF'
 file sf6.mog
 menu File/Open/MoG File
-file out2.mog
-menu File/Export As/MoG File
-answer ok
 file out.cssr
 menu File/Export As/CSSR File
 answer ok
 file sf6o.mog
 menu File/Open/MoG File
-file out1.mog
-menu File/Export As/MoG File
+file out1.cssr
+menu File/Export As/CSSR File
 answer ok
 file old2.mog
 menu File/Open/MoG File
-file out3.mog
-menu File/Export As/MoG File
+file out3.cssr
+menu File/Export As/CSSR File
 answer ok
 close
 EOF
 run mog "$BIN/mogli"
-cmp -s out2.mog sf6.mog || fail "MoGLi: version 2 saved differently"
-cmp -s out3.mog sf6.mog || fail "MoGLi: VERSION mog2 not read as 2.0"
-[ "$(head -1 out1.mog)" = "VERSION 2.0" ] || fail "MoGLi: saved version 1"
-python3 -I "$(dirname "$0")/mog1.py" out1.mog | cmp -s sf6o.mog - ||
-   fail "MoGLi: version 1 saved differently"
 [ "$(bonds out.cssr)" = "$(bonds sf6.mog)" ] || fail "MoG 2 -> CSSR in MoGLi"
+[ "$(bonds out1.cssr)" = "$(bonds sf6o.mog)" ] ||
+   fail "MoGLi: version 1 read differently"
+[ "$(bonds out3.cssr)" = "$(bonds sf6.mog)" ] ||
+   fail "MoGLi: VERSION mog2 not read as 2.0"
 # A version not known
 printf 'VERSION 9.0\n    1\n   0.000   0.000   0.000   0.000   0.000   0.000\n   0.000   0.000   0.000    0    0    0    0    0    0    0    0 C    MOL     1 A\n' > bad.mog
 printf 'answer ok\nclose\n' > quit.txt
@@ -398,8 +388,8 @@ png all.png
 menu Render/Atom Selection/CA atoms
 png ca.png
 menus
-file sel.mog
-menu File/Export As/MoG File
+file sel.pdb
+menu File/Export As/PDB File
 answer ok
 menu Render/Atom Selection/N, CA, C atoms
 menu Render/Atom Selection/N, CA, C, O atoms
@@ -438,7 +428,9 @@ grep -q '^SELECTION: CA atoms, 17 atoms' <(sed -n '/Read MOG File -> mog.mog/,$p
    fail "Atom Selection: MoG file"
 echo "$menus" | sed -n 23,33p | grep -q 'CA atoms \[ \] (off)' &&
    echo "$menus" | sed -n 23,33p | grep -q 'All atoms \[x\]$' || fail "CSSR file"
-cmp -s sel.mog conv.mog || fail "Save As with CA atoms shown: not all"
+cp conv.mog convall.mog && "$BIN/unconvert" -q -p convall.mog ||
+   fail "unconvert -p conv.mog"
+cmp -s sel.pdb convall.pdb || fail "Export As with CA atoms shown: not all"
 ! cmp -s all.png ca.png || fail "CA atoms drawn as all"
 # the same turns and moves made with all atoms shown: the same picture
 cat > direct.txt <<'EOF'

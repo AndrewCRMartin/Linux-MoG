@@ -61,6 +61,12 @@ panel's and status bar's colour).
     end of Display. In the code a menu is known by its number:
     MENU_FILE, MENU_DISPLAY, ..., MENU_RENDER in src/mogli/menudefs.h;
     a moved Amiga item keeps its address, which HandleEvent() goes by.
+      Hidden (as Set, Save and Load Palette are): Export > MoG File,
+    Export As > MoG File, User, Set Convert, Convert and Defaults (Read,
+    Write), so MoGLi writes PDB and CSSR files only and Ctrl+S does
+    nothing; mog.def is still read at the start. Their code (Save(),
+    SaveAs(), User(), SetConvert(), Convert(), ReadDef(), WriteDef())
+    is unused, marked so, to be purged (main.c's hideFileItems()).
   - File > Plot > PostScript is a sub-menu (GTK only): Colour
     (Ctrl+P, as PostScript was) and Black & White, the Amiga's plot as
     it was. Colour is the Black & White plot (File > Paper's settings)
@@ -408,12 +414,12 @@ panel's and status bar's colour).
     the new window then redrew while Render > Atom Selection's versions
     were half read, which could hang in line() (now and then, in ctest
     companions_gtk, which then left its temporary files in /tmp).
-  - File > Open, Export and Export As are sub-menus: MoG File (as they
-    were, with Ctrl+O and Ctrl+S), PDB File and CSSR File. Each uses the
-    GTK file chooser, with a filter for its type (.mog; .pdb or .ent;
-    .cssr; in either case) and All files. Save > PDB File and CSSR File
-    write to the name last given for that type, asking only the first
-    time, as Save does for MoG files. A PDB or CSSR file is read whole
+  - File > Open, Export and Export As are sub-menus: MoG File (Open's
+    only, with Ctrl+O; Export's, with Ctrl+S, is hidden), PDB File and
+    CSSR File. Each uses the GTK file chooser, with a filter for its
+    type (.mog; .pdb or .ent; .cssr; in either case) and All files.
+    Export > PDB File and CSSR File write to the name last given for
+    that type, asking only the first time. A PDB or CSSR file is read whole
     (all its atoms). The conversion is convert's and unconvert's own
     code (below), through a temporary MoG file, so the files are exactly
     those convert and unconvert make (ctest companions_gtk checks this).
@@ -507,7 +513,7 @@ plots and CPK) sees them where they are shown, as before.
   each view the same as MoGLi's own drawing put them (to the four
   places VIEW: prints, and the same pixels: src/tests/gl/*.view, made
   by it before it went), and the same torsion angles and files saved
-  (gl/tor.*, gl/group.mog); pictures drawn, labels, depth cue, the
+  (gl/tor.*, gl/group.pdb); pictures drawn, labels, depth cue, the
   spheres, picking after a turn, Move Group, and the message and exit
   status on an X server without OpenGL (Xvnc -extension GLX). Skipped
   without Xvnc, or where its OpenGL does not suit GTK.)

@@ -54,8 +54,8 @@ file out.ps
 menu File/Plot/PostScript/Black & White
 file out.png
 menu File/Plot/PNG Picture
-file out.mog
-menu File/Export As/MoG File
+file out.cssr
+menu File/Export As/CSSR File
 png before.png
 drag left 60 0
 png roty.png
@@ -119,10 +119,10 @@ done
 ! cmp -s start.png rotated.png || fail "X+ button did not rotate"
 cmp -s start.png view.png      || fail "Set View (identity) != start view"
 ! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
-# (MoGLi writes version 2 of the format; mol.mog is version 1)
-[ "$(head -1 out.mog)" = "VERSION 2.0" ] || fail "Save As: not version 2"
-python3 -I "$(dirname "$0")/mog1.py" out.mog | cmp -s mol.mog - ||
-   fail "Save As changed the molecule"
+# (MoG files are not written: Export As > CSSR File's atoms and bonds)
+[ "$(python3 -I "$(dirname "$0")/bonds.py" out.cssr)" = \
+  "$(python3 -I "$(dirname "$0")/bonds.py" mol.mog)" ] ||
+   fail "Export As changed the molecule"
 head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"
 # Mouse drags: each moves the molecule, and the opposite drag brings it
 # back (to within a pixel or two: positions are rounded to pixels)
@@ -272,7 +272,7 @@ rm -f nan.txt nan.out nan0.png nan1.png
 lone='  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'
 { echo "   15"; sed -n 2p butane.mog; echo "$lone"; sed -n 3,16p butane.mog; } > k1.mog
 { echo "   15"; sed -n 2,16p butane.mog; echo "$lone"; } > k2.mog
-printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.mog\nmenu File/Export As/MoG File\nquit 0\n' > k.txt
+printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.cssr\nmenu File/Export As/CSSR File\nquit 0\n' > k.txt
 MOG_GTK_SCRIPT=k.txt \
    timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
 vg=""
@@ -282,15 +282,15 @@ vg=""
 # a minute or two a run, its threads off)
 command -v valgrind > /dev/null && vg="valgrind -q"
 for k in k1 k2; do
-   printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu File/Export As/MoG File\nquit 0\n' $k $k > k.txt
+   printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.cssr\nmenu File/Export As/CSSR File\nquit 0\n' $k $k > k.txt
    LP_NUM_THREADS=0 MOG_GTK_SCRIPT=k.txt \
       timeout 400 $vg "$PROG" > k.out 2>&1 &&
    ! grep -q 'Invalid \(write\|read\)\|corrupted' k.out ||
       fail "Kill Unlinked ($k): $(grep -m1 -A3 'Invalid\|corrupted' k.out | tr '\n' '/')"
-   cmp -s k0.out.mog $k.out.mog ||
-      fail "Kill Unlinked ($k): not as butane: $(command diff k0.out.mog $k.out.mog | head -4 | tr '\n' '/')"
+   cmp -s k0.out.cssr $k.out.cssr ||
+      fail "Kill Unlinked ($k): not as butane: $(command diff k0.out.cssr $k.out.cssr | head -4 | tr '\n' '/')"
 done
-rm -f k.txt k.out k0.out.mog k1.mog k2.mog k1.out.mog k2.out.mog
+rm -f k.txt k.out k0.out.cssr k1.mog k2.mog k1.out.cssr k2.out.cssr
 # Atom labels stay on while the molecule turns: a frame of a held
 # Rotate button (pngframe: before the button is let go, when
 # EndDisplay() puts them up) with C1 labelled differs from one without
@@ -346,9 +346,18 @@ hold() {
 }
 mkdir -p amiga
 printf 'menus\nquit 0\n' > menus.txt
-prun menus.txt | grep -A2 '^MENU: File/User$' | tr '\n' ' ' |
+prun menus.txt | grep -A2 '^MENU: File/About$' | tr '\n' ' ' |
    grep -q 'File/Preferences MENU: File/Quit' ||
    fail "no File/Preferences before Quit"
+# File: no MoG exports, User, Set Convert, Convert or Defaults (hidden,
+# their code unused), and Ctrl+S (Export > MoG File's) does nothing
+prun menus.txt | grep '^MENU: File/' |
+   grep 'MoG File\|User\|Convert\|Defaults' | grep -v '^MENU: File/Open/' &&
+   fail "File: a hidden item shown"
+printf 'file mol.mog\nkey <Control>o\nwait\nfile ks.mog\nkey <Control>s\nquit 0\n' > ks.txt
+prun ks.txt | grep -q '^FILE: Read MOG File -> mol.mog' && [ ! -e ks.mog ] ||
+   fail "Ctrl+O opens, Ctrl+S does nothing"
+rm -f ks.txt ks.mog
 ms=$(hold); echo "20 frames at 10 fps: $ms ms"
 [ "$ms" -ge 1800 ] || fail "10 fps too fast"
 grep -qx 'MoGLi animation: 10 fps' hold.out || fail "10 fps not in use"
@@ -439,7 +448,7 @@ rm -r fakecpk ./*-[0-9][0-9][0-9][0-9].cpk
 
 # Insertion codes and chains: version 2's columns 81 and 83, read in
 # fixed columns, each optional; kept in each atom's ENTRY and written
-# back by Save As. (A line may stop before a blank one.)
+# by Export As (PDB File). (A line may stop before a blank one.)
 cat > ins.mog <<'EOS'
 VERSION 2.0
     4
@@ -449,12 +458,12 @@ VERSION 2.0
    2.400   0.000   0.000    1    0    0    0    0    0    0    0 CA   SER   216 B
    3.600   0.000   0.000    0    0    0    0    0    0    0    0 CA   THR   217
 EOS
-printf 'file ins.mog\nmenu File/Open/MoG File\nwait\nfile ins2.mog\nmenu File/Export As/MoG File\nquit 0\n' > ins.txt
+printf 'file ins.mog\nmenu File/Open/MoG File\nwait\nfile ins2.pdb\nmenu File/Export As/PDB File\nquit 0\n' > ins.txt
 prun ins.txt > /dev/null
-[ "$(sed -n '4,7p' ins2.mog | cut -c66- | tr '\n' '|')" = \
-  "CA   GLY   215   L|CA   HIS   215 A L|CA   SER   216 B  |CA   THR   217    |" ] ||
-   fail "insertion codes and chains not kept: $(tail -4 ins2.mog)"
-rm -f ins.mog ins2.mog ins.txt
+[ "$(grep '^ATOM' ins2.pdb | cut -c13-27 | tr '\n' '|')" = \
+  " CA  GLY L 215 | CA  HIS L 215A| CA  SER   216B| CA  THR   217 |" ] ||
+   fail "insertion codes and chains not kept: $(grep '^ATOM' ins2.pdb | tr '\n' '/')"
+rm -f ins.mog ins2.pdb ins.txt
 
 # A clicked atom's label (and Calculate > Coordinates' message) has its chain
 # and insertion code, if it has either: "HIS L215A-CA", a numeric chain
@@ -515,12 +524,6 @@ zone() {
 # atom black until the palette had been used)
 [ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 7 ] ||
    fail "Run CPK: the other atoms not pen 1's colour"
-# Defaults > Write: the pens' colours, not all 0 (the same bug)
-printf 'file w.def\nmenu File/Defaults/Write\nquit 0\n' > w.txt
-prun w.txt > /dev/null
-grep -qx 'PEN 1 15 9 0' w.def && grep -qx 'PEN 4 15 0 0' w.def ||
-   fail "Write Defaults: pens $(grep '^PEN [14] ' w.def | tr '\n' ' ')"
-rm -f w.txt w.def
 [ "$(zone 24 24A)"    = "1.5 3 9 12 13.5 " ]   || fail "zone 24-24A: $(zone 24 24A)"
 [ "$(zone 1.24A 1.25)" = "13.5 15 " ]          || fail "zone 1.24A-1.25: $(zone 1.24A 1.25)"
 [ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
@@ -599,7 +602,7 @@ o=FF9900                                      # colour 1, as loaded
 [ "$(chain 'entry 7 X' 'entry 8 #ABCDEF' 'dialog apply' 'menu Render/Set Colours')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Chain: no atoms in chain X' zone.out || fail "chain X: not refused"
-# Colour files' and mog.def's CHAIN chain colour (#RRGGBB or 0-15): a
+# Colour files' CHAIN chain colour (#RRGGBB or 0-15): a
 # whole chain, then each line in order (here a zone in it: L24, not
 # L24A; 3 is standard colour 3, blue); a chain with
 # no atoms colours nothing, as an ATOM with none; a bad colour is an
@@ -609,15 +612,12 @@ want="AA0000 0000AA AA0000 AA0000 AA0000 AA0000 $o $o $o 0000FF 0000FF "
 [ "$(chain 'file c.col' 'menu Render/Read Colour File')" = "$want" ] ||
    fail "colour file CHAIN: $(chain 'file c.col' 'menu Render/Read Colour File')"
 grep -q '^MESSAGE' zone.out && fail "colour file CHAIN: $(grep '^MESSAGE' zone.out)"
-cp c.col c.def
-[ "$(chain 'file c.def' 'menu File/Defaults/Read')" = "$want" ] ||
-   fail "defaults CHAIN: $(chain 'file c.def' 'menu File/Defaults/Read')"
 printf 'CHAIN H red\n' > c.col
 [ "$(chain 'file c.col' 'menu Render/Read Colour File')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file CHAIN H red: not an error"
-rm -f c.col c.def
+rm -f c.col
 # Render > Colour By > Chain: each chain, as they come (L, H, the blank
 # chain, 1), the next of the colour chooser's middle row (less its two
 # greys): blue, green, yellow, orange, red, purple, brown, then round
@@ -711,17 +711,14 @@ rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Waters [x]')
 echo "$rmenu" |
    cmp -s - colmenu.txt || fail "Render menu: $(tr '\n' ' ' < colmenu.txt)"
-# Background Colour and Label Colour (the colour chooser: entry 0), and
-# Defaults > Write writes them as #RRGGBB
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Colour\nmenu Display/Labels/All Atoms\npng bl.png\nfile w.def\nmenu File/Defaults/Write\nquit 0\n' > bl.txt
+# Background Colour and Label Colour (the colour chooser: entry 0)
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Colour\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 grep -q '^DIALOG: Background Colour -> OK' bl.out &&
 grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
 [ "$(count bl.png 203040)" -gt 20000 ] || fail "Background Colour: not the background"
 [ "$(count bl.png 000000)" = 0 ] || fail "Background Colour: black left"
 [ "$(count bl.png C08040)" -gt 50 ] || fail "Label Colour: no labels in it"
-grep -qx 'LABELPEN #C08040' w.def && grep -qx 'BACKCOLOUR #203040' w.def ||
-   fail "Write Defaults: $(grep 'LABELPEN\|BACKCOLOUR' w.def | tr '\n' ' ')"
 # Set Colours' Background: (entry 9) starts as the background now
 # (black), which Apply keeps; Apply with another sets it; Cancel does
 # not
@@ -733,11 +730,15 @@ prun sb.txt > sb.out
    fail "Set Colours Background: #304050 not the background"
 cmp -s sb1.png sb2.png || fail "Set Colours Background: Close changed it"
 rm -f sb.txt sb.out sb0.png sb1.png sb2.png
-# ... and read back (Defaults > Read), as mog.def would be
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile w.def\nmenu File/Defaults/Read\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bl.txt
-prun bl.txt > bl.out
-[ "$(count bl2.png 203040)" -gt 20000 ] && [ "$(count bl2.png C08040)" -gt 50 ] ||
-   fail "Defaults > Read: BACKCOLOUR and LABELPEN not read"
+# ... and the same from mog.def's BACKCOLOUR and LABELPEN, at the start
+mkdir -p bldef && cp mol.mog bldef/ &&
+   printf 'LABELPEN #C08040\nBACKCOLOUR #203040\n' > bldef/mog.def
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bldef/bl.txt
+( cd bldef && prun bl.txt > bl.out )
+[ "$(count bldef/bl2.png 203040)" -gt 20000 ] &&
+   [ "$(count bldef/bl2.png C08040)" -gt 50 ] ||
+   fail "mog.def: BACKCOLOUR and LABELPEN not read"
+rm -rf bldef
 # A colour file (Render > Read Colour File): #RRGGBB, or a standard
 # colour's number (2: green); a zone across chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 2\nZONE L24 H25 #FFFFFF\n' > z.col
@@ -785,28 +786,20 @@ dim() {
    fail "Dimming, Cancel: $(dim 'entry 10 0\ndialog cancel\nmenu Render/Set Colours')"
 [ "$(dim 'entry 10 50\ndialog ok\nmenu Render/Set Colours\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
    fail "Dimming: the slider did not start at 50%"
-# DIMMING percent (mog.def, Defaults): Defaults > Write writes it;
-# Defaults > Read and mog.def (at start) read it; beyond 0-100, kept to it
-printf 'entry 10 50\ndialog ok\nmenu Render/Set Colours\nfile dim.def\nmenu File/Defaults/Write\nquit 0\n' > dc.txt
-prun dc.txt > dc.out
-grep -qx 'DIMMING 50' dim.def || fail "Write Defaults: $(grep DIMMING dim.def)"
-# (its DIMMING line only: the file's NODEPTHCUE would turn it off)
-grep DIMMING dim.def > dim2.def
-[ "$(dim 'file dim2.def\nmenu File/Defaults/Read')" = "$a1 $b1 0" ] ||
-   fail "Defaults > Read DIMMING 50: $(dim 'file dim2.def\nmenu File/Defaults/Read')"
+# DIMMING percent (mog.def, at the start); beyond 0-100, kept to it
 mkdir -p dimdef && cp dc.mog dimdef/ && printf 'DIMMING 50\n' > dimdef/mog.def
 ( cd dimdef && dim '' ) > dimdef/got || true
 [ "$(cat dimdef/got)" = "$a1 $b1 0" ] || fail "mog.def DIMMING 50: $(cat dimdef/got)"
 printf 'DIMMING 150\n' > dimdef/mog.def
 ( cd dimdef && dim '' ) > dimdef/got || true
 [ "$(cat dimdef/got)" = "$a1 0 0" ] || fail "mog.def DIMMING 150: $(cat dimdef/got)"
-rm -rf dimdef dim.def dim2.def
+rm -rf dimdef
 # Set Colours' Gradual dimming (toggle 1): five bonds at depths 5, 2.5,
 # 0, -2.5 and -5A, Dimming 50%: graded, 100%, 87.5%, 75%, 62.5% and
 # 50% of #C06030, alike in size; as a step (unticked, at first), the
 # two in front and the middle as they are, those behind 50%; Cancel
-# keeps the step; DIMSTYLE GRADUAL (Defaults > Write, mog.def at the
-# start); the PDF plot graded too
+# keeps the step; DIMSTYLE GRADUAL (mog.def at the start); the PDF
+# plot graded too
 { printf 'VERSION 2.0\n   10\n   0.000   0.000   0.000   0.000   0.000   0.000\n'
   n=1
   for z in 5.000 2.500 0.000 -2.500 -5.000; do
@@ -821,7 +814,7 @@ gd() {
    prun gd.txt > gd.out
    for c in $GD; do printf '%s ' "$(count gd.png $c)"; done
 }
-g=$(gd 'toggle 1 1\ndialog ok\nmenu Render/Set Colours\nfile gd.def\nmenu File/Defaults/Write\nfile gd.pdf\nmenu File/Plot/PDF')
+g=$(gd 'toggle 1 1\ndialog ok\nmenu Render/Set Colours\nfile gd.pdf\nmenu File/Plot/PDF')
 set -- $g
 [ "$1" -gt 0 ] && [ "$1" = "$2" ] && [ "$2" = "$3" ] && [ "$3" = "$4" ] &&
    [ "$4" = "$5" ] || fail "Gradual dimming: $g"
@@ -829,7 +822,6 @@ st=$(gd '')
 [ "$st" = "$(( $1 * 3 )) 0 0 0 $(( $1 * 2 )) " ] || fail "step dimming: $st"
 [ "$(gd 'toggle 1 1\ndialog cancel\nmenu Render/Set Colours')" = "$st" ] ||
    fail "Gradual dimming, Cancel"
-grep -qx 'DIMSTYLE GRADUAL' gd.def || fail "Write Defaults: $(grep DIMSTYLE gd.def)"
 mkdir -p gddef && cp gd.mog gddef/ && printf 'DIMSTYLE GRADUAL\n' > gddef/mog.def
 ( cd gddef && gd '' ) > gddef/got || true
 [ "$(cat gddef/got)" = "$g" ] || fail "mog.def DIMSTYLE GRADUAL: $(cat gddef/got)"
@@ -840,7 +832,7 @@ if command -v gs >/dev/null; then
       [ "$(count gdp.png $c)" -gt 0 ] || fail "PDF plot: no #$c (graded)"
    done
 fi
-rm -rf gd.mog gd.txt gd.out gd.png gd.def gd.pdf gdp.png gddef
+rm -rf gd.mog gd.txt gd.out gd.png gd.pdf gdp.png gddef
 # Bonds in halves: each half in its nearer atom's colour. One bond, N
 # (front, z +5, where the bond is stored) to C (behind, z -5): N red
 # makes half red, half orange (C's, colour 1); C red, the other half;
@@ -890,7 +882,7 @@ prun lk.txt > lk.out
 grep -q '^MESSAGE: Error in command file -> ' lk.out || fail "LINK: not refused: $(grep -v ^MENU lk.out)"
 [ "$(count lk.png FF0000)" = 0 ] || fail "LINK: coloured $(count lk.png FF0000) pixels red"
 rm -f lk.txt lk.out lk.col lk.png
-rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png bl2.png w.def z.col \
+rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png z.col \
       dc.mog dc.txt dc.out dc0.png dc1.png dd.png
 rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
 
@@ -906,15 +898,21 @@ rm -f q.txt q.out
 
 # File > Plot > PDF: the PostScript plot in the screen's colours,
 # made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (File > Paper, or here
-# a defaults file), the page is cropped to the picture
+# mog.def), the page is cropped to the picture
 printf 'menus\nquit 0\n' > pm.txt
 prun pm.txt | grep '^MENU: File/Plot/' | sed 's/^MENU: //' > plotmenu.txt
 printf 'File/Plot/PNG Picture\nFile/Plot/PostScript/Colour\nFile/Plot/PostScript/Black & White\nFile/Plot/PDF\nFile/Plot/HPGL\n' |
    cmp -s - plotmenu.txt || fail "File > Plot: $(tr '\n' ' ' < plotmenu.txt)"
 if command -v gs >/dev/null; then
-   echo EPSF > ep.def
-   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Render/Set Colours\nfile pl.pdf\nmenu File/Plot/PDF\nfile ep.def\nmenu File/Defaults/Read\nfile ep.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
-   prun pdf.txt > /dev/null
+   pdfrun() {
+      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Render/Set Colours\nfile %s\nmenu File/Plot/PDF\nquit 0\n' "$1" > pdf.txt
+      prun pdf.txt > /dev/null
+   }
+   pdfrun pl.pdf
+   # (EPSF in mog.def, read at the start)
+   mkdir -p epdef && cp mol.mog epdef/ && echo EPSF > epdef/mog.def
+   ( cd epdef && pdfrun ../ep.pdf )
+   rm -rf epdef
    for f in pl ep; do
       head -c 5 $f.pdf | grep -q '^%PDF-' || fail "Plot > PDF: $f.pdf is no PDF"
       [ "$(gs -q -dNODISPLAY -dNOSAFER -c "($f.pdf) (r) file runpdfbegin pdfpagecount = quit" 2>/dev/null)" = 1 ] ||
@@ -943,7 +941,7 @@ missing = [c.hex() for c in want if c not in seen]
 print('missing colours:', missing) if missing else None
 sys.exit(1 if missing else 0)
 EOS
-   rm -f pl.pdf pl.ppm ep.pdf ep.def
+   rm -f pl.pdf pl.ppm ep.pdf
 fi
 # File > Plot > PostScript > Colour and > Black & White, and PDF, in
 # each of Display As's modes. Ball and Stick and CPK: shaded spheres
@@ -1137,8 +1135,8 @@ key Escape
 status
 menus
 png esc3.png
-file esc.mog
-menu File/Export As/MoG File
+file esc.cssr
+menu File/Export As/CSSR File
 menu Display/Labels/All Atoms
 png esc4.png
 menu Calculate/Distance
@@ -1164,7 +1162,7 @@ for k in 1 2 3; do
    cmp -s esc0.png esc$k.png || fail "Escape: picture $k not as before"
 done
 cmp -s esc4.png esc5.png || fail "Escape: labels there before taken off"
-[ "$(python3 -I "$(dirname "$0")/bonds.py" esc.mog)" = \
+[ "$(python3 -I "$(dirname "$0")/bonds.py" esc.cssr)" = \
   "$(python3 -I "$(dirname "$0")/bonds.py" butane.mog)" ] ||
    fail "Escape: the molecule changed"
 grep -q '^MESSAGE: Distance = ' esc.out || fail "Escape: no measuring after"
@@ -1210,9 +1208,9 @@ rm -f cpk4.mog cpk4.txt cpk4.png
 # hundredths of an A), and mog.def's BALLRADIUS and STICKRADIUS. One
 # horizontal bond: Ball and Stick's spheres 0.3A at first, its bond a
 # pixel thick (Stick size 0); set to 0.6A and 0.25A, measured in the
-# picture (to within a pixel), Wireframe's bond as thick; Defaults >
-# Write writes them, mog.def (at start) and Defaults > Read read them,
-# kept to 0.1-0.75A and 0-0.75A; Cancel changes nothing
+# picture (to within a pixel), Wireframe's bond as thick; mog.def (at
+# start) sets them, kept to 0.1-0.75A and 0-0.75A; Cancel changes
+# nothing
 printf '%s\n' '    2' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
    '  -1.500   0.000   0.000    1    0    0    0 CA   Xx      1 0' \
    '   1.500   0.000   0.000    0    0    0    0 CB   Xx      1 0' \
@@ -1223,10 +1221,8 @@ printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
    'png bsn.png' \
    'entry 1 60' 'entry 2 25' 'dialog ok' 'menu File/Preferences' \
    'png bsb.png' 'menu Render/Display As/Wireframe' 'png bsc.png' \
-   'file bs.def' 'menu File/Defaults/Write' 'quit 0' > bs2.txt
+   'quit 0' > bs2.txt
 prun bs2.txt > bs2.out || fail "Ball and Stick sizes run"
-grep -qx 'BALLRADIUS 0.60' bs.def && grep -qx 'STICKRADIUS 0.25' bs.def ||
-   fail "Defaults > Write: $(grep RADIUS bs.def | tr '\n' ' ')"
 cmp -s bsa.png bsn.png || fail "Preferences Cancel changed the sizes"
 python3 -I - bs2.out "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys
@@ -1262,31 +1258,31 @@ print('\n'.join(bad)) if bad else None
 sys.exit(1 if bad else 0)
 EOS
    fail "Ball size and Stick size: the picture"
-mkdir -p bsdef && cp bs2.mog bsdef/ && grep RADIUS bs.def > bsdef/mog.def
+mkdir -p bsdef && cp bs2.mog bsdef/ &&
+   printf 'BALLRADIUS 0.60\nSTICKRADIUS 0.25\n' > bsdef/mog.def
 printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'png bsd.png' 'quit 0' \
    > bsdef/d.txt
 ( cd bsdef && prun d.txt > d.out ) || fail "mog.def sizes run"
 cmp -s bsb.png bsdef/bsd.png || fail "mog.def BALLRADIUS, STICKRADIUS"
-printf 'BALLRADIUS 0.01\nSTICKRADIUS 2\n' > bsl.def
-printf '%s\n' 'file bsl.def' 'menu File/Defaults/Read' 'file bsl2.def' \
-   'menu File/Defaults/Write' 'quit 0' > bsl.txt
-prun bsl.txt > /dev/null
-grep -qx 'BALLRADIUS 0.10' bsl2.def && grep -qx 'STICKRADIUS 0.75' bsl2.def ||
-   fail "Sizes not kept to their ranges: $(grep RADIUS bsl2.def | tr '\n' ' ')"
-rm -rf bs2.mog bs2.txt bs2.out bs.def bs[abcn].png bsdef bsl.txt bsl.def \
-   bsl2.def
+# beyond the ranges: drawn as at their ends
+printf 'BALLRADIUS 0.01\nSTICKRADIUS 2\n' > bsdef/mog.def
+( cd bsdef && prun d.txt > d.out && mv bsd.png bsl.png ) ||
+   fail "mog.def sizes beyond their ranges run"
+printf 'BALLRADIUS 0.10\nSTICKRADIUS 0.75\n' > bsdef/mog.def
+( cd bsdef && prun d.txt > d.out ) || fail "mog.def sizes at their ends run"
+cmp -s bsdef/bsl.png bsdef/bsd.png || fail "Sizes not kept to their ranges"
+rm -rf bs2.mog bs2.txt bs2.out bs[abcn].png bsdef
 
 # Export and Export As with no molecule loaded: a message for each, no file
-# and no crash (Export As MoG File crashed in WriteCoords())
+# and no crash (Save As MoG File, now hidden, crashed in WriteCoords())
 cat > empty.txt <<'EOF'
-file empty.mog
-menu File/Export As/MoG File
-menu File/Export/MoG File
 file empty.pdb
 menu File/Export As/PDB File
+menu File/Export/PDB File
 file empty.cssr
 menu File/Export As/CSSR File
+menu File/Export/CSSR File
 quit 0
 EOF
 prun empty.txt > empty.out || fail "Save with no molecule: crashed"

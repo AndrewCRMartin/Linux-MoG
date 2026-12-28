@@ -209,6 +209,8 @@ AddFile(APTR object)
    Puts up a requester which prompts for the file conversion command to be
    used.
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 
 extern struct  Gadget      SetConvertCANCEL;
@@ -251,6 +253,8 @@ SetConvert(APTR object)
    Performs the actual file format conversion by calling system() to execute
    the specified command.
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 
 Convert(APTR object)
@@ -998,6 +1002,8 @@ LoadPalette(APTR object)
    device. If it is reading from CON: it temporarily puts the Workbench to 
    the front.
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 ReadDef(APTR object)
 {
@@ -1294,6 +1300,8 @@ ResetColourReq(void)
    Displays file requester and calls Save() to save the structure. The 
    filename, etc. are external so they can be shared by Save().
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 
 static char       SA_fname[SMALLBUFF],
@@ -1337,6 +1345,8 @@ SaveAs(APTR object)
    If a file name has previously been specified by SaveAs(), the structure 
    is saved under this name, otherwise a file requester is displayed first.
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 
 Save(APTR object)
@@ -2321,6 +2331,8 @@ HPGLPlot(APTR object)
    Displays a file requester and writes a defaults file from the current
    settings by calling doWriteDef().
    19.05.92 ANSIed
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
 */
 WriteDef(APTR object)
 {

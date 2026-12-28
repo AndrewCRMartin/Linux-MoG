@@ -158,7 +158,8 @@ LX_SUBMENU(LxSaveAsSub);
 #undef LX_ITEM
 
 /* Give Open, Export and Export As their sub-menus: an item's Amiga-key
-   shortcut goes to its MoG File */
+   shortcut goes to its MoG File (but Export's Ctrl+S is dropped, its
+   MoG File being hidden: hideFileItems(); 28.12.26 By: CLAUDE) */
 extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
 static void LxAddConvertMenus(void)
 {
@@ -177,8 +178,11 @@ static void LxAddConvertMenus(void)
             !strcmp(text,"Export As") ? LxSaveAsSub : NULL;
       if(sub)
       {
-         sub[0].Flags   |= it->Flags & COMMSEQ;
-         sub[0].Command  = it->Command;
+         if(sub != LxSaveSub)
+         {
+            sub[0].Flags   |= it->Flags & COMMSEQ;
+            sub[0].Command  = it->Command;
+         }
          it->SubItem     = sub;
          it->Flags      &= ~COMMSEQ;
          it->Command     = 0;
@@ -200,6 +204,35 @@ static int LxMeasure = 0,        /* atoms a measurement takes; 0: off    */
    if the Escape key cancels the measurement: measCancel())
 */
 static int sMeasLabel[4];
+
+/************************************************************************/
+/*>static void hideFileItems(void)
+   -------------------------------
+*//**
+
+   Takes items off the File menu (as lx_menu_remove() does, so the
+   Amiga menus' item numbers are unchanged): Export > MoG File, Export
+   As > MoG File, User, Set Convert, Convert and Defaults (Read and
+   Write). Their code (Save(), SaveAs(), User(), SetConvert(),
+   Convert(), ReadDef(), WriteDef()) is now unused, kept until it is
+   purged; mog.def is still read at start-up.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void hideFileItems(void)
+{
+   static const char *const path[] =
+   {
+      "File/Export/MoG File", "File/Export As/MoG File", "File/User",
+      "File/Set Convert", "File/Convert", "File/Defaults"
+   };
+   int i;
+
+   for(i = 0; i < (int)(sizeof(path) / sizeof(path[0])); i++)
+   {
+      LxMenuPathRemove(path[i]);
+   }
+}
 
 static void LxMeasPrompt(void)
 {
@@ -760,6 +793,8 @@ OpenDisplay(void)
    HalfScrHeight = ScrHeight/2.0;
    /* File > Preferences, before Quit */
    lx_menu_add(MENU_FILE,"Quit","Preferences",lx_preferences);
+   /* File: MoG exports, User, Convert and Defaults hidden (28.12.26)  */
+   hideFileItems();
    /* Its Ball size and Stick size (ballstick.c; 27.12.26 By: CLAUDE) */
    LxPreferenceSizes(&gBallRadius,LX_BALL_RADIUS_MIN,
                      LX_BALL_RADIUS_MAX,&gBondRadius,0.0,
