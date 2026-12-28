@@ -60,6 +60,7 @@ dialog ok
 menu File/Plot
 file out.cssr
 menu File/Export As/CSSR File
+menu Display/Depth Cue
 png before.png
 drag left 60 0
 png roty.png
@@ -129,7 +130,8 @@ cmp -s start.png view.png      || fail "Set View (identity) != start view"
    fail "Export As changed the molecule"
 head -1 out.ps | grep -q '^%!PS' || fail "no PostScript"
 # Mouse drags: each moves the molecule, and the opposite drag brings it
-# back (to within a pixel or two: positions are rounded to pixels)
+# back (to within a pixel or two: positions are rounded to pixels).
+# Depth cueing on, so that moving in Z changes the picture
 diff() { python3 -I "$(dirname "$0")/pngdiff.py" "$1" "$2"; }
 for f in roty rotx rotz trans zoom zoomr zoomw transz; do
    [ "$(diff before.png $f.png)" -gt 100 ] || fail "drag $f did nothing"
@@ -423,7 +425,8 @@ rm -r xdg
 # File > Preferences' defaults, kept in the preferences file as mog.def
 # keeps them: entries 0 Speed, 1-2 Ball and Stick size, 3-4 Size (the
 # display), 5 Background, 6 Drawing colour, 7 the labels' Colour, 8-9
-# Font and Style, 10 Size, 11 Dimming (toggle 0 Gradual dimming), 12-14
+# Font and Style, 10 Size, 11 Dimming (toggles 0 Depth cueing on at the
+# start, 1 Gradual dimming), 12-14
 # Rotate, Translate and Magnify; Reset buttons 0 Size, 1-3 the colours,
 # 4 the font, 5-7 the steps. OK becomes Save when anything changes
 ppref() {              # ppref FILE SCRIPT: a run with that preferences
@@ -471,7 +474,7 @@ ppref pf/a pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' &&
    [ ! -e pf/a ] || fail "Preferences: unchanged, OK saved"
 printf '%s\n' 'entry 0 20' 'entry 1 40' 'entry 2 10' 'entry 3 500' \
    'entry 4 400' 'entry 5 #102030' 'entry 6 #FF8000' 'entry 7 #FFFF00' \
-   'entry 8 1' 'entry 9 3' 'entry 10 12' 'entry 11 50' 'toggle 0 1' \
+   'entry 8 1' 'entry 9 3' 'entry 10 12' 'entry 11 50' 'toggle 1 1' \
    'entry 12 5' 'entry 13 2' 'entry 14 1.5' 'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
@@ -486,6 +489,7 @@ COLOUR      #FF8000
 LABELPEN    #FFFF00
 LABELFONT   Times-BoldItalic
 LABELSIZE   12
+NODEPTHCUE
 DIMMING     50
 DIMSTYLE    GRADUAL
 ROTSTEP     5
@@ -514,9 +518,8 @@ set -- $(pngcol pf/s.png)
 grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
    fail "Preferences: COLOUR not used ($3)"
 # Resets: the hard-coded defaults (the display's, what makes the window
-# 800 x 600 on this screen: MoGLi's debug line says; the colours
-# standard colours 0, 1 and 13, as the built-in palette has them here,
-# with no S:mog.def's PEN lines)
+# 800 x 600 on this screen: MoGLi's debug line says; black, green and
+# white)
 printf '%s\n' 'reset 0' 'reset 1' 'reset 2' 'reset 3' 'reset 4' \
    'reset 5' 'reset 6' 'reset 7' 'dialog ok' 'menu File/Preferences' \
    'quit 0' > pf.txt
@@ -527,8 +530,8 @@ set -- $size
 printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
    "! DISPLAY: the display's width + 100, and height" 'ANIMSPEED   20' \
    "DISPLAY     $(($1 + 100)) $2" 'BACKCOLOUR  #000000' \
-   'COLOUR      #FF9900' 'LABELPEN    #33DDFF' 'LABELFONT   Courier' \
-   'LABELSIZE   8' 'DIMMING     50' 'DIMSTYLE    GRADUAL' \
+   'COLOUR      #00FF00' 'LABELPEN    #FFFFFF' 'LABELFONT   Courier' \
+   'LABELSIZE   8' 'NODEPTHCUE' 'DIMMING     50' 'DIMSTYLE    GRADUAL' \
    'ROTSTEP     15' 'TRANSSTEP   1' 'MAGSTEP     1.1' \
    'BALLRADIUS  0.40' 'STICKRADIUS 0.10' | cmp -s - pf/c ||
    fail "Preferences: the Resets"
@@ -540,8 +543,8 @@ printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
    'png pf/n1.png' 'quit 0' > pf.txt
 ppref pf/d pf.txt > /dev/null
 set -- $(pngcol pf/n0.png)
-[ "$2" = 000000 ] && [ "${3:0:4}" != 0000 ] ||
-   fail "Preferences: not black, and not blue, at first ($*)"
+[ "$2" = 000000 ] && [ "${3:0:2}" = 00 ] && [ "${3:4:2}" = 00 ] ||
+   fail "Preferences: not black and green at first ($*)"
 set -- $(pngcol pf/n1.png)
 [ "$1" = 600x560 ] && [ "$2" = 402000 ] && [ "${3:0:4}" = 0000 ] ||
    fail "Preferences: Save did not take effect now ($*)"
@@ -648,7 +651,7 @@ rm -f lab.mog lab.txt lab.out lab.ps
 
 # Render > Set Colours' Zone: residue specifications (bioplib's
 # blParseResSpec()), with chains and insertion codes: 24, L24, 1.24,
-# L24B, 1.24A. Each atom is coloured 4 (red) if in the zone; Run CPK
+# L24B, 1.24A. Each atom is coloured 3 (red) if in the zone; Run CPK
 # (a stand-in mog:cpk) gives each atom's colour, its x (centred: 7.5
 # less) telling which
 mkdir -p fakecpk
@@ -671,38 +674,40 @@ chmod +x fakecpk/cpk
 # zone RES1 RES2: the x of each atom coloured red
 zone() {
    rm -f fakecpk/got.cpk
-   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 4\ndialog apply\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
+   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 3\ndialog apply\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
        fakecpk/got.cpk
 }
 [ "$(zone L24 L30)"   = "1.5 3 4.5 6 " ]       || fail "zone L24-L30: $(zone L24 L30)"
-# (BUGFIX: the rest are pen 1's colour, orange; Run CPK gave every
+# (BUGFIX: the rest are the drawing colour, green; Run CPK gave every
 # atom black until the palette had been used)
-[ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 7 ] ||
-   fail "Run CPK: the other atoms not pen 1's colour"
+[ "$(awk 'NF >= 10 && $4 == 0 && $5 == 1 && $6 == 0' fakecpk/got.cpk |
+      wc -l)" = 7 ] ||
+   fail "Run CPK: the other atoms not the drawing colour"
 [ "$(zone 24 24A)"    = "1.5 3 9 12 13.5 " ]   || fail "zone 24-24A: $(zone 24 24A)"
 [ "$(zone 1.24A 1.25)" = "13.5 15 " ]          || fail "zone 1.24A-1.25: $(zone 1.24A 1.25)"
 [ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
 [ "$(zone L24 H25)"   = "" ] && grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' zone.out ||
    fail "zone L24-H25: not refused"
 # Set Colouring's buttons: Reset, Apply (was Do It!), Cancel, OK (Apply,
-# then close). Reset makes every atom colour 1 (orange), after a zone
-# made red
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 4\ndialog apply\ndialog 10\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+# then close). Reset makes every atom green (the drawing colour), after
+# a zone made red (standard colour 3)
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 3\ndialog apply\ndialog 10\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Set Colouring' zone.out | tr '\n' '|')" = \
   "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> OK|" ] ||
    fail "Set Colouring: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
-[ "$(grep -c ' 1.000000 0.600000 0.000000 ' fakecpk/got.cpk)" = 11 ] ||
-   fail "Set Colouring Reset: not every atom colour 1"
+[ "$(awk 'NF >= 10 && $4 == 0 && $5 == 1 && $6 == 0' fakecpk/got.cpk |
+      wc -l)" = 11 ] ||
+   fail "Set Colouring Reset: not every atom green"
 # OK applies, then closes; Cancel does not apply
 printf 'file zone.mog
 menu File/Open/MoG File
 wait
 entry 4 L24
 entry 5 L30
-entry 6 4
+entry 6 3
 dialog ok
 menu Render/Set Colours
 entry 4 L24
@@ -747,7 +752,7 @@ chain() {
    awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
        fakecpk/got.cpk
 }
-o=FF9900                                      # colour 1, as loaded
+o=00FF00                                      # green, as loaded
 [ "$(chain 'entry 7 L' 'entry 8 #AA0000' 'dialog apply' 'menu Render/Set Colours')" = \
   "AA0000 AA0000 AA0000 AA0000 AA0000 AA0000 $o $o $o $o $o " ] ||
    fail "chain L: $(chain 'entry 7 L' 'entry 8 #AA0000' 'dialog apply' 'menu Render/Set Colours')"
@@ -761,10 +766,10 @@ o=FF9900                                      # colour 1, as loaded
    grep -q '^MESSAGE: Chain: no atoms in chain X' zone.out || fail "chain X: not refused"
 # Colour files' CHAIN chain colour (#RRGGBB or 0-15): a
 # whole chain, then each line in order (here a zone in it: L24, not
-# L24A; 3 is standard colour 3, blue); a chain with
+# L24A; 2 is standard colour 2, blue); a chain with
 # no atoms colours nothing, as an ATOM with none; a bad colour is an
 # error
-printf 'CHAIN L #AA0000\nZONE L24 L24 #0000AA\nCHAIN 1 3\nCHAIN X #FFFFFF\n' > c.col
+printf 'CHAIN L #AA0000\nZONE L24 L24 #0000AA\nCHAIN 1 2\nCHAIN X #FFFFFF\n' > c.col
 want="AA0000 0000AA AA0000 AA0000 AA0000 AA0000 $o $o $o 0000FF 0000FF "
 [ "$(chain 'file c.col' 'menu Render/Read Colour File')" = "$want" ] ||
    fail "colour file CHAIN: $(chain 'file c.col' 'menu Render/Read Colour File')"
@@ -797,7 +802,7 @@ cp zone.mog zone0.mog
    fail "Colour By Chain, 9 chains: $(chain 'menu Render/Colour By/Chain')"
 mv zone0.mog zone.mog
 # Render > Colour By > Residue: each amino acid by its type (Ala green,
-# Cys yellow, ...); others (a water) as they were (colour 1, orange)
+# Cys yellow, ...); others (a water) as they were (green, as loaded)
 cp zone.mog zone0.mog
 res='ALA CYS ASP GLU PHE GLY HIS ILE LYS LEU MET ASN PRO GLN ARG SER THR VAL TRP TYR HOH'
 {  echo 'VERSION 2.0'; echo '   21'
@@ -810,7 +815,7 @@ res='ALA CYS ASP GLU PHE GLY HIS ILE LYS LEU MET ASN PRO GLN ARG SER THR VAL TRP
          printf " %-4s %-4s%5d %s %s\n", "CA", rn, x + 1, " ", "A" }'
       at=$((at + 1))
    done; } > zone.mog
-want='33D17A F6D32D E01B24 E01B24 FF00FF 00FF00 99C1F1 986A44 3584E4 986A44 F6D32D FF7800 8FF0A4 FF7800 3584E4 9141AC 9141AC 986A44 FF00FF FF99FF FF9900 '
+want='33D17A F6D32D E01B24 E01B24 FF00FF 00FF00 99C1F1 986A44 3584E4 986A44 F6D32D FF7800 8FF0A4 FF7800 3584E4 9141AC 9141AC 986A44 FF00FF FF99FF 00FF00 '
 [ "$(chain 'menu Render/Colour By/Residue')" = "$want" ] ||
    fail "Colour By Residue: $(chain 'menu Render/Colour By/Residue')"
 mv zone0.mog zone.mog
@@ -849,7 +854,7 @@ z=('entry 4 A1' 'entry 5 A1' 'entry 6 #0000AA')
    fail "Zone's CPK colours not kept ticked"
 mv zone0.mog zone.mog
 # Only the zone: L24-L30's CA atoms white (carbon, on black), the rest
-# colour 1 (orange, as loaded)
+# green, as loaded
 [ "$(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')" = \
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
@@ -964,13 +969,16 @@ grep -q 'text cut off' cut.out &&
    fail "labels cut off: $(grep -m3 'text cut off' cut.out | tr '\n' '/')"
 rm -f cut.txt cut.out
 # A colour file (Render > Read Colour File): #RRGGBB, or a standard
-# colour's number (2: green); a zone across chains is an error
+# colour's number (2: blue); a zone across chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 2\nZONE L24 H25 #FFFFFF\n' > z.col
 printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Render/Read Colour File\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-[ "$(grep -c ' 0.000000 1.000000 0.501961 ' fakecpk/got.cpk)" = 4 ] &&
-[ "$(grep -c ' 0.000000 1.000000 0.000000 ' fakecpk/got.cpk)" = 2 ] &&
-[ "$(grep -c ' 1.000000 1.000000 1.000000 ' fakecpk/got.cpk)" = 0 ] ||
+rgb() {               # atoms of colour R G B (0-1) in Run CPK's file
+   awk -v r="$1" -v g="$2" -v b="$3" \
+      'NF >= 10 && $4 == r && $5 == g && $6 == b' fakecpk/got.cpk | wc -l
+}
+[ "$(rgb 0 1 0.501961)" = 4 ] && [ "$(rgb 0 0 1)" = 2 ] &&
+[ "$(rgb 1 1 1)" = 0 ] ||
    fail "colour file: $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
 grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file: ZONE L24 H25 not an error"
@@ -1059,7 +1067,7 @@ fi
 rm -rf gd.mog gd.txt gd.out gd.png gd.pdf gdp.png gddef
 # Bonds in halves: each half in its nearer atom's colour. One bond, N
 # (front, z +5, where the bond is stored) to C (behind, z -5): N red
-# makes half red, half orange (C's, colour 1); C red, the other half;
+# makes half red, half green (C's, as loaded); C red, the other half;
 # depth cued, only C's half darker; the PDF plot as the screen
 cat > hb.mog <<'EOS'
 VERSION 2.0
@@ -1071,11 +1079,11 @@ EOS
 half() {
    printf 'file hb.mog\nmenu File/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > hb.txt
    prun hb.txt > hb.out
-   echo "$(count hb.png FF0000) $(count hb.png FF9900) $(count hb.png AA6600) $(count hb.png AA0000)"
+   echo "$(count hb.png FF0000) $(count hb.png 00FF00) $(count hb.png 00AA00) $(count hb.png AA0000)"
 }
 read -r rd og dog drd <<< "$(half 'entry 0 N\nentry 1 #FF0000\ndialog ok\nmenu Render/Set Colours')"
 [ "$rd" -gt 5 ] && [ "$og" -gt 5 ] && [ $((rd - og)) -le 2 ] && [ $((og - rd)) -le 2 ] ||
-   fail "bond halves, N red: red $rd, orange $og"
+   fail "bond halves, N red: red $rd, green $og"
 if command -v gs >/dev/null; then
    gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 -sOutputFile=hb.ppm hb.pdf
    python3 - hb.ppm <<'EOS' || fail "bond halves: the PDF plot not in both colours"
@@ -1088,14 +1096,14 @@ while len(head) < 4:
    if not line.startswith(b'#'): head += line.split()
 px = d[n:]
 seen = {bytes(px[i:i + 3]) for i in range(0, len(px) - 2, 3)}
-sys.exit(0 if b'\xff\x00\x00' in seen and b'\xff\x99\x00' in seen else 1)
+sys.exit(0 if b'\xff\x00\x00' in seen and b'\x00\xff\x00' in seen else 1)
 EOS
 fi
 read -r rd2 og2 x x <<< "$(half 'entry 0 C\nentry 1 #FF0000\ndialog ok\nmenu Render/Set Colours')"
-[ "$rd2" = "$og" ] && [ "$og2" = "$rd" ] || fail "bond halves, C red: red $rd2, orange $og2"
+[ "$rd2" = "$og" ] && [ "$og2" = "$rd" ] || fail "bond halves, C red: red $rd2, green $og2"
 read -r rd3 og3 dog3 drd3 <<< "$(half 'entry 0 N\nentry 1 #FF0000\ndialog ok\nmenu Render/Set Colours\nmenu Display/Depth Cue')"
 [ "$rd3" = "$rd" ] && [ "$og3" = 0 ] && [ "$dog3" = "$og" ] && [ "$drd3" = 0 ] ||
-   fail "bond halves, depth cued: red $rd3, orange $og3, dark orange $dog3, dark red $drd3"
+   fail "bond halves, depth cued: red $rd3, green $og3, dark green $dog3, dark red $drd3"
 rm -f hb.mog hb.txt hb.out hb.png hb.pdf hb.ppm
 # No LINK: Set Colours has no Link: row (Chain: is entries 7 and 8, as
 # the chain tests above use it), and a colour file's LINK is an "Error
@@ -1265,7 +1273,7 @@ fi
 rm -f pr.txt pr.out pr1.pdf pr2.pdf
 if command -v gs >/dev/null; then
    pdfrun() {
-      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Render/Set Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
+      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 3\ndialog apply\nmenu Render/Set Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
       prun pdf.txt > /dev/null
    }
    pdfrun pl.pdf
@@ -1281,9 +1289,9 @@ if command -v gs >/dev/null; then
    box() { gs -q -dNODISPLAY -dNOSAFER -c "($1) (r) file runpdfbegin 1 pdfgetpage /MediaBox pget pop == quit" 2>/dev/null; }
    [ "$(box pl.pdf)" != "$(box ep.pdf)" ] || fail "Plot > PDF: EPSF did not crop ($(box ep.pdf))"
    ls "${TMPDIR:-/tmp}"/mog-*.ps 2>/dev/null | grep -q . && fail "Plot > PDF left its .ps"
-   # The screen's colours: the background (pen 0, black), the bonds
-   # (pen 1, orange), C1's (red, by Set Colours) and the outline (the
-   # label pen, 13)
+   # The screen's colours: the background (black), the bonds (green),
+   # C1's (red, standard colour 3, by Set Colours) and the outline (the
+   # labels' colour, white)
    gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 -sOutputFile=pl.ppm pl.pdf
    python3 - pl.ppm <<'EOS' || fail "Plot > PDF: not the screen's colours"
 import sys
@@ -1296,7 +1304,7 @@ while len(head) < 4:
 w, h = int(head[1]), int(head[2])
 px = d[n:n + w * h * 3]
 seen = {bytes(px[i:i + 3]) for i in range(0, len(px), 3)}
-want = [b'\x00\x00\x00', b'\xff\x99\x00', b'\xff\x00\x00', b'\x33\xdd\xff']
+want = [b'\x00\x00\x00', b'\x00\xff\x00', b'\xff\x00\x00', b'\xff\xff\xff']
 missing = [c.hex() for c in want if c not in seen]
 print('missing colours:', missing) if missing else None
 sys.exit(1 if missing else 0)

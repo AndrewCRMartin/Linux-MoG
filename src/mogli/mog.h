@@ -157,7 +157,7 @@ int  LxChainColour(char *chain, int colour);
    gives them */
 extern int LxBackground;       /* the display's background: Display >
                                   Background Colour, BACKCOLOUR; at first
-                                  standard colour 0 (PEN 0) */
+                                  black (#000000; 28.12.26) */
 int  LxColour(int colour);     /* a number 0-15 as LX_RGB | 0xRRGGBB    */
 int  LxGroupColour(int group); /* Groups and Torsion: group's colour    */
 int  LxCue(int colour, int behind);  /* darker, if depth cueing and
@@ -204,7 +204,7 @@ const char *const *LxLabelFamilies(void);
 const char *const *LxLabelStyles(void);
 /* File > Preferences (prefs.c): the preferences file, read before
    mog.def, and the requester. gDrawColour: the colour atoms and bonds
-   are drawn in at first (COLOUR; standard colour 1 at first;
+   are drawn in at first (COLOUR; green, #00FF00, at first;
    colour.c). The display's size by default, what makes the whole
    window 800 x 600 on this screen (main.c). 28.12.26 By: CLAUDE
 */
@@ -325,14 +325,16 @@ int    NAtom                        = 0,        /* Number of atoms            */
        tor1,tor2,                               /* Atoms in torsion spin      */
        tor3,tor4,                               /* End atoms in torsion       */
        centreatom                   = 0,        /* Centre atom of group       */
-       labelpen                     = 13,       /* Pen for screen labels      */
+       /* Linux: white, #FFFFFF, not pen 13 (28.12.26 By: CLAUDE) */
+       labelpen                     = LX_RGB | 0xFFFFFF,
        labelsize                    = 8,        /* Pt size for labels         */
        CPKMode                      = 1,        /* Preview/Shade/RayTrace     */
        CPKDisplay                   = 1,        /* HAM/EHB                    */
        CPKSurface                   = 1,        /* Shiny/Matt                 */
        CPKYoff                      = 0,        /* Screen Y Offset            */
        CPKSize                      = 1,        /* Reduction factor           */
-       CPKDispose                   = FALSE,    /* Dispose of CPK files       */
+       /* Linux: TRUE, as S:mog.def's DISPOSE made it (28.12.26) */
+       CPKDispose                   = TRUE,     /* Dispose of CPK files       */
        Style3D                      = FALSE,    /* Use 3D style gadgets       */
        Lace                         = TRUE;     /* Interlaced screen          */
 REAL  xmin,xmax,ymin,ymax,zmin,zmax;           /* Coordinate ranges          */

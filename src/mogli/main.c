@@ -689,24 +689,31 @@ main(int argc, char **argv)
 
 /**************************************************************************/
 /* Default palette array
+   Linux: the 16 standard colours (Groups' and Torsion's, and colour
+   files' numbers 0-15), as S:mog.def's PEN lines made them, which is
+   no longer read (File > Preferences' file in its place). Black, green,
+   blue, red, yellow, magenta, cyan, purple, orange, grey, tan, light
+   grey, teal, white, slate blue, sky blue. Before 28.12.26: 0x0000,
+   0x0F90, 0x00F0, 0x000F, 0x0F00, 0x0F0F, 0x00FF, 0x0CCC, 0x0FF0,
+   0x00BA, 0x0B22, 0x00F7, 0x0D36, 0x03DF, 0x0999, 0x0FFF (By: CLAUDE)
 */
 USHORT Palette[] = {
 	0x0000,	            /* color #0    */
-	0x0F90,	            /* color #1    */
-	0x00F0,	            /* color #2    */
-	0x000F,	            /* color #3    */
-	0x0F00,	            /* color #4    */
+	0x00F0,	            /* color #1    */
+	0x000F,	            /* color #2    */
+	0x0F00,	            /* color #3    */
+	0x0FF0,	            /* color #4    */
 	0x0F0F,	            /* color #5    */
 	0x00FF,	            /* color #6    */
-	0x0CCC,	            /* color #7    */
-	0x0FF0,	            /* color #8    */
-	0x00BA,	            /* color #9    */
-	0x0B22,	            /* color #10   */
-	0x00F7,	            /* color #11   */
-	0x0D36,	            /* color #12   */
-	0x03DF,	            /* color #13   */
-	0x0999,	            /* color #14   */
-	0x0FFF	            /* color #15   */
+	0x0909,	            /* color #7    */
+	0x0F90,	            /* color #8    */
+	0x0777,	            /* color #9    */
+	0x0C95,	            /* color #10   */
+	0x0CCC,	            /* color #11   */
+	0x00AA,	            /* color #12   */
+	0x0FFF,	            /* color #13   */
+	0x044F,	            /* color #14   */
+	0x08BF 	            /* color #15   */
 };
 
 #include <intuition/intuitionbase.h>
@@ -917,12 +924,15 @@ QuitProgram(APTR object)
 /*>ReadDefaults(void)
    ------------------
    This routine attempts to open a defaults file from the current
-   directory. If not found, looks in S: and then gives up.
+   directory. If not found, looks in S: and then gives up. (Linux: not
+   S:, the preferences file first)
    If a file is opened, it calls the interpreter with the setup flag set
    and closes the file again.
    19.05.92 ANSIed and documented
    28.12.26 Linux: the preferences file first (File > Preferences;
             prefs.c), which mog.def can override (By: CLAUDE)
+   28.12.26 Linux: not S:mog.def: the preferences file is in its place
+            (By: CLAUDE)
 */
 ReadDefaults(void)
 {
@@ -931,10 +941,6 @@ ReadDefaults(void)
    LxReadPreferences();
    if(fh=(struct FileHandle *)Open("mog.def",MODE_OLDFILE))
    {  /* Try this directory */
-      Interpret(fh,1);
-   }
-   else if(fh=(struct FileHandle *)Open("s:mog.def",MODE_OLDFILE))
-   {  /* Look in S: */
       Interpret(fh,1);
    }
 

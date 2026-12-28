@@ -154,14 +154,13 @@ panel's and status bar's colour).
                     in at first)
       Labels        Colour, Font and Style, and Size, as Display >
                     Labels > Style offers them
-      Depth cueing  Dimming (%) and Gradual dimming
+      Depth cueing  On at the start, Dimming (%) and Gradual dimming
       Steps         Rotate (degrees), Translate (units) and Magnify (x)
     Size, the three colours, the Font (with its Size) and each step
     have a Reset button, which gives back the hard-coded default: 800 x
-    600's display, standard colours 0, 1 and 13 (black, orange and
-    light blue in the built-in palette; S:mog.def's PEN lines change
-    them, as ~/.config/amiga/S/mog.def's make them black, green and
-    white), Courier Regular 8 points, and 15, 1 and 1.1. While anything
+    600's display, a black background, green drawing and white labels
+    (#000000, #00FF00 and #FFFFFF, not pens), Courier Regular 8 points,
+    and 15, 1 and 1.1. While anything
     shows other than it did, OK is labelled Save: Save writes them all
     to the preferences file and makes those changed take effect now
     (the window is resized; a new drawing colour recolours the atoms
@@ -176,10 +175,12 @@ panel's and status bar's colour).
     commands, a keyword and its values a line ('!' starts a comment);
     Save writes ANIMSPEED fps, DISPLAY x y (the display's width + 100,
     as mog.def's), BACKCOLOUR, COLOUR and LABELPEN #RRGGBB, LABELFONT
-    (a PostScript name) and LABELSIZE, DIMMING and DIMSTYLE GRADUAL or
-    STEP, ROTSTEP, TRANSSTEP and MAGSTEP, and BALLRADIUS and
+    (a PostScript name) and LABELSIZE, DEPTHCUE or NODEPTHCUE, DIMMING
+    and DIMSTYLE GRADUAL or STEP, ROTSTEP, TRANSSTEP and MAGSTEP, and BALLRADIUS and
     STICKRADIUS, keeping the file's other lines. ANIMSPEED and COLOUR
-    are new commands, which mog.def and colour files may use too. A
+    are new commands, which mog.def and colour files may use too. The
+    preferences file takes the place of S:mog.def, which is no longer
+    read (28.12.26; ./mog.def still is). A
     file from before 28.12.26, an .ini file ("[Animation]", "fps=10"),
     still gives the speed, and the first Save rewrites it in this form.
     The window cannot be shorter than the panel of buttons beside the
@@ -302,11 +303,16 @@ panel's and status bar's colour).
     BACKCOLOUR, and CHAIN (new: CHAIN chain colour, a whole chain, as
     Set Colours' Chain:; a chain with no atoms, as an ATOM with none,
     colours nothing), take #RRGGBB, or a number 0-15 as before, one of the 16
-    standard colours: the Amiga palette's, which PEN lines still set
-    (PEN 0, until BACKCOLOUR or Background Colour, is the background).
-    A number is taken as the colour it is then: a later PEN line does
-    not change what was coloured with it. Anything else is an "Error in
-    command file parameter".
+    standard colours. They are fixed, as S:mog.def's PEN lines made
+    them (S:mog.def is no longer read): 0 black, 1 green, 2 blue, 3 red,
+    4 yellow, 5 magenta, 6 cyan, 7 purple, 8 orange, 9 grey, 10 tan, 11
+    light grey, 12 teal, 13 white, 14 slate blue, 15 sky blue (the
+    Amiga's own palette, before 28.12.26, had 1 orange, 4 red, 13 light
+    blue, ...). A PEN line in ./mog.def still changes one. A number is
+    taken as the colour it is then: a later PEN line does not change
+    what was coloured with it. Anything else is an "Error in command
+    file parameter". The background, drawing colour and labels are not
+    pens: black, green and white at first (File > Preferences).
       Depth cueing draws a bond or atom behind the centre darker by
     Set Colours' Dimming, whatever the colour: at first 33%, 2/3 of its
     colour (on the Amiga, pens 1-6 had darker copies in pens 7-12, and
@@ -329,7 +335,7 @@ panel's and status bar's colour).
     same; ctest mog_gtk.)
       Run CPK and File > Plot's PDF use the colours as they are.
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
-    standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
+    the drawing colour (gDrawColour: green, or COLOUR's). (rou1.c, rou2a.c, rou2b.c, FileIO.c,
     UserSource.c, main.c; ctest mog_gtk.)
   - Modify > Kill Unlinked no longer corrupts the heap: removing an
     atom, it blanked a row past the end of its list of bonds (row NAtom
@@ -848,13 +854,19 @@ includes.h, main.c, rou1.c, rou2.c and rt.c).
 
 Setup files: mog.def and cpk.def
 --------------------------------
-MoGLi reads mog.def from the current directory, else S:mog.def; CPK reads
-cpk.def the same way. On the Amiga S:mog.def was installed with MoGLi; here
-S: is $MOG_DATA, if set and the file is there, else $AMIGA_ROOT/S
-(~/.config/amiga/S), so install them with
+MoGLi reads its preferences file (File > Preferences:
+~/.config/mogli/preferences), then mog.def from the current directory,
+if there is one. S:mog.def, which the Amiga installed with MoG, is no
+longer read (28.12.26): the preferences file is in its place, and what
+src/mogli/mog.def set is MoGLi's default now (its palette, DEPTHCUE as
+the preferences' Depth cueing On at the start, DISPOSE: CPK's control
+files removed after a run). CPK reads cpk.def from the current
+directory, else S:cpk.def. On the Amiga S:cpk.def was installed with
+CPK; here S: is $MOG_DATA, if set and the file is there, else
+$AMIGA_ROOT/S (~/.config/amiga/S), so install it with
 
     mkdir -p ~/.config/amiga/S
-    cp src/mogli/mog.def src/cpk/cpk.def ~/.config/amiga/S/
+    cp src/cpk/cpk.def ~/.config/amiga/S/
 
 MoGLi's data directory: MOG_DATA
 ------------------------------
@@ -862,9 +874,9 @@ MOG_DATA=dir names one directory for MoGLi's own files, in place of
 ~/.config/amiga/S, ~/.config/amiga/MOG and ~/.config/mogli:
 
   - S: and MOG: look in $MOG_DATA first, then in $AMIGA_ROOT/S and
-    $AMIGA_ROOT/MOG as before (MoGLi and CPK try the current directory
-    before S:, so mog.def is ./mog.def, else $MOG_DATA/mog.def, else
-    ~/.config/amiga/S/mog.def). A file created through S: or MOG: goes
+    $AMIGA_ROOT/MOG as before (CPK tries the current directory before
+    S:, so cpk.def is ./cpk.def, else $MOG_DATA/cpk.def, else
+    ~/.config/amiga/S/cpk.def; MoGLi reads ./mog.def alone). A file created through S: or MOG: goes
     in $MOG_DATA. AMIGA_ASSIGN_S or AMIGA_ASSIGN_MOG, if set, still
     decide on their own (the GTK programs set AMIGA_ASSIGN_MOG to their
     own directory, for mog:convert and mog:cpk).
@@ -996,8 +1008,8 @@ File names are AmigaDOS names, translated by shim/src/shim_dospath.c:
                       T:, RAM: = $TMPDIR or /tmp; PRT:, PAR:, SER: none;
                       any other NAME: = $AMIGA_ROOT/NAME, where
                       AMIGA_ROOT defaults to ~/.config/amiga.
-                      So MoGLi's defaults file s:mog.def is
-                      ~/.config/amiga/S/mog.def (./mog.def is tried first).
+                      So CPK's defaults file s:cpk.def is
+                      ~/.config/amiga/S/cpk.def (./cpk.def is tried first).
                       S: and MOG: look in $MOG_DATA first, if set (see
                       "MoGLi's data directory").
   a//b                AmigaDOS parent: a/../b

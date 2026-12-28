@@ -150,9 +150,12 @@ for k in 0 1 2 3 4; do pictures move $k 000000; done
    fail "window picture (shot): no OpenGL display in it"
 
 # ---- Labels (on the overlay) while turning, a background and label
-# colour, and depth cue (on at the start: the far half of each bond
-# dim, so 4 colours, the background and labels' too; then off, 3)
+# colour, and depth cue (turned on first: the far half of each bond
+# dim, so 4 colours, the background and labels' too; then off, 3).
+# (Not as ~/.config/amiga/S/mog.def's DEPTHCUE made it, before
+# S:mog.def was no longer read)
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Depth Cue' \
    'entry 0 #203040' 'menu Display/Background Colour' \
    'entry 0 #C08040' 'menu Display/Labels/Style' \
    'menu Display/Labels/All Atoms' 'button 3 6' 'png @OUT@.0.png' 'view' \

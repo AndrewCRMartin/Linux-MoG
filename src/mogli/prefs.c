@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.0.0
+   \version    V1.1.0
    \date       28.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -45,6 +45,7 @@
       COLOUR       the colour atoms and bonds are drawn in at first
       LABELPEN     the labels' colour
       LABELFONT    their font (a PostScript name) and LABELSIZE size
+      DEPTHCUE     depth cueing on at the start (NODEPTHCUE: off)
       DIMMING      depth cueing's dimming (%), and DIMSTYLE GRADUAL
                    or STEP
       ROTSTEP, TRANSSTEP, MAGSTEP   the steps (degrees, units, x)
@@ -70,6 +71,9 @@
 -  V1.0.0    28.12.26 Original (File > Preferences was lx_preferences()
                       in mog_gtk.c: the animation speed, in an .ini
                       file, and the ball and stick sizes)   By: CLAUDE
+-  V1.1.0    28.12.26 Depth cueing on at the start; the colours'
+                      defaults black, green and white, not pens
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -84,6 +88,7 @@
 
 #include "includes.h"
 #include "mog.h"
+#include "menudefs.h"
 
 /************************************************************************/
 /* Defines and macros
@@ -94,8 +99,9 @@
 #define LX_TRANS_DEFAULT 1.0
 #define LX_MAG_DEFAULT   1.1
 #define LX_DIM_DEFAULT   33          /* depth cueing's dimming (%)     */
-#define LX_DRAW_DEFAULT  1           /* standard colour 1               */
-#define LX_LABEL_DEFAULT 13          /* standard colour 13              */
+#define LX_BACK_DEFAULT  (LX_RGB | 0x000000) /* black                  */
+#define LX_DRAW_DEFAULT  (LX_RGB | 0x00FF00) /* green                  */
+#define LX_LABEL_DEFAULT (LX_RGB | 0xFFFFFF) /* white                  */
 #define LX_FONT_DEFAULT  "Courier"
 #define LX_SIZE_DEFAULT  8           /* points                         */
 #define LX_NUMBER        16          /* a number's text                */
@@ -113,7 +119,7 @@ typedef struct
           width, height,             /* the display (0: the default)   */
           back, draw, label,         /* colours                        */
           family, style, size,       /* the labels' font               */
-          dimming, gradual,
+          depthcue, dimming, gradual,
           ball, stick;               /* hundredths of an A             */
    double rot, trans, mag;
 }  LXPREFS;
@@ -134,7 +140,8 @@ static int           sChanged;       /* a field differs from before    */
 static const char *const sKeywords[] =
 {
    "ANIMSPEED", "DISPLAY", "BACKCOLOUR", "COLOUR", "LABELPEN",
-   "LABELFONT", "LABELSIZE", "DIMMING", "DIMSTYLE", "ROTSTEP",
+   "LABELFONT", "LABELSIZE", "DEPTHCUE", "NODEPTHCUE", "DIMMING",
+   "DIMSTYLE", "ROTSTEP",
    "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", NULL
 };
 #define LX_PREFS_HEAD1 "! MoGLi preferences (File > Preferences); " \
@@ -187,6 +194,7 @@ static void currentPrefs(LXPREFS *prefs)
    prefs->label   = labelpen;
    LxLabelFontParse(labelfont, &prefs->family, &prefs->style);
    prefs->size    = labelsize;
+   prefs->depthcue = DepthCueFlag;
    prefs->dimming = LxDimming;
    prefs->gradual = gGradualDim;
    prefs->ball    = LX_CENTI(gBallRadius);
@@ -284,6 +292,7 @@ static void writePrefs(FILE *fp, const LXPREFS *prefs)
    fprintf(fp, "LABELFONT   %s\n",
            LxLabelFontName(prefs->family, prefs->style));
    fprintf(fp, "LABELSIZE   %d\n", prefs->size);
+   fprintf(fp, "%s\n", prefs->depthcue ? "DEPTHCUE" : "NODEPTHCUE");
    fprintf(fp, "DIMMING     %d\n", prefs->dimming);
    fprintf(fp, "DIMSTYLE    %s\n", prefs->gradual ? "GRADUAL" : "STEP");
    fprintf(fp, "ROTSTEP     %g\n", prefs->rot);
@@ -393,9 +402,8 @@ static void resetDisplay(LxDialog *d, void *data)
    \param[in,out] d        The requester
    \param[in]     data     The colour button's entry number (an int)
 
-   A colour's Reset: standard colours 0 (the background), 1 (drawing)
-   and 13 (the labels), as the palette has them: black, orange and
-   light blue, or as S:mog.def's PEN lines make them.
+   A colour's Reset: the background black, the drawing colour green,
+   the labels white.
 
 -  28.12.26 Original   By: CLAUDE
 */
@@ -403,10 +411,9 @@ static void resetColour(LxDialog *d, void *data)
 {
    int entry = GPOINTER_TO_INT(data);
 
-   setColourText(d, entry,
-                 LxColour(entry == sEntry.back ? 0 :
-                          entry == sEntry.draw ? LX_DRAW_DEFAULT
-                                               : LX_LABEL_DEFAULT));
+   setColourText(d, entry, entry == sEntry.back ? LX_BACK_DEFAULT :
+                           entry == sEntry.draw ? LX_DRAW_DEFAULT
+                                                : LX_LABEL_DEFAULT);
 }
 
 /************************************************************************/
@@ -669,6 +676,20 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 {
    if(now->anim != old->anim) LxSetAnimSpeed(now->anim);
    applyColours(now, old);
+   if(now->depthcue != old->depthcue)
+   {
+      DepthCueFlag = now->depthcue;
+      if(DepthCueFlag)
+      {
+         Check(&MenuDepthCue);
+         SetDCColours(MyScreen);
+      }
+      else
+      {
+         Uncheck(&MenuDepthCue);
+         ResetDCColours(MyScreen);
+      }
+   }
    if(now->dimming != old->dimming) LxDimming   = now->dimming;
    if(now->gradual != old->gradual) gGradualDim = now->gradual;
    if(now->rot != old->rot)
@@ -698,8 +719,8 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
    \return                 TRUE if Save was (anything changed)
 
    The requester: Animation's Speed (entry 0), then the Display,
-   Labels, Depth cueing (Dimming, entry 11, and Gradual dimming,
-   toggle 0) and Steps headings' rows.
+   Labels, Depth cueing (On at the start, toggle 0; Dimming, entry
+   11; Gradual dimming, toggle 1) and Steps headings' rows.
 
 -  28.12.26 Original   By: CLAUDE
 */
@@ -725,6 +746,7 @@ static int prefsDialog(LXPREFS *prefs)
    addDisplayRows(d, prefs, width, height);
    addLabelRows(d, prefs);
    lx_dialog_heading(d, "Depth cueing");
+   lx_dialog_toggle(d, "On at the start", &prefs->depthcue, -1, -1);
    lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0, 100, "%");
    lx_dialog_toggle(d, "Gradual dimming", &prefs->gradual, -1, -1);
    addStepRows(d, steps);
