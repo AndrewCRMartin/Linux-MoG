@@ -4,6 +4,15 @@
 
 UBYTE UNDOBUFFER[80];
 
+/* Linux: items moved between menus (28.12.26 By: CLAUDE). Display >
+   Labels > Show Coordinates is Calculate > Coordinates (SubItem1),
+   File > Add Fragment is at the end of Modify (MenuItem25) and Modify
+   > Set View at the end of Display (MenuItem12): only their NextItem
+   (and Labels' SubItem) links change. HandleEvent() knows each item
+   by its address, so it is unchanged; menudefs.h has their numbers.
+*/
+extern struct MenuItem SubItem1, MenuItem25;
+
 struct TextAttr TOPAZ80 = {
    (STRPTR)"topaz.font",
    TOPAZ_EIGHTY,0,0
@@ -182,7 +191,7 @@ struct IntuiText IText8 = {
 };
 
 struct MenuItem MenuItem14 = {
-   NULL,   /* next MenuItem structure */
+   &MenuItem25,   /* next MenuItem structure */
    0,48,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    163,8,   /* hit box width and height */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -224,7 +233,7 @@ struct IntuiText IText10 = {
 };
 
 struct MenuItem MenuItem12 = {
-   &MenuItem13,   /* next MenuItem structure */
+   NULL,   /* next MenuItem structure */
    0,32,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    163,8,   /* hit box width and height */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -245,7 +254,7 @@ struct IntuiText IText11 = {
 };
 
 struct MenuItem MenuItem11 = {
-   &MenuItem12,   /* next MenuItem structure */
+   &MenuItem13,   /* next MenuItem structure */
    0,24,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    163,8,   /* hit box width and height */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -338,7 +347,7 @@ struct IntuiText IText15 = {
 };
 
 struct MenuItem MenuItem18 = {
-   NULL,   /* next MenuItem structure */
+   &SubItem1,   /* next MenuItem structure */
    0,24,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    104,8,   /* hit box width and height */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -431,7 +440,7 @@ struct IntuiText IText19 = {
 };
 
 struct MenuItem MenuItem23 = {
-   NULL,   /* next MenuItem structure */
+   &MenuItem12,   /* next MenuItem structure */
    0,32,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    171,8,   /* hit box width and height */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -552,12 +561,12 @@ struct IntuiText IText25 = {
    3,1,COMPLEMENT,   /* front and back text pens, drawmode and fill byte */
    19,0,   /* XY origin relative to container TopLeft */
    &TOPAZ80,   /* font pointer or NULL for default */
-   "Show Coordinates",   /* pointer to text */
+   "Coordinates",   /* pointer to text */
    NULL   /* next IntuiText structure */
 };
 
 struct MenuItem SubItem1 = {
-   &SubItem2,   /* next SubItem structure */
+   NULL,   /* next SubItem structure */
    105,-1,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    147,8,   /* hit box width and height */
    CHECKIT+ITEMTEXT+MENUTOGGLE+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -586,7 +595,7 @@ struct MenuItem MenuItem19 = {
    (APTR)&IText26,   /* Item render  (IntuiText or Image or NULL) */
    NULL,   /* Select render */
    NULL,   /* alternate command-key */
-   &SubItem1,   /* SubItem list */
+   &SubItem2,   /* SubItem list */
    MENUNULL   /* filled in by Intuition for drag selections */
 };
 
@@ -923,7 +932,7 @@ struct IntuiText IText42 = {
 };
 
 struct MenuItem MenuItem25 = {
-   &MenuItem26,   /* next MenuItem structure */
+   NULL,   /* next MenuItem structure */
    0,8,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    136,8,   /* hit box width and height */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags */
@@ -944,7 +953,7 @@ struct IntuiText IText43 = {
 };
 
 struct MenuItem MenuItem24 = {
-   &MenuItem25,   /* next MenuItem structure */
+   &MenuItem26,   /* next MenuItem structure */
    0,0,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    136,8,   /* hit box width and height */
    ITEMTEXT+COMMSEQ+ITEMENABLED+HIGHCOMP,   /* Item flags */

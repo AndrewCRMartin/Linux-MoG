@@ -40,6 +40,9 @@
                   By: CLAUDE
    V1.2  28.12.26 The Colour menu is now Render: MENU_RENDER and
                   MenuNumRender   By: CLAUDE
+   V1.3  28.12.26 Add Fragment in Modify, Set View in Display (and
+                  Show Coordinates is Calculate > Coordinates)
+                  By: CLAUDE
 
 ***************************************************************************/
 #define MenuShowCoords     SubItem1
@@ -75,11 +78,11 @@ extern struct MenuItem     MenuTorsion;
 
 /* Specific menu items                                                 */
 #define MenuNumOpen        MENU_ITEM(MENU_FILE,0)
-#define MenuNumAddFrag     MENU_ITEM(MENU_FILE,1)
-#define MenuNumSave        MENU_ITEM(MENU_FILE,2)
-#define MenuNumSaveAs      MENU_ITEM(MENU_FILE,3)
-#define MenuNumSetConvert  MENU_ITEM(MENU_FILE,6)
-#define MenuNumConvert     MENU_ITEM(MENU_FILE,7)
+#define MenuNumAddFrag     MENU_ITEM(MENU_MODIFY,6)
+#define MenuNumSave        MENU_ITEM(MENU_FILE,1)
+#define MenuNumSaveAs      MENU_ITEM(MENU_FILE,2)
+#define MenuNumSetConvert  MENU_ITEM(MENU_FILE,5)
+#define MenuNumConvert     MENU_ITEM(MENU_FILE,6)
 #define MenuNumRunCPK      MENU_ITEM(MENU_SPACEFILL,1)
 /* GTK (main.c): Open, Save and Save As have sub-menus (MoG, PDB,
    CSSR), enabled and disabled as a whole */
@@ -87,11 +90,11 @@ extern struct MenuItem     MenuTorsion;
 #undef  MenuNumSave
 #undef  MenuNumSaveAs
 #define MenuNumOpen        (MENU_ITEM(MENU_FILE,0)|(NOSUB<<11))
-#define MenuNumSave        (MENU_ITEM(MENU_FILE,2)|(NOSUB<<11))
-#define MenuNumSaveAs      (MENU_ITEM(MENU_FILE,3)|(NOSUB<<11))
+#define MenuNumSave        (MENU_ITEM(MENU_FILE,1)|(NOSUB<<11))
+#define MenuNumSaveAs      (MENU_ITEM(MENU_FILE,2)|(NOSUB<<11))
 #define MenuNumTorsion     MENU_ITEM(MENU_MODIFY,0)
 #define MenuNumMoveGroup   MENU_ITEM(MENU_MODIFY,1)
 #define MenuNumMakeBond    MENU_ITEM(MENU_MODIFY,2)
 #define MenuNumBreakBond   MENU_ITEM(MENU_MODIFY,3)
-#define MenuNumSetView     MENU_ITEM(MENU_MODIFY,4)
-#define MenuNumKillUnlink  MENU_ITEM(MENU_MODIFY,5)
+#define MenuNumSetView     MENU_ITEM(MENU_DISPLAY,5)
+#define MenuNumKillUnlink  MENU_ITEM(MENU_MODIFY,4)

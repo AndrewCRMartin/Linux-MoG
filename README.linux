@@ -46,15 +46,19 @@ To the display's left are 10 pixels of the window's background (the
 panel's and status bar's colour).
 
   - Menus are MoGLi's own (interface.c), read when the window opens: the
-    same items, tick marks (Depth Cue, Show Coordinates, Torsion, Move
+    same items, tick marks (Depth Cue, Coordinates, Torsion, Move
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
     To Back minimises the window ("Minimise Window").
-  - The Colour menu is called Render. It also has Display As (Wireframe,
-    Ball and Stick, CPK) and Atom Selection, moved there from Display;
-    Display keeps Waters and Set Style. In the code a menu is known by
-    its number: MENU_FILE, MENU_DISPLAY, ..., MENU_RENDER in
-    src/mogli/menudefs.h.
+  - Menus rearranged: the Colour menu is called Render, and has
+    Display As (Wireframe, Ball and Stick, CPK), Atom Selection and
+    Waters, moved there from Display. Label Colour is Display > Labels
+    > Colour; Display > Labels > Show Coordinates is Calculate >
+    Coordinates; File > Add Fragment is at the end of Modify (greyed
+    in Move Group and Torsion, as File is) and Modify > Set View at the
+    end of Display. In the code a menu is known by its number:
+    MENU_FILE, MENU_DISPLAY, ..., MENU_RENDER in src/mogli/menudefs.h;
+    a moved Amiga item keeps its address, which HandleEvent() goes by.
   - File > Plot > PostScript is a sub-menu (GTK only): Colour
     (Ctrl+P, as PostScript was) and Black & White, the Amiga's plot as
     it was. Colour is the Black & White plot (File > Paper's settings)
@@ -192,8 +196,8 @@ panel's and status bar's colour).
     #F6D32D, phosphorus magenta #FF00FF, anything else green #33D17A.
     (With no element column, a name such as CL or CU is taken as a
     carbon.) (LxColourByAtomType().)
-      Render > Background Colour and Label Colour (the colour chooser)
-    take the place of Set, Save and Load Palette, which are not in the
+      Render > Background Colour and Display > Labels > Colour (the
+    colour chooser) take the place of Set, Save and Load Palette, which are not in the
     menu. Defaults > Write writes them as LABELPEN #RRGGBB and
     BACKCOLOUR #RRGGBB (a new command).
       mog.def's and colour files' ATOM, TYPE, ZONE, LABELPEN and
@@ -366,7 +370,7 @@ panel's and status bar's colour).
     molecule: files are written as ever. LX_HIDE() (mog.h) in DrawIt(),
     DisplayLabels(), PickAtom(), WaitAndFindAtom() and the plots
     (ctest mog_gtk).
-  - Display > Waters, a tick at the end of Display, on at first: off,
+  - Render > Waters, a tick at the end of Render, on at first: off,
     waters (any atom of a residue HOH, OH2, OHH, DOD, OD2, ODD or WAT)
     are not drawn, labelled, picked or plotted, nor their bonds drawn,
     in the same way (LX_HIDE() covers both; ctest companions_gtk: with
@@ -703,7 +707,7 @@ insertion code and then its chain, both optional (a space when blank):
     LxZoneColour(), src/mogli/colzone.c; ctest mog_gtk.)
   - Atom labels: an atom's label (clicked on, or Display > Labels > All
     Atoms; on the screen and in the PostScript, HPGL and PDF plots),
-    and Show Coordinates' "Atom:" message, give its residue with the
+    and Calculate > Coordinates' "Atom:" message, give its residue with the
     chain and insertion code when it has either, as a PDB residue
     specification: "HIS L215A-CA" (the message: "CA  HIS L215A"); a
     numeric chain has a '.' after it: "HIS 1.214A-CA". With

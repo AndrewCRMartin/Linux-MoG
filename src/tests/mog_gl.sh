@@ -139,7 +139,7 @@ printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'drag left 50 -40' 'drag left+shift 30 20' 'drag right 10 -10' \
    'drag left+ctrl 0 -10' 'wheel 2' 'png @OUT@.1.png' 'shot @OUT@.w.png' 'view' \
    'button 5 3' 'button 10 2' 'button 12 3' 'button 15 1' 'view' \
-   'menu Modify/Set View' 'png @OUT@.2.png' 'view' \
+   'menu Display/Set View' 'png @OUT@.2.png' 'view' \
    'button 8 2' 'menu Display/Recentre' 'png @OUT@.3.png' 'view' \
    'resize 700 500' 'wait' 'wait' 'button 2 3' 'png @OUT@.4.png' 'view' \
    'quit 0' > move.txt
@@ -154,7 +154,7 @@ for k in 0 1 2 3 4; do pictures move $k 000000; done
 # dim, so 4 colours, the background and labels' too; then off, 3)
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'entry 0 #203040' 'menu Render/Background Colour' \
-   'entry 0 #C08040' 'menu Render/Label Colour' \
+   'entry 0 #C08040' 'menu Display/Labels/Colour' \
    'menu Display/Labels/All Atoms' 'button 3 6' 'png @OUT@.0.png' 'view' \
    'menu Display/Depth Cue' 'button 1 4' 'png @OUT@.1.png' 'view' \
    'quit 0' > look.txt

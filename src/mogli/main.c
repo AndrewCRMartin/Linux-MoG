@@ -761,11 +761,12 @@ OpenDisplay(void)
                   LxColourByAtomType);
    lx_menu_add(MENU_RENDER,"Atom Selection","Background Colour",
                LxBackgroundColour);
-   lx_menu_add(MENU_RENDER,"Atom Selection","Label Colour",
-               LxLabelColour);
+   /* Display > Labels > Colour: the labels' colour (Render > Label
+      Colour before 28.12.26 By: CLAUDE) */
+   lx_submenu_add(MENU_DISPLAY,"Labels",NULL,"Colour",LxLabelColour);
    /* Display > Recentre: on the centre of geometry, after Centre on
       atom (src/mogli/recentre.c) */
-   lx_menu_add(MENU_DISPLAY,"Waters","Recentre",LxRecentre);
+   lx_menu_add(MENU_DISPLAY,"Set View","Recentre",LxRecentre);
    /* Render > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       before Atom Selection (ballstick.c; Display before 28.12.26

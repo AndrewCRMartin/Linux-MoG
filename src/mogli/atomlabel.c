@@ -5,7 +5,7 @@
 
    MoGLi labels an atom with its residue name, residue number and atom
    name ("HIS  215-CA"): on the screen (DisplayLabels(), rou2a.c), in
-   the PostScript, HPGL and PDF plots, and, with Show Coordinates on,
+   the PostScript, HPGL and PDF plots, and, with Coordinates on,
    in the "Atom:" message (PickAtom(), rou2a.c). When the atom has a
    chain or an insertion code (ENTRY's chain and insert), the residue
    is given as a PDB-style residue specification instead, chain then

@@ -76,7 +76,7 @@ static struct MenuItem  SelSub[NSEL], SelItem, HItem;
    PickAtom(), WaitAndFindAtom(), the PostScript and HPGL plots) */
 int LxShowH = TRUE;
 
-/* Display > Waters: the same for waters, any atom of a residue named
+/* Render > Waters: the same for waters, any atom of a residue named
    below */
 static struct IntuiText WIText;
 static struct MenuItem  WItem;
@@ -533,8 +533,7 @@ void lx_sel_menus(struct Menu *menus)
    struct MenuItem *it, **last;
    int              mn, rn, in, s, i;
 
-   if(HaveMenu || (m = FindMenu(menus,"Display",&mn)) == NULL ||
-      (r = FindMenu(menus,"Render",&rn)) == NULL) return;
+   if(HaveMenu || (r = FindMenu(menus,"Render",&rn)) == NULL) return;
    for(s=0; s<=NSEL; s++)
    {
       SelIText[s].FrontPen = 0;
@@ -571,11 +570,10 @@ void lx_sel_menus(struct Menu *menus)
    SelItem.ItemFill   = (APTR)&SelIText[NSEL];
    SelItem.SubItem    = &SelSub[0];
    SelItem.NextSelect = MENUNULL;
-   /* Waters at the end of Display, Atom Selection at the end of
-      Render, so no other item's number changes (28.12.26 By: CLAUDE)
+   /* Atom Selection then Waters at the end of Render, so no other
+      item's number changes (28.12.26 By: CLAUDE)
    */
-   for(last=&m->FirstItem; *last; last=&(*last)->NextItem);
-   *last  = &WItem;
+   SelItem.NextItem = &WItem;
    for(last=&r->FirstItem, in=0; *last; last=&(*last)->NextItem) in++;
    *last  = &SelItem;
    SelNum = (unsigned)rn | ((unsigned)in << 5);

@@ -349,7 +349,7 @@ void LxBackgroundColour(void)
    }
 }
 
-/* Render > Label Colour: atom labels, coordinates, measurements */
+/* Display > Labels > Colour: atom labels, coordinates, measurements */
 void LxLabelColour(void)
 {
    int c = labelpen;

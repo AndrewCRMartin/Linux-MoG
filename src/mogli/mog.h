@@ -85,7 +85,7 @@ typedef struct
          sel,              /* Set Style's Atoms: LX_SEL_ALL ...      */
          hidden;           /* Not shown, by sel                      */
 } ENTRY;
-/* Linux: Render > Atom Selection > Hydrogens and Display > Waters
+/* Linux: Render > Atom Selection > Hydrogens and Render > Waters
    (src/mogli/atomsel.c). When off, hydrogens (an atom name starting H,
    as Convert's -h tells them), or waters (residue HOH, OH2, OHH, DOD,
    OD2, ODD or WAT), are not drawn, labelled or picked, nor their bonds
@@ -174,7 +174,7 @@ void LxDisplayLabels(struct RastPort *r);
 int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
 void LxBackgroundColour(void); /* Render > Background Colour             */
-void LxLabelColour(void);      /* Render > Label Colour                  */
+void LxLabelColour(void);      /* Display > Labels > Colour              */
 void LxColourByChain(void);    /* Render > Colour By > Chain             */
 void LxColourByResidue(void);  /* Render > Colour By > Residue           */
 void LxColourByAtomType(void); /* Render > Colour By > Atom Type         */

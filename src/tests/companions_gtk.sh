@@ -454,7 +454,7 @@ run direct "$BIN/mogli"
 cmp -s back.png direct.png || fail "the view, carried back to all atoms"
 cd ..
 
-# ---- Display > Waters: on at first; off, waters (residues HOH, OH2,
+# ---- Render > Waters: on at first; off, waters (residues HOH, OH2,
 # OHH, DOD, OD2, ODD, WAT) are not drawn or plotted. One of each, inside
 # the protein's extent (so the scaling is the same) and away from its
 # atoms: with Waters off, the picture is the protein's alone
@@ -486,20 +486,20 @@ menus
 png on.png
 file on.ps
 menu File/Plot/PostScript/Black & White
-menu Display/Waters
+menu Render/Waters
 menus
 png off.png
 file off.ps
 menu File/Plot/PostScript/Black & White
-menu Display/Waters
+menu Render/Waters
 png back.png
 close
 EOF
 run wat "$BIN/mogli"
 printf 'file prot.pdb\nmenu File/Open/PDB File\npng prot.png\nclose\n' > prot.txt
 run prot "$BIN/mogli"
-[ "$(grep '^MENU: Display/Waters' wat.out | tr '\n' ' ')" = \
-  "MENU: Display/Waters [x] MENU: Display/Waters [ ] " ] ||
+[ "$(grep '^MENU: Render/Waters' wat.out | tr '\n' ' ')" = \
+  "MENU: Render/Waters [x] MENU: Render/Waters [ ] " ] ||
    fail "Waters: on at first, then off"
 ! cmp -s on.png off.png  || fail "Waters off: still drawn"
 cmp -s off.png prot.png  || fail "Waters off: not the protein alone"

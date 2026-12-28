@@ -1392,6 +1392,7 @@ ShowTorAngle(struct RastPort *ras_p)
    If flag is 1, this is for Move.
    If flag is 2, this is for Torsion.
    19.05.92 ANSIed
+   28.12.26 Add Fragment greyed too (now in Modify)   By: CLAUDE
 */
 GroupMenusOff(int flag)
 {
@@ -1402,8 +1403,12 @@ GroupMenusOff(int flag)
    /* Items in Modify menu */
    OffMenu(DWindow,MenuNumMakeBond);
    OffMenu(DWindow,MenuNumBreakBond);
-   OffMenu(DWindow,MenuNumSetView);
    OffMenu(DWindow,MenuNumKillUnlink);
+   /* Linux: Set View (in Display) and Add Fragment (in Modify; greyed
+      with File before 28.12.26 By: CLAUDE)
+   */
+   OffMenu(DWindow,MenuNumSetView);
+   OffMenu(DWindow,MenuNumAddFrag);
    
    /* Items depending on flag */
    switch(flag)
@@ -1428,6 +1433,7 @@ GroupMenusOff(int flag)
    If flag is 1, this is after Move.
    If flag is 2, this is after Torsion.
    19.05.92 ANSIed
+   28.12.26 Add Fragment too (now in Modify)   By: CLAUDE
 */
 GroupMenusOn(int flag)
 {
@@ -1438,8 +1444,12 @@ GroupMenusOn(int flag)
    /* Items in Modify menu */
    OnMenu(DWindow,MenuNumMakeBond);
    OnMenu(DWindow,MenuNumBreakBond);
-   OnMenu(DWindow,MenuNumSetView);
    OnMenu(DWindow,MenuNumKillUnlink);
+   /* Linux: Set View (in Display) and Add Fragment (in Modify; greyed
+      with File before 28.12.26 By: CLAUDE)
+   */
+   OnMenu(DWindow,MenuNumSetView);
+   OnMenu(DWindow,MenuNumAddFrag);
    
    /* Items depending on flag */
    switch(flag)

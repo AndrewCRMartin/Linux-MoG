@@ -41,14 +41,14 @@ entry 0 30
 menu Display/Step Size
 button 1 3
 png rotated.png
-menu Modify/Set View
+menu Display/Set View
 png view.png
 entry 0 C1
 entry 1 4
 dialog apply
 menu Render/Set Colours
 png colour.png
-menu Display/Labels/Show Coordinates
+menu Calculate/Coordinates
 click 23 52
 file out.ps
 menu File/Plot/PostScript/Black & White
@@ -107,8 +107,8 @@ grep -qx 'FILE: Read MOG File -> mol.mog' out.txt || fail "file not opened"
 grep -qx 'MESSAGE: Distance =   2.451 -> OK' out.txt || fail "Distance"
 grep -qx 'DIALOG: Set Step Sizes -> OK' out.txt  || fail "Step Size dialog"
 grep -qx 'DIALOG: Set Colouring -> Apply' out.txt || fail "Set Colours"
-grep -q  '^MESSAGE: Atom: .* H9 ' out.txt        || fail "Show Coordinates pick"
-grep -qx 'MENU: Display/Labels/Show Coordinates \[x\]' out.txt \
+grep -q  '^MESSAGE: Atom: .* H9 ' out.txt        || fail "Coordinates pick"
+grep -qx 'MENU: Calculate/Coordinates \[x\]' out.txt \
                                                  || fail "check mark"
 grep -qx 'MESSAGE: Quit-Are you sure? -> Cancel' out.txt || fail "quit cancel"
 grep -qx 'MESSAGE: Quit-Are you sure? -> OK' out.txt     || fail "quit"
@@ -325,7 +325,7 @@ grep '^RECENTRE: ' rb.out | tail -1 | grep -qx 'RECENTRE: -\?0.000 -\?0.000 -\?0
 printf 'menus\nquit 0\n' > r.txt
 MOG_GTK_SCRIPT=r.txt \
    timeout 60 "$PROG" 2>&1 | grep -A2 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
-   grep -q 'MENU: Display/Recentre MENU: Display/Waters' ||
+   grep -q 'MENU: Display/Recentre MENU: Display/Set View' ||
    fail "no Display/Recentre after Centre on atom"
 rm -f r.txt ra.out rb.out ra.png rb.png
 
@@ -456,7 +456,7 @@ prun ins.txt > /dev/null
    fail "insertion codes and chains not kept: $(tail -4 ins2.mog)"
 rm -f ins.mog ins2.mog ins.txt
 
-# A clicked atom's label (and Show Coordinates' message) has its chain
+# A clicked atom's label (and Calculate > Coordinates' message) has its chain
 # and insertion code, if it has either: "HIS L215A-CA", a numeric chain
 # with a '.' ("ALA 1.214A-CA"); with neither, as before. The plots'
 # labels are the same
@@ -469,7 +469,7 @@ VERSION 2.0
    1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
    0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
 EOS
-printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/Show Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu File/Plot/PostScript/Black & White\nquit 0\n' > lab.txt
+printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Calculate/Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu File/Plot/PostScript/Black & White\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
 grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
    fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
@@ -697,21 +697,23 @@ mv zone0.mog zone.mog
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
-# and labels' colours, then Display As and Atom Selection
+# colour, then Display As, Atom Selection and Waters (Label Colour is
+# Display > Labels > Colour)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
-   'Background Colour' 'Label Colour' 'Display As/Ball and Stick' \
+   'Background Colour' 'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
-   'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]')
+   'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \
+   'Waters [x]')
 echo "$rmenu" |
    cmp -s - colmenu.txt || fail "Render menu: $(tr '\n' ' ' < colmenu.txt)"
 # Background Colour and Label Colour (the colour chooser: entry 0), and
 # Defaults > Write writes them as #RRGGBB
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Render/Label Colour\nmenu Display/Labels/All Atoms\npng bl.png\nfile w.def\nmenu File/Defaults/Write\nquit 0\n' > bl.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Colour\nmenu Display/Labels/All Atoms\npng bl.png\nfile w.def\nmenu File/Defaults/Write\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 grep -q '^DIALOG: Background Colour -> OK' bl.out &&
 grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
@@ -1305,7 +1307,7 @@ menu Render/Atom Selection/Hydrogens
 png lab_off.png
 menu Display/Labels/Off
 png h_off.png
-menu Display/Labels/Show Coordinates
+menu Calculate/Coordinates
 click 23 52
 file off.ps
 menu File/Plot/PostScript/Black & White
