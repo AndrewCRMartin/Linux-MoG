@@ -729,49 +729,54 @@ OpenDisplay(void)
    HalfScrWidth  = ScrWidth/2.0;
    HalfScrHeight = ScrHeight/2.0;
    /* File > Preferences, before Quit */
-   lx_menu_add(0,"Quit","Preferences",lx_preferences);
+   lx_menu_add(MENU_FILE,"Quit","Preferences",lx_preferences);
    /* Its Ball size and Stick size (ballstick.c; 27.12.26 By: CLAUDE) */
    LxPreferenceSizes(&gBallRadius,LX_BALL_RADIUS_MIN,
                      LX_BALL_RADIUS_MAX,&gBondRadius,0.0,
                      LX_BOND_RADIUS_MAX,LxSizesChanged);
    /* File > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
-   lx_submenu_add(0,"Plot","HPGL","PDF",LxPDFPlot);
+   lx_submenu_add(MENU_FILE,"Plot","HPGL","PDF",LxPDFPlot);
    /* File > Plot > PostScript: Colour (Ctrl+P) or Black & White
       (27.12.26 By: CLAUDE)
    */
    LxMenuPathRemove("File/Plot/PostScript");
-   lx_submenu_add(0,"Plot","PDF","PostScript",NULL);
+   lx_submenu_add(MENU_FILE,"Plot","PDF","PostScript",NULL);
    LxMenuPathAdd("File/Plot/PostScript",NULL,"Colour",LxPSPlotColour,
                  "p");
    LxMenuPathAdd("File/Plot/PostScript",NULL,"Black & White",
                  LxPSPlotBW,NULL);
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c) */
-   lx_menu_remove(4,"Set Palette");
-   lx_menu_remove(4,"Save Palette");
-   lx_menu_remove(4,"Load Palette");
+   lx_menu_remove(MENU_COLOUR,"Set Palette");
+   lx_menu_remove(MENU_COLOUR,"Save Palette");
+   lx_menu_remove(MENU_COLOUR,"Load Palette");
    /* Colour > Colour By > Chain: each chain a colour of its own; >
       Residue: each amino acid by its type; > Atom Type: by element */
-   lx_menu_add(4,"Read Colour File","Colour By",NULL);
-   lx_submenu_add(4,"Colour By",NULL,"Chain",LxColourByChain);
-   lx_submenu_add(4,"Colour By",NULL,"Residue",LxColourByResidue);
-   lx_submenu_add(4,"Colour By",NULL,"Atom Type",LxColourByAtomType);
-   lx_menu_add(4,NULL,"Background Colour",LxBackgroundColour);
-   lx_menu_add(4,NULL,"Label Colour",LxLabelColour);
+   lx_menu_add(MENU_COLOUR,"Read Colour File","Colour By",NULL);
+   lx_submenu_add(MENU_COLOUR,"Colour By",NULL,"Chain",
+                  LxColourByChain);
+   lx_submenu_add(MENU_COLOUR,"Colour By",NULL,"Residue",
+                  LxColourByResidue);
+   lx_submenu_add(MENU_COLOUR,"Colour By",NULL,"Atom Type",
+                  LxColourByAtomType);
+   lx_menu_add(MENU_COLOUR,NULL,"Background Colour",LxBackgroundColour);
+   lx_menu_add(MENU_COLOUR,NULL,"Label Colour",LxLabelColour);
    /* Display > Recentre: on the centre of geometry, after Centre on
       atom (src/mogli/recentre.c) */
-   lx_menu_add(1,"Atom Selection","Recentre",LxRecentre);
+   lx_menu_add(MENU_DISPLAY,"Atom Selection","Recentre",LxRecentre);
    /* Display > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       after Labels (ballstick.c) */
-   lx_menu_add(1,"Depth Cue","Display As",NULL);
-   lx_submenu_add(1,"Display As",NULL,"Ball and Stick",LxBallAndStick);
-   lx_submenu_add(1,"Display As",NULL,"CPK",LxCPK);
-   lx_submenu_add(1,"Display As",NULL,"Wireframe",LxWireframe);
+   lx_menu_add(MENU_DISPLAY,"Depth Cue","Display As",NULL);
+   lx_submenu_add(MENU_DISPLAY,"Display As",NULL,"Ball and Stick",
+                  LxBallAndStick);
+   lx_submenu_add(MENU_DISPLAY,"Display As",NULL,"CPK",LxCPK);
+   lx_submenu_add(MENU_DISPLAY,"Display As",NULL,"Wireframe",
+                  LxWireframe);
    /* Display > Set Style: a style and atoms shown for atom types,
       residue types, zones and chains, after Display As (setstyle.c;
       27.12.26 By: CLAUDE) */
-   lx_menu_add(1,"Depth Cue","Set Style",LxSetStyle);
+   lx_menu_add(MENU_DISPLAY,"Depth Cue","Set Style",LxSetStyle);
    lx_show();
    return(0);
 }

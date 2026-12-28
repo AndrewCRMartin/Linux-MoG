@@ -36,6 +36,8 @@
    =================
    V1.0  15.10.91
    First full working version.
+   V1.1  28.12.26 MENU_FILE ... MENU_SPACEFILL name the menus' numbers
+                  By: CLAUDE
 
 ***************************************************************************/
 #define MenuShowCoords     SubItem1
@@ -48,35 +50,46 @@ extern struct MenuItem     MenuDepthCue;
 extern struct MenuItem     MenuGroup;
 extern struct MenuItem     MenuTorsion;
 
-/* Top-level menus */
-#define MenuNumProject     0x0000|(NOITEM<<5)
-#define MenuNumDisplay     0x0001|(NOITEM<<5)
-#define MenuNumCalculate   0x0002|(NOITEM<<5)
-#define MenuNumModify      0x0003|(NOITEM<<5)
-#define MenuNumColour      0x0004|(NOITEM<<5)
-#define MenuNumSpaceFill   0x0005|(NOITEM<<5)
+/* Top-level menus: their numbers, in menu-bar order. Moving a menu
+   means changing its number here, along with its place in the
+   NextMenu chain in interface.c (28.12.26 By: CLAUDE)
+*/
+#define MENU_FILE          0
+#define MENU_DISPLAY       1
+#define MENU_CALCULATE     2
+#define MENU_MODIFY        3
+#define MENU_COLOUR        4
+#define MENU_SPACEFILL     5
 
-/* Specific menu items */
-/*                                               Sub  Item  Menu
-                                                <---><----><--->  */
-#define MenuNumOpen        0x0000            /* 0000000000000000  */
-#define MenuNumAddFrag     0x0020            /* 0000000000100000  */
-#define MenuNumSave        0x0040            /* 0000000001000000  */
-#define MenuNumSaveAs      0x0060            /* 0000000001100000  */
-#define MenuNumSetConvert  0x00C0            /* 0000000011000000  */
-#define MenuNumConvert     0x00E0            /* 0000000011100000  */
-#define MenuNumRunCPK      0x0025            /* 0000000000100101  */
+/* A menu and item number packed as in MENUPICK codes                  */
+#define MENU_ITEM(m,i)     ((m)|((i)<<5))
+
+#define MenuNumProject     MENU_ITEM(MENU_FILE,NOITEM)
+#define MenuNumDisplay     MENU_ITEM(MENU_DISPLAY,NOITEM)
+#define MenuNumCalculate   MENU_ITEM(MENU_CALCULATE,NOITEM)
+#define MenuNumModify      MENU_ITEM(MENU_MODIFY,NOITEM)
+#define MenuNumColour      MENU_ITEM(MENU_COLOUR,NOITEM)
+#define MenuNumSpaceFill   MENU_ITEM(MENU_SPACEFILL,NOITEM)
+
+/* Specific menu items                                                 */
+#define MenuNumOpen        MENU_ITEM(MENU_FILE,0)
+#define MenuNumAddFrag     MENU_ITEM(MENU_FILE,1)
+#define MenuNumSave        MENU_ITEM(MENU_FILE,2)
+#define MenuNumSaveAs      MENU_ITEM(MENU_FILE,3)
+#define MenuNumSetConvert  MENU_ITEM(MENU_FILE,6)
+#define MenuNumConvert     MENU_ITEM(MENU_FILE,7)
+#define MenuNumRunCPK      MENU_ITEM(MENU_SPACEFILL,1)
 /* GTK (main.c): Open, Save and Save As have sub-menus (MoG, PDB,
    CSSR), enabled and disabled as a whole */
 #undef  MenuNumOpen
 #undef  MenuNumSave
 #undef  MenuNumSaveAs
-#define MenuNumOpen        (0x0000|(NOSUB<<11))
-#define MenuNumSave        (0x0040|(NOSUB<<11))
-#define MenuNumSaveAs      (0x0060|(NOSUB<<11))
-#define MenuNumTorsion     0x0003            /* 0000000000000011  */
-#define MenuNumMoveGroup   0x0023            /* 0000000000100011  */
-#define MenuNumMakeBond    0x0043            /* 0000000001000011  */
-#define MenuNumBreakBond   0x0063            /* 0000000001100011  */
-#define MenuNumSetView     0x0083            /* 0000000010000011  */
-#define MenuNumKillUnlink  0x00A3            /* 0000000010100011  */
+#define MenuNumOpen        (MENU_ITEM(MENU_FILE,0)|(NOSUB<<11))
+#define MenuNumSave        (MENU_ITEM(MENU_FILE,2)|(NOSUB<<11))
+#define MenuNumSaveAs      (MENU_ITEM(MENU_FILE,3)|(NOSUB<<11))
+#define MenuNumTorsion     MENU_ITEM(MENU_MODIFY,0)
+#define MenuNumMoveGroup   MENU_ITEM(MENU_MODIFY,1)
+#define MenuNumMakeBond    MENU_ITEM(MENU_MODIFY,2)
+#define MenuNumBreakBond   MENU_ITEM(MENU_MODIFY,3)
+#define MenuNumSetView     MENU_ITEM(MENU_MODIFY,4)
+#define MenuNumKillUnlink  MENU_ITEM(MENU_MODIFY,5)
