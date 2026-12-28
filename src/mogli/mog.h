@@ -85,7 +85,7 @@ typedef struct
          sel,              /* Set Style's Atoms: LX_SEL_ALL ...      */
          hidden;           /* Not shown, by sel                      */
 } ENTRY;
-/* Linux: Display > Atom Selection > Hydrogens and Display > Waters
+/* Linux: Render > Atom Selection > Hydrogens and Display > Waters
    (src/mogli/atomsel.c). When off, hydrogens (an atom name starting H,
    as Convert's -h tells them), or waters (residue HOH, OH2, OHH, DOD,
    OD2, ODD or WAT), are not drawn, labelled or picked, nor their bonds
@@ -124,7 +124,7 @@ void LxSetStyle(void);
 int  LxHasChainOrInsert(int j);
 void LxResidueSpec(int j, char *buf, int size);
 void LxAtomLabel(int j, char *buf, int size);
-/* Linux: Colour > Set Colours' Zone: from residue specification spec1
+/* Linux: Render > Set Colours' Zone: from residue specification spec1
    to spec2 ("24", "L24", "1.24A"; src/mogli/colzone.c), in colour, or
    with LX_ATOMTYPE each atom by its element
 */
@@ -146,7 +146,7 @@ int  LxChainColour(char *chain, int colour);
    (mog_gtk.h), any of 16.7M; numbers 0-15, where read (mog.def, colour
    files), are the 16 standard colours (PEN lines), taken as LxColour()
    gives them */
-extern int LxBackground;       /* the display's background: Colour >
+extern int LxBackground;       /* the display's background: Render >
                                   Background Colour, BACKCOLOUR; at first
                                   standard colour 0 (PEN 0) */
 int  LxColour(int colour);     /* a number 0-15 as LX_RGB | 0xRRGGBB    */
@@ -173,11 +173,11 @@ void LxDisplayLabels(struct RastPort *r);
    behind */
 int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
-void LxBackgroundColour(void); /* Colour > Background Colour             */
-void LxLabelColour(void);      /* Colour > Label Colour                  */
-void LxColourByChain(void);    /* Colour > Colour By > Chain             */
-void LxColourByResidue(void);  /* Colour > Colour By > Residue           */
-void LxColourByAtomType(void); /* Colour > Colour By > Atom Type         */
+void LxBackgroundColour(void); /* Render > Background Colour             */
+void LxLabelColour(void);      /* Render > Label Colour                  */
+void LxColourByChain(void);    /* Render > Colour By > Chain             */
+void LxColourByResidue(void);  /* Render > Colour By > Residue           */
+void LxColourByAtomType(void); /* Render > Colour By > Atom Type         */
 /* Wait for clicks on n atoms (1-4) into atoms[]: FALSE if the Escape
    key cancelled it, the labels then as they were (rou2a.c)
 */
@@ -190,7 +190,7 @@ int  LxAtomTypeColour(int j);
 */
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
-/* Display > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
+/* Render > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
    Stick (a sphere of radius gBallRadius, A, on each atom: at first
    LX_BALL_RADIUS; File > Preferences' Ball size and mog.def's
    BALLRADIUS, LX_BALL_RADIUS_MIN to _MAX) or CPK (a sphere of its van

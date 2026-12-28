@@ -1,6 +1,6 @@
 /*************************************************************************
 
-   atomsel.c: MoGLi's atom selections, Display > Atom Selection (the GTK
+   atomsel.c: MoGLi's atom selections, Render > Atom Selection (the GTK
    build only; README.linux).
 
    A MoG or PDB file, when it is read, is kept as it always was (mol and
@@ -65,11 +65,11 @@ static unsigned long FullSum = 0; /* the full version when they were made */
 static REAL  *Entry    = NULL,    /* reduced x,y,z on entry, and h     */
               EntryH   = 1.0;
 
-/* The menu: Display > Atom Selection, its four ticks */
+/* The menu: Render > Atom Selection, its four ticks */
 static struct IntuiText SelIText[NSEL+1], HIText;
 static struct MenuItem  SelSub[NSEL], SelItem, HItem;
 
-/* Display > Atom Selection > Hydrogens: when off, hydrogens (an atom
+/* Render > Atom Selection > Hydrogens: when off, hydrogens (an atom
    name starting H, as Convert's -h tells them) are not drawn, labelled
    or picked, nor their bonds (an H has only one) drawn. Only the
    drawing changes (LX_HIDE() in mog.h: DrawIt(), DisplayLabels(),
@@ -529,11 +529,12 @@ void lx_sel_menus(struct Menu *menus)
    static const char *const modify[] = {"Torsion", "Move Group",
                                         "Make Bond", "Break Bond",
                                         "Kill Unlinked", "Change Label"};
-   struct Menu     *m;
+   struct Menu     *m, *r;
    struct MenuItem *it, **last;
-   int              mn, in, s, i;
+   int              mn, rn, in, s, i;
 
-   if(HaveMenu || (m = FindMenu(menus,"Display",&mn)) == NULL) return;
+   if(HaveMenu || (m = FindMenu(menus,"Display",&mn)) == NULL ||
+      (r = FindMenu(menus,"Render",&rn)) == NULL) return;
    for(s=0; s<=NSEL; s++)
    {
       SelIText[s].FrontPen = 0;
@@ -566,15 +567,18 @@ void lx_sel_menus(struct Menu *menus)
                         MENUTOGGLE | (LxShowWater ? CHECKED : 0);
    WItem.ItemFill     = (APTR)&WIText;
    WItem.NextSelect   = MENUNULL;
-   SelItem.NextItem   = &WItem;
    SelItem.Flags      = ITEMTEXT | ITEMENABLED | HIGHCOMP;
    SelItem.ItemFill   = (APTR)&SelIText[NSEL];
    SelItem.SubItem    = &SelSub[0];
    SelItem.NextSelect = MENUNULL;
-   /* at the end of Display, so no other item's number changes */
-   for(last=&m->FirstItem, in=0; *last; last=&(*last)->NextItem) in++;
+   /* Waters at the end of Display, Atom Selection at the end of
+      Render, so no other item's number changes (28.12.26 By: CLAUDE)
+   */
+   for(last=&m->FirstItem; *last; last=&(*last)->NextItem);
+   *last  = &WItem;
+   for(last=&r->FirstItem, in=0; *last; last=&(*last)->NextItem) in++;
    *last  = &SelItem;
-   SelNum = (unsigned)mn | ((unsigned)in << 5);
+   SelNum = (unsigned)rn | ((unsigned)in << 5);
 
    if((m = FindMenu(menus,"Modify",&mn)) != NULL)
       for(it=m->FirstItem, in=0; it; it=it->NextItem, in++)

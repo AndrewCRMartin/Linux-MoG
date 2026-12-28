@@ -34,7 +34,7 @@
 
    Description:
    ============
-   Display > Set Style is a requester laid out as Colour > Set Colours
+   Display > Set Style is a requester laid out as Render > Set Colours
    is: rows for an atom type (with a trailing * as a wildcard), a
    residue type, a zone (Res1 to Res2, residue specifications as Set
    Colours' Zone takes them: colzone.c) and a chain. Each row has, in
@@ -163,7 +163,7 @@ static int isNamed(int j, const char *const *names)
    \return                 TRUE if sel does not show atom j
 
    Hydrogens are atoms whose names start with H, and waters residues
-   so named (LxIsWater()), as Display > Atom Selection has them.
+   so named (LxIsWater()), as Render > Atom Selection has them.
 
 -  27.12.26 Original   By: CLAUDE
 */

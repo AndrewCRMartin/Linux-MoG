@@ -169,7 +169,7 @@ struct Menu Menu5 = {
    288,0,   /* XY origin of Menu hit box relative to screen TopLeft */
    55,0,   /* Menu hit box width and height */
    MENUENABLED,   /* Menu flags */
-   "Colour",   /* text of Menu name */
+   "Render",   /* text of Menu name */
    &MenuItem3   /* MenuItem linked list pointer */
 };
 

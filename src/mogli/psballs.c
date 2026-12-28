@@ -33,7 +33,7 @@
 
    Description:
    ============
-   With Display > Display As > Ball and Stick or CPK, or atoms given a
+   With Render > Display As > Ball and Stick or CPK, or atoms given a
    style or a CA trace by Display > Set Style, File > Plot > PostScript
    (doPSPlot(), rou2b.c) and File > Plot > PDF (pdfplot.c) draw the
    molecule as the display does: a sphere on each Ball and Stick or CPK

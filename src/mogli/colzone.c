@@ -1,6 +1,6 @@
 /*************************************************************************
 
-   colzone.c: Colour > Set Colours' Zone: with chains and insertion
+   colzone.c: Render > Set Colours' Zone: with chains and insertion
    codes (the GTK build only; README.linux).
 
    Res1 and Res2 are residue specifications, read by bioplib's

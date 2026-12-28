@@ -1397,7 +1397,7 @@ GroupMenusOff(int flag)
 {
    /* Whole Menus */
    OffMenu(DWindow,MenuNumProject);
-   OffMenu(DWindow,MenuNumColour);
+   OffMenu(DWindow,MenuNumRender);
    OffMenu(DWindow,MenuNumSpaceFill);
    /* Items in Modify menu */
    OffMenu(DWindow,MenuNumMakeBond);
@@ -1433,7 +1433,7 @@ GroupMenusOn(int flag)
 {
    /* Whole Menus */
    OnMenu(DWindow,MenuNumProject);
-   OnMenu(DWindow,MenuNumColour);
+   OnMenu(DWindow,MenuNumRender);
    OnMenu(DWindow,MenuNumSpaceFill);
    /* Items in Modify menu */
    OnMenu(DWindow,MenuNumMakeBond);

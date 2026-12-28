@@ -1180,7 +1180,7 @@ SetColours(APTR object)
                                &lxcol[1]);
       lx_dialog_entries_colour(d,"Zone:",2,zone,size2,zonames,"Colour",
                                &lxcol[2]);
-      /* The zone in CPK colours, each atom by its element as Colour >
+      /* The zone in CPK colours, each atom by its element as Render >
          Colour By > Atom Type does, in place of Zone's colour (entry
          6, greyed out while it is ticked). A script's toggle 0
       */
@@ -1191,7 +1191,7 @@ SetColours(APTR object)
       lx_dialog_entries_colour(d,"Chain:",1,chain,size1,chnames,"Colour",
                                &lxcol[3]);
       /* The display's background (entry 9): as it is now, at first
-         black (Colour > Background Colour the same) */
+         black (Render > Background Colour the same) */
       lxback = LxColour(LxBackground);
       lx_dialog_entries_colour(d,"Background:",0,NULL,NULL,NULL,NULL,
                                &lxback);

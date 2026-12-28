@@ -6,7 +6,7 @@
 
    \version    V1.5.0
    \date       27.12.26
-   \brief      Display > Display As: Wireframe, Ball and Stick or CPK
+   \brief      Render > Display As: Wireframe, Ball and Stick or CPK
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
    \author     Prof. Andrew C. R. Martin
@@ -33,10 +33,10 @@
 
    Description:
    ============
-   Display > Display As > Ball and Stick draws a small sphere (a disc,
+   Render > Display As > Ball and Stick draws a small sphere (a disc,
    radius LX_BALL_RADIUS, 0.2A) at each atom shown, over the bonds;
-   Display > Display As > CPK draws a sphere of the atom's van der Waals
-   radius instead (LxBallRadius()); Display > Display As > Wireframe
+   Render > Display As > CPK draws a sphere of the atom's van der Waals
+   radius instead (LxBallRadius()); Render > Display As > Wireframe
    goes back to the bonds alone (as MoGLi starts) (gDisplayAs), for the
    whole molecule: Display > Set Style gives atoms styles of their own
    (LxAtomStyle(), setstyle.c), and Display As takes them away. Each
@@ -181,7 +181,7 @@ double LxBallRadius(int j)
    -------------------------
 *//**
 
-   Display > Display As > Ball and Stick: a sphere on each atom from now
+   Render > Display As > Ball and Stick: a sphere on each atom from now
    on.
 
 -  27.12.26 Original   By: CLAUDE
@@ -200,7 +200,7 @@ void LxBallAndStick(void)
    ----------------
 *//**
 
-   Display > Display As > CPK: a sphere of its van der Waals radius on
+   Render > Display As > CPK: a sphere of its van der Waals radius on
    each atom from now on (LxBallRadius()).
 
 -  27.12.26 Original   By: CLAUDE
@@ -218,7 +218,7 @@ void LxCPK(void)
    ----------------------
 *//**
 
-   Display > Display As > Wireframe: the bonds alone again, the view as
+   Render > Display As > Wireframe: the bonds alone again, the view as
    it is.
 
 -  27.12.26 Original   By: CLAUDE

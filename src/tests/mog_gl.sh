@@ -153,8 +153,8 @@ for k in 0 1 2 3 4; do pictures move $k 000000; done
 # colour, and depth cue (on at the start: the far half of each bond
 # dim, so 4 colours, the background and labels' too; then off, 3)
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'entry 0 #203040' 'menu Colour/Background Colour' \
-   'entry 0 #C08040' 'menu Colour/Label Colour' \
+   'entry 0 #203040' 'menu Render/Background Colour' \
+   'entry 0 #C08040' 'menu Render/Label Colour' \
    'menu Display/Labels/All Atoms' 'button 3 6' 'png @OUT@.0.png' 'view' \
    'menu Display/Depth Cue' 'button 1 4' 'png @OUT@.1.png' 'view' \
    'quit 0' > look.txt
@@ -174,9 +174,9 @@ pictures look 1 203040
 # alone, as at the start; Ball and Stick again, turned, zoomed in and
 # out
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'png @OUT@.0.png' 'menu Display/Display As/Ball and Stick' \
-   'png @OUT@.1.png' 'menu Display/Display As/Wireframe' \
-   'png @OUT@.5.png' 'menu Display/Display As/Ball and Stick' \
+   'png @OUT@.0.png' 'menu Render/Display As/Ball and Stick' \
+   'png @OUT@.1.png' 'menu Render/Display As/Wireframe' \
+   'png @OUT@.5.png' 'menu Render/Display As/Ball and Stick' \
    'button 3 6' 'png @OUT@.2.png' 'wheel -2' 'png @OUT@.3.png' \
    'wheel 4' 'png @OUT@.4.png' 'view' 'quit 0' > balls.txt
 one balls
@@ -197,9 +197,9 @@ wire=$(count balls.0.png 000000) ball=$(count balls.1.png 000000)
 # ---- Display As > CPK: van der Waals spheres, shaded, turned and
 # zoomed out; bigger than Ball and Stick's
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'wheel 3' 'menu Display/Display As/CPK' 'png @OUT@.0.png' \
-   'menu Display/Display As/Ball and Stick' 'png @OUT@.2.png' \
-   'menu Display/Display As/CPK' \
+   'wheel 3' 'menu Render/Display As/CPK' 'png @OUT@.0.png' \
+   'menu Render/Display As/Ball and Stick' 'png @OUT@.2.png' \
+   'menu Render/Display As/CPK' \
    'button 1 4' 'wheel 2' 'png @OUT@.1.png' 'view' 'quit 0' > cpk.txt
 one cpk
 pictures cpk 0 000000

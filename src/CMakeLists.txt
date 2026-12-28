@@ -247,7 +247,7 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # ---------------------------------------------------------------------
 # MoGLi: bin/mogli, from src/mogli: the 1991-94 sources, whose
 # includes.h brings in gtk/mog_gtk.h, which sends the user interface
-# calls to the GTK layer, and the Linux additions: Display > Atom
+# calls to the GTK layer, and the Linux additions: Render > Atom
 # Selection (atomsel.c), File > Plot > PDF (pdfplot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),

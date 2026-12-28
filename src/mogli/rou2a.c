@@ -175,7 +175,7 @@ MakeDispArray(void)
 */
 Erase(struct RastPort *ras_p)
 {
-   SetAPen(ras_p,LxBackground);   /* Colour > Background Colour */
+   SetAPen(ras_p,LxBackground);   /* Render > Background Colour */
    RectFill(ras_p,0,0,ScrWidth-1,ScrHeight-1);
 
    return(0);
@@ -758,7 +758,7 @@ WaitAndFindAtom(REAL *x,
    OffMenu(DWindow,MenuNumDisplay);
    OffMenu(DWindow,MenuNumCalculate);
    OffMenu(DWindow,MenuNumModify);
-   OffMenu(DWindow,MenuNumColour);
+   OffMenu(DWindow,MenuNumRender);
    OffMenu(DWindow,MenuNumSpaceFill);
 
    /* GTK: wait for clicks in the display until one is on an atom */
@@ -793,7 +793,7 @@ WaitAndFindAtom(REAL *x,
    OnMenu(DWindow,MenuNumDisplay);
    OnMenu(DWindow,MenuNumCalculate);
    OnMenu(DWindow,MenuNumModify);
-   OnMenu(DWindow,MenuNumColour);
+   OnMenu(DWindow,MenuNumRender);
    OnMenu(DWindow,MenuNumSpaceFill);
 
    return(j);

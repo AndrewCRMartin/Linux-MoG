@@ -184,7 +184,7 @@ int LxParseColour(char *s, int *colour)
    return(TRUE);
 }
 
-/* Colour > Colour By > Chain: each chain (as the atoms come, the blank
+/* Render > Colour By > Chain: each chain (as the atoms come, the blank
    chain one too) a colour of its own, its atoms and bonds: the colour
    chooser's middle row of colours, less its two greys (GTK 3's
    palette, GNOME's: blue, green, yellow, orange, red, purple and
@@ -216,7 +216,7 @@ void LxColourByChain(void)
    RefreshDisplay(0);
 }
 
-/* Colour > Colour By > Residue: each amino acid's atoms and bonds by
+/* Render > Colour By > Residue: each amino acid's atoms and bonds by
    its type. Other residues (waters, ligands, ...) are as they were.
    The colours are the colour chooser's (GNOME's palette) where it has
    them; magenta, pale magenta and bright green are not in it */
@@ -315,7 +315,7 @@ int LxAtomTypeColour(int j)
    -----------------------------
 *//**
 
-   Colour > Colour By > Atom Type: colours each atom, and its bonds, by
+   Render > Colour By > Atom Type: colours each atom, and its bonds, by
    its element (LxAtomTypeColour()). A later change of background does
    not change them.
 
@@ -338,7 +338,7 @@ void LxColourByAtomType(void)
    RefreshDisplay(0);
 }
 
-/* Colour > Background Colour */
+/* Render > Background Colour */
 void LxBackgroundColour(void)
 {
    int c = LxBackground;
@@ -349,7 +349,7 @@ void LxBackgroundColour(void)
    }
 }
 
-/* Colour > Label Colour: atom labels, coordinates, measurements */
+/* Render > Label Colour: atom labels, coordinates, measurements */
 void LxLabelColour(void)
 {
    int c = labelpen;

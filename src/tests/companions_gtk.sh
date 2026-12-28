@@ -378,7 +378,7 @@ printf 'ATOM  %5d  CA  ALA A%4d    %8.3f%8.3f%8.3f  1.00  0.00\n' \
   "BOND CA 0.00 0.00 0.00 | CA 3.80 0.00 0.00" ] || fail "5A CA-CA cutoff"
 cd ..
 
-# ---- Display > Atom Selection: the molecule as Convert's -c, -b and
+# ---- Render > Atom Selection: the molecule as Convert's -c, -b and
 # -m would make it (atoms and bonds), as a tick; files still written
 # whole; the view carried from one to another
 mkdir atomsel && cp "$PDB" atomsel/test.pdb && cd atomsel || exit 1
@@ -395,23 +395,23 @@ cat > sel.txt <<'EOF'
 file test.pdb
 menu File/Open/PDB File
 png all.png
-menu Display/Atom Selection/CA atoms
+menu Render/Atom Selection/CA atoms
 png ca.png
 menus
 file sel.mog
 menu File/Save As/MoG File
 answer ok
-menu Display/Atom Selection/N, CA, C atoms
-menu Display/Atom Selection/N, CA, C, O atoms
-menu Display/Atom Selection/CA atoms
+menu Render/Atom Selection/N, CA, C atoms
+menu Render/Atom Selection/N, CA, C, O atoms
+menu Render/Atom Selection/CA atoms
 button 1 10
 button 4 6
-menu Display/Atom Selection/N, CA, C atoms
+menu Render/Atom Selection/N, CA, C atoms
 button 9 3
-menu Display/Atom Selection/All atoms
+menu Render/Atom Selection/All atoms
 png back.png
 menus
-menu Display/Atom Selection/CA atoms
+menu Render/Atom Selection/CA atoms
 file mog.mog
 menu File/Open/MoG File
 file conv.cssr
@@ -424,10 +424,11 @@ grep '^SELECTION: [CN]' sel.out | head -3 > got.txt
 command diff want.txt got.txt || fail "Atom Selection: not Convert's"
 grep -A2 'SELECTION: All atoms, 119 atoms' sel.out | head -1 | grep -q . ||
    fail "Atom Selection: All atoms"
-# its four ticks, one at a time; Modify greyed while fewer are shown
-menus=$(grep '^MENU: \(Display/Atom Selection\|Modify\)/' sel.out |
+# its four ticks, one at a time (each listing: Modify, then Render >
+# Atom Selection); Modify greyed while fewer are shown
+menus=$(grep '^MENU: \(Render/Atom Selection\|Modify\)/' sel.out |
    grep -v '/Hydrogens')                  # (a tick of its own: mog_gtk)
-[ "$(echo "$menus" | sed -n 2p)" = "MENU: Display/Atom Selection/CA atoms [x]" ] &&
+[ "$(echo "$menus" | sed -n 9p)" = "MENU: Render/Atom Selection/CA atoms [x]" ] &&
    [ "$(echo "$menus" | grep -c '\[x\]')" = 3 ] || fail "Atom Selection ticks"
 [ "$(echo "$menus" | sed -n 1,11p | grep -c '(off)')" = 6 ] &&
    [ "$(echo "$menus" | sed -n 12,22p | grep -c '(off)')" = 0 ] ||

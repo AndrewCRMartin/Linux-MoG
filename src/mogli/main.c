@@ -163,7 +163,7 @@ extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
 static void LxAddConvertMenus(void)
 {
    struct MenuItem *it, *sub;
-   /* Display > Atom Selection (src/mogli/atomsel.c) */
+   /* Render > Atom Selection (src/mogli/atomsel.c) */
    lx_sel_menus(&Menu1);
    /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet) */
    for(it = &MenuItem15; it && it != &MenuItem18; it = it->NextItem)
@@ -600,7 +600,7 @@ main(int argc, char **argv)
 
    /* The file given on the command line. Busy, as a menu's Open is:
       reading it lets GTK run (the busy pointer), and a resize then must
-      not redraw while Display > Atom Selection's versions are half read
+      not redraw while Render > Atom Selection's versions are half read
    */
    if(LxStartFile)
    {
@@ -747,34 +747,37 @@ OpenDisplay(void)
                  LxPSPlotBW,NULL);
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c) */
-   lx_menu_remove(MENU_COLOUR,"Set Palette");
-   lx_menu_remove(MENU_COLOUR,"Save Palette");
-   lx_menu_remove(MENU_COLOUR,"Load Palette");
-   /* Colour > Colour By > Chain: each chain a colour of its own; >
+   lx_menu_remove(MENU_RENDER,"Set Palette");
+   lx_menu_remove(MENU_RENDER,"Save Palette");
+   lx_menu_remove(MENU_RENDER,"Load Palette");
+   /* Render > Colour By > Chain: each chain a colour of its own; >
       Residue: each amino acid by its type; > Atom Type: by element */
-   lx_menu_add(MENU_COLOUR,"Read Colour File","Colour By",NULL);
-   lx_submenu_add(MENU_COLOUR,"Colour By",NULL,"Chain",
+   lx_menu_add(MENU_RENDER,"Read Colour File","Colour By",NULL);
+   lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Chain",
                   LxColourByChain);
-   lx_submenu_add(MENU_COLOUR,"Colour By",NULL,"Residue",
+   lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Residue",
                   LxColourByResidue);
-   lx_submenu_add(MENU_COLOUR,"Colour By",NULL,"Atom Type",
+   lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Atom Type",
                   LxColourByAtomType);
-   lx_menu_add(MENU_COLOUR,NULL,"Background Colour",LxBackgroundColour);
-   lx_menu_add(MENU_COLOUR,NULL,"Label Colour",LxLabelColour);
+   lx_menu_add(MENU_RENDER,"Atom Selection","Background Colour",
+               LxBackgroundColour);
+   lx_menu_add(MENU_RENDER,"Atom Selection","Label Colour",
+               LxLabelColour);
    /* Display > Recentre: on the centre of geometry, after Centre on
       atom (src/mogli/recentre.c) */
-   lx_menu_add(MENU_DISPLAY,"Atom Selection","Recentre",LxRecentre);
-   /* Display > Display As: Ball and Stick (a small sphere on each
+   lx_menu_add(MENU_DISPLAY,"Waters","Recentre",LxRecentre);
+   /* Render > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
-      after Labels (ballstick.c) */
-   lx_menu_add(MENU_DISPLAY,"Depth Cue","Display As",NULL);
-   lx_submenu_add(MENU_DISPLAY,"Display As",NULL,"Ball and Stick",
+      before Atom Selection (ballstick.c; Display before 28.12.26
+      By: CLAUDE) */
+   lx_menu_add(MENU_RENDER,"Atom Selection","Display As",NULL);
+   lx_submenu_add(MENU_RENDER,"Display As",NULL,"Ball and Stick",
                   LxBallAndStick);
-   lx_submenu_add(MENU_DISPLAY,"Display As",NULL,"CPK",LxCPK);
-   lx_submenu_add(MENU_DISPLAY,"Display As",NULL,"Wireframe",
+   lx_submenu_add(MENU_RENDER,"Display As",NULL,"CPK",LxCPK);
+   lx_submenu_add(MENU_RENDER,"Display As",NULL,"Wireframe",
                   LxWireframe);
    /* Display > Set Style: a style and atoms shown for atom types,
-      residue types, zones and chains, after Display As (setstyle.c;
+      residue types, zones and chains, before Depth Cue (setstyle.c;
       27.12.26 By: CLAUDE) */
    lx_menu_add(MENU_DISPLAY,"Depth Cue","Set Style",LxSetStyle);
    lx_show();

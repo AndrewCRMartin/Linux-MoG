@@ -38,6 +38,8 @@
    First full working version.
    V1.1  28.12.26 MENU_FILE ... MENU_SPACEFILL name the menus' numbers
                   By: CLAUDE
+   V1.2  28.12.26 The Colour menu is now Render: MENU_RENDER and
+                  MenuNumRender   By: CLAUDE
 
 ***************************************************************************/
 #define MenuShowCoords     SubItem1
@@ -58,7 +60,7 @@ extern struct MenuItem     MenuTorsion;
 #define MENU_DISPLAY       1
 #define MENU_CALCULATE     2
 #define MENU_MODIFY        3
-#define MENU_COLOUR        4
+#define MENU_RENDER        4
 #define MENU_SPACEFILL     5
 
 /* A menu and item number packed as in MENUPICK codes                  */
@@ -68,7 +70,7 @@ extern struct MenuItem     MenuTorsion;
 #define MenuNumDisplay     MENU_ITEM(MENU_DISPLAY,NOITEM)
 #define MenuNumCalculate   MENU_ITEM(MENU_CALCULATE,NOITEM)
 #define MenuNumModify      MENU_ITEM(MENU_MODIFY,NOITEM)
-#define MenuNumColour      MENU_ITEM(MENU_COLOUR,NOITEM)
+#define MenuNumRender      MENU_ITEM(MENU_RENDER,NOITEM)
 #define MenuNumSpaceFill   MENU_ITEM(MENU_SPACEFILL,NOITEM)
 
 /* Specific menu items                                                 */
