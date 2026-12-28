@@ -55,7 +55,7 @@ menu File/Plot/PostScript/Black & White
 file out.png
 menu File/Plot/PNG Picture
 file out.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 png before.png
 drag left 60 0
 png roty.png
@@ -272,7 +272,7 @@ rm -f nan.txt nan.out nan0.png nan1.png
 lone='  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'
 { echo "   15"; sed -n 2p butane.mog; echo "$lone"; sed -n 3,16p butane.mog; } > k1.mog
 { echo "   15"; sed -n 2,16p butane.mog; echo "$lone"; } > k2.mog
-printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.mog\nmenu File/Save As/MoG File\nquit 0\n' > k.txt
+printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.mog\nmenu File/Export As/MoG File\nquit 0\n' > k.txt
 MOG_GTK_SCRIPT=k.txt \
    timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
 vg=""
@@ -282,7 +282,7 @@ vg=""
 # a minute or two a run, its threads off)
 command -v valgrind > /dev/null && vg="valgrind -q"
 for k in k1 k2; do
-   printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu File/Save As/MoG File\nquit 0\n' $k $k > k.txt
+   printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.mog\nmenu File/Export As/MoG File\nquit 0\n' $k $k > k.txt
    LP_NUM_THREADS=0 MOG_GTK_SCRIPT=k.txt \
       timeout 400 $vg "$PROG" > k.out 2>&1 &&
    ! grep -q 'Invalid \(write\|read\)\|corrupted' k.out ||
@@ -449,7 +449,7 @@ VERSION 2.0
    2.400   0.000   0.000    1    0    0    0    0    0    0    0 CA   SER   216 B
    3.600   0.000   0.000    0    0    0    0    0    0    0    0 CA   THR   217
 EOS
-printf 'file ins.mog\nmenu File/Open/MoG File\nwait\nfile ins2.mog\nmenu File/Save As/MoG File\nquit 0\n' > ins.txt
+printf 'file ins.mog\nmenu File/Open/MoG File\nwait\nfile ins2.mog\nmenu File/Export As/MoG File\nquit 0\n' > ins.txt
 prun ins.txt > /dev/null
 [ "$(sed -n '4,7p' ins2.mog | cut -c66- | tr '\n' '|')" = \
   "CA   GLY   215   L|CA   HIS   215 A L|CA   SER   216 B  |CA   THR   217    |" ] ||
@@ -697,14 +697,14 @@ mv zone0.mog zone.mog
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
-# colour, then Display As, Atom Selection and Waters (Label Colour is
-# Display > Labels > Colour)
+# colour, then Display As, Set Style, Atom Selection and Waters (Label
+# Colour is Display > Labels > Colour)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
    'Background Colour' 'Display As/Ball and Stick' \
-   'Display As/CPK' 'Display As/Wireframe' \
+   'Display As/CPK' 'Display As/Wireframe' 'Set Style' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \
@@ -1138,7 +1138,7 @@ status
 menus
 png esc3.png
 file esc.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 menu Display/Labels/All Atoms
 png esc4.png
 menu Calculate/Distance
@@ -1277,16 +1277,16 @@ grep -qx 'BALLRADIUS 0.10' bsl2.def && grep -qx 'STICKRADIUS 0.75' bsl2.def ||
 rm -rf bs2.mog bs2.txt bs2.out bs.def bs[abcn].png bsdef bsl.txt bsl.def \
    bsl2.def
 
-# Save and Save As with no molecule loaded: a message for each, no file
-# and no crash (Save As MoG File crashed in WriteCoords())
+# Export and Export As with no molecule loaded: a message for each, no file
+# and no crash (Export As MoG File crashed in WriteCoords())
 cat > empty.txt <<'EOF'
 file empty.mog
-menu File/Save As/MoG File
-menu File/Save/MoG File
+menu File/Export As/MoG File
+menu File/Export/MoG File
 file empty.pdb
-menu File/Save As/PDB File
+menu File/Export As/PDB File
 file empty.cssr
-menu File/Save As/CSSR File
+menu File/Export As/CSSR File
 quit 0
 EOF
 prun empty.txt > empty.out || fail "Save with no molecule: crashed"
@@ -1475,7 +1475,7 @@ sys.exit(0 if logo[b'\0\0\0'] > 5000 and logo[panel] > 500 and
          else 1)
 EOS
    fail "logo not in the panel's colour on black, level with the display; or not 10 pixels left of the display"
-# Display > Set Style: a style and atoms shown for an atom type, a
+# Render > Set Style: a style and atoms shown for an atom type, a
 # residue type, a zone and a chain, on a 13-residue peptide (residues
 # 7-19, no chain). Counted in the PostScript > Colour plot (a shfill
 # for each sphere, a "lineto stroke" for each bond half it draws) and
@@ -1492,51 +1492,62 @@ stylerun() {
    echo "$(grep -c shfill st.ps) $(grep -c 'lineto stroke$' st.ps)" \
         "$(grep -o PD st.hpgl | wc -l)"
 }
-grep -qx 'MENU: Display/Set Style' out.txt || fail "no Display > Set Style"
+grep -qx 'MENU: Render/Set Style' out.txt || fail "no Render > Set Style"
 # Zone 7-9 (20 atoms) CPK, the rest Wireframe
 r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog ok' \
-             'menu Display/Set Style')
+             'menu Render/Set Style')
 [ "${r%% *}" = 20 ] || fail "Set Style zone CPK: $r"
 # The whole peptide a CA backbone in Ball and Stick: 13 CAs, 12 links
 # in halves; in Wireframe, 12 lines in the HPGL plot
 r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 2' 'entry 9 4' \
-             'dialog ok' 'menu Display/Set Style')
+             'dialog ok' 'menu Render/Set Style')
 [ "$r" = "13 24 16" ] || fail "Set Style CA backbone: $r"
 r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 1' 'entry 9 4' \
-             'dialog ok' 'menu Display/Set Style')
+             'dialog ok' 'menu Render/Set Style')
 [ "${r##* }" = 16 ] || fail "Set Style CA backbone, HPGL: $r"
 # ... kept by Render > Atom Selection's CA atoms
 r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 2' 'entry 9 4' \
-             'dialog ok' 'menu Display/Set Style' \
+             'dialog ok' 'menu Render/Set Style' \
              'menu Render/Atom Selection/CA atoms')
 [ "${r%% *}" = 13 ] || fail "Set Style, then Atom Selection: $r"
 # Type ARG (2 residues) Ball and Stick, N, CA, C only: 6 spheres
 r=$(stylerun 'entry 3 arg' 'entry 4 2' 'entry 5 5' 'dialog ok' \
-             'menu Display/Set Style')
+             'menu Render/Set Style')
 [ "${r%% *}" = 6 ] || fail "Set Style residue type: $r"
 # Atom C* (a wildcard; 65 atoms) Ball and Stick
 r=$(stylerun 'entry 0 C*' 'entry 1 2' 'dialog ok' \
-             'menu Display/Set Style')
+             'menu Render/Set Style')
 [ "${r%% *}" = 65 ] || fail "Set Style atom type: $r"
 # Zone, then Type, then Atom: zone 7-19 CPK (103 atoms), Type ARG
 # Wireframe (22 atoms), Atom CA Ball and Stick (13): 103 - 22 + 2
 r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 3' 'entry 3 ARG' \
              'entry 4 1' 'entry 0 CA' 'entry 1 2' 'dialog ok' \
-             'menu Display/Set Style')
+             'menu Render/Set Style')
 [ "${r%% *}" = 83 ] || fail "Set Style, Zone then Type then Atom: $r"
 # Reset, and Display As, take the styles away
 r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog apply' \
-             'dialog 10' 'dialog ok' 'menu Display/Set Style')
+             'dialog 10' 'dialog ok' 'menu Render/Set Style')
 [ "${r%% *}" = 0 ] || fail "Set Style Reset: $r"
 r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog ok' \
-             'menu Display/Set Style' 'menu Render/Display As/Wireframe')
+             'menu Render/Set Style' 'menu Render/Display As/Wireframe')
 [ "${r%% *}" = 0 ] || fail "Set Style, then Display As: $r"
 # A chain with no atoms, a zone in two chains: messages
 stylerun 'entry 10 X' 'entry 11 3' 'entry 6 L24' 'entry 7 H25' \
-         'entry 8 3' 'dialog ok' 'menu Display/Set Style' > /dev/null
+         'entry 8 3' 'dialog ok' 'menu Render/Set Style' > /dev/null
 grep -q '^MESSAGE: Chain: no atoms in chain X' st.out ||
    fail "Set Style: no message for chain X"
 grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' st.out ||
    fail "Set Style: no message for zone L24-H25"
+# Calculate > Coordinates, Distance, Angle and Torsion: one tick at a
+# time (Coordinates unticks a measurement, a measurement Coordinates)
+printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Calculate/Coordinates' 'menu Calculate/Distance' 'menus' \
+   'menu Calculate/Coordinates' 'menus' 'menu Calculate/Angle' 'menus' \
+   'quit 0' > cx.txt
+r=$(prun cx.txt | grep '^MENU: Calculate/[^V]' | grep -o '\[.\]' | tr -d '\n')
+[ "$r" = "[x][ ][ ][ ][ ][ ][ ][x][ ][x][ ][ ]" ] ||
+   fail "Coordinates not one tick of four: $r"
+rm -f cx.txt
+
 rm -f pep.mog st.txt st.out st.ps st.hpgl
 echo "mog: all checks passed"

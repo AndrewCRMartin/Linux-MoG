@@ -225,7 +225,7 @@ target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY m)
 
 # mogconvert: the conversions themselves, Convert's and UnConvert's
 # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
-# shared by convert, unconvert and MoGLi (File > Open, Save, Save As),
+# shared by convert, unconvert and MoGLi (File > Open, Export, Export As),
 # with mogconvert/mog_convert.c, the file-to-file interface MoGLi uses.
 # UnConvert's rou2.c was written when the PDB/CSSR coordinates were
 # float, so it reads them with "%f"; in the library here they are

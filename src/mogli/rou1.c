@@ -1538,8 +1538,8 @@ int LxLoadFile(char *file)
 /***************************************************************************/
 /*>ExportStructure(int type, int ask)
    ----------------------------------
-   GTK: File > Save As > PDB File or CSSR File (type MC_PDB, MC_CSSR;
-   ask TRUE), and Save > PDB File or CSSR File (ask FALSE: as Save, the
+   GTK: File > Export As > PDB File or CSSR File (type MC_PDB, MC_CSSR;
+   ask TRUE), and Export > PDB File or CSSR File (ask FALSE: as Save, the
    name last given for that type, asking only if there is none). The
    structure is written as by Save (to a temporary file), which
    UnConvert's routines make a PDB or CSSR file.

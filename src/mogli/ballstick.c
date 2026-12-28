@@ -38,7 +38,7 @@
    Render > Display As > CPK draws a sphere of the atom's van der Waals
    radius instead (LxBallRadius()); Render > Display As > Wireframe
    goes back to the bonds alone (as MoGLi starts) (gDisplayAs), for the
-   whole molecule: Display > Set Style gives atoms styles of their own
+   whole molecule: Render > Set Style gives atoms styles of their own
    (LxAtomStyle(), setstyle.c), and Display As takes them away. Each
    sphere is its atom's colour (or its group's: Move Group, Torsion),
    darker if behind (depth cueing), as the bonds are, and shaded;
@@ -62,7 +62,7 @@
 -  V1.4.0    27.12.26 gBallRadius (0.3A at first); both set by File >
                       Preferences and mog.def (LxSetBallRadius(),
                       LxSetBondRadius(), LxSizesChanged())
--  V1.5.0    27.12.26 Each atom's own style (Display > Set Style:
+-  V1.5.0    27.12.26 Each atom's own style (Render > Set Style:
                       LxAtomStyle()); Display As sets every atom's
                       (LxClearStyles())
 

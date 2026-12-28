@@ -135,7 +135,7 @@ int SaveAs(APTR object);
 int ImportStructure(int type);
 int ExportStructure(int type, int ask);
 
-/* GTK: File > Open, Save and Save As are sub-menus of MoG File (as
+/* GTK: File > Open, Export and Export As are sub-menus of MoG File (as
    they were), PDB File and CSSR File. The conversions are Convert's and
    UnConvert's (src/mogconvert).
 */
@@ -157,7 +157,7 @@ LX_SUBMENU(LxSaveAsSub);
 #undef LX_SUBMENU
 #undef LX_ITEM
 
-/* Give Open, Save and Save As their sub-menus: an item's Amiga-key
+/* Give Open, Export and Export As their sub-menus: an item's Amiga-key
    shortcut goes to its MoG File */
 extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
 static void LxAddConvertMenus(void)
@@ -173,8 +173,8 @@ static void LxAddConvertMenus(void)
       char *text = ((it->Flags & ITEMTEXT) && it->ItemFill)
                    ? ((struct IntuiText *)it->ItemFill)->IText : "";
       sub = !strcmp(text,"Open")    ? LxOpenSub   :
-            !strcmp(text,"Save")    ? LxSaveSub   :
-            !strcmp(text,"Save As") ? LxSaveAsSub : NULL;
+            !strcmp(text,"Export")    ? LxSaveSub   :
+            !strcmp(text,"Export As") ? LxSaveAsSub : NULL;
       if(sub)
       {
          sub[0].Flags   |= it->Flags & COMMSEQ;
@@ -303,6 +303,34 @@ static void measCancel(void)
    RefreshDisplay(TRUE);               /* erased: labels taken off */
 }
 
+/************************************************************************/
+/*>static void measExclusive(void *item)
+   -------------------------------------
+*//**
+
+   \param[in]     item     The menu item just chosen
+
+   Calculate > Coordinates, Distance, Angle and Torsion are ticks of
+   which only one is on at a time: Coordinates ticked cancels a
+   measurement (as the Escape key does: measCancel()), and Distance,
+   Angle or Torsion ticked unticks Coordinates (showcoords, which
+   PickAtom() goes by).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void measExclusive(void *item)
+{
+   if(item == (void *)&MenuShowCoords)
+   {
+      if(showcoords) measCancel();
+   }
+   else if(LxMeasure && showcoords)
+   {
+      showcoords = FALSE;
+      Uncheck(&MenuShowCoords);
+   }
+}
+
 static void LxMenuItem(void *item);
 static void LxMenu(void *item)
 {
@@ -313,10 +341,12 @@ static void LxMenu(void *item)
       if(item == (void *)LxMeasItem[i])
       {
          LxMeasSet((LxMeasItem[i]->Flags & CHECKED) ? i+2 : 0);
+         measExclusive(item);                  /* Coordinates unticked */
          return;
       }
    }
    if(!lx_sel_menu(item)) LxMenuItem(item);
+   if(item == (void *)&MenuShowCoords) measExclusive(item);
    /* anything else (a new molecule, say) starts the measurement again */
    if(LxMeasure)
    {
@@ -777,10 +807,10 @@ OpenDisplay(void)
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"CPK",LxCPK);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Wireframe",
                   LxWireframe);
-   /* Display > Set Style: a style and atoms shown for atom types,
-      residue types, zones and chains, before Depth Cue (setstyle.c;
-      27.12.26 By: CLAUDE) */
-   lx_menu_add(MENU_DISPLAY,"Depth Cue","Set Style",LxSetStyle);
+   /* Render > Set Style: a style and atoms shown for atom types,
+      residue types, zones and chains, after Display As (setstyle.c;
+      27.12.26, in Render 28.12.26 By: CLAUDE) */
+   lx_menu_add(MENU_RENDER,"Atom Selection","Set Style",LxSetStyle);
    lx_show();
    return(0);
 }

@@ -373,7 +373,7 @@ static int Enter(int s)
       v[i].dispy = f->dispy;
       v[i].label = f->label;
       v[i].atcol = f->atcol;
-      v[i].style  = f->style;           /* Display > Set Style */
+      v[i].style  = f->style;           /* Render > Set Style */
       v[i].sel    = f->sel;
       v[i].hidden = f->hidden;
       for(k=0; k<MAXLINK && v[i].link[k]; k++)
@@ -414,7 +414,7 @@ static void Leave(void)
    {
       Full[m[i]].label  = v[i].label;
       Full[m[i]].atcol  = v[i].atcol;
-      Full[m[i]].style  = v[i].style;   /* Display > Set Style */
+      Full[m[i]].style  = v[i].style;   /* Render > Set Style */
       Full[m[i]].sel    = v[i].sel;
       Full[m[i]].hidden = v[i].hidden;
       for(k=0; k<MAXLINK && v[i].link[k]; k++)

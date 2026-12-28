@@ -84,7 +84,7 @@ extern struct MenuItem     MenuTorsion;
 #define MenuNumSetConvert  MENU_ITEM(MENU_FILE,5)
 #define MenuNumConvert     MENU_ITEM(MENU_FILE,6)
 #define MenuNumRunCPK      MENU_ITEM(MENU_SPACEFILL,1)
-/* GTK (main.c): Open, Save and Save As have sub-menus (MoG, PDB,
+/* GTK (main.c): Open, Export and Export As have sub-menus (MoG, PDB,
    CSSR), enabled and disabled as a whole */
 #undef  MenuNumOpen
 #undef  MenuNumSave

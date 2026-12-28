@@ -6,7 +6,7 @@
 
    \version    V1.0.0
    \date       27.12.26
-   \brief      Display > Set Style: a style and atom selection for
+   \brief      Render > Set Style: a style and atom selection for
                atom types, residue types, zones and chains
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -34,7 +34,7 @@
 
    Description:
    ============
-   Display > Set Style is a requester laid out as Render > Set Colours
+   Render > Set Style is a requester laid out as Render > Set Colours
    is: rows for an atom type (with a trailing * as a wildcard), a
    residue type, a zone (Res1 to Res2, residue specifications as Set
    Colours' Zone takes them: colzone.c) and a chain. Each row has, in
@@ -537,7 +537,7 @@ static LxDialog *styleDialog(void)
    ---------------------
 *//**
 
-   Display > Set Style: its requester, until OK or Cancel. Apply (and
+   Render > Set Style: its requester, until OK or Cancel. Apply (and
    OK) styles what its rows give, Reset gives every atom Display As's
    style and shows them all; the display redrawn after each.
 

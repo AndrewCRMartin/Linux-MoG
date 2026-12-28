@@ -885,7 +885,7 @@ struct IntuiText IText40 = {
    3,1,COMPLEMENT,   /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft */
    &TOPAZ80,   /* font pointer or NULL for default */
-   "Save As",   /* pointer to text */
+   "Export As",   /* pointer to text */
    NULL   /* next IntuiText structure */
 };
 
@@ -906,7 +906,7 @@ struct IntuiText IText41 = {
    3,1,COMPLEMENT,   /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft */
    &TOPAZ80,   /* font pointer or NULL for default */
-   "Save",   /* pointer to text */
+   "Export",   /* pointer to text */
    NULL   /* next IntuiText structure */
 };
 

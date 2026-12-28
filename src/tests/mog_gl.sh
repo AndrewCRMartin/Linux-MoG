@@ -221,7 +221,7 @@ printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    "click $(at 0)" "click $(at 1)" "click $(at 2)" "click $(at 3)" 'view' \
    'button 7 4' 'status' 'button 3 3' 'drag left 20 10' 'button 6 2' 'status' \
    'png @OUT@.0.png' 'view' 'menu Modify/Torsion' \
-   'file @OUT@.mog' 'menu File/Save As/MoG File' 'quit 0' > tor.txt
+   'file @OUT@.mog' 'menu File/Export As/MoG File' 'quit 0' > tor.txt
 one tor
 views tor
 pictures tor 0 000000
@@ -239,7 +239,7 @@ printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" 'button 9 5' 'button 11 3' \
    'button 1 4' 'drag right 40 -60' 'wheel -2' 'png @OUT@.0.png' 'view' \
    'menu Modify/Move Group' 'button 3 6' 'png @OUT@.1.png' 'view' \
-   'file @OUT@.mog' 'menu File/Save As/MoG File' 'quit 0' > group.txt
+   'file @OUT@.mog' 'menu File/Export As/MoG File' 'quit 0' > group.txt
 one group
 views group
 pictures group 0 000000

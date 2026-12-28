@@ -94,7 +94,7 @@ run unconvert "$BIN/unconvert"
 [ "$(grep -c '^ATOM' test.pdb)" = 119 ] || fail "test.pdb not written"
 cd ..
 
-# ---- MoGLi's File > Open, Save and Save As > PDB/CSSR File (the
+# ---- MoGLi's File > Open, Export and Export As > PDB/CSSR File (the
 # same conversion code):
 # PDB in, PDB and CSSR out, the same files as convert then unconvert
 mkdir mog && cp "$PDB" mog/test.pdb && cd mog || exit 1
@@ -106,18 +106,18 @@ cat > mog.txt <<'EOF'
 file test.pdb
 menu File/Open/PDB File
 file out.pdb
-menu File/Save As/PDB File
+menu File/Export As/PDB File
 file out.cssr
-menu File/Save/CSSR File
+menu File/Export/CSSR File
 file out.cssr
 menu File/Open/CSSR File
 file again.pdb
-menu File/Save As/PDB File
+menu File/Export As/PDB File
 file test.ent
 menu File/Open/PDB File
-menu File/Save/PDB File
+menu File/Export/PDB File
 file ent.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 answer ok
 close
 EOF
@@ -200,15 +200,15 @@ cat > farmog.txt <<'EOF'
 file far.pdb
 menu File/Open/PDB File
 file fromfar.pdb
-menu File/Save As/PDB File
+menu File/Export As/PDB File
 file cut.pdb
 menu File/Open/PDB File
 file fromcut.pdb
-menu File/Save As/PDB File
+menu File/Export As/PDB File
 file farm.mog
 menu File/Open/MoG File
 file mog.cssr
-menu File/Save As/CSSR File
+menu File/Export As/CSSR File
 answer ok
 close
 EOF
@@ -226,14 +226,14 @@ cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
 "$BIN/mogli" --help | grep -q '^Usage: mogli \[FILE\]' || fail "mogli --help"
 "$BIN/mogli" -x 2>/dev/null && fail "mogli -x accepted"
 "$BIN/mogli" a.mog b.mog 2>/dev/null && fail "mogli with two files"
-printf 'file %s\nmenu File/Save As/MoG File\nanswer ok\nclose\n' \
+printf 'file %s\nmenu File/Export As/MoG File\nanswer ok\nclose\n' \
    arg.mog > save.txt
 for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
    file=${f%%:*} type=${f#*:}
    rm -f arg.mog
    run save "$BIN/mogli" "$file"
    mv arg.mog "$file.arg.mog" 2>/dev/null || fail "mogli $file read nothing"
-   printf 'file %s\nmenu File/Open/%s File\nfile arg.mog\nmenu File/Save As/MoG File\nanswer ok\nclose\n' \
+   printf 'file %s\nmenu File/Open/%s File\nfile arg.mog\nmenu File/Export As/MoG File\nanswer ok\nclose\n' \
       "$file" "$type" > open.txt
    run open "$BIN/mogli"
    cmp -s arg.mog "$file.arg.mog" || fail "mogli $file differs from Open"
@@ -307,20 +307,20 @@ cat > mog.txt <<'EOF'
 file sf6.mog
 menu File/Open/MoG File
 file out2.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 answer ok
 file out.cssr
-menu File/Save As/CSSR File
+menu File/Export As/CSSR File
 answer ok
 file sf6o.mog
 menu File/Open/MoG File
 file out1.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 answer ok
 file old2.mog
 menu File/Open/MoG File
 file out3.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 answer ok
 close
 EOF
@@ -399,7 +399,7 @@ menu Render/Atom Selection/CA atoms
 png ca.png
 menus
 file sel.mog
-menu File/Save As/MoG File
+menu File/Export As/MoG File
 answer ok
 menu Render/Atom Selection/N, CA, C atoms
 menu Render/Atom Selection/N, CA, C, O atoms

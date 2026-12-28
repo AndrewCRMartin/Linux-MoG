@@ -79,7 +79,7 @@ typedef struct
          chain[2];         /* Chain name                    */
    char  insert[2];        /* Linux: insertion code ("" for none), from
                               a version 2 MoG file's last column      */
-   int   style,            /* Linux: Display > Set Style: 0 as Display
+   int   style,            /* Linux: Render > Set Style: 0 as Display
                               As, else LX_WIREFRAME + 1, LX_BALLSTICK
                               + 1 or LX_CPK + 1 (setstyle.c)          */
          sel,              /* Set Style's Atoms: LX_SEL_ALL ...      */
@@ -97,7 +97,7 @@ int LxIsWater(char *resnam);
 #define LX_HIDE(j) (mol[(j)].hidden ||                              \
                     (!LxShowH && mol[(j)].atnam[0] == 'H') ||        \
                     (!LxShowWater && LxIsWater(mol[(j)].resnam)))
-/* Linux: Display > Set Style (src/mogli/setstyle.c): a style
+/* Linux: Render > Set Style (src/mogli/setstyle.c): a style
    (LX_WIREFRAME, LX_BALLSTICK, LX_CPK) and atom selection for atom
    types, residue types, zones and chains. Its Atoms: all, no waters,
    no hydrogens, a CA trace (CA atoms, each joined to the next

@@ -51,10 +51,12 @@ panel's and status bar's colour).
     renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
     To Back minimises the window ("Minimise Window").
   - Menus rearranged: the Colour menu is called Render, and has
-    Display As (Wireframe, Ball and Stick, CPK), Atom Selection and
-    Waters, moved there from Display. Label Colour is Display > Labels
-    > Colour; Display > Labels > Show Coordinates is Calculate >
-    Coordinates; File > Add Fragment is at the end of Modify (greyed
+    Display As (Wireframe, Ball and Stick, CPK), Set Style, Atom
+    Selection and Waters, moved there from Display. File > Save and
+    Save As are called Export and Export As. Label Colour is Display >
+    Labels > Colour; Display > Labels > Show Coordinates is Calculate >
+    Coordinates, a tick that, as Distance, Angle and Torsion are, is
+    one of the four at a time; File > Add Fragment is at the end of Modify (greyed
     in Move Group and Torsion, as File is) and Modify > Set View at the
     end of Display. In the code a menu is known by its number:
     MENU_FILE, MENU_DISPLAY, ..., MENU_RENDER in src/mogli/menudefs.h;
@@ -197,9 +199,9 @@ panel's and status bar's colour).
     (With no element column, a name such as CL or CU is taken as a
     carbon.) (LxColourByAtomType().)
       Render > Background Colour and Display > Labels > Colour (the
-    colour chooser) take the place of Set, Save and Load Palette, which are not in the
-    menu. Defaults > Write writes them as LABELPEN #RRGGBB and
-    BACKCOLOUR #RRGGBB (a new command).
+    colour chooser) take the place of Set, Save and Load Palette,
+    which are not in the menu. Defaults > Write writes them as
+    LABELPEN #RRGGBB and BACKCOLOUR #RRGGBB (a new command).
       mog.def's and colour files' ATOM, TYPE, ZONE, LABELPEN and
     BACKCOLOUR, and CHAIN (new: CHAIN chain colour, a whole chain, as
     Set Colours' Chain:; a chain with no atoms, as an ATOM with none,
@@ -308,7 +310,7 @@ panel's and status bar's colour).
     without them; ctest mog_gtk: CPK's radii, measured in the picture,
     and the plots: rendered by Ghostscript, shaded, Colour and PDF in
     colour, Black & White in greys, CPK's bigger.)
-  - Display > Set Style (after Display As): a requester laid out as
+  - Render > Set Style (after Display As): a requester laid out as
     Render > Set Colours is, with rows for an atom type (a trailing *
     a wildcard, as Set Colours' Atom has it), a residue type, a zone
     (Res1 to Res2, residue specifications as Set Colours' Zone takes
@@ -353,8 +355,8 @@ panel's and status bar's colour).
     Convert's, then read), and kept with the full one; choosing a tick
     only switches arrays, with the view (turns, moves, zoom), labels and
     colours carried across. A CSSR file has only All atoms. The choice
-    is kept for the next file. They are for display: Save and Save As
-    always write all the atoms, and the Modify items that change the
+    is kept for the next file. They are for display: Export and
+    Export As always write all the atoms, and the Modify items that change the
     molecule (Torsion, Move Group, Make Bond, Break Bond, Kill Unlinked,
     Change Label) are greyed while fewer are shown. If the molecule has
     been changed since (with all atoms shown), the reduced versions are
@@ -406,7 +408,7 @@ panel's and status bar's colour).
     the new window then redrew while Render > Atom Selection's versions
     were half read, which could hang in line() (now and then, in ctest
     companions_gtk, which then left its temporary files in /tmp).
-  - File > Open, Save and Save As are sub-menus: MoG File (as they
+  - File > Open, Export and Export As are sub-menus: MoG File (as they
     were, with Ctrl+O and Ctrl+S), PDB File and CSSR File. Each uses the
     GTK file chooser, with a filter for its type (.mog; .pdb or .ent;
     .cssr; in either case) and All files. Save > PDB File and CSSR File
@@ -415,8 +417,8 @@ panel's and status bar's colour).
     (all its atoms). The conversion is convert's and unconvert's own
     code (below), through a temporary MoG file, so the files are exactly
     those convert and unconvert make (ctest companions_gtk checks this).
-    With no molecule loaded, every Save and Save As says "No structure
-    to save." (Save and Save As MoG File used to crash, reading atom 0
+    With no molecule loaded, every Export and Export As says "No structure
+    to save." (Export and Export As MoG File used to crash, reading atom 0
     of none in WriteCoords(): a bug fix in rou1.c's SaveAs() and
     Save().)
     Set Convert and Convert are still there.
@@ -610,7 +612,7 @@ insertion code and then its chain, both optional (a space when blank):
 
 (Version 1 ends with the chain only, "0" when blank, read as words.)
 
-  - MoGLi, UnConvert (and so MoGLi's Save As PDB or CSSR) and CPK read both
+  - MoGLi, UnConvert (and so MoGLi's Export As PDB or CSSR) and CPK read both
     versions; any other VERSION gives "Unknown MoG file version".
     Version 2 files written before the line was "VERSION 2.0" start
     "VERSION mog2", and are read the same. (Version 2 files written
@@ -633,7 +635,7 @@ insertion code and then its chain, both optional (a space when blank):
     no insertion code, and its blank chain is "0", as before. MoGLi
     keeps them in each atom's ENTRY (insert[2] is new: "" for none; a
     blank chain is "", "0" from version 1) and writes them back;
-    UnConvert (and so MoGLi's Save As PDB) puts them back in PDB columns
+    UnConvert (and so MoGLi's Export As PDB) puts them back in PDB columns
     27 and 22. CPK reads the columns it uses in the same fixed way.
     (ctest convert_roundtrip: HIS 216 made 215A, through Convert
     and UnConvert; mog_gtk: chains and insertion codes, each there or

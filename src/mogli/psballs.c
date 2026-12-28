@@ -34,7 +34,7 @@
    Description:
    ============
    With Render > Display As > Ball and Stick or CPK, or atoms given a
-   style or a CA trace by Display > Set Style, File > Plot > PostScript
+   style or a CA trace by Render > Set Style, File > Plot > PostScript
    (doPSPlot(), rou2b.c) and File > Plot > PDF (pdfplot.c) draw the
    molecule as the display does: a sphere on each Ball and Stick or CPK
    atom shown, of its radius (LxBallRadius(), ballstick.c), and the
@@ -71,7 +71,7 @@
 -  V1.1.0    27.12.26 Three styles (LX_PLOT_*): PDF, PostScript > Colour
                       and PostScript > Black & White (grey again)
 -  V1.2.0    27.12.26 Ball and Stick's bonds as wide as Stick size
--  V1.3.0    27.12.26 Each atom by its own style (Display > Set Style):
+-  V1.3.0    27.12.26 Each atom by its own style (Render > Set Style):
                       Wireframe atoms among the others (their bonds
                       from their centres, a cross if unbonded), and the
                       CA traces' links
