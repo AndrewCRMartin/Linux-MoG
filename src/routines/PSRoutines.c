@@ -190,6 +190,13 @@ PSInit(char  *FName,
    }
 
    myputs(PSFile,"%%DocumentFonts: atend\n");
+   /* Linux: the page's size, if given (28.12.26 By: CLAUDE)           */
+   if(!EPSF && gPSPageWidth > 0.0 && gPSPageHeight > 0.0)
+   {
+      sprintf(PS_pbuf,"%%%%DocumentMedia: Plot %.2f %.2f 0 () ()\n",
+              gPSPageWidth,gPSPageHeight);
+      myputs(PSFile,PS_pbuf);
+   }
    
    myputs(PSFile,"%%EndComments\n");
    
@@ -251,6 +258,15 @@ PSInit(char  *FName,
    myputs(PSFile,PS_pbuf);
 
    myputs(PSFile,"%%EndProlog\n");
+   /* Linux: the page's size, for a printer or Ghostscript             */
+   if(!EPSF && gPSPageWidth > 0.0 && gPSPageHeight > 0.0)
+   {
+      myputs(PSFile,"%%BeginSetup\n");
+      sprintf(PS_pbuf,"<< /PageSize [%.2f %.2f] >> setpagedevice\n",
+              gPSPageWidth,gPSPageHeight);
+      myputs(PSFile,PS_pbuf);
+      myputs(PSFile,"%%EndSetup\n");
+   }
    myputs(PSFile,"%%Page 1 1\n");
    myputs(PSFile,"%%---------------Script-----------------\n");
 

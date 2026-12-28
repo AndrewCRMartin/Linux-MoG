@@ -820,6 +820,9 @@ ToBackScreen(APTR object)
    Get paper size, EPSF flag and outline flag for PS output
    19.05.92 ANSIed
    08.12.92 Changed to use TOGGLE() macro
+   28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems(); File > Plot's requester has it, plot.c);
+            to be purged   By: CLAUDE
 */
 extern struct  Gadget      PaperCANCEL;
 extern struct  Gadget      PaperOutline;

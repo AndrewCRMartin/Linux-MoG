@@ -336,6 +336,13 @@ static int    sTextBold   = FALSE,
               sTextItalic = FALSE;
 static double sTextPoints = 8.0;
 
+/* A picture drawn bigger than the window (LxRenderBegin()): the
+   window's buffers, kept, and how many times bigger (text, lines) */
+static int    sRendering = FALSE;
+static Buf    sKeptBuf[2];
+static int    sKeptWidth, sKeptHeight, sKeptScale;
+static double sTextScale = 1.0;
+
 /************************************************************************/
 /*>void LxTextFont(const char *family, int bold, int italic,
                    double points)
@@ -390,7 +397,7 @@ static void textFont(cairo_t *cr)
                                       : CAIRO_FONT_SLANT_NORMAL,
                           sTextBold ? CAIRO_FONT_WEIGHT_BOLD
                                     : CAIRO_FONT_WEIGHT_NORMAL);
-   cairo_set_font_size(cr, sTextPoints * 96.0 / 72.0 * sc);
+   cairo_set_font_size(cr, sTextPoints * 96.0 / 72.0 * sc * sTextScale);
 }
 
 /************************************************************************/
@@ -491,6 +498,7 @@ void lx_swap(void)
 {
    gint64 now;
    shown = next_view;
+   if(sRendering) return;          /* not shown (LxRenderBegin())     */
    if(frame_png)
    {
       lx_save_png(frame_png);
@@ -649,6 +657,98 @@ int lx_save_png(const char *file)
    cairo_surface_destroy(s);
    if(!ok) lx_message(0, "Unable to write the picture", file, NULL, NULL);
    return(ok);
+}
+
+/************************************************************************/
+/*>int LxRenderBegin(int width, int height, double scale)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     width    The picture's width (pixels)
+   \param[in]     height   Its height
+   \param[in]     scale    How many times bigger than on the screen its
+                           text and lines are
+   \return                 TRUE if MoGLi can now draw it; FALSE if not
+                           (no OpenGL, or already drawing one)
+
+   MoGLi then draws into buffers of width x height pixels (one device
+   pixel each), not the window's, which are kept; the labels' font is
+   scale times as big, OpenGL's lines as wide; and nothing is shown
+   (lx_swap() only changes buffers). MoGLi sets its display's size,
+   and its zoom, to match (src/mogli/plot.c), draws, saves it
+   (LxRenderSave()), and ends it (LxRenderEnd()).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxRenderBegin(int width, int height, double scale)
+{
+   int i;
+
+   if(sRendering || !area || !gtk_widget_get_realized(area) ||
+      width < 1 || height < 1)
+   {
+      return(FALSE);
+   }
+   for(i = 0; i < 2; i++)
+   {
+      sKeptBuf[i]  = buf[i];
+      buf[i].pix   = NULL;
+   }
+   sKeptWidth  = lw;
+   sKeptHeight = lh;
+   sKeptScale  = sc;
+   alloc_buffers(width, height, 1);
+   sTextScale = scale;
+   LxGLLineWidth(scale);
+   sRendering = TRUE;
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>int LxRenderSave(const char *file)
+   ----------------------------------
+*//**
+
+   \param[in]     file     A PNG file
+   \return                 TRUE if written
+
+   The picture MoGLi has drawn since LxRenderBegin(), OpenGL's scene
+   and MoGLi's own drawing over it, as lx_save_png() saves the window.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxRenderSave(const char *file)
+{
+   return(sRendering && lx_save_png(file));
+}
+
+/************************************************************************/
+/*>void LxRenderEnd(void)
+   ----------------------
+*//**
+
+   Back to the window's buffers, text and lines (LxRenderBegin()).
+   MoGLi then draws the window again.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxRenderEnd(void)
+{
+   int i;
+
+   if(!sRendering) return;
+   for(i = 0; i < 2; i++)
+   {
+      g_free(buf[i].pix);
+      buf[i]   = sKeptBuf[i];
+      inked[i] = 1;
+   }
+   lw         = sKeptWidth;
+   lh         = sKeptHeight;
+   sc         = sKeptScale;
+   sTextScale = 1.0;
+   LxGLLineWidth(1.0);
+   sRendering = FALSE;
 }
 
 /* The display's size has changed: new buffers, and MoGLi redraws, once
@@ -2338,6 +2438,55 @@ static const struct { const char *word, *name, *pattern; } filetypes[] = {
    { "Convert",    "PDB and CSSR files",  "*.pdb *.ent *.cssr" },
 };
 
+/************************************************************************/
+/*>GtkWindow *LxMainWindow(void)
+   -----------------------------
+*//**
+
+   \return                 MoGLi's window, for a dialog (mog_print.c)
+                           to be over; NULL if there is none yet
+
+-  28.12.26 Original   By: CLAUDE
+*/
+GtkWindow *LxMainWindow(void)
+{
+   return(win ? GTK_WINDOW(win) : NULL);
+}
+
+/************************************************************************/
+/*>int LxScripted(void)
+   --------------------
+*//**
+
+   \return                 TRUE if a test script (MOG_GTK_SCRIPT) is
+                           running
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxScripted(void)
+{
+   return(scripted);
+}
+
+/************************************************************************/
+/*>char *LxScriptFile(void)
+   ------------------------
+*//**
+
+   \return                 The script's next "file" (to g_free()),
+                           taken, as a file chooser would take it;
+                           NULL if it gives none
+
+-  28.12.26 Original   By: CLAUDE
+*/
+char *LxScriptFile(void)
+{
+   char *file = pend_file;
+
+   pend_file = NULL;
+   return(file);
+}
+
 int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
                 int nfdir, char *file, int nfile)
 {
@@ -2552,6 +2701,12 @@ struct LxDialog {
    const char *button[4];          /* lx_dialog_button()s */
    int         button_id[4];
    int         nbutton;
+   /* LxDialogOnChange(): called when a field changes, but not while
+      lx_dialog_reload() fills them (loading) (28.12.26 By: CLAUDE) */
+   void      (*onChange)(LxDialog *d, void *data);
+   void       *changeData;
+   int         loading;
+   int         filling;            /* LxDialogFilling()               */
 };
 
 LxDialog *lx_dialog_new(const char *title, const char *text)
@@ -2806,6 +2961,63 @@ void LxDialogEntriesChoices(LxDialog *d, const char *label, int n,
    d->row++;
 }
 
+/************************************************************************/
+/*>void LxDialogLists(LxDialog *d, const char *label, int n,
+                      const char *const *names,
+                      const char *const *const *items,
+                      int *const *values)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     label    The row's label
+   \param[in]     n        How many drop-down lists in it
+   \param[in]     names    Each list's name, before it ("" or NULL:
+                           none)
+   \param[in]     items    Each list's items, NULL after the last
+   \param[in,out] values   Each list's item chosen (from 0)
+
+   A row of drop-down lists, side by side after its label, as
+   lx_dialog_entries() puts text fields. Each is numbered as an entry:
+   a script sets it with the item's number.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogLists(LxDialog *d, const char *label, int n,
+                   const char *const *names,
+                   const char *const *const *items, int *const *values)
+{
+   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6),
+             *widget;
+   Field     *field;
+   int        list, k;
+
+   if(label) row_label(d, label);
+   for(list = 0; list < n; list++)
+   {
+      if(names && names[list] && names[list][0])
+      {
+         widget = gtk_label_new(names[list]);
+         gtk_widget_set_margin_start(widget, list ? 6 : 0);
+         gtk_box_pack_start(GTK_BOX(box), widget, FALSE, FALSE, 0);
+      }
+      widget = gtk_combo_box_text_new();
+      for(k = 0; items[list][k]; k++)
+      {
+         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(widget),
+                                        items[list][k]);
+      }
+      gtk_combo_box_set_active(GTK_COMBO_BOX(widget), *values[list]);
+      gtk_box_pack_start(GTK_BOX(box), widget, FALSE, FALSE, 0);
+      field = &d->f[d->nf++];
+      field->kind  = F_COMBO;
+      field->w     = widget;
+      field->value = values[list];
+      if(d->nentry < 64) d->entry[d->nentry++] = widget;
+   }
+   gtk_grid_attach(GTK_GRID(d->grid), box, 1, d->row++, 2, 1);
+}
+
 void lx_dialog_choice(LxDialog *d, const char *label, int *value, int n,
                       const char *const *names, const int *values)
 {
@@ -3010,6 +3222,7 @@ void LxDialogToggleRight(LxDialog *d, const char *label, int *value,
 void lx_dialog_reload(LxDialog *d)
 {
    int i, k;
+   d->loading++;
    for(i = 0; i < d->nf; i++)
    {
       Field *f = &d->f[i];
@@ -3054,6 +3267,13 @@ void lx_dialog_reload(LxDialog *d)
          break;
       }
    }
+   if(d->onChange && d->loading == 1)          /* once, filled in   */
+   {
+      d->filling = TRUE;
+      d->onChange(d, d->changeData);
+      d->filling = FALSE;
+   }
+   d->loading--;
 }
 
 /* With colour rows (lx_dialog_entries_colour()): the buttons end where
@@ -3335,6 +3555,286 @@ void lx_dialog_button(LxDialog *d, const char *label, int id)
       d->button_id[d->nbutton] = id;
       d->nbutton++;
    }
+}
+
+/************************************************************************/
+/*>static void fieldChanged(GtkWidget *widget, gpointer data)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     widget   The field changed (unused)
+   \param[in]     data     Its dialog
+
+   A field of a dialog with LxDialogOnChange() has changed: its
+   function is called, unless lx_dialog_reload() is filling the fields
+   (it calls it once, after them), or a radio button has been turned
+   off (the one turned on calls it).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void fieldChanged(GtkWidget *widget, gpointer data)
+{
+   LxDialog *dialog = data;
+
+   if(GTK_IS_RADIO_BUTTON(widget) &&
+      !gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget)))
+   {
+      return;
+   }
+   if(dialog->onChange && !dialog->loading)
+   {
+      dialog->loading++;             /* not again for what it changes */
+      dialog->onChange(dialog, dialog->changeData);
+      dialog->loading--;
+   }
+}
+
+/************************************************************************/
+/*>void LxDialogOnChange(LxDialog *d,
+                         void (*fn)(LxDialog *d, void *data),
+                         void *data)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog, all its fields added
+   \param[in]     fn       Called with d and data when one of its
+                           fields changes (a text field, drop-down
+                           list, radio button, check box or slider),
+                           by the user or a script, and as it opens
+   \param[in]     data     For fn
+
+   What fn changes in the dialog does not call it again.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogOnChange(LxDialog *d, void (*fn)(LxDialog *d, void *data),
+                      void *data)
+{
+   int i, k;
+
+   d->onChange   = fn;
+   d->changeData = data;
+   for(i = 0; i < d->nf; i++)
+   {
+      Field *field = &d->f[i];
+
+      switch(field->kind)
+      {
+      case F_ENTRY:
+      case F_COMBO:
+         g_signal_connect(field->w, "changed", G_CALLBACK(fieldChanged),
+                          d);
+         break;
+      case F_TOGGLE:
+         g_signal_connect(field->w, "toggled", G_CALLBACK(fieldChanged),
+                          d);
+         break;
+      case F_SCALE:
+         g_signal_connect(field->w, "value-changed",
+                          G_CALLBACK(fieldChanged), d);
+         break;
+      case F_CHOICE:
+         for(k = 0; k < field->n; k++)
+         {
+            g_signal_connect(field->radio[k], "toggled",
+                             G_CALLBACK(fieldChanged), d);
+         }
+         break;
+      }
+   }
+}
+
+/************************************************************************/
+/*>int LxDialogFilling(LxDialog *d)
+   --------------------------------
+*//**
+
+   \param[in]     d        A dialog with LxDialogOnChange()
+   \return                 TRUE if its function has been called as the
+                           fields were filled from their buffers again
+                           (as it opens): all they show is as given
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogFilling(LxDialog *d)
+{
+   return(d->filling);
+}
+
+/************************************************************************/
+/*>static Field *nthField(LxDialog *d, int kind, int n)
+   ----------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     kind     F_CHOICE or F_TOGGLE
+   \param[in]     n        Which of them (from 0, as a script numbers
+                           them)
+   \return                 That field; NULL if there is none
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static Field *nthField(LxDialog *d, int kind, int n)
+{
+   int i, count = 0;
+
+   for(i = 0; i < d->nf; i++)
+   {
+      if(d->f[i].kind == kind && count++ == n) return(&d->f[i]);
+   }
+   return(NULL);
+}
+
+/************************************************************************/
+/*>const char *LxDialogEntryText(LxDialog *d, int entry)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     entry    A text field's entry number
+   \return                 Its text as it is now (until it changes);
+                           "" if it is not a text field
+
+-  28.12.26 Original   By: CLAUDE
+*/
+const char *LxDialogEntryText(LxDialog *d, int entry)
+{
+   if(entry < 0 || entry >= d->nentry || !GTK_IS_ENTRY(d->entry[entry]))
+   {
+      return("");
+   }
+   return(gtk_entry_get_text(GTK_ENTRY(d->entry[entry])));
+}
+
+/************************************************************************/
+/*>void LxDialogSetEntryText(LxDialog *d, int entry, const char *text)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     entry    A text field's entry number
+   \param[in]     text     What it is to show
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogSetEntryText(LxDialog *d, int entry, const char *text)
+{
+   if(entry >= 0 && entry < d->nentry && GTK_IS_ENTRY(d->entry[entry]))
+   {
+      gtk_entry_set_text(GTK_ENTRY(d->entry[entry]), text);
+   }
+}
+
+/************************************************************************/
+/*>int LxDialogComboActive(LxDialog *d, int entry)
+   -----------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     entry    A drop-down list's entry number
+   \return                 The item chosen in it now (from 0); -1 if
+                           none, or it is not a list
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogComboActive(LxDialog *d, int entry)
+{
+   if(entry < 0 || entry >= d->nentry ||
+      !GTK_IS_COMBO_BOX(d->entry[entry]))
+   {
+      return(-1);
+   }
+   return(gtk_combo_box_get_active(GTK_COMBO_BOX(d->entry[entry])));
+}
+
+/************************************************************************/
+/*>int LxDialogChoiceValue(LxDialog *d, int choice)
+   ------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     choice   Which lx_dialog_choice() (from 0)
+   \return                 The value of its radio button that is on
+                           now; -1 if there is no such choice
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogChoiceValue(LxDialog *d, int choice)
+{
+   Field *field = nthField(d, F_CHOICE, choice);
+   int    k;
+
+   if(!field) return(-1);
+   for(k = 0; k < field->n; k++)
+   {
+      GtkToggleButton *radio = GTK_TOGGLE_BUTTON(field->radio[k]);
+
+      if(gtk_toggle_button_get_active(radio))
+      {
+         return(field->values[k]);
+      }
+   }
+   return(-1);
+}
+
+/************************************************************************/
+/*>int LxDialogToggleActive(LxDialog *d, int toggle)
+   -------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     toggle   Which check box (from 0, as a script's
+                           toggle numbers them)
+   \return                 TRUE if it is ticked now
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogToggleActive(LxDialog *d, int toggle)
+{
+   Field *field = nthField(d, F_TOGGLE, toggle);
+
+   return(field &&
+          gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(field->w)));
+}
+
+/************************************************************************/
+/*>void LxDialogEntriesSensitive(LxDialog *d, int from, int to, int on)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     from     The first entry number
+   \param[in]     to       The last
+   \param[in]     on       FALSE: greyed out; TRUE: not
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogEntriesSensitive(LxDialog *d, int from, int to, int on)
+{
+   int k;
+
+   for(k = (from < 0 ? 0 : from); k <= to && k < d->nentry; k++)
+   {
+      gtk_widget_set_sensitive(d->entry[k], on);
+   }
+}
+
+/************************************************************************/
+/*>void LxDialogToggleSensitive(LxDialog *d, int toggle, int on)
+   -------------------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \param[in]     toggle   Which check box (from 0)
+   \param[in]     on       FALSE: greyed out; TRUE: not
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogToggleSensitive(LxDialog *d, int toggle, int on)
+{
+   Field *field = nthField(d, F_TOGGLE, toggle);
+
+   if(field) gtk_widget_set_sensitive(field->w, on);
 }
 
 void lx_dialog_free(LxDialog *d)

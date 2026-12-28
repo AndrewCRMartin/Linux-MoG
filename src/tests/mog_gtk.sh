@@ -51,9 +51,13 @@ png colour.png
 menu Calculate/Coordinates
 click 23 52
 file out.ps
-menu File/Plot/PostScript/Black & White
+choice 0 3
+dialog ok
+menu File/Plot
 file out.png
-menu File/Plot/PNG Picture
+choice 0 0
+dialog ok
+menu File/Plot
 file out.cssr
 menu File/Export As/CSSR File
 png before.png
@@ -478,7 +482,7 @@ VERSION 2.0
    1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
    0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
 EOS
-printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Calculate/Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nmenu File/Plot/PostScript/Black & White\nquit 0\n' > lab.txt
+printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Calculate/Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nchoice 0 3\ndialog ok\nmenu File/Plot\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
 grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
    fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
@@ -742,9 +746,9 @@ VERSION 2.0
 EOS
 printf '%s\n' 'file res.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Display/Labels/All residues' 'png res0.png' 'file res0.ps' \
-   'menu File/Plot/PostScript/Colour' 'menu Display/Labels/Off' \
+   'choice 0 2' 'dialog ok' 'menu File/Plot' 'menu Display/Labels/Off' \
    'png res1.png' 'menu Display/Labels/All Atoms' 'file res2.ps' \
-   'menu File/Plot/PostScript/Colour' 'quit 0' > res.txt
+   'choice 0 2' 'dialog ok' 'menu File/Plot' 'quit 0' > res.txt
 prun res.txt > res.out || fail "All residues: run"
 [ "$(grep -o '^(.*) show' res0.ps | tr '\n' '/')" = "(ALA L1) show/(GLY    2) show/" ] ||
    fail "All residues: $(grep -o '^(.*) show' res0.ps | tr '\n' '/')"
@@ -767,7 +771,7 @@ rm -rf bldef
 # screen's labels; mog.def's LABELFONT and LABELSIZE at the start, the
 # screen's as the requester's
 lsrun() {
-   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\n%bmenu Display/Labels/All Atoms\npng ls.png\nfile ls.ps\nmenu File/Plot/PostScript/Colour\nquit 0\n' "$1" > ls.txt
+   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\n%bmenu Display/Labels/All Atoms\npng ls.png\nfile ls.ps\nchoice 0 2\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > ls.txt
    prun ls.txt > ls.out
    grep -m1 findfont ls.ps
 }
@@ -881,7 +885,7 @@ gd() {
    prun gd.txt > gd.out
    for c in $GD; do printf '%s ' "$(count gd.png $c)"; done
 }
-g=$(gd 'toggle 1 1\ndialog ok\nmenu Render/Set Colours\nfile gd.pdf\nmenu File/Plot/PDF')
+g=$(gd 'toggle 1 1\ndialog ok\nmenu Render/Set Colours\nfile gd.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot')
 set -- $g
 [ "$1" -gt 0 ] && [ "$1" = "$2" ] && [ "$2" = "$3" ] && [ "$3" = "$4" ] &&
    [ "$4" = "$5" ] || fail "Gradual dimming: $g"
@@ -912,7 +916,7 @@ VERSION 2.0
    9.000   0.000  -5.000    0    0    0    0    0    0    0    0 C    ALA     1    
 EOS
 half() {
-   printf 'file hb.mog\nmenu File/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nmenu File/Plot/PDF\nquit 0\n' "$1" > hb.txt
+   printf 'file hb.mog\nmenu File/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > hb.txt
    prun hb.txt > hb.out
    echo "$(count hb.png FF0000) $(count hb.png FF9900) $(count hb.png AA6600) $(count hb.png AA0000)"
 }
@@ -963,16 +967,152 @@ for how in 'menu File/Quit' 'key <Control>q'; do
 done
 rm -f q.txt q.out
 
-# File > Plot > PDF: the PostScript plot in the screen's colours,
-# made a PDF by Ghostscript; after PostScript in the menu. With EPSF set (File > Paper, or here
-# mog.def), the page is cropped to the picture
+# File > Plot's PDF: the PostScript plot in the screen's colours,
+# made a PDF by Ghostscript. With EPSF set (File > Plot's toggle 1, or
+# here mog.def), the page is cropped to the picture. File > Plot is
+# one item (its requester), then Print; no Paper
 printf 'menus\nquit 0\n' > pm.txt
-prun pm.txt | grep '^MENU: File/Plot/' | sed 's/^MENU: //' > plotmenu.txt
-printf 'File/Plot/PNG Picture\nFile/Plot/PostScript/Colour\nFile/Plot/PostScript/Black & White\nFile/Plot/PDF\nFile/Plot/HPGL\n' |
+prun pm.txt | grep -E '^MENU: File/(Plot|Print|Paper)' |
+   sed 's/^MENU: //' > plotmenu.txt
+printf 'File/Plot\nFile/Print\n' |
    cmp -s - plotmenu.txt || fail "File > Plot: $(tr '\n' ' ' < plotmenu.txt)"
+# File > Plot's requester (src/mogli/plot.c): the PostScript's page
+# (setpagedevice) and picture (xpicsize ...: inches) as it gives them.
+# Entries: Paper 0 (A3 A4 A5 B4 B5 Letter Legal Tabloid Custom),
+# Orientation 1, Units 2 (mm, inches), Page 3-4, Margin 5, Picture
+# 6-7, Offset 8-9, Pixels 10, Size 11-12; toggles: Fit 0, EPSF 1
+# Each run: the page, and the picture (width height x y, points)
+pagerun() {
+   printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+      'file pg.ps' "$@" 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+      'quit 0' > pg.txt
+   prun pg.txt > pg.out
+   python3 -I - pg.ps <<'EOS'
+import re, sys
+t = open(sys.argv[1]).read()
+v = lambda n: float(re.search('/' + n + r' +([-0-9.]+) def', t).group(1))
+m = re.search(r'/PageSize \[([0-9.]+) ([0-9.]+)\]', t)
+page = '%s x %s' % m.groups() if m else 'none'
+print(page, ' '.join('%.1f' % (v(n) * 72) for n in
+                     ('xpicsize', 'ypicsize', 'xoffset', 'yoffset')))
+EOS
+}
+# A4 portrait at first, the picture fitted inside 15 mm, the window's
+# shape (270 x 158), centred
+[ "$(pagerun)" = "595.28 x 841.89 510.2 298.6 42.5 271.6" ] ||
+   fail "Plot, A4: $(pagerun)"
+# Letter, landscape: inside the margin, touching it one way, the
+# window's shape, centred
+r=$(pagerun 'entry 0 5' 'entry 1 1')
+python3 -I - "$r" <<'EOS' || fail "Plot, Letter landscape: $r"
+import sys
+p = sys.argv[1].replace(' x ', ' ').split()
+w, h, pw, ph, x, y = map(float, p)
+m = 15 * 72 / 25.4
+assert (w, h) == (792.0, 612.0)
+assert pw <= w - 2 * m + 0.2 and ph <= h - 2 * m + 0.2
+assert min(w - 2 * m - pw, h - 2 * m - ph) < 0.2
+assert abs(x - (w - pw) / 2) < 0.2 and abs(y - (h - ph) / 2) < 0.2
+assert abs(pw / ph - 270 / 158) < 0.01
+EOS
+# Custom, in mm, then in inches (the units first: the page's fields
+# shown in them)
+[ "$(pagerun 'entry 0 8' 'entry 3 100' 'entry 4 150' | cut -d' ' -f1-3)" = \
+   "283.46 x 425.20" ] || fail "Plot, Custom 100 x 150 mm"
+[ "$(pagerun 'entry 2 1' 'entry 0 8' 'entry 3 5' 'entry 4 7' |
+     cut -d' ' -f1-3)" = "360.00 x 504.00" ] ||
+   fail "Plot, Custom 5 x 7 inches"
+# Fit unticked: the picture's size and offset as typed in (inches)
+[ "$(pagerun 'entry 2 1' 'entry 6 2' 'entry 7 1' 'entry 8 0.5' \
+     'entry 9 0.25' 'toggle 0 0')" = \
+   "595.28 x 841.89 144.0 72.0 36.0 18.0" ] ||
+   fail "Plot, not fitted: $(pagerun 'entry 2 1' 'entry 6 2' \
+      'entry 7 1' 'entry 8 0.5' 'entry 9 0.25' 'toggle 0 0')"
+# ... and mog.def's SIZE (inches) unticks it
+mkdir -p pgdef && cp mol.mog pgdef/ && echo 'SIZE 3 2' > pgdef/mog.def
+( cd pgdef && pagerun > ../pg.res ) && cp pgdef/pg.ps .
+[ "$(cut -d' ' -f4-5 pg.res)" = "216.0 144.0" ] ||
+   fail "Plot, mog.def SIZE: $(cat pg.res)"
+rm -rf pgdef pg.res
+# EPSF: no page, a bounding box
+pagerun 'toggle 1 1' > /dev/null
+grep -q '^%!PS-Adobe-3.0 EPSF-3.0' pg.ps && grep -q '^%%BoundingBox' pg.ps &&
+   ! grep -q setpagedevice pg.ps || fail "Plot, EPSF: a page"
+# Cancel: no file
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'file cn.ps' 'dialog cancel' 'menu File/Plot' 'quit 0' > pg.txt
+prun pg.txt > pg.out
+grep -qx 'DIALOG: Plot -> Cancel' pg.out && [ ! -e cn.ps ] ||
+   fail "Plot, Cancel: wrote cn.ps"
+rm -f pg.txt pg.out pg.ps cn.ps
+# PNG: as the window (its picture, as the script's png), twice it, or
+# Custom (300 x 100: the view 100/158 as big, centred); the window as
+# it was after
+pngsize() { python3 -I -c "import struct, sys
+d = open(sys.argv[1], 'rb').read(24)
+print('%d x %d' % struct.unpack('>II', d[16:24]))" "$1"; }
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Labels/All Atoms' 'png pw0.png' \
+   'file pw1.png' 'choice 0 0' 'dialog ok' 'menu File/Plot' \
+   'file pw2.png' 'choice 0 0' 'entry 10 1' 'dialog ok' 'menu File/Plot' \
+   'file pw3.png' 'choice 0 0' 'entry 10 5' 'entry 11 300' \
+   'entry 12 100' 'dialog ok' 'menu File/Plot' 'png pw4.png' \
+   'quit 0' > pw.txt
+prun pw.txt > pw.out || fail "Plot, PNG: run"
+cmp -s pw0.png pw1.png || fail "Plot, PNG as the window: not its picture"
+[ "$(pngsize pw2.png)" = "540 x 316" ] ||
+   fail "Plot, PNG twice the window: $(pngsize pw2.png)"
+[ "$(pngsize pw3.png)" = "300 x 100" ] ||
+   fail "Plot, PNG 300 x 100: $(pngsize pw3.png)"
+cmp -s pw0.png pw4.png || fail "Plot, PNG: the window changed"
+# Twice the window: the molecule and labels drawn twice as big (3 to
+# 6 times the pixels not the background: lines twice as wide too)
+python3 -I - pw0.png pw2.png "$(dirname "$0")/pngdiff.py" <<'EOS' ||
+import sys
+exec(open(sys.argv[3]).read().split('\n(w1, h1, a)')[0])
+w0, h0, a = pixels(sys.argv[1])
+w2, h2, b = pixels(sys.argv[2])
+ink = lambda rows: sum(1 for r in rows for p in r if p != (0, 0, 0))
+assert 3 * ink(a) < ink(b) < 6 * ink(a), (ink(a), ink(b))
+EOS
+   fail "Plot, PNG twice: not drawn twice as big"
+rm -f pw.txt pw.out pw0.png pw1.png pw2.png pw3.png pw4.png
+# File > Print (and Ctrl+P): under a script, to Print to File, A4,
+# on white paper (the corner white), fitted
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'file pr1.pdf' 'menu File/Print' 'file pr2.pdf' 'key <Control>p' \
+   'wait' 'quit 0' > pr.txt
+prun pr.txt > pr.out || fail "Print: run"
+[ "$(grep -c '^PRINT: Print to File -> pr[12].pdf$' pr.out)" = 2 ] ||
+   fail "Print: $(grep PRINT pr.out | tr '\n' ' ')"
+for f in pr1.pdf pr2.pdf; do
+   head -c 5 $f | grep -q '^%PDF-' || fail "Print: $f is no PDF"
+done
+if command -v gs >/dev/null; then
+   [ "$(gs -q -dNODISPLAY -dNOSAFER -c "(pr1.pdf) (r) file runpdfbegin 1 pdfgetpage /MediaBox pget pop == quit" 2>/dev/null)" = \
+     "[0 0 595.28 841.89]" ] || fail "Print: not A4"
+   gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r10 \
+      -sOutputFile=pr.ppm pr1.pdf
+   python3 -I - pr.ppm <<'EOS' || fail "Print: not on white paper"
+import sys
+d = open(sys.argv[1], 'rb').read()
+head, n = [], 0                       # P6 width height maxval, # lines
+while len(head) < 4:
+   e = d.index(b'\n', n)
+   if not d[n:e].startswith(b'#'):
+      head += d[n:e].split()
+   n = e + 1
+w, h = int(head[1]), int(head[2])
+px = d[n:n + w * h * 3]
+assert px[:3] == b'\xff\xff\xff'                      # the corner
+assert any(px[i:i + 3] != b'\xff\xff\xff' for i in range(0, len(px), 3))
+EOS
+   rm -f pr.ppm
+fi
+rm -f pr.txt pr.out pr1.pdf pr2.pdf
 if command -v gs >/dev/null; then
    pdfrun() {
-      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Render/Set Colours\nfile %s\nmenu File/Plot/PDF\nquit 0\n' "$1" > pdf.txt
+      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 4\ndialog apply\nmenu Render/Set Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
       prun pdf.txt > /dev/null
    }
    pdfrun pl.pdf
@@ -1019,16 +1159,16 @@ fi
 # spheres, as before, Colour's bonds in colour, Black & White's black.
 # Every PostScript plot: PostScript 3.0, LanguageLevel 3
 if command -v gs >/dev/null; then
-   C='menu File/Plot/PostScript/Colour'
-   M='menu File/Plot/PostScript/Black & White'
+   C=('choice 0 2' 'dialog ok' 'menu File/Plot')
+   M=('choice 0 3' 'dialog ok' 'menu File/Plot')
    printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
-      'file sw.ps' "$C" 'file swm.ps' "$M" \
+      'file sw.ps' "${C[@]}" 'file swm.ps' "${M[@]}" \
       'menu Render/Display As/Ball and Stick' \
-      'file sb.ps' "$C" 'file sbm.ps' "$M" \
-      'file sb.pdf' 'menu File/Plot/PDF' \
+      'file sb.ps' "${C[@]}" 'file sbm.ps' "${M[@]}" \
+      'file sb.pdf' 'choice 0 1' 'dialog ok' 'menu File/Plot' \
       'menu Render/Display As/CPK' \
-      'file sc.ps' "$C" 'file scm.ps' "$M" \
-      'file sc.pdf' 'menu File/Plot/PDF' 'quit 0' > sp.txt
+      'file sc.ps' "${C[@]}" 'file scm.ps' "${M[@]}" \
+      'file sc.pdf' 'choice 0 1' 'dialog ok' 'menu File/Plot' 'quit 0' > sp.txt
    prun sp.txt > sp.out || fail "spheres plot run"
    grep -q 'no menu item' sp.out &&
       fail "Plot: $(grep 'no menu' sp.out)"
@@ -1096,7 +1236,7 @@ EOS
          sc.pdf ./*.ppm ./*.gs
 fi
 # No Ghostscript: a message, no PDF and no .ps left
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nmenu File/Plot/PDF\nquit 0\n' > pdf.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' > pdf.txt
 AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_SCRIPT=pdf.txt timeout 60 env PATH=/nonexistent "$PROG" 2>&1 |
    grep -qx 'MESSAGE: PDF needs Ghostscript (gs), which is not installed -> OK' ||
@@ -1373,13 +1513,17 @@ png h_off.png
 menu Calculate/Coordinates
 click 23 52
 file off.ps
-menu File/Plot/PostScript/Black & White
+choice 0 3
+dialog ok
+menu File/Plot
 menus
 menu Render/Atom Selection/Hydrogens
 png h_back.png
 click 23 52
 file on.ps
-menu File/Plot/PostScript/Black & White
+choice 0 3
+dialog ok
+menu File/Plot
 quit 0
 EOF
 prun hyd.txt > hyd.out || fail "Hydrogens run"
@@ -1549,8 +1693,8 @@ EOS
 cp "$(dirname "$SAMPLE")/../Examples/test.mog" pep.mog
 stylerun() {
    printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' "$@" \
-      'file st.ps' 'menu File/Plot/PostScript/Colour' \
-      'file st.hpgl' 'menu File/Plot/HPGL' 'quit 0' > st.txt
+      'file st.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+      'file st.hpgl' 'choice 0 4' 'dialog ok' 'menu File/Plot' 'quit 0' > st.txt
    prun st.txt > st.out || fail "Set Style run: $*"
    echo "$(grep -c shfill st.ps) $(grep -c 'lineto stroke$' st.ps)" \
         "$(grep -o PD st.hpgl | wc -l)"

@@ -477,12 +477,16 @@ menu File/Open/PDB File
 menus
 png on.png
 file on.ps
-menu File/Plot/PostScript/Black & White
+choice 0 3
+dialog ok
+menu File/Plot
 menu Render/Waters
 menus
 png off.png
 file off.ps
-menu File/Plot/PostScript/Black & White
+choice 0 3
+dialog ok
+menu File/Plot
 menu Render/Waters
 png back.png
 close

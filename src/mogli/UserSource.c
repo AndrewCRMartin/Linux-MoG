@@ -298,10 +298,12 @@ Interpret(struct FileHandle *fh,
             break;
          case 1: /* SIZE x y */
             PSOverride = TRUE;
+            gPlotFit   = FALSE;   /* Linux: as given, not fitted     */
             PSxpicsize = floatparam[0];
             PSypicsize = floatparam[1];
             break;
          case 2: /* OFFSET x y */
+            gPlotFit  = FALSE;    /* Linux: as given, not fitted     */
             PSxoffset = floatparam[0];
             PSyoffset = floatparam[1];
             break;

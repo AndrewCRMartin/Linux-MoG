@@ -214,14 +214,17 @@ target_link_libraries(bioplib PUBLIC m)
 # ---------------------------------------------------------------------
 # The GTK layer (gtk/mog_gtk.c: windows, menus, dialogs, the display and
 # drawing; gtk/mog_gl.c: the display with OpenGL, a GtkGLArea through
-# libepoxy, as GTK itself uses). Ordinary Linux C: no forced
+# libepoxy, as GTK itself uses; gtk/mog_print.c: File > Print, GTK's
+# print dialog, gtk+-unix-print-3.0). Ordinary Linux C: no forced
 # amiga_compat.h.
 # ---------------------------------------------------------------------
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
-add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c)
+pkg_check_modules(GTKPRINT REQUIRED IMPORTED_TARGET gtk+-unix-print-3.0)
+add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c gtk/mog_print.c)
 target_include_directories(moggtk PRIVATE ${SHIM_INC_DIR} PUBLIC gtk)
 target_compile_options(moggtk PRIVATE -Wall -Wextra)
-target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY m)
+target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY
+                      PkgConfig::GTKPRINT m)
 
 # mogconvert: the conversions themselves, Convert's and UnConvert's
 # rou2.c (PDB2MOG, WritePDBAsMOG, ..., MOG2PDB, ReadMOGAsPDB, ...),
@@ -248,7 +251,8 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # MoGLi: bin/mogli, from src/mogli: the 1991-94 sources, whose
 # includes.h brings in gtk/mog_gtk.h, which sends the user interface
 # calls to the GTK layer, and the Linux additions: Render > Atom
-# Selection (atomsel.c), File > Plot > PDF (pdfplot.c), atom labels
+# Selection (atomsel.c), File > Plot's PDF (pdfplot.c), File > Plot's
+# requester and File > Print (plot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
 # Display > Labels > Style (labelstyle.c), Display > Recentre
@@ -271,6 +275,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
     ${MOG_SRC_DIR}/labelstyle.c
+    ${MOG_SRC_DIR}/plot.c
     ${MOG_SRC_DIR}/recentre.c
     ${MOG_SRC_DIR}/ballstick.c
     ${MOG_SRC_DIR}/setstyle.c

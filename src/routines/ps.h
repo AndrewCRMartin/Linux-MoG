@@ -65,6 +65,10 @@
           PSyoffset  = 2.0;
    int    EPSF       = 0;
    struct FileHandle *PSFile;
+   /* Linux: the page's size (points), given in the PostScript (not an
+      EPSF's) when not 0 (MoGLi's File > Plot; 28.12.26 By: CLAUDE) */
+   double gPSPageWidth  = 0.0,
+          gPSPageHeight = 0.0;
 
 #else /* Not PSMAIN */
    extern double   PSxpicsize,
@@ -73,6 +77,8 @@
                   PSyoffset;
    extern int     EPSF;
    extern struct  FileHandle *PSFile;
+   extern double  gPSPageWidth,
+                  gPSPageHeight;
 #endif /* !PSMAIN */
 
 /* Prototypes for functions defined in psroutines.c */

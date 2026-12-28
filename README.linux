@@ -47,9 +47,8 @@ panel's and status bar's colour).
 
   - Menus are MoGLi's own (interface.c), read when the window opens: the
     same items, tick marks (Depth Cue, Coordinates, Torsion, Move
-    Group) and greying; Amiga-key shortcuts are Ctrl+key. Two are
-    renamed: Plot > IFF writes a PNG picture ("PNG Picture"), and Screen
-    To Back minimises the window ("Minimise Window").
+    Group) and greying; Amiga-key shortcuts are Ctrl+key. Screen To
+    Back is renamed: it minimises the window ("Minimise Window").
   - Menus rearranged: the Colour menu is called Render, and has
     Display As (Wireframe, Ball and Stick, CPK), Set Style, Atom
     Selection and Waters, moved there from Display. File > Save and
@@ -68,10 +67,49 @@ panel's and status bar's colour).
     nothing; mog.def is still read at the start. Their code (Save(),
     SaveAs(), User(), SetConvert(), Convert(), ReadDef(), WriteDef())
     is unused, marked so, to be purged (main.c's hideFileItems()).
-  - File > Plot > PostScript is a sub-menu (GTK only): Colour
-    (Ctrl+P, as PostScript was) and Black & White, the Amiga's plot as
-    it was. Colour is the Black & White plot (File > Paper's settings)
-    in the colours on the screen, as the PDF plot below, but on the
+  - File > Plot is a requester (src/mogli/plot.c), not a sub-menu:
+    the format (radio buttons: PNG, PDF, Colour PostScript, Black &
+    White PostScript, HPGL), then the file, as the Amiga's Plot items
+    asked. It also has what File > Paper had, which is hidden
+    (SetPaper(), rou1.c, unused, to be purged):
+      Paper (PDF, PostScript, HPGL): A3, A4 (at first), A5, B4, B5,
+    Letter, Legal, Tabloid, portrait or landscape, or Custom (its
+    width and height typed in), in mm or inches (changing the units
+    shows each length again in them). The page's size goes in the
+    PostScript (a %%DocumentMedia comment and setpagedevice, PSInit()),
+    and so the PDF; not in an EPSF. With Fit the picture to the page
+    ticked (at first), the picture is as big as it can be inside the
+    margin (15 mm at first), the window's shape, in the middle of the
+    page, its size and offset shown greyed out; unticked, they are as
+    typed in (from the page's lower left), as Paper's were: mog.def's
+    SIZE or OFFSET unticks it. Encapsulated PostScript (EPSF) and
+    Outline are Paper's. HPGL takes the picture's size, as before.
+      Picture (PNG): as the window (its picture, as before), twice or
+    4 times the window's size, 1920 x 1080, 3840 x 2160, or Custom (up
+    to 10000 pixels each way). Other than the window's, the display is
+    drawn again at that size, off the screen (LxRenderBegin(),
+    src/gtk/mog_gtk.c): the view as many times bigger as fits it
+    (centred, the rest the background), the labels' text, the lines
+    and the crosses of unbonded atoms as many times as big; the window
+    is then as it was. What does not apply to the format chosen is
+    greyed out. A script's entries: Paper 0, Orientation 1, Units 2,
+    Page 3-4, Margin 5, Picture 6-7, Offset 8-9, Pixels 10, Size
+    11-12; its choice 0 the format (0-4, in that order); toggles: Fit
+    0, EPSF 1, Outline 2. (LxDialogLists(), LxDialogOnChange() and the
+    like: dialogs that change as they are filled in, mog_gtk.c.)
+  - File > Print (Ctrl+P; GTK only; src/gtk/mog_print.c): the system's
+    print dialog (its printers, CUPS's and Print to File, copies, and
+    on its Page Setup tab the paper and orientation); then the picture,
+    as Colour PostScript has it (the screen's colours, on white paper),
+    fitted to the paper chosen there inside File > Plot's margin, is
+    made a PDF (Ghostscript, as PDF is) and sent to the printer as it
+    is (a printer that does not take PDF is refused, with a message).
+    The printer, settings and page are kept for the next Print. Under a
+    test script there is no dialog: Print to File, A4, to the script's
+    next "file" ("PRINT: Print to File -> file").
+  - Colour PostScript is the Black & White plot (File > Plot's page
+    and picture) in the colours on the screen, as the PDF plot below,
+    but on the
     white paper: no background, and any colour too light to see on
     white (white carbons, white labels) is black. Both plot whatever
     Render > Display As shows: Wireframe's bonds, or Ball and Stick's
@@ -79,9 +117,9 @@ panel's and status bar's colour).
     LxPSPlotBW(): src/mogli/pdfplot.c; PSPlot(), rou1.c;
     LxMenuPathAdd(), LxMenuPathRemove(): src/gtk/mog_gtk.c, the menus
     at any depth; ctest mog_gtk.)
-  - File > Plot > PDF (GTK only; src/mogli/pdfplot.c), after
-    PostScript: the PostScript plot (File > Paper's settings: the
-    same picture, place, size, line widths and labels) in the colours
+  - File > Plot's PDF (GTK only; src/mogli/pdfplot.c): the PostScript
+    plot (File > Plot's page and picture: the same place, size, line
+    widths and labels) in the colours
     on the screen: the background fills the picture, each bond is in
     the colour it is drawn in on the screen (depth cueing's darker
     colours too), and the labels and outline are in the label colour.
@@ -257,7 +295,7 @@ panel's and status bar's colour).
     bond has no colour of its own drawn (so no LINK, above).
     (LxDrawBond(), src/mogli/colour.c, from DrawIt(); the PDF plot the
     same; ctest mog_gtk.)
-      Run CPK and File > Plot > PDF use the colours as they are.
+      Run CPK and File > Plot's PDF use the colours as they are.
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     standard colour 1. (rou1.c, rou2a.c, rou2b.c, FileIO.c,
     UserSource.c, main.c; ctest mog_gtk.)
@@ -316,7 +354,7 @@ panel's and status bar's colour).
     (LxBallRadius(); LX_CPK_RADIUS_* in ballstick.c). Render >
     Display As > Wireframe goes back to the bonds alone (as MoGLi
     starts), the view as it is. The spheres are scaled by the zoom as
-    it goes on. File > Plot > PostScript (Colour and Black & White) and
+    it goes on. File > Plot's PostScript (Colour and Black & White) and
     PDF draw them too (src/mogli/psballs.c): each a radial shading
     (PostScript's shfill, LanguageLevel 3, so every PostScript plot's
     header now says "%!PS-Adobe-3.0", or "EPSF-3.0", and
@@ -329,7 +367,7 @@ panel's and status bar's colour).
     are white shaded to grey, outlined in black, its bonds black.
     Paper has no depth buffer, so the spheres and Ball and Stick's bond halves are painted back to
     front, each half from the rim of its sphere; CPK's bonds are left
-    out, being inside its spheres. File > Plot > PNG Picture is the
+    out, being inside its spheres. File > Plot's PNG is the
     display as OpenGL draws it, spheres and all; HPGL and Space Fill's
     CPK are as before. (src/mogli/ballstick.c; glview.c; ctest mog_gl:
     drawn, shaded, zoomed, CPK's bigger, and Wireframe the picture
@@ -525,7 +563,7 @@ plots and CPK) sees them where they are shown, as before.
     prints the OpenGL ("MoGLi display: OpenGL 4.5 ..., <renderer>");
     the script command view prints each atom's coordinates and pixel
     (VIEW:).
-  - png, pngframe and shot (script commands) and File > Plot > PNG
+  - png, pngframe and shot (script commands) and File > Plot's PNG
     take the display as OpenGL draws it (drawn again off screen).
   - With Mesa's software OpenGL (llvmpipe) a frame of a 3249-atom
     protein takes some 30 ms; a graphics card's OpenGL is faster.
@@ -887,7 +925,7 @@ line) and gives "Error in command file", as it would on the Amiga.
 
 PLT: (HP-GL plotting)
 ---------------------
-MoGLi's Plot > HPGL offers PLT: as the file name: on the Amiga that was
+MoGLi's Plot (HPGL) offers PLT: as the file name: on the Amiga that was
 PLT: (amiga/PLT), a device handler by Rich Champeaux and Jimmy Miller that
 printed HP-GL on any Preferences printer. It is a 68000 binary with no
 source, so the shim provides a PLT: device instead (shim_dos.c). What is

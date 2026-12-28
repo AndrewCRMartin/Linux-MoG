@@ -230,7 +230,6 @@ void LxPDFPlot(void)
                fdir[SMALLBUFF],
                file[SMALLBUFF];
    static int  firstcall = TRUE;
-   char        ps[SMALLBUFF];
 
    if(firstcall)
    {
@@ -243,31 +242,59 @@ void LxPDFPlot(void)
    if(GetAFile(AslBase, DWindow, MyScreen, "Write PDF File",
                fname, fdir, file))
    {
-      if(!mc_temp_file(ps, sizeof(ps), ".ps") ||
-         (PSFile = (struct FileHandle *)Open(ps, MODE_NEWFILE)) == NULL)
-      {
-         ReqMessage(DWindow, "Unable to open file", 0);
-      }
-      else
-      {
-         int r;
-         WaitPointer(DWindow);
-         LxColourPlot(file, FALSE);
-         Close((BPTR)PSFile);
-         PSFile = NULL;
-         r = ps_to_pdf(ps, file);
-         remove(ps);
-         ClearPointerV2(DWindow);
-         if(r == 1)
-            ReqMessage(DWindow,
-                       "PDF needs Ghostscript (gs), which is not installed",
-                       0);
-         else if(r)
-            ReqMessage(DWindow, "Unable to write the PDF file", 0);
-      }
+      WaitPointer(DWindow);
+      LxWritePDF(file, FALSE);
+      ClearPointerV2(DWindow);
    }
 
    RefreshDisplay(0);
+}
+
+/************************************************************************/
+/*>int LxWritePDF(char *file, int paper)
+   -------------------------------------
+*//**
+
+   \param[in]     file     The PDF file to write
+   \param[in]     paper    TRUE: on white paper, as PostScript >
+                           Colour (File > Print); FALSE: on the
+                           screen's background (File > Plot's PDF)
+   \return                 TRUE if written; FALSE if not (a message
+                           has said why)
+
+   LxColourPlot()'s PostScript, to a temporary file, made the PDF by
+   Ghostscript (ps_to_pdf()), on the page File > Plot gives it
+   (gPSPageWidth, gPSPageHeight; the PostScript's setpagedevice).
+
+-  28.12.26 Original (from LxPDFPlot())   By: CLAUDE
+*/
+int LxWritePDF(char *file, int paper)
+{
+   char ps[SMALLBUFF];
+   int  result;
+
+   if(!mc_temp_file(ps, sizeof(ps), ".ps") ||
+      (PSFile = (struct FileHandle *)Open(ps, MODE_NEWFILE)) == NULL)
+   {
+      ReqMessage(DWindow, "Unable to open file", 0);
+      return(FALSE);
+   }
+   LxColourPlot(file, paper);
+   Close((BPTR)PSFile);
+   PSFile = NULL;
+   result = ps_to_pdf(ps, file);
+   remove(ps);
+   if(result == 1)
+   {
+      ReqMessage(DWindow,
+                 "PDF needs Ghostscript (gs), which is not installed",
+                 0);
+   }
+   else if(result)
+   {
+      ReqMessage(DWindow, "Unable to write the PDF file", 0);
+   }
+   return(result == 0);
 }
 
 /************************************************************************/

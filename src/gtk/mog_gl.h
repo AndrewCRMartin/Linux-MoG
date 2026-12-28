@@ -13,4 +13,7 @@ GtkWidget     *lx_gl_area_new(lx_gl_overlay_fn overlay);
 int            lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h,
                           int lw, int lh);
 unsigned long  lx_gl_background(void);
+/* Lines (bonds, crosses) width pixels wide, as far as OpenGL can draw
+   them: for a picture drawn bigger than the window (LxRenderBegin()) */
+void           LxGLLineWidth(double width);
 #endif

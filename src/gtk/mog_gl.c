@@ -57,6 +57,10 @@ static int   sGradual = 0;
 static float sCueNear = 0.0f,
              sCueFar  = 0.0f;
 static GtkWidget       *gl_area = NULL;
+/* LxGLLineWidth(): how wide lines are drawn, and the widest OpenGL
+   draws them (28.12.26 By: CLAUDE) */
+static float sLineWidth = 1.0f,
+             sLineMax   = 1.0f;
 
 /* ---------------------------------------------------------------- */
 /* Shaders                                                          */
@@ -355,7 +359,12 @@ static void draw_scene(int w, int h, int lw, int lh)
    /* nearer over further (spheres where they meet, bonds inside them) */
    glEnable(GL_DEPTH_TEST);
    glDepthFunc(GL_LEQUAL);
-   if(sLines) glDrawArrays(GL_LINES, 0, sLines);
+   if(sLines)
+   {
+      glLineWidth(sLineWidth < sLineMax ? sLineWidth : sLineMax);
+      glDrawArrays(GL_LINES, 0, sLines);
+      glLineWidth(1.0f);
+   }
    if(nverts > sLines)
       glDrawArrays(GL_TRIANGLES, sLines, nverts - sLines);
    glDisable(GL_DEPTH_TEST);
@@ -402,6 +411,11 @@ static void on_realize(GtkWidget *w, gpointer data)
       return;
    }
    make_objects();
+   {
+      GLfloat range[2] = {1.0f, 1.0f};
+      glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE, range);
+      sLineMax = range[1] >= 1.0f ? range[1] : 1.0f;
+   }
    if(g_getenv("MOG_GTK_DEBUG"))
       fprintf(stderr, "MoGLi display: OpenGL %s, %s\n",
               (const char *)glGetString(GL_VERSION),
@@ -506,6 +520,21 @@ int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
    if(h & 1)
       for(y = 0; y < w; y++) argb[(size_t)(h / 2) * w + y] |= 0xFF000000u;
    return(1);
+}
+
+/************************************************************************/
+/*>void LxGLLineWidth(double width)
+   --------------------------------
+*//**
+
+   \param[in]     width    How many pixels wide lines are to be drawn
+                           (1 as usual): no wider than OpenGL can
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxGLLineWidth(double width)
+{
+   sLineWidth = width < 1.0 ? 1.0f : (float)width;
 }
 
 unsigned long lx_gl_background(void)

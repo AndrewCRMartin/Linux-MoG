@@ -245,6 +245,13 @@ void             LxDialogEntriesChoices(LxDialog *d, const char *label,
                                         const char *const *choiceNames,
                                         const char *const *const *items,
                                         int *const *values);
+/* A row of n drop-down lists side by side, each after its name, of
+   items (NULL after the last), *values[i] the item chosen (from 0);
+   each numbered as an entry (28.12.26 By: CLAUDE) */
+void             LxDialogLists(LxDialog *d, const char *label, int n,
+                               const char *const *names,
+                               const char *const *const *items,
+                               int *const *values);
 /* One of n choices (radio buttons) */
 void             lx_dialog_choice(LxDialog *d, const char *label,
                                   int *value, int n,
@@ -312,6 +319,40 @@ void             LxMenuPathAdd(const char *path, const char *before,
                                const char *key);
 void             LxMenuPathRemove(const char *path);
 void             lx_dialog_free(LxDialog *d);
+/* A picture bigger (or smaller) than the window, for File > Plot's
+   PNG (src/mogli/plot.c): MoGLi draws it after LxRenderBegin(), at
+   width x height pixels, its text and lines scale times the window's;
+   LxRenderSave() writes it; LxRenderEnd() goes back to the window
+   (28.12.26 By: CLAUDE) */
+/* File > Print (mog_print.c): the print dialog; make(pdf, width,
+   height, data) writes the picture as a PDF of that page (points);
+   1 printed, 0 cancelled, -1 not (28.12.26 By: CLAUDE) */
+int              LxPrint(const char *title,
+                         int (*make)(const char *pdf, double width,
+                                     double height, void *data),
+                         void *data);
+int              LxRenderBegin(int width, int height, double scale);
+int              LxRenderSave(const char *file);
+void             LxRenderEnd(void);
+/* Dialogs that change as they are filled in (28.12.26 By: CLAUDE):
+   fn(d, data) when a field changes (and as the dialog opens); the
+   fields as they are now; and greying fields out. Entries are
+   numbered as a script's entry numbers them, choices and toggles as
+   its choice and toggle do (from 0) */
+void             LxDialogOnChange(LxDialog *d,
+                                  void (*fn)(LxDialog *d, void *data),
+                                  void *data);
+int              LxDialogFilling(LxDialog *d);
+const char      *LxDialogEntryText(LxDialog *d, int entry);
+void             LxDialogSetEntryText(LxDialog *d, int entry,
+                                      const char *text);
+int              LxDialogComboActive(LxDialog *d, int entry);
+int              LxDialogChoiceValue(LxDialog *d, int choice);
+int              LxDialogToggleActive(LxDialog *d, int toggle);
+void             LxDialogEntriesSensitive(LxDialog *d, int from, int to,
+                                          int on);
+void             LxDialogToggleSensitive(LxDialog *d, int toggle,
+                                         int on);
 
 /* ---------------------------------------------------------------- */
 /* The Amiga calls MoGLi makes, sent to the above                      */

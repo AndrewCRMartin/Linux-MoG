@@ -215,16 +215,18 @@ static int sMeasLabel[4];
    As > MoG File, User, Set Convert, Convert and Defaults (Read and
    Write). Their code (Save(), SaveAs(), User(), SetConvert(),
    Convert(), ReadDef(), WriteDef()) is now unused, kept until it is
-   purged; mog.def is still read at start-up.
+   purged; mog.def is still read at start-up. And Paper, now File >
+   Plot's requester's (SetPaper() unused, to be purged).
 
 -  28.12.26 Original   By: CLAUDE
+-  28.12.26 Paper too
 */
 static void hideFileItems(void)
 {
    static const char *const path[] =
    {
       "File/Export/MoG File", "File/Export As/MoG File", "File/User",
-      "File/Set Convert", "File/Convert", "File/Defaults"
+      "File/Set Convert", "File/Convert", "File/Defaults", "File/Paper"
    };
    int i;
 
@@ -802,17 +804,11 @@ OpenDisplay(void)
    LxPreferenceSizes(&gBallRadius,LX_BALL_RADIUS_MIN,
                      LX_BALL_RADIUS_MAX,&gBondRadius,0.0,
                      LX_BOND_RADIUS_MAX,LxSizesChanged);
-   /* File > Plot > PDF, after PostScript (src/mogli/pdfplot.c) */
-   lx_submenu_add(MENU_FILE,"Plot","HPGL","PDF",LxPDFPlot);
-   /* File > Plot > PostScript: Colour (Ctrl+P) or Black & White
-      (27.12.26 By: CLAUDE)
+   /* File > Plot is a requester (plot.c: PNG, PDF, PostScript and
+      HPGL, the paper and pixels), not a sub-menu; File > Print (Ctrl+P)
+      after it (28.12.26 By: CLAUDE)
    */
-   LxMenuPathRemove("File/Plot/PostScript");
-   lx_submenu_add(MENU_FILE,"Plot","PDF","PostScript",NULL);
-   LxMenuPathAdd("File/Plot/PostScript",NULL,"Colour",LxPSPlotColour,
-                 "p");
-   LxMenuPathAdd("File/Plot/PostScript",NULL,"Black & White",
-                 LxPSPlotBW,NULL);
+   LxMenuPathAdd("File","Paper","Print",LxPrintPlot,"p");
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c) */
    lx_menu_remove(MENU_RENDER,"Set Palette");

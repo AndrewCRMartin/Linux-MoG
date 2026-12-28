@@ -10,6 +10,8 @@ UBYTE UNDOBUFFER[80];
    > Set View at the end of Display (MenuItem12): only their NextItem
    (and Labels' SubItem) links change. HandleEvent() knows each item
    by its address, so it is unchanged; menudefs.h has their numbers.
+   File > Plot has no sub-menu (its PNG, PostScript and HPGL items,
+   SubItem6-8, unused): it opens its requester, LxPlot() (plot.c).
 */
 extern struct MenuItem SubItem1, MenuItem25;
 
@@ -877,7 +879,7 @@ struct MenuItem MenuItem28 = {
    (APTR)&IText39,   /* Item render  (IntuiText or Image or NULL) */
    NULL,   /* Select render */
    NULL,   /* alternate command-key */
-   &SubItem6,   /* SubItem list */
+   NULL,   /* SubItem list (Linux: none; was &SubItem6) */
    MENUNULL   /* filled in by Intuition for drag selections */
 };
 
@@ -2876,6 +2878,7 @@ void HandleEvent(APTR object)
   if (object == (APTR)&MenuItem25) { AddFile(object); return; }
   if (object == (APTR)&MenuItem26) { Save(object); return; }
   if (object == (APTR)&MenuItem27) { SaveAs(object); return; }
+  if (object == (APTR)&MenuItem28) { LxPlot(); return; }
   if (object == (APTR)&SubItem6) { IFFPlot(object); return; }
   if (object == (APTR)&SubItem7) { PSPlot(object); return; }
   if (object == (APTR)&SubItem8) { HPGLPlot(object); return; }

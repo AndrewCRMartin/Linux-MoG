@@ -182,6 +182,13 @@ void LxDisplayLabels(struct RastPort *r);
 int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
 void LxBackgroundColour(void); /* Display > Background Colour            */
+/* Linux: File > Plot's requester and File > Print (src/mogli/plot.c);
+   gPlotFit: the picture fitted to the page (mog.def's SIZE and OFFSET:
+   not). 28.12.26 By: CLAUDE
+*/
+extern int gPlotFit;
+void LxPlot(void);
+void LxPrintPlot(void);
 void LxLabelStyle(void);       /* Display > Labels > Style (labelstyle.c)*/
 void LxLabelFontApply(void);   /* the screen text: labelfont, labelsize  */
 void LxColourByChain(void);    /* Render > Colour By > Chain             */
@@ -256,6 +263,7 @@ int  LxGLTranslate(REAL x, REAL y, REAL z);
 int  LxGLZoom(REAL f);
 REAL LxGLScale(void);
 void LxGLBake(void);
+void LxGLCrossScale(double scale);
 void LxGLProject(int j, int *x, int *y);
 struct RastPort;
 int  LxGLDraw(struct RastPort *ras_p);

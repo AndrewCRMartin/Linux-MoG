@@ -46,6 +46,9 @@ static int    LxPending = FALSE;            /* LxView or LxZoom not none */
 
 static LxGLVertex *Verts = NULL;
 static int         NVerts = 0, Cap = 0;
+/* An unbonded atom's cross: how many times its 4 pixels across
+   (LxGLCrossScale(): a PNG bigger than the window; 28.12.26)          */
+static float       sCross = 1.0f;
 
 /* The display is open (OpenDisplay()) */
 void LxGLStart(void)
@@ -111,6 +114,21 @@ int LxGLZoom(REAL f)
 REAL LxGLScale(void)
 {
    return(LxZoom);
+}
+
+/************************************************************************/
+/*>void LxGLCrossScale(double scale)
+   ---------------------------------
+*//**
+
+   \param[in]     scale    How many times bigger than usual unbonded
+                           atoms' crosses are drawn (1 as usual)
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxGLCrossScale(double scale)
+{
+   sCross = (float)scale;
 }
 
 /* The view given to the atoms, as MoGLi's own routines would have, and
@@ -403,10 +421,10 @@ int LxGLDraw(struct RastPort *ras_p)
       if(mol[j].unlinked)
       {
          if(LX_HIDE(j)) continue;
-         Vertex(j, j, 0, -2.0f, -2.0f, c);
-         Vertex(j, j, 0,  2.0f,  2.0f, c);
-         Vertex(j, j, 0, -2.0f,  2.0f, c);
-         Vertex(j, j, 0,  2.0f, -2.0f, c);
+         Vertex(j, j, 0, -2.0f * sCross, -2.0f * sCross, c);
+         Vertex(j, j, 0,  2.0f * sCross,  2.0f * sCross, c);
+         Vertex(j, j, 0, -2.0f * sCross,  2.0f * sCross, c);
+         Vertex(j, j, 0,  2.0f * sCross, -2.0f * sCross, c);
       }
    }
    lines = NVerts;
