@@ -348,7 +348,9 @@ Interpret(struct FileHandle *fh,
             labelsize = (int)floatparam[0];
             break;
          case 14: /* LABELFONT font */
-            strcpy(labelfont,strparam[0]);
+            /* Linux: at most labelfont's size (28.12.26 By: CLAUDE)   */
+            strncpy(labelfont,strparam[0],sizeof(labelfont)-1);
+            labelfont[sizeof(labelfont)-1] = '\0';
             break;
          case 15: /* DISPLAY x y */
             if(setup)

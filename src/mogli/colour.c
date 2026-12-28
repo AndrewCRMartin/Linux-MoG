@@ -349,13 +349,5 @@ void LxBackgroundColour(void)
    }
 }
 
-/* Display > Labels > Colour: atom labels, coordinates, measurements */
-void LxLabelColour(void)
-{
-   int c = labelpen;
-   if(lx_choose_colour("Label Colour", &c))
-   {
-      labelpen = c;
-      RefreshDisplay(TRUE);
-   }
-}
+/* (Display > Labels > Colour, LxLabelColour(), is now Display > Labels
+   > Style: LxLabelStyle(), labelstyle.c; 28.12.26 By: CLAUDE) */

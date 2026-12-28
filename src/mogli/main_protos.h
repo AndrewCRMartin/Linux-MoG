@@ -93,7 +93,7 @@ extern REAL zmax;
 
 extern char ConvertCommand[101];
 
-extern char labelfont[20];
+extern char labelfont[40];
 
 extern REAL Aspect;
 

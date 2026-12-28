@@ -620,7 +620,9 @@ main(int argc, char **argv)
    cosxrot = cosyrot = coszrot = cos(rotstep * PI / 180.0);
    magstep = 1.1;
    transstep = 1.0;
-   strcpy(labelfont,"Times-Roman");
+   /* Linux: Courier, as the screen's labels (Display > Labels > Style;
+      Times-Roman before 28.12.26 By: CLAUDE) */
+   strcpy(labelfont,"Courier");
    labelsize = 8;
 
    LxArgs(argc,argv);
@@ -636,6 +638,7 @@ main(int argc, char **argv)
    
    /* Read the defaults file */
    ReadDefaults();
+   LxLabelFontApply();               /* mog.def's LABELFONT, LABELSIZE */
    
    /* Set up display */
    OpenDisplay();
@@ -826,9 +829,10 @@ OpenDisplay(void)
                   LxColourByAtomType);
    lx_menu_add(MENU_RENDER,"Atom Selection","Background Colour",
                LxBackgroundColour);
-   /* Display > Labels > Colour: the labels' colour (Render > Label
-      Colour before 28.12.26 By: CLAUDE) */
-   lx_submenu_add(MENU_DISPLAY,"Labels",NULL,"Colour",LxLabelColour);
+   /* Display > Labels > Style: the labels' colour, font and size
+      (labelstyle.c; Render > Label Colour, then Display > Labels >
+      Colour, before 28.12.26 By: CLAUDE) */
+   lx_submenu_add(MENU_DISPLAY,"Labels",NULL,"Style",LxLabelStyle);
    /* Display > Recentre: on the centre of geometry, after Centre on
       atom (src/mogli/recentre.c) */
    lx_menu_add(MENU_DISPLAY,"Set View","Recentre",LxRecentre);

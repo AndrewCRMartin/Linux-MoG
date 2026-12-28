@@ -711,14 +711,14 @@ rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Waters [x]')
 echo "$rmenu" |
    cmp -s - colmenu.txt || fail "Render menu: $(tr '\n' ' ' < colmenu.txt)"
-# Background Colour and Label Colour (the colour chooser: entry 0)
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Colour\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
+# Background Colour and Label Style's colour (entry 0)
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Render/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Style\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 grep -q '^DIALOG: Background Colour -> OK' bl.out &&
-grep -q '^DIALOG: Label Colour -> OK' bl.out || fail "Background, Label Colour: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
+grep -q '^DIALOG: Label Style -> OK' bl.out || fail "Background, Label Style: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
 [ "$(count bl.png 203040)" -gt 20000 ] || fail "Background Colour: not the background"
 [ "$(count bl.png 000000)" = 0 ] || fail "Background Colour: black left"
-[ "$(count bl.png C08040)" -gt 50 ] || fail "Label Colour: no labels in it"
+[ "$(count bl.png C08040)" -gt 50 ] || fail "Label Style: no labels in it"
 # Set Colours' Background: (entry 9) starts as the background now
 # (black), which Apply keeps; Apply with another sets it; Cancel does
 # not
@@ -739,6 +739,51 @@ printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/All Ato
    [ "$(count bldef/bl2.png C08040)" -gt 50 ] ||
    fail "mog.def: BACKCOLOUR and LABELPEN not read"
 rm -rf bldef
+# Display > Labels > Style's font (entry 1: Sans, Serif, Monospace),
+# style (entry 2: Regular, Bold, Italic, Bold Italic) and size (entry
+# 3, points): the PostScript plot's font (Courier 8 at first) and the
+# screen's labels; mog.def's LABELFONT and LABELSIZE at the start, the
+# screen's as the requester's
+lsrun() {
+   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\n%bmenu Display/Labels/All Atoms\npng ls.png\nfile ls.ps\nmenu File/Plot/PostScript/Colour\nquit 0\n' "$1" > ls.txt
+   prun ls.txt > ls.out
+   grep -m1 findfont ls.ps
+}
+[ "$(lsrun '')" = '/Courier findfont 8 scalefont setfont' ] ||
+   fail "Label Style: not Courier 8 at first: $(lsrun '')"
+mv ls.png ls0.png
+[ "$(lsrun 'entry 1 0\nentry 2 3\nentry 3 14\ndialog ok\nmenu Display/Labels/Style\n')" = \
+  '/Helvetica-BoldOblique findfont 14 scalefont setfont' ] ||
+   fail "Label Style: Sans Bold Italic 14: $(grep -m1 findfont ls.ps)"
+! cmp -s ls0.png ls.png || fail "Label Style: the screen's labels unchanged"
+lsrun 'entry 1 1\nentry 2 2\nentry 3 12\ndialog ok\nmenu Display/Labels/Style\n' > /dev/null
+mv ls.png ls1.png
+mkdir -p lsdef && cp mol.mog lsdef/ &&
+   printf 'LABELFONT Times-Italic\nLABELSIZE 12\n' > lsdef/mog.def
+[ "$(cd lsdef && lsrun '')" = '/Times-Italic findfont 12 scalefont setfont' ] ||
+   fail "mog.def LABELFONT, LABELSIZE: $(grep -m1 findfont lsdef/ls.ps)"
+cmp -s ls1.png lsdef/ls.png || fail "mog.def LABELFONT: not the screen's font"
+rm -rf lsdef ls.txt ls.out ls.ps ls.png ls0.png ls1.png
+# No label cut off at the right (lx_text() measuring it narrower than
+# it draws it: TYR H59-CD lost its D at 8 points): each family and
+# style, at sizes of a whole and not a whole number of pixels
+{ printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+     'menu Display/Labels/All Atoms'
+  for f in 0 1 2; do
+     for t in 0 1 2 3; do
+        for z in 7 8 9 13; do
+           printf '%s\n' "entry 1 $f" "entry 2 $t" "entry 3 $z" \
+              'dialog ok' 'menu Display/Labels/Style'
+        done
+     done
+  done
+  echo 'quit 0'; } > cut.txt
+MOG_GTK_DEBUG=1 prun cut.txt > cut.out || fail "labels cut off: run"
+[ "$(grep -c '^DIALOG: Label Style -> OK' cut.out)" = 48 ] ||
+   fail "labels cut off: not 48 styles"
+grep -q 'text cut off' cut.out &&
+   fail "labels cut off: $(grep -m3 'text cut off' cut.out | tr '\n' '/')"
+rm -f cut.txt cut.out
 # A colour file (Render > Read Colour File): #RRGGBB, or a standard
 # colour's number (2: green); a zone across chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 2\nZONE L24 H25 #FFFFFF\n' > z.col

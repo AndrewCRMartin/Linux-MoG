@@ -174,7 +174,8 @@ void LxDisplayLabels(struct RastPort *r);
 int  LxHalfColour(int atom, int groups);
 int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
 void LxBackgroundColour(void); /* Render > Background Colour             */
-void LxLabelColour(void);      /* Display > Labels > Colour              */
+void LxLabelStyle(void);       /* Display > Labels > Style (labelstyle.c)*/
+void LxLabelFontApply(void);   /* the screen text: labelfont, labelsize  */
 void LxColourByChain(void);    /* Render > Colour By > Chain             */
 void LxColourByResidue(void);  /* Render > Colour By > Residue           */
 void LxColourByAtomType(void); /* Render > Colour By > Atom Type         */
@@ -299,7 +300,7 @@ int    NAtom                        = 0,        /* Number of atoms            */
        Lace                         = TRUE;     /* Interlaced screen          */
 REAL  xmin,xmax,ymin,ymax,zmin,zmax;           /* Coordinate ranges          */
 char   ConvertCommand[SMALLBUFF],               /* Command to convert format  */
-       labelfont[20];                           /* Font for labels            */
+       labelfont[40];                           /* Labels' font (Linux: 40)   */
 REAL  Aspect                       = 1.0,      /* Aspect ratio               */
        sinxrot,cosxrot,                         /* sin's & cos's of rotations */
        sinyrot,cosyrot,
@@ -363,7 +364,7 @@ extern int    NAtom,                            /* Number of atoms            */
               Lace;                             /* Interlaced screen          */
 extern REAL  xmin,xmax,ymin,ymax,zmin,zmax;    /* Coordinate ranges          */
 extern char   ConvertCommand[SMALLBUFF],        /* Command to convert format  */
-              labelfont[20];                    /* Font for labels            */
+              labelfont[40];                    /* Labels' font (Linux: 40)   */
 extern REAL  Aspect,                           /* Aspect ratio               */
               sinxrot,cosxrot,                  /* sin's & cos's of rotations */
               sinyrot,cosyrot,

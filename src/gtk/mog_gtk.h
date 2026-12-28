@@ -110,6 +110,10 @@ void             lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1,
 void             lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1,
                               int y1);
 void             lx_text(struct RastPort *rp, const char *s, int n);
+/* lx_text()'s font from now on: family "Sans", "Serif" or "Monospace",
+   bold, italic, the size in points (Display > Labels > Style) */
+void             LxTextFont(const char *family, int bold, int italic,
+                            double points);
 void             lx_view(int n);           /* SetView1/2: show it next   */
 void             lx_swap(void);            /* SwapView: show it now      */
 void             lx_set_rgb4(int n, int r, int g, int b);

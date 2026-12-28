@@ -54,10 +54,10 @@ panel's and status bar's colour).
     Display As (Wireframe, Ball and Stick, CPK), Set Style, Atom
     Selection and Waters, moved there from Display. File > Save and
     Save As are called Export and Export As. Label Colour is Display >
-    Labels > Colour; Display > Labels > Show Coordinates is Calculate >
-    Coordinates, a tick that, as Distance, Angle and Torsion are, is
-    one of the four at a time; File > Add Fragment is at the end of Modify (greyed
-    in Move Group and Torsion, as File is) and Modify > Set View at the
+    Labels > Style (below); Display > Labels > Show Coordinates is
+    Calculate > Coordinates, a tick that, as Distance, Angle and
+    Torsion are, is one of the four at a time; File > Add Fragment is
+    at the end of Modify (greyed in Move Group and Torsion, as File is) and Modify > Set View at the
     end of Display. In the code a menu is known by its number:
     MENU_FILE, MENU_DISPLAY, ..., MENU_RENDER in src/mogli/menudefs.h;
     a moved Amiga item keeps its address, which HandleEvent() goes by.
@@ -204,9 +204,20 @@ panel's and status bar's colour).
     #F6D32D, phosphorus magenta #FF00FF, anything else green #33D17A.
     (With no element column, a name such as CL or CU is taken as a
     carbon.) (LxColourByAtomType().)
-      Render > Background Colour and Display > Labels > Colour (the
-    colour chooser) take the place of Set, Save and Load Palette,
-    which are not in the menu. Defaults > Write writes them as
+      Render > Background Colour and Display > Labels > Style's colour
+    (the colour chooser) take the place of Set, Save and Load Palette,
+    which are not in the menu.
+      Display > Labels > Style (src/mogli/labelstyle.c): the labels'
+    (and the torsion angle's) colour, font, style and size, on the
+    screen and in the PostScript and PDF plots alike (HPGL: the size).
+    The font is Sans, Serif or Monospace (Helvetica, Times and Courier
+    in the plots), each Regular, Bold, Italic or Bold Italic; the size
+    is in points (on the screen at 96 dots an inch). At first:
+    Monospace, Regular, 8 points (the plots' labels were Times-Roman;
+    the screen's a 10-pixel Monospace). mog.def's LABELFONT (a
+    PostScript name: Helvetica-Bold, Times-Italic, ...) and LABELSIZE
+    set them at the start; another font name is kept for the plots,
+    the screen taking the family and style its name suggests. Defaults > Write writes them as
     LABELPEN #RRGGBB and BACKCOLOUR #RRGGBB (a new command).
       mog.def's and colour files' ATOM, TYPE, ZONE, LABELPEN and
     BACKCOLOUR, and CHAIN (new: CHAIN chain colour, a whole chain, as

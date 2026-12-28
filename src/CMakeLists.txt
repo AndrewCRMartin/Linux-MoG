@@ -251,8 +251,9 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # Selection (atomsel.c), File > Plot > PDF (pdfplot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
-# Display > Recentre (recentre.c), Display > Set Style (setstyle.c) and
-# the view with OpenGL (glview.c).
+# Display > Labels > Style (labelstyle.c), Display > Recentre
+# (recentre.c), Render > Set Style (setstyle.c) and the view with
+# OpenGL (glview.c).
 # ---------------------------------------------------------------------
 add_executable(mogli
     ${MOG_SRC_DIR}/main.c
@@ -269,6 +270,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/atomlabel.c
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
+    ${MOG_SRC_DIR}/labelstyle.c
     ${MOG_SRC_DIR}/recentre.c
     ${MOG_SRC_DIR}/ballstick.c
     ${MOG_SRC_DIR}/setstyle.c

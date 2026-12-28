@@ -10,6 +10,7 @@ Multi-line comments must have the */ on a line by itself lined up with the /*
 - Global variables (whether local to a function of shared between functions in a file) are named in camel case with a leading lower case 's' (for example, sData).
 - Variables having more than one syllable are named in camel case; those with one syllable are named in lower case.
 - Functions are named in camel case; static functions are named with the first letter in lower case, others start with an upper case letter.
+- Variable names should not be single-letter, except for very simple counters. For example. use 'width' not 'w'
 
 Each source file should have a header formatted as follows where:
 

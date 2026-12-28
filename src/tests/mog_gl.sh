@@ -154,7 +154,7 @@ for k in 0 1 2 3 4; do pictures move $k 000000; done
 # dim, so 4 colours, the background and labels' too; then off, 3)
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
    'entry 0 #203040' 'menu Render/Background Colour' \
-   'entry 0 #C08040' 'menu Display/Labels/Colour' \
+   'entry 0 #C08040' 'menu Display/Labels/Style' \
    'menu Display/Labels/All Atoms' 'button 3 6' 'png @OUT@.0.png' 'view' \
    'menu Display/Depth Cue' 'button 1 4' 'png @OUT@.1.png' 'view' \
    'quit 0' > look.txt

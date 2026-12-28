@@ -329,8 +329,107 @@ void lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1, int y1)
    mark(b);
 }
 
+/* The labels' font (LxTextFont()): Monospace, regular, 8 points at
+   first, as mog.def's LABELFONT Courier and LABELSIZE 8 */
+static char  *sTextFamily = NULL;
+static int    sTextBold   = FALSE,
+              sTextItalic = FALSE;
+static double sTextPoints = 8.0;
+
+/************************************************************************/
+/*>void LxTextFont(const char *family, int bold, int italic,
+                   double points)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     family   A font family ("Sans", "Serif", "Monospace")
+   \param[in]     bold     Bold
+   \param[in]     italic   Italic
+   \param[in]     points   The size in points, drawn at 96 dots an inch
+                           (times the display's scale)
+
+   Sets the font that lx_text() draws in from now on.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxTextFont(const char *family, int bold, int italic, double points)
+{
+   g_free(sTextFamily);
+   sTextFamily = g_strdup(family);
+   sTextBold   = bold;
+   sTextItalic = italic;
+   sTextPoints = points;
+}
+
+/************************************************************************/
+/*>static void textFont(cairo_t *cr)
+   ---------------------------------
+*//**
+
+   \param[in]     cr       A Cairo context
+
+   Gives cr the font set by LxTextFont(), at the display's scale, with
+   no anti-aliasing and full hinting: lx_text() measures and draws the
+   text with the same options, or the hinted letters, wider at a size
+   that is not a whole number of pixels (8 points: 10.67), would be
+   cut off at the right.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void textFont(cairo_t *cr)
+{
+   cairo_font_options_t *fo = cairo_font_options_create();
+
+   cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_NONE);
+   cairo_font_options_set_hint_style(fo, CAIRO_HINT_STYLE_FULL);
+   cairo_font_options_set_hint_metrics(fo, CAIRO_HINT_METRICS_ON);
+   cairo_set_font_options(cr, fo);
+   cairo_font_options_destroy(fo);
+   cairo_select_font_face(cr, sTextFamily ? sTextFamily : "Monospace",
+                          sTextItalic ? CAIRO_FONT_SLANT_ITALIC
+                                      : CAIRO_FONT_SLANT_NORMAL,
+                          sTextBold ? CAIRO_FONT_WEIGHT_BOLD
+                                    : CAIRO_FONT_WEIGHT_NORMAL);
+   cairo_set_font_size(cr, sTextPoints * 96.0 / 72.0 * sc);
+}
+
+/************************************************************************/
+/*>static void textCutOff(const unsigned char *data, int stride,
+                          int width, int height, const char *str)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     data     lx_text()'s mask, the text drawn in it
+   \param[in]     stride   Its bytes a row
+   \param[in]     width    Its width
+   \param[in]     height   Its height
+   \param[in]     str      The text
+
+   With MOG_GTK_DEBUG set, says so (on stderr) if the text reaches the
+   mask's last column: it is wider than lx_text() measured it, and is
+   cut off at the right (as a label's last letter was at 8 points).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void textCutOff(const unsigned char *data, int stride,
+                       int width, int height, const char *str)
+{
+   int j;
+
+   if(!g_getenv("MOG_GTK_DEBUG")) return;
+   for(j = 0; j < height; j++)
+   {
+      if(data[j * stride + width - 1] >= 128)
+      {
+         fprintf(stderr, "MoGLi text cut off: %s\n", str);
+         return;
+      }
+   }
+}
+
 /* Text: drawn without anti-aliasing into a mask, then in the pen, with
- * its baseline at the current position (as Text() on the Amiga) */
+ * its baseline at the current position (as Text() on the Amiga), in the
+ * labels' font (LxTextFont(); 28.12.26 By: CLAUDE) */
 void lx_text(struct RastPort *rp, const char *s, int n)
 {
    int   b = bix(rp), i, j, W, H, X0, Y0, stride;
@@ -338,39 +437,30 @@ void lx_text(struct RastPort *rp, const char *s, int n)
    char *str = g_strndup(s, (gsize)(n < 0 ? 0 : n));
    cairo_surface_t     *mask;
    cairo_t             *cr;
-   cairo_font_options_t *fo;
    cairo_font_extents_t  fe;
    cairo_text_extents_t  te;
    unsigned char        *data;
 
    mask = cairo_image_surface_create(CAIRO_FORMAT_A8, 1, 1);
    cr = cairo_create(mask);
-   cairo_select_font_face(cr, "Monospace", CAIRO_FONT_SLANT_NORMAL,
-                          CAIRO_FONT_WEIGHT_NORMAL);
-   cairo_set_font_size(cr, 10.0 * sc);
+   textFont(cr);
    cairo_font_extents(cr, &fe);
    cairo_text_extents(cr, str, &te);
    cairo_destroy(cr);
    cairo_surface_destroy(mask);
 
-   W = (int)ceil(te.x_advance) + 2;
+   W = (int)ceil(MAX(te.x_advance, te.x_bearing + te.width)) + 2;
    H = (int)ceil(fe.ascent + fe.descent) + 2;
    mask = cairo_image_surface_create(CAIRO_FORMAT_A8, W, H);
    cr = cairo_create(mask);
-   fo = cairo_font_options_create();
-   cairo_font_options_set_antialias(fo, CAIRO_ANTIALIAS_NONE);
-   cairo_font_options_set_hint_style(fo, CAIRO_HINT_STYLE_FULL);
-   cairo_set_font_options(cr, fo);
-   cairo_font_options_destroy(fo);
-   cairo_select_font_face(cr, "Monospace", CAIRO_FONT_SLANT_NORMAL,
-                          CAIRO_FONT_WEIGHT_NORMAL);
-   cairo_set_font_size(cr, 10.0 * sc);
+   textFont(cr);
    cairo_move_to(cr, 1, 1 + fe.ascent);
    cairo_show_text(cr, str);
    cairo_destroy(cr);
    cairo_surface_flush(mask);
    data   = cairo_image_surface_get_data(mask);
    stride = cairo_image_surface_get_stride(mask);
+   textCutOff(data, stride, W, H, str);
    X0 = rp->cp_x * sc - 1;
    Y0 = rp->cp_y * sc - 1 - (int)ceil(fe.ascent);
    if(B->pix)
