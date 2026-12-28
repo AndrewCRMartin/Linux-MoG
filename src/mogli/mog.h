@@ -181,7 +181,7 @@ void LxDisplayLabels(struct RastPort *r);
    nearer atom's colour (groups: its group's), darker if that atom is
    behind */
 int  LxHalfColour(int atom, int groups);
-int  LxParseColour(char *s, int *colour);  /* "#RRGGBB" or 0-15: TRUE  */
+int  LxParseColour(char *s, int *colour);  /* "#RRGGBB": TRUE         */
 void LxBackgroundColour(void); /* Display > Background Colour            */
 /* Linux: File > Plot's requester and File > Print (src/mogli/plot.c);
    gPlotFit: the picture fitted to the page (mog.def's SIZE and OFFSET:

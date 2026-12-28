@@ -302,17 +302,19 @@ panel's and status bar's colour).
       mog.def's and colour files' ATOM, TYPE, ZONE, LABELPEN and
     BACKCOLOUR, and CHAIN (new: CHAIN chain colour, a whole chain, as
     Set Colours' Chain:; a chain with no atoms, as an ATOM with none,
-    colours nothing), take #RRGGBB, or a number 0-15 as before, one of the 16
-    standard colours. They are fixed, as S:mog.def's PEN lines made
-    them (S:mog.def is no longer read): 0 black, 1 green, 2 blue, 3 red,
-    4 yellow, 5 magenta, 6 cyan, 7 purple, 8 orange, 9 grey, 10 tan, 11
-    light grey, 12 teal, 13 white, 14 slate blue, 15 sky blue (the
-    Amiga's own palette, before 28.12.26, had 1 orange, 4 red, 13 light
-    blue, ...). A PEN line in ./mog.def still changes one. A number is
-    taken as the colour it is then: a later PEN line does not change
-    what was coloured with it. Anything else is an "Error in command
-    file parameter". The background, drawing colour and labels are not
-    pens: black, green and white at first (File > Preferences).
+    colours nothing), and COLOUR, take #RRGGBB alone (28.12.26: no
+    longer a pen's number 0-15, which is now an "Error in command file
+    parameter", as anything else is). There is no PEN command (an
+    "Error in command file", as LINK is): the background, drawing
+    colour and labels are black, green and white at first (File >
+    Preferences), and the 16 standard colours, which Groups and
+    Torsion colour groups with, are fixed, as S:mog.def's PEN lines
+    made them: 0 black, 1 green, 2 blue, 3 red, 4 yellow, 5 magenta, 6
+    cyan, 7 purple, 8 orange, 9 grey, 10 tan, 11 light grey, 12 teal,
+    13 white, 14 slate blue, 15 sky blue (the Amiga's own palette had 1
+    orange, 4 red, 13 light blue, ...). A test script's colour (entry N
+    for a colour button) is #RRGGBB too. The HPGL plot keeps its
+    plotter pens: 1, and 2 for bonds behind when depth cueing.
       Depth cueing draws a bond or atom behind the centre darker by
     Set Colours' Dimming, whatever the colour: at first 33%, 2/3 of its
     colour (on the Amiga, pens 1-6 had darker copies in pens 7-12, and

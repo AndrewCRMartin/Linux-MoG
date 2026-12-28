@@ -1160,22 +1160,11 @@ doHPGLPlot(void)
    19.05.92 ANSIed
    27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
    27.12.26 Linux: DIMSTYLE (By: CLAUDE)
+   28.12.26 Linux: no PEN lines (no PEN command now) (By: CLAUDE)
 */
 doWriteDef(struct FileHandle *fh)
 {
-   int      j;
    char     buffer[80];
-   USHORT   r,g,b;
-   
-   /* PEN pen r g b */
-   for(j=0;j<16;j++)
-   {
-      r = (Pen[j] >> 8) & 0xF;
-      g = (Pen[j] >> 4) & 0xF;
-      b = (Pen[j] >> 0) & 0xF;
-      sprintf(buffer,"PEN %d %d %d %d\n",j,r,g,b);
-      myputs(fh,buffer);
-   }
    
    /* SIZE x y */
    sprintf(buffer,"SIZE %6.3lf %6.3lf\n",PSxpicsize,PSypicsize);

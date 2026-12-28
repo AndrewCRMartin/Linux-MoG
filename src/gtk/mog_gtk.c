@@ -546,20 +546,15 @@ static int colour_of(const GdkRGBA *c)
                          (guint32)(c->blue  * 255 + 0.5)));
 }
 
-/* A script's colour: #RRGGBB, or 0-15 for a standard colour; -1 if
-   neither */
+/* A script's colour: #RRGGBB (not a standard colour's number 0-15,
+   since 28.12.26); -1 if it is not one */
 static int script_colour(const char *t)
 {
    char *end;
    long  v;
-   if(*t == '#')
-   {
-      v = strtol(t + 1, &end, 16);
-      return(end == t + 7 && !*end ? LX_RGB | (int)v : -1);
-   }
-   v = strtol(t, &end, 10);
-   return(end != t && !*end && v >= 0 && v <= 15 ? LX_RGB | (int)lx_rgb((int)v)
-                                                 : -1);
+   if(*t != '#' || !isxdigit((unsigned char)t[1])) return(-1);
+   v = strtol(t + 1, &end, 16);
+   return(end == t + 7 && !*end ? LX_RGB | (int)v : -1);
 }
 
 /* buf[b] into a device-size image (standard colours through the palette) */
@@ -3698,8 +3693,7 @@ int LxDialogEntryCount(LxDialog *d)
    \param[in]     text     Its new value: a text field's text, a
                            slider's value, a drop-down list's item
                            number (from 0), or a colour button's
-                           colour (#RRGGBB, or 0-15: a standard
-                           colour)
+                           colour (#RRGGBB)
 
    Sets the field as if the user had (LxDialogOnChange()'s function is
    called). A colour that is neither, or an entry that does not exist,

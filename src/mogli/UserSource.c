@@ -159,7 +159,7 @@ SetupParser(void)
    MAKEKEY(keywords[37],"3DLOOK",      NUMBER,0);
    MAKEKEY(keywords[38],"NOLACE",      NUMBER,0);
    MAKEKEY(keywords[39],"MAXBOND",     NUMBER,1);
-   /* Linux: the display's background colour (#RRGGBB, or 0-15) */
+   /* Linux: the display's background colour (#RRGGBB) */
    MAKEKEY(keywords[40],"BACKCOLOUR",  STRING,1);
    /* Linux: a whole chain's colour (as Set Colours' Chain:) */
    MAKEKEY(keywords[41],"CHAIN",       STRING,2);
@@ -239,6 +239,7 @@ User(APTR object)
    27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
    27.12.26 Linux: DIMSTYLE (By: CLAUDE)
    28.12.26 Linux: ANIMSPEED and COLOUR (By: CLAUDE)
+   28.12.26 Linux: colours #RRGGBB alone; no PEN (By: CLAUDE)
 */
 extern USHORT Palette[16];  /* This is used for the default colours */
 
@@ -271,35 +272,15 @@ Interpret(struct FileHandle *fh,
                RefreshDisplay(0);
             }
             break;
-         case 0: /* PEN pen r g b */
-            if(floatparam[0] <  0.0) floatparam[0] =  0.0;
-            if(floatparam[0] > 15.0) floatparam[0] = 15.0;
-            if(floatparam[1] <  0.0) floatparam[1] =  0.0;
-            if(floatparam[1] > 15.0) floatparam[1] = 15.0;
-            if(floatparam[2] <  0.0) floatparam[2] =  0.0;
-            if(floatparam[2] > 15.0) floatparam[2] = 15.0;
-            if(floatparam[3] <  0.0) floatparam[3] =  0.0;
-            if(floatparam[3] > 15.0) floatparam[3] = 15.0;
-
-            if(setup)
+         /* Linux: no PEN (28.12.26 By: CLAUDE): colours are #RRGGBB,
+            never a pen's number, and the 16 standard colours (Groups,
+            Torsion) are fixed (main.c's Palette[]). An error, as LINK
+            is (the Amiga's: PEN pen r g b set pen's colour) */
+         case 0: /* PEN: no more */
+            if(!setup)
             {
-               USHORT r,g,b;
-               r = (USHORT)floatparam[1];
-               g = (USHORT)floatparam[2];
-               b = (USHORT)floatparam[3];
-
-               Pen[(USHORT)floatparam[0]] =
-                  Palette[(int)floatparam[0]] =
-                  (r << 8) | (g << 4) | (b << 0);
-            }
-            else
-            {
-               SetRGB4((&MyScreen->ViewPort),(USHORT)floatparam[0],
-                       (USHORT)floatparam[1],
-                       (USHORT)floatparam[2],
-                       (USHORT)floatparam[3]);
-               Pen[(USHORT)floatparam[0]] =
-                  GetRGB4((&MyScreen->ViewPort)->ColorMap,(USHORT)floatparam[0]);
+               ReqMessage(DWindow,"Error in command file",0);
+               RefreshDisplay(0);
             }
             break;
          case 1: /* SIZE x y */
@@ -373,8 +354,8 @@ Interpret(struct FileHandle *fh,
                ScrHeight   = (int)floatparam[1];
             }
             break;
-         /* Linux: a colour is #RRGGBB, or 0-15, a standard colour (the
-            PEN lines'), as before; ZONE's residues are residue
+         /* Linux: a colour is #RRGGBB (28.12.26: not a pen's number
+            0-15; no PEN lines); ZONE's residues are residue
             specifications (24, L24, 1.24A: src/mogli/colzone.c). Anything
             else is an error in a parameter. No LINK (bonds are drawn in
             halves, in their atoms' colours): an error, as an unknown

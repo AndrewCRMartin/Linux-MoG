@@ -7,11 +7,11 @@
    LX_RGB | 0xRRGGBB (mog_gtk.h), any of 16.7M, which the display draws
    as it is. Atoms, bonds, labels and the background have one each.
 
-   Numbers 0-15, where they are still read (mog.def's and colour files'
-   ATOM, TYPE, ZONE and LABELPEN, as before; no LINK), are the 16 standard
-   colours: the Amiga palette's, which PEN lines set; LxColour() makes
-   one the colour it is at that moment. A colour can also be given
-   there as #RRGGBB.
+   mog.def's and colour files' colours (ATOM, TYPE, ZONE, CHAIN,
+   LABELPEN, BACKCOLOUR, COLOUR) are #RRGGBB alone (28.12.26: no
+   longer a pen's number 0-15; no PEN or LINK). The 16 standard colours
+   remain inside MoGLi, for Groups and Torsion (LxGroupColour());
+   LxColour() makes one the colour it is.
 
    Depth cueing no longer sets pens 7-12 to darker copies of 1-6: a
    bond or atom behind the centre is drawn LxDimming% darker (Set
@@ -164,24 +164,19 @@ int LxHalfColour(int atom, int groups)
                             : mol[atom].atcol, mol[atom].z));
 }
 
-/* "#RRGGBB" (any case), or a number, kept to 0-15 as the Amiga's MoG
-   kept it: TRUE and *colour, or FALSE if neither */
+/* "#RRGGBB" (any case): TRUE and *colour, or FALSE if it is not one
+   (a number, a pen's, as the Amiga's MoG took, is not: 28.12.26
+   By: CLAUDE) */
 int LxParseColour(char *s, int *colour)
 {
    char *end;
    long  v;
    while(*s == ' ' || *s == '\t') s++;
-   if(*s == '#')
-   {
-      v = strtol(s + 1, &end, 16);
-      if(end != s + 7 || (*end && *end != ' ' && *end != '\t'))
-         return(FALSE);
-      *colour = LX_RGB | (int)v;
-      return(TRUE);
-   }
-   v = strtol(s, &end, 10);
-   if(end == s || (*end && *end != ' ' && *end != '\t')) return(FALSE);
-   *colour = LxColour(v < 0 ? 0 : v > 15 ? 15 : (int)v);
+   if(*s != '#' || !isxdigit((unsigned char)s[1])) return(FALSE);
+   v = strtol(s + 1, &end, 16);
+   if(end != s + 7 || (*end && *end != ' ' && *end != '\t'))
+      return(FALSE);
+   *colour = LX_RGB | (int)v;
    return(TRUE);
 }
 

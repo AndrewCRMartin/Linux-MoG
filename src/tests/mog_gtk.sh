@@ -44,7 +44,7 @@ png rotated.png
 menu Display/Set View
 png view.png
 entry 0 C1
-entry 1 4
+entry 1 #FF0000
 dialog apply
 menu Render/Set Colours
 png colour.png
@@ -651,7 +651,7 @@ rm -f lab.mog lab.txt lab.out lab.ps
 
 # Render > Set Colours' Zone: residue specifications (bioplib's
 # blParseResSpec()), with chains and insertion codes: 24, L24, 1.24,
-# L24B, 1.24A. Each atom is coloured 3 (red) if in the zone; Run CPK
+# L24B, 1.24A. Each atom is coloured red if in the zone; Run CPK
 # (a stand-in mog:cpk) gives each atom's colour, its x (centred: 7.5
 # less) telling which
 mkdir -p fakecpk
@@ -674,7 +674,7 @@ chmod +x fakecpk/cpk
 # zone RES1 RES2: the x of each atom coloured red
 zone() {
    rm -f fakecpk/got.cpk
-   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 3\ndialog apply\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
+   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 #FF0000\ndialog apply\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
        fakecpk/got.cpk
@@ -692,8 +692,8 @@ zone() {
    fail "zone L24-H25: not refused"
 # Set Colouring's buttons: Reset, Apply (was Do It!), Cancel, OK (Apply,
 # then close). Reset makes every atom green (the drawing colour), after
-# a zone made red (standard colour 3)
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 3\ndialog apply\ndialog 10\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+# a zone made red
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 #FF0000\ndialog apply\ndialog 10\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Set Colouring' zone.out | tr '\n' '|')" = \
   "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> OK|" ] ||
@@ -707,7 +707,7 @@ menu File/Open/MoG File
 wait
 entry 4 L24
 entry 5 L30
-entry 6 3
+entry 6 #FF0000
 dialog ok
 menu Render/Set Colours
 entry 4 L24
@@ -766,10 +766,10 @@ o=00FF00                                      # green, as loaded
    grep -q '^MESSAGE: Chain: no atoms in chain X' zone.out || fail "chain X: not refused"
 # Colour files' CHAIN chain colour (#RRGGBB or 0-15): a
 # whole chain, then each line in order (here a zone in it: L24, not
-# L24A; 2 is standard colour 2, blue); a chain with
+# L24A); a chain with
 # no atoms colours nothing, as an ATOM with none; a bad colour is an
 # error
-printf 'CHAIN L #AA0000\nZONE L24 L24 #0000AA\nCHAIN 1 2\nCHAIN X #FFFFFF\n' > c.col
+printf 'CHAIN L #AA0000\nZONE L24 L24 #0000AA\nCHAIN 1 #0000FF\nCHAIN X #FFFFFF\n' > c.col
 want="AA0000 0000AA AA0000 AA0000 AA0000 AA0000 $o $o $o 0000FF 0000FF "
 [ "$(chain 'file c.col' 'menu Render/Read Colour File')" = "$want" ] ||
    fail "colour file CHAIN: $(chain 'file c.col' 'menu Render/Read Colour File')"
@@ -779,6 +779,18 @@ printf 'CHAIN H red\n' > c.col
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file CHAIN H red: not an error"
+# No pens: a colour is #RRGGBB, never a pen's number (ATOM CA 3 is an
+# error in a parameter, colouring nothing), and PEN is no command
+printf 'ATOM CA 3\n' > c.col
+[ "$(chain 'file c.col' 'menu Render/Read Colour File')" = \
+  "$o $o $o $o $o $o $o $o $o $o $o " ] &&
+   grep -q '^MESSAGE: Error in command file parameter' zone.out ||
+   fail "colour file ATOM CA 3: a pen's number not an error"
+printf 'PEN 1 15 0 0\n' > c.col
+[ "$(chain 'file c.col' 'menu Render/Read Colour File')" = \
+  "$o $o $o $o $o $o $o $o $o $o $o " ] &&
+   grep -q '^MESSAGE: Error in command file -> ' zone.out ||
+   fail "colour file PEN: not an error"
 rm -f c.col
 # Render > Colour By > Chain: each chain, as they come (L, H, the blank
 # chain, 1), the next of the colour chooser's middle row (less its two
@@ -968,9 +980,9 @@ MOG_GTK_DEBUG=1 prun cut.txt > cut.out || fail "labels cut off: run"
 grep -q 'text cut off' cut.out &&
    fail "labels cut off: $(grep -m3 'text cut off' cut.out | tr '\n' '/')"
 rm -f cut.txt cut.out
-# A colour file (Render > Read Colour File): #RRGGBB, or a standard
-# colour's number (2: blue); a zone across chains is an error
-printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 2\nZONE L24 H25 #FFFFFF\n' > z.col
+# A colour file (Render > Read Colour File): #RRGGBB; a zone across
+# chains is an error
+printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 #0000FF\nZONE L24 H25 #FFFFFF\n' > z.col
 printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Render/Read Colour File\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 rgb() {               # atoms of colour R G B (0-1) in Run CPK's file
@@ -1273,7 +1285,7 @@ fi
 rm -f pr.txt pr.out pr1.pdf pr2.pdf
 if command -v gs >/dev/null; then
    pdfrun() {
-      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 3\ndialog apply\nmenu Render/Set Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
+      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 #FF0000\ndialog apply\nmenu Render/Set Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
       prun pdf.txt > /dev/null
    }
    pdfrun pl.pdf
@@ -1290,7 +1302,7 @@ if command -v gs >/dev/null; then
    [ "$(box pl.pdf)" != "$(box ep.pdf)" ] || fail "Plot > PDF: EPSF did not crop ($(box ep.pdf))"
    ls "${TMPDIR:-/tmp}"/mog-*.ps 2>/dev/null | grep -q . && fail "Plot > PDF left its .ps"
    # The screen's colours: the background (black), the bonds (green),
-   # C1's (red, standard colour 3, by Set Colours) and the outline (the
+   # C1's (red, by Set Colours) and the outline (the
    # labels' colour, white)
    gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 -sOutputFile=pl.ppm pl.pdf
    python3 - pl.ppm <<'EOS' || fail "Plot > PDF: not the screen's colours"
