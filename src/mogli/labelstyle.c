@@ -50,7 +50,9 @@
    Usage:
    ======
    LxLabelStyle() is Display > Labels > Style; LxLabelFontApply()
-   gives the screen the font after mog.def is read.
+   gives the screen the font after mog.def is read. File >
+   Preferences (prefs.c) offers the same fonts: LxLabelFamilies(),
+   LxLabelStyles(), LxLabelFontParse() and LxLabelFontName().
 
 **************************************************************************
 
@@ -58,6 +60,7 @@
    =================
 -  V1.0.0    28.12.26 Original (Display > Labels > Colour was
                       LxLabelColour() in colour.c)   By: CLAUDE
+-  V1.1.0    28.12.26 The fonts for File > Preferences   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -75,8 +78,6 @@
 #define LX_NFAMILY        3          /* Sans, Serif, Monospace         */
 #define LX_NSTYLE         4          /* Regular, Bold, Italic, both    */
 #define LX_MONOSPACE      2          /* the family at first            */
-#define LX_LABEL_SIZE_MIN 4          /* points                         */
-#define LX_LABEL_SIZE_MAX 48
 
 /************************************************************************/
 /* Globals
@@ -95,6 +96,16 @@ static const LXLABELFONT sFonts[LX_NFAMILY] =
                   "Times-BoldItalic"}},
    {"Monospace", {"Courier", "Courier-Bold", "Courier-Oblique",
                   "Courier-BoldOblique"}}
+};
+
+/* The families' and styles' names, as the requesters list them */
+static const char *const sFamilyNames[LX_NFAMILY + 1] =
+{
+   "Sans (Helvetica)", "Serif (Times)", "Monospace (Courier)", NULL
+};
+static const char *const sStyleNames[LX_NSTYLE + 1] =
+{
+   "Regular", "Bold", "Italic", "Bold Italic", NULL
 };
 
 /************************************************************************/
@@ -205,16 +216,8 @@ void LxLabelFontApply(void)
 static int labelStyleDialog(int *colour, int *family, int *style,
                             int *size)
 {
-   static const char *const families[] =
-   {
-      "Sans (Helvetica)", "Serif (Times)", "Monospace (Courier)", NULL
-   };
-   static const char *const styles[] =
-   {
-      "Regular", "Bold", "Italic", "Bold Italic", NULL
-   };
    static const char *const names[]  = {"", "Style"};
-   const char *const *const items[]  = {families, styles};
+   const char *const *const items[]  = {sFamilyNames, sStyleNames};
    int *const               values[] = {family, style};
    LxDialog *dialog;
    int       ret;
@@ -264,4 +267,70 @@ void LxLabelStyle(void)
          RefreshDisplay(TRUE);
       }
    }  while(ret == LX_APPLY);
+}
+
+/************************************************************************/
+/*>void LxLabelFontParse(const char *name, int *family, int *style)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     name     A PostScript font name (labelfont)
+   \param[out]    family   Its family (LxLabelFamilies()' index)
+   \param[out]    style    Its style (LxLabelStyles()' index)
+
+   parseLabelFont(), for File > Preferences.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxLabelFontParse(const char *name, int *family, int *style)
+{
+   parseLabelFont(name, family, style);
+}
+
+/************************************************************************/
+/*>const char *LxLabelFontName(int family, int style)
+   --------------------------------------------------
+*//**
+
+   \param[in]     family   A family (LxLabelFamilies()' index)
+   \param[in]     style    A style (LxLabelStyles()' index)
+   \return                 Its PostScript font name (Courier at first)
+
+-  28.12.26 Original   By: CLAUDE
+*/
+const char *LxLabelFontName(int family, int style)
+{
+   if(family < 0 || family >= LX_NFAMILY) family = LX_MONOSPACE;
+   if(style  < 0 || style  >= LX_NSTYLE)  style  = 0;
+   return(sFonts[family].ps[style]);
+}
+
+/************************************************************************/
+/*>const char *const *LxLabelFamilies(void)
+   ----------------------------------------
+*//**
+
+   \return                 The fonts' families' names, NULL after the
+                           last
+
+-  28.12.26 Original   By: CLAUDE
+*/
+const char *const *LxLabelFamilies(void)
+{
+   return(sFamilyNames);
+}
+
+/************************************************************************/
+/*>const char *const *LxLabelStyles(void)
+   --------------------------------------
+*//**
+
+   \return                 The fonts' styles' names, NULL after the
+                           last
+
+-  28.12.26 Original   By: CLAUDE
+*/
+const char *const *LxLabelStyles(void)
+{
+   return(sStyleNames);
 }

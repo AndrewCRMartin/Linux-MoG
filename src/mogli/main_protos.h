@@ -131,8 +131,8 @@ extern COOR * fit_true;
 
 extern COOR * fit_disp;
 
-extern KeyWd keywords[NCOMM];   /* Linux: 46, with BACKCOLOUR, CHAIN,
-                                   DIMMING */
+extern KeyWd keywords[NCOMM];   /* Linux: 48, with BACKCOLOUR, CHAIN,
+                                   DIMMING ... ANIMSPEED, COLOUR */
 
 extern char * strparam[5];
 

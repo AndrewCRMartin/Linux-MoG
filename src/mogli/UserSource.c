@@ -172,6 +172,11 @@ SetupParser(void)
    /* Linux: depth cueing's dimming GRADUAL (by depth) or STEP (Set
       Colours' Gradual dimming) */
    MAKEKEY(keywords[45],"DIMSTYLE",    STRING,1);
+   /* Linux: the animation speed (frames a second while a panel button
+      is held) and the colour atoms and bonds are drawn in at first, as
+      File > Preferences writes them (28.12.26 By: CLAUDE) */
+   MAKEKEY(keywords[46],"ANIMSPEED",   NUMBER,1);
+   MAKEKEY(keywords[47],"COLOUR",      STRING,1);
 
 /***********************
 >>>>>                                                             <<<<<
@@ -233,6 +238,7 @@ User(APTR object)
    13.07.93 Changed terminate() to TERMAINATE() macro
    27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
    27.12.26 Linux: DIMSTYLE (By: CLAUDE)
+   28.12.26 Linux: ANIMSPEED and COLOUR (By: CLAUDE)
 */
 extern USHORT Palette[16];  /* This is used for the default colours */
 
@@ -428,6 +434,18 @@ Interpret(struct FileHandle *fh,
             if(key == 43) LxSetBallRadius(floatparam[0]);
             else          LxSetBondRadius(floatparam[0]);
             if(!setup) LxSizesChanged();
+            break;
+         case 46: /* ANIMSPEED fps */
+            LxSetAnimSpeed((int)(floatparam[0] + 0.5));
+            break;
+         case 47: /* COLOUR colour: atoms' and bonds' at first */
+            if(LxParseColour(strparam[0],&colour))
+               gDrawColour = colour;
+            else if(!setup)
+            {
+               ReqMessage(DWindow,"Error in command file parameter",0);
+               RefreshDisplay(0);
+            }
             break;
          case 45: /* DIMSTYLE GRADUAL | STEP */
             gGradualDim = (toupper((unsigned char)strparam[0][0])

@@ -78,6 +78,7 @@ static GQueue pend_entries = G_QUEUE_INIT;  /* "n text" for next dialog */
 static GQueue pend_choices = G_QUEUE_INIT;  /* "n k" for next dialog     */
 /* "n v" for the next dialog's check boxes (script toggle) */
 static GQueue sPendToggles = G_QUEUE_INIT;
+static GQueue sPendResets  = G_QUEUE_INIT;  /* "reset N": N's button  */
 static char  *shot_dir = NULL;        /* "shots": save dialogs here   */
 static void script_start(const char *file);
 static void script_go(void);
@@ -1928,6 +1929,45 @@ void lx_window_size(int win_w, int win_h, int *w, int *h)
               extra_w, extra_h, *w, *h);
 }
 
+/************************************************************************/
+/*>void LxSetDisplaySize(int width, int height)
+   --------------------------------------------
+*//**
+
+   \param[in]     width    The display's new width (pixels)
+   \param[in]     height   Its height
+
+   Resizes the window so that the display (as the window is now: the
+   panel and bars as they are) is width x height, and waits (up to a
+   second) until it is, and has been drawn so. The display's resize
+   redraws it (LxResized()). The window manager may make it smaller,
+   to fit the screen.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxSetDisplaySize(int width, int height)
+{
+   GtkAllocation now;
+   int           winWidth, winHeight;
+   gint64        until = g_get_monotonic_time() + G_USEC_PER_SEC;
+
+   if(!area || !win) return;
+   gtk_widget_get_allocation(area, &now);
+   if(now.width == width && now.height == height) return;
+   gtk_window_get_size(GTK_WINDOW(win), &winWidth, &winHeight);
+   gtk_window_resize(GTK_WINDOW(win),
+                     MAX(1, winWidth  + width  - now.width),
+                     MAX(1, winHeight + height - now.height));
+   do
+   {
+      pump();
+      g_usleep(5000);
+      gtk_widget_get_allocation(area, &now);
+   }  while((now.width != width || now.height != height) &&
+            g_get_monotonic_time() < until);
+   pump();
+}
+
 /* The display at most *w x *h, made smaller if the window (menus, the
    display, the panel, the status bar) would not fit on the screen's
    work area. Call when the panel is complete, before lx_show(). */
@@ -2025,17 +2065,16 @@ static GdkDevice *pointer_device(void)
 }
 
 /* ================================================================ */
-/* Preferences (File > Preferences), kept in                      */
+/* Preferences (File > Preferences, src/mogli/prefs.c), kept in     */
 /* $MOG_DATA/preferences if MOG_DATA is set, else in                 */
 /* $XDG_CONFIG_HOME/mogli/preferences (~/.config/mogli/...), or     */
 /* the file MOG_GTK_PREFS names. ~/.config/mog/preferences, from    */
-/* when MoGLi was called MoG, is read until the first save           */
+/* when MoGLi was called MoG, is read until the first save. Written */
+/* as mog.def is (keyword and values a line); before 28.12.26 as an */
+/* .ini file ([Animation] fps=10), which is still read              */
 /* ================================================================ */
-#define FPS_MIN     2
-#define FPS_MAX     50
-#define FPS_DEFAULT 10
 static int prefs_loaded = 0;
-static int anim_fps     = FPS_DEFAULT;  /* frames a second, buttons held */
+static int anim_fps     = LX_FPS_DEFAULT;   /* frames a second, held  */
 
 /* The preferences file to read (saving = 0) or write (saving = 1).
    MOG_DATA, MoGLi's data directory, is read in preference to
@@ -2068,170 +2107,121 @@ static char *prefs_file(int saving)
    return(f);
 }
 
+/************************************************************************/
+/*>char *LxPrefsFile(int saving)
+   -----------------------------
+*//**
+
+   \param[in]     saving   TRUE: the file to write; FALSE: to read
+   \return                 The preferences file's name (to g_free())
+
+-  28.12.26 Original (prefs_file(), made public)   By: CLAUDE
+*/
+char *LxPrefsFile(int saving)
+{
+   return(prefs_file(saving));
+}
+
+/************************************************************************/
+/*>int LxPrefsOld(const char *file)
+   --------------------------------
+*//**
+
+   \param[in]     file     A preferences file
+   \return                 TRUE if it is in the .ini form of before
+                           28.12.26 (its first line not blank or a
+                           comment is a [section]); FALSE if not (or
+                           it cannot be read)
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxPrefsOld(const char *file)
+{
+   FILE *fp = fopen(file, "r");
+   char  line[256], *text;
+   int   old = FALSE;
+
+   if(fp == NULL) return(FALSE);
+   while(fgets(line, sizeof(line), fp))
+   {
+      text = g_strstrip(line);
+      if(text[0] == '\0' || text[0] == '!' || text[0] == '#') continue;
+      old = (text[0] == '[');
+      break;
+   }
+   fclose(fp);
+   return(old);
+}
+
+/************************************************************************/
+/*>static void prefs_load(void)
+   ----------------------------
+*//**
+
+   The animation speed from the preferences file: its ANIMSPEED line,
+   or an old .ini file's [Animation] fps. For CPK, and in case MoGLi
+   has not read the file (LxSetAnimSpeed(): it has).
+
+-  28.12.26 Original (from the .ini reader)   By: CLAUDE
+*/
 static void prefs_load(void)
 {
-   GKeyFile *k = g_key_file_new();
-   char     *f = prefs_file(0);
-   GError   *err = NULL;
-   int       v;
+   char  *file = prefs_file(0), line[256], *text;
+   FILE  *fp;
+   int    old, fps;
+
    prefs_loaded = 1;
-   if(g_key_file_load_from_file(k, f, G_KEY_FILE_NONE, NULL))
+   old = LxPrefsOld(file);
+   if((fp = fopen(file, "r")) != NULL)
    {
-      v = g_key_file_get_integer(k, "Animation", "fps", &err);
-      if(!err) anim_fps = CLAMP(v, FPS_MIN, FPS_MAX);
-      g_clear_error(&err);
+      while(fgets(line, sizeof(line), fp))
+      {
+         text = g_strstrip(line);
+         if((old  && sscanf(text, "fps=%d", &fps) == 1) ||
+            (!old && !g_ascii_strncasecmp(text, "ANIMSPEED", 9) &&
+             sscanf(text + 9, "%d", &fps) == 1))
+         {
+            anim_fps = CLAMP(fps, LX_FPS_MIN, LX_FPS_MAX);
+         }
+      }
+      fclose(fp);
    }
-   g_key_file_free(k);
-   g_free(f);
-}
-
-static void prefs_save(void)
-{
-   GKeyFile *k = g_key_file_new();
-   char     *f = prefs_file(1), *dir = g_path_get_dirname(f),
-            *from = prefs_file(0);
-   GError   *err = NULL;
-   /* Keep what else the file has: from where it was read, which is
-      ~/.config/mogli (or ~/.config/mog) the first time MOG_DATA's or
-      ~/.config/mogli's is written */
-   g_key_file_load_from_file(k, from, G_KEY_FILE_KEEP_COMMENTS, NULL);
-   g_free(from);
-   g_key_file_set_integer(k, "Animation", "fps", anim_fps);
-   if(g_mkdir_with_parents(dir, 0700) != 0 ||
-      !g_key_file_save_to_file(k, f, &err))
-   {
-      char *m = g_strdup_printf("Cannot save the preferences in %s%s%s",
-                                f, err ? ": " : "",
-                                err ? err->message : "");
-      lx_message(0, m, NULL, NULL, NULL);
-      g_free(m);
-   }
-   g_clear_error(&err);
-   g_free(dir);
-   g_free(f);
-   g_key_file_free(k);
-}
-
-/* The sizes (LxPreferenceSizes()): the ball's and stick's radii (A),
-   their ranges, and what is called when OK changes them */
-static double *sBallSize   = NULL,
-              *sStickSize  = NULL;
-static double  sBallRange[2], sStickRange[2];
-static void  (*sSizesChanged)(void) = NULL;
-
-/************************************************************************/
-/*>void LxPreferenceSizes(double *ball, double ballMin, double ballMax,
-                          double *stick, double stickMin,
-                          double stickMax, void (*changed)(void))
-   -----------------------------------------------------------------
-*//**
-
-   \param[in,out] ball     The ball's radius (A)
-   \param[in]     ballMin  Its least
-   \param[in]     ballMax  Its greatest
-   \param[in,out] stick    The stick's radius (A)
-   \param[in]     stickMin Its least
-   \param[in]     stickMax Its greatest
-   \param[in]     changed  Called when File > Preferences' OK changes
-                           them (to redraw)
-
-   File > Preferences gets a Display heading with sliders for these,
-   Ball size and Stick size, to a hundredth of an Angstrom.
-
--  27.12.26 Original   By: CLAUDE
-*/
-void LxPreferenceSizes(double *ball, double ballMin, double ballMax,
-                       double *stick, double stickMin, double stickMax,
-                       void (*changed)(void))
-{
-   sBallSize      = ball;
-   sBallRange[0]  = ballMin;
-   sBallRange[1]  = ballMax;
-   sStickSize     = stick;
-   sStickRange[0] = stickMin;
-   sStickRange[1] = stickMax;
-   sSizesChanged  = changed;
-}
-
-/* An Angstrom size in hundredths, and back */
-#define LX_CENTI(a)   ((int)floor((a) * 100.0 + 0.5))
-#define LX_UNCENTI(c) ((c) / 100.0)
-
-/************************************************************************/
-/*>static void sizeSliders(LxDialog *d, int *ball, int *stick)
-   -----------------------------------------------------------
-*//**
-
-   \param[in]     d        File > Preferences' dialog
-   \param[out]    ball     The ball's radius, in hundredths of an A
-   \param[out]    stick    The stick's
-
-   The Display heading and its Ball size and Stick size sliders, if
-   LxPreferenceSizes() gave them (script entries 1 and 2).
-
--  27.12.26 Original   By: CLAUDE
-*/
-static void sizeSliders(LxDialog *d, int *ball, int *stick)
-{
-   if(!sBallSize || !sStickSize) return;
-   *ball  = LX_CENTI(*sBallSize);
-   *stick = LX_CENTI(*sStickSize);
-   lx_dialog_heading(d, "Display");
-   LxDialogScalePlaces(d, "Ball size", ball, LX_CENTI(sBallRange[0]),
-                       LX_CENTI(sBallRange[1]), 2, "\xc3\x85");
-   LxDialogScalePlaces(d, "Stick size", stick, LX_CENTI(sStickRange[0]),
-                       LX_CENTI(sStickRange[1]), 2, "\xc3\x85");
+   g_free(file);
 }
 
 /************************************************************************/
-/*>static void setSizes(int ball, int stick)
-   -----------------------------------------
+/*>int LxAnimSpeed(void)
+   ---------------------
 *//**
 
-   \param[in]     ball     The ball's radius, in hundredths of an A
-   \param[in]     stick    The stick's
+   \return                 The animation speed: frames a second while a
+                           panel button is held
 
-   After File > Preferences' OK: the sizes set (within their ranges)
-   and, if either changed, the function LxPreferenceSizes() gave
-   called.
-
--  27.12.26 Original   By: CLAUDE
+-  28.12.26 Original   By: CLAUDE
 */
-static void setSizes(int ball, int stick)
+int LxAnimSpeed(void)
 {
-   double b, s;
-
-   if(!sBallSize || !sStickSize) return;
-   b = CLAMP(LX_UNCENTI(ball),  sBallRange[0],  sBallRange[1]);
-   s = CLAMP(LX_UNCENTI(stick), sStickRange[0], sStickRange[1]);
-   if(LX_CENTI(b) == LX_CENTI(*sBallSize) &&
-      LX_CENTI(s) == LX_CENTI(*sStickSize)) return;
-   *sBallSize  = b;
-   *sStickSize = s;
-   if(sSizesChanged) sSizesChanged();
-}
-
-/* File > Preferences: the animation speed, kept in the preferences
-   file; and the ball and stick sizes (LxPreferenceSizes()), kept in
-   mog.def by File > Defaults > Write
-   27.12.26 Ball size and Stick size (By: CLAUDE) */
-void lx_preferences(void)
-{
-   LxDialog *d;
-   int       fps, ball = 0, stick = 0;
    if(!prefs_loaded) prefs_load();
-   fps = anim_fps;
-   d = lx_dialog_new("MoGLi Preferences", NULL);
-   lx_dialog_heading(d, "Animation");
-   lx_dialog_scale(d, "Speed", &fps, FPS_MIN, FPS_MAX, "fps");
-   sizeSliders(d, &ball, &stick);
-   if(lx_dialog_run(d, "_OK", NULL) == LX_OK)
-   {
-      anim_fps = CLAMP(fps, FPS_MIN, FPS_MAX);
-      prefs_save();
-      setSizes(ball, stick);
-   }
-   lx_dialog_free(d);
+   return(anim_fps);
+}
+
+/************************************************************************/
+/*>void LxSetAnimSpeed(int fps)
+   ----------------------------
+*//**
+
+   \param[in]     fps      The animation speed (frames a second), kept
+                           to LX_FPS_MIN ... LX_FPS_MAX
+
+   The preferences file's (ANIMSPEED) as MoGLi reads it, or File >
+   Preferences'. The file is then not read for it again.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxSetAnimSpeed(int fps)
+{
+   prefs_loaded = 1;
+   anim_fps     = CLAMP(fps, LX_FPS_MIN, LX_FPS_MAX);
 }
 
 /* Seconds (from some fixed time): how long things take */
@@ -2256,13 +2246,12 @@ void lx_frame_rate(int fps)
 #define next frame_next
 static void frame_wait(void)
 {
+   static int    told = FALSE;    /* the speed, for MOG_GTK_DEBUG     */
    gint64        period, now = g_get_monotonic_time();
-   if(!prefs_loaded)
-   {
-      prefs_load();
-      if(g_getenv("MOG_GTK_DEBUG"))
-         fprintf(stderr, "MoGLi animation: %d fps\n", anim_fps);
-   }
+   if(!prefs_loaded) prefs_load();
+   if(!told && g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "MoGLi animation: %d fps\n", anim_fps);
+   told = TRUE;
    period = G_USEC_PER_SEC / (frame_fps > 0 ? frame_fps : anim_fps);
    if(next > now && next - now <= period)
    {
@@ -2707,7 +2696,14 @@ struct LxDialog {
    void       *changeData;
    int         loading;
    int         filling;            /* LxDialogFilling()               */
+   /* LxDialogResetButton()s: their functions and data (a script's
+      reset N), and OK's label as LxDialogSetOkLabel() makes it       */
+   void      (*resetFn[16])(LxDialog *d, void *data);
+   void       *resetData[16];
+   int         nreset;
+   char       *okText;
 };
+static void pressReset(LxDialog *d, int reset);
 
 LxDialog *lx_dialog_new(const char *title, const char *text)
 {
@@ -3332,26 +3328,11 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          char *t;
          long  n = strtol(e, &t, 10);
          if(*t == ' ') t++;
-         if(n >= 0 && n < d->nentry && GTK_IS_RANGE(d->entry[n]))
-            gtk_range_set_value(GTK_RANGE(d->entry[n]), atof(t));
-         else if(n >= 0 && n < d->nentry && GTK_IS_COLOR_BUTTON(d->entry[n]))
-         {
-            GdkRGBA c;
-            int     v = script_colour(t);
-            if(v < 0)
-               printf("DIALOG: not a colour: %s\n", t);
-            else
-            {
-               rgba_of(v, &c);
-               gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(d->entry[n]), &c);
-            }
-         }
-         else if(n >= 0 && n < d->nentry &&
-                 GTK_IS_COMBO_BOX(d->entry[n]))        /* item number */
-            gtk_combo_box_set_active(GTK_COMBO_BOX(d->entry[n]),
-                                     atoi(t));
-         else if(n >= 0 && n < d->nentry)
-            gtk_entry_set_text(GTK_ENTRY(d->entry[n]), t);
+         if(n >= 0 && n < d->nentry &&
+            GTK_IS_COLOR_BUTTON(d->entry[n]) && script_colour(t) < 0)
+            printf("DIALOG: not a colour: %s\n", t);
+         else
+            LxDialogSet(d, (int)n, t);
          g_free(e);
       }
       while((e = g_queue_pop_head(&pend_choices)) != NULL)
@@ -3376,11 +3357,15 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
                   GTK_TOGGLE_BUTTON(d->f[i].w), v != 0);
          g_free(e);
       }
+      while(!g_queue_is_empty(&sPendResets))         /* reset N      */
+         pressReset(d,
+                    GPOINTER_TO_INT(g_queue_pop_head(&sPendResets)) - 1);
       r = g_queue_is_empty(&pend_dialogs)
           ? (ok_label ? GTK_RESPONSE_OK : GTK_RESPONSE_CANCEL)
           : GPOINTER_TO_INT(g_queue_pop_head(&pend_dialogs));
       {
-         const char *what = r == GTK_RESPONSE_OK ? "OK" :
+         const char *what = r == GTK_RESPONSE_OK ?
+                               (d->okText ? d->okText : "OK") :
                             r == LX_APPLY ? "Apply" : "Cancel";
          char *plain;
          for(i = 0; i < d->nbutton; i++)
@@ -3590,6 +3575,28 @@ static void fieldChanged(GtkWidget *widget, gpointer data)
 }
 
 /************************************************************************/
+/*>static void colourNotified(GObject *button, GParamSpec *spec,
+                              gpointer data)
+   -------------------------------------------------------------
+*//**
+
+   \param[in]     button   A colour button whose colour has changed
+   \param[in]     spec     Its rgba property (unused)
+   \param[in]     data     Its dialog
+
+   fieldChanged(), for a colour button (chosen, or set by a script or
+   LxDialogSet()).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void colourNotified(GObject *button, GParamSpec *spec,
+                           gpointer data)
+{
+   (void)spec;
+   fieldChanged(GTK_WIDGET(button), data);
+}
+
+/************************************************************************/
 /*>void LxDialogOnChange(LxDialog *d,
                          void (*fn)(LxDialog *d, void *data),
                          void *data)
@@ -3633,6 +3640,10 @@ void LxDialogOnChange(LxDialog *d, void (*fn)(LxDialog *d, void *data),
          g_signal_connect(field->w, "value-changed",
                           G_CALLBACK(fieldChanged), d);
          break;
+      case F_COLOUR:
+         g_signal_connect(field->w, "notify::rgba",
+                          G_CALLBACK(colourNotified), d);
+         break;
       case F_CHOICE:
          for(k = 0; k < field->n; k++)
          {
@@ -3659,6 +3670,297 @@ void LxDialogOnChange(LxDialog *d, void (*fn)(LxDialog *d, void *data),
 int LxDialogFilling(LxDialog *d)
 {
    return(d->filling);
+}
+
+/************************************************************************/
+/*>int LxDialogEntryCount(LxDialog *d)
+   -----------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \return                 Its entries so far: the next one's number
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogEntryCount(LxDialog *d)
+{
+   return(d->nentry);
+}
+
+/************************************************************************/
+/*>void LxDialogSet(LxDialog *d, int entry, const char *text)
+   ----------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     entry    One of its entries, numbered as a script's
+                           entry numbers them
+   \param[in]     text     Its new value: a text field's text, a
+                           slider's value, a drop-down list's item
+                           number (from 0), or a colour button's
+                           colour (#RRGGBB, or 0-15: a standard
+                           colour)
+
+   Sets the field as if the user had (LxDialogOnChange()'s function is
+   called). A colour that is neither, or an entry that does not exist,
+   changes nothing.
+
+-  28.12.26 Original (a script's entry N, from lx_dialog_run())
+                     By: CLAUDE
+*/
+void LxDialogSet(LxDialog *d, int entry, const char *text)
+{
+   GtkWidget *widget;
+   GdkRGBA    rgba;
+   int        colour;
+
+   if(entry < 0 || entry >= d->nentry) return;
+   widget = d->entry[entry];
+   if(GTK_IS_RANGE(widget))
+   {
+      gtk_range_set_value(GTK_RANGE(widget), atof(text));
+   }
+   else if(GTK_IS_COLOR_BUTTON(widget))
+   {
+      if((colour = script_colour(text)) >= 0)
+      {
+         rgba_of(colour, &rgba);
+         gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(widget), &rgba);
+      }
+   }
+   else if(GTK_IS_COMBO_BOX(widget))                   /* item number */
+   {
+      gtk_combo_box_set_active(GTK_COMBO_BOX(widget), atoi(text));
+   }
+   else
+   {
+      gtk_entry_set_text(GTK_ENTRY(widget), text);
+   }
+}
+
+/************************************************************************/
+/*>int LxDialogColour(LxDialog *d, const char *label, int *colour)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     label    The row's label
+   \param[in,out] colour   The colour shown: set by OK (or Apply)
+   \return                 Its entry number (a script sets it with
+                           #RRGGBB)
+
+   A row with a colour button, under the other rows' fields (not lined
+   up with lx_dialog_entries_colour()'s).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogColour(LxDialog *d, const char *label, int *colour)
+{
+   GtkWidget *button;
+   Field     *field;
+   GdkRGBA    rgba;
+
+   if(label) row_label(d, label);
+   rgba_of(*colour, &rgba);
+   button = gtk_color_button_new_with_rgba(&rgba);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(button), FALSE);
+   gtk_color_button_set_title(GTK_COLOR_BUTTON(button),
+                              label ? label : "Colour");
+   gtk_widget_set_halign(button, GTK_ALIGN_START);
+   gtk_grid_attach(GTK_GRID(d->grid), button, 1, d->row++, 1, 1);
+   field        = &d->f[d->nf++];
+   field->kind  = F_COLOUR;
+   field->w     = button;
+   field->value = colour;
+   if(d->nentry < 64) d->entry[d->nentry++] = button;
+   return(d->nentry - 1);
+}
+
+/************************************************************************/
+/*>static void pressReset(LxDialog *d, int reset)
+   ----------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     reset    One of its LxDialogResetButton()s (from 0)
+
+   Calls its function, if there is that button.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void pressReset(LxDialog *d, int reset)
+{
+   if(reset >= 0 && reset < d->nreset && d->resetFn[reset])
+      d->resetFn[reset](d, d->resetData[reset]);
+}
+
+/************************************************************************/
+/*>static void resetClicked(GtkButton *button, gpointer data)
+   ----------------------------------------------------------
+*//**
+
+   \param[in]     button   A Reset button (LxDialogResetButton())
+   \param[in]     data     Its dialog
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void resetClicked(GtkButton *button, gpointer data)
+{
+   pressReset((LxDialog *)data,
+              GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button),
+                                                "lx-reset")));
+}
+
+/************************************************************************/
+/*>int LxDialogResetButton(LxDialog *d,
+                           void (*fn)(LxDialog *d, void *data),
+                           void *data)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     fn       Called with d and data when the button is
+                           pressed: it sets the row's fields
+                           (LxDialogSet())
+   \param[in]     data     For fn
+   \return                 The button's number (from 0): a script's
+                           reset N presses it (after its entries,
+                           choices and toggles are set); -1 if there
+                           are too many
+
+   A Reset button at the right of the row added last, the rows'
+   buttons in a column of their own.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogResetButton(LxDialog *d, void (*fn)(LxDialog *d, void *data),
+                        void *data)
+{
+   GtkWidget *button;
+
+   if(d->nreset >= 16) return(-1);
+   button = gtk_button_new_with_label("Reset");
+   gtk_widget_set_halign(button, GTK_ALIGN_START);
+   gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
+   gtk_widget_set_margin_start(button, 6);
+   g_object_set_data(G_OBJECT(button), "lx-reset",
+                     GINT_TO_POINTER(d->nreset));
+   g_signal_connect(button, "clicked", G_CALLBACK(resetClicked), d);
+   gtk_grid_attach(GTK_GRID(d->grid), button, d->wide + 1, d->row - 1,
+                   1, 1);
+   d->resetFn[d->nreset]   = fn;
+   d->resetData[d->nreset] = data;
+   return(d->nreset++);
+}
+
+/************************************************************************/
+/*>static int fieldDiffers(Field *field)
+   -------------------------------------
+*//**
+
+   \param[in]     field    A dialog's field
+   \return                 TRUE if what it shows is not what it was
+                           filled from (its buffer or value)
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int fieldDiffers(Field *field)
+{
+   GdkRGBA rgba;
+   char   *text;
+   int     differs = FALSE, k;
+
+   switch(field->kind)
+   {
+   case F_ENTRY:
+      text    = g_strstrip(g_strdup(field->buf));
+      differs = strcmp(text, gtk_entry_get_text(GTK_ENTRY(field->w)));
+      g_free(text);
+      break;
+   case F_TOGGLE:
+      differs = !gtk_toggle_button_get_active(
+                    GTK_TOGGLE_BUTTON(field->w)) != !*field->value;
+      break;
+   case F_SCALE:
+      differs = (int)(gtk_range_get_value(GTK_RANGE(field->w)) + 0.5)
+                != *field->value;
+      break;
+   case F_COLOUR:
+      gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(field->w), &rgba);
+      differs = (colour_of(&rgba) & 0xFFFFFF) !=
+                (int)lx_rgb(*field->value);
+      break;
+   case F_COMBO:
+      differs = gtk_combo_box_get_active(GTK_COMBO_BOX(field->w))
+                != *field->value;
+      break;
+   case F_CHOICE:
+      for(k = 0; k < field->n; k++)
+      {
+         if(gtk_toggle_button_get_active(
+               GTK_TOGGLE_BUTTON(field->radio[k])))
+            differs = field->values[k] != *field->value;
+      }
+      break;
+   }
+   return(differs);
+}
+
+/************************************************************************/
+/*>int LxDialogChanged(LxDialog *d)
+   --------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \return                 TRUE if any field shows other than what it
+                           was filled from: changed by the user, a
+                           script or a Reset button
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogChanged(LxDialog *d)
+{
+   int i;
+
+   for(i = 0; i < d->nf; i++)
+   {
+      if(fieldDiffers(&d->f[i])) return(TRUE);
+   }
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>void LxDialogSetOkLabel(LxDialog *d, const char *label)
+   -------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog, run with an OK button
+   \param[in]     label    Its new label (_ before its mnemonic)
+
+   Relabels the OK button, as it is and if the dialog is run again; a
+   script's DIALOG line names it so.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogSetOkLabel(LxDialog *d, const char *label)
+{
+   GtkWidget *button;
+   int        i, k;
+
+   g_free(d->okText);
+   d->okText = g_strdup(label);
+   for(i = k = 0; d->okText[i]; i++)        /* without the mnemonic _ */
+   {
+      if(d->okText[i] != '_') d->okText[k++] = d->okText[i];
+   }
+   d->okText[k] = '\0';
+   button = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg),
+                                               GTK_RESPONSE_OK);
+   if(button)
+   {
+      gtk_button_set_label(GTK_BUTTON(button), label);
+      gtk_button_set_use_underline(GTK_BUTTON(button), TRUE);
+   }
 }
 
 /************************************************************************/
@@ -3841,6 +4143,7 @@ void lx_dialog_free(LxDialog *d)
 {
    int i;
    for(i = 0; i < d->nf; i++) g_free(d->f[i].radio);
+   g_free(d->okText);
    gtk_widget_destroy(d->dlg);
    g_free(d);
    pump();
@@ -4339,6 +4642,8 @@ static void script_command(char *line)
       g_queue_push_tail(&pend_choices, g_strdup(arg));
    else if(!strcmp(cmd, "toggle"))
       g_queue_push_tail(&sPendToggles, g_strdup(arg));
+   else if(!strcmp(cmd, "reset"))
+      g_queue_push_tail(&sPendResets, GINT_TO_POINTER(atoi(arg) + 1));
    else if(!strcmp(cmd, "button"))
    {
       if(a < 0 || a >= npanel || busy || !on_gadget) return;

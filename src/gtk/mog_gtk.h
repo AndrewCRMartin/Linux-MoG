@@ -283,20 +283,40 @@ void             LxDialogToggleRight(LxDialog *d, const char *label,
 int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
                                  int min, int max, const char *unit);
 /* The same, each step 10^-places, shown with those decimal places */
+/* A field set as the user might (a text field's text, a slider's
+   value, a list's item number, a colour as #RRGGBB); a colour
+   button's row; a Reset button at the right of the last row, its
+   function setting the row's fields (a script's reset N); TRUE if any
+   field shows other than it was filled from; OK's label changed
+   (28.12.26 By: CLAUDE) */
+void             LxDialogSet(LxDialog *d, int entry, const char *text);
+int              LxDialogColour(LxDialog *d, const char *label,
+                                int *colour);
+int              LxDialogResetButton(LxDialog *d,
+                                     void (*fn)(LxDialog *d,
+                                                void *data),
+                                     void *data);
+int              LxDialogChanged(LxDialog *d);
+int              LxDialogEntryCount(LxDialog *d);
+void             LxDialogSetOkLabel(LxDialog *d, const char *label);
 int              LxDialogScalePlaces(LxDialog *d, const char *label,
                                      int *value, int min, int max,
                                      int places, const char *unit);
-/* File > Preferences: the animation speed (frames a second while a
- * panel button is held, 2 to 50, 10 at first), kept in
- * $XDG_CONFIG_HOME/mog/preferences */
-void             lx_preferences(void);
-/* File > Preferences' Display sliders, Ball size and Stick size: the
-   radii (A) they set, their ranges, and what is called (to redraw)
-   when OK changes them */
-void             LxPreferenceSizes(double *ball, double ballMin,
-                                   double ballMax, double *stick,
-                                   double stickMin, double stickMax,
-                                   void (*changed)(void));
+/* The preferences (File > Preferences, src/mogli/prefs.c;
+   28.12.26 By: CLAUDE): the file (~/.config/mogli/preferences, or
+   MOG_DATA's, or MOG_GTK_PREFS's) to read (saving FALSE) or write,
+   to g_free(); TRUE if a file is in the .ini form of before; and the
+   animation speed, frames a second while a panel button is held
+   (ANIMSPEED) */
+#define LX_FPS_MIN     2
+#define LX_FPS_MAX     50
+#define LX_FPS_DEFAULT 10
+char            *LxPrefsFile(int saving);
+int              LxPrefsOld(const char *file);
+int              LxAnimSpeed(void);
+void             LxSetAnimSpeed(int fps);
+/* The display made width x height now, the window resized around it */
+void             LxSetDisplaySize(int width, int height);
 /* A GTK-only item in menu number menu, before the item labelled before
  * (NULL: at the end); the Amiga menus' item numbers stay as they were.
  * With fn NULL, the item has a sub-menu, which lx_submenu_add() fills */

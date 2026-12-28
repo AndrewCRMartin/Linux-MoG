@@ -580,6 +580,10 @@ static void LxResized(int width, int height)
 /* GTK: mog [FILE]: FILE (.mog, .pdb, .ent or .cssr) is read at the start */
 int LxLoadFile(char *file);
 static char *LxStartFile = NULL;
+/* The display's size by default: what makes the whole window 800 x 600
+   on this screen (OpenDisplay(); File > Preferences' Reset) */
+int gDefaultDisplayWidth  = 800,
+    gDefaultDisplayHeight = 600;
 static void LxArgs(int argc, char **argv)
 {
    char *me = strrchr(argv[0],'/') ? strrchr(argv[0],'/') + 1 : argv[0];
@@ -790,20 +794,22 @@ OpenDisplay(void)
                  logo_iff_num_planes);
 
    /* Without DISPLAY in mog.def the whole window (the panel too) is
-      800 x 600; either way, no bigger than the screen has room for */
+      800 x 600; either way, no bigger than the screen has room for.
+      The default's size is kept for File > Preferences (28.12.26) */
+   lx_window_size(800,600,&gDefaultDisplayWidth,&gDefaultDisplayHeight);
    if(DispOverride) lx_fit_display(&ScrWidth,&ScrHeight);
-   else             lx_window_size(800,600,&ScrWidth,&ScrHeight);
+   else
+   {
+      ScrWidth  = gDefaultDisplayWidth;
+      ScrHeight = gDefaultDisplayHeight;
+   }
    ScreenWidth   = ScrWidth + 100;
    HalfScrWidth  = ScrWidth/2.0;
    HalfScrHeight = ScrHeight/2.0;
-   /* File > Preferences, before Quit */
-   lx_menu_add(MENU_FILE,"Quit","Preferences",lx_preferences);
+   /* File > Preferences, before Quit (prefs.c; 28.12.26 By: CLAUDE) */
+   lx_menu_add(MENU_FILE,"Quit","Preferences",LxPreferences);
    /* File: MoG exports, User, Convert and Defaults hidden (28.12.26)  */
    hideFileItems();
-   /* Its Ball size and Stick size (ballstick.c; 27.12.26 By: CLAUDE) */
-   LxPreferenceSizes(&gBallRadius,LX_BALL_RADIUS_MIN,
-                     LX_BALL_RADIUS_MAX,&gBondRadius,0.0,
-                     LX_BOND_RADIUS_MAX,LxSizesChanged);
    /* File > Plot is a requester (plot.c: PNG, PDF, PostScript and
       HPGL, the paper and pixels), not a sub-menu; File > Print (Ctrl+P)
       after it (28.12.26 By: CLAUDE)
@@ -915,11 +921,14 @@ QuitProgram(APTR object)
    If a file is opened, it calls the interpreter with the setup flag set
    and closes the file again.
    19.05.92 ANSIed and documented
+   28.12.26 Linux: the preferences file first (File > Preferences;
+            prefs.c), which mog.def can override (By: CLAUDE)
 */
 ReadDefaults(void)
 {
    struct FileHandle *fh = NULL;
 
+   LxReadPreferences();
    if(fh=(struct FileHandle *)Open("mog.def",MODE_OLDFILE))
    {  /* Try this directory */
       Interpret(fh,1);

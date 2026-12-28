@@ -140,25 +140,57 @@ panel's and status bar's colour).
     and src/cpk/main.c. (ctest mog_gtk and
     companions_gtk; scripts press a shortcut with "key <Control>q".)
   - File > Preferences (GTK only, before Quit; it is not in the Amiga
-    menus, so their item numbers are unchanged) sets the animation
-    speed with a slider, 2 to 50 fps. OK keeps it, in
-    $MOG_DATA/preferences if MOG_DATA is set (see "MoGLi's data
-    directory" below), else in $XDG_CONFIG_HOME/mog/preferences
-    (~/.config/mogli/preferences). They are read from $MOG_DATA if there,
-    else from ~/.config/mogli (or ~/.config/mog, from before MoG was
-    renamed MoGLi, until they are first saved). (The tests use
-    MOG_GTK_PREFS=file.) Under Display, its Ball size slider sets Ball
-    and Stick's spheres' radius, 0.10A to 0.75A (0.30A at first), and
-    Stick size the bonds' (cylinders') radius, in Wireframe and Ball
-    and Stick, 0.00A to 0.75A (0.00A at first): at 0.00A, and whenever
-    a bond would be thinner, it is drawn a pixel across. Both go in
-    hundredths of an Angstrom; OK redraws the display with them. They
-    are not kept with the speed but in mog.def, as BALLRADIUS r and
-    STICKRADIUS r (A): File > Defaults > Write writes them, and mog.def
-    (at the start) and Defaults > Read read them, kept to those ranges.
-    (LxPreferenceSizes(), LxDialogScalePlaces(): src/gtk/mog_gtk.c;
-    gBallRadius, gBondRadius: src/mogli/ballstick.c; ctest mog_gtk:
-    measured in the picture, written, read, kept to their ranges.)
+    menus, so their item numbers are unchanged) sets the defaults MoGLi
+    starts with:
+      Animation     Speed: frames a second while a panel button is held
+                    (2-50, 10 at first)
+      Display       Ball size, Stick size (Ball and Stick's spheres'
+                    radius, 0.10-0.75A, 0.30A at first; the bonds'
+                    cylinders' radius, 0.00-0.75A, 0.00A at first, a
+                    bond then drawn a pixel across); Size, the display's
+                    X and Y in pixels (at first what makes the whole
+                    window 800 x 600, on that screen); Background and
+                    Drawing colour (the colour atoms and bonds are drawn
+                    in at first)
+      Labels        Colour, Font and Style, and Size, as Display >
+                    Labels > Style offers them
+      Depth cueing  Dimming (%) and Gradual dimming
+      Steps         Rotate (degrees), Translate (units) and Magnify (x)
+    Size, the three colours, the Font (with its Size) and each step
+    have a Reset button, which gives back the hard-coded default: 800 x
+    600's display, standard colours 0, 1 and 13 (black, orange and
+    light blue in the built-in palette; S:mog.def's PEN lines change
+    them, as ~/.config/amiga/S/mog.def's make them black, green and
+    white), Courier Regular 8 points, and 15, 1 and 1.1. While anything
+    shows other than it did, OK is labelled Save: Save writes them all
+    to the preferences file and makes those changed take effect now
+    (the window is resized; a new drawing colour recolours the atoms
+    and bonds in the old one); those not changed are left as they are
+    in this session (as Display > Background Colour made the
+    background, say). The file is $MOG_DATA/preferences if MOG_DATA is
+    set (see "MoGLi's data directory" below), else
+    ~/.config/mogli/preferences ($XDG_CONFIG_HOME/mogli). It is read at
+    the start, before mog.def (which can override it), from $MOG_DATA
+    if there, else from ~/.config/mogli (or ~/.config/mog, from before
+    MoG was renamed MoGLi, until it is first saved). It holds mog.def's
+    commands, a keyword and its values a line ('!' starts a comment);
+    Save writes ANIMSPEED fps, DISPLAY x y (the display's width + 100,
+    as mog.def's), BACKCOLOUR, COLOUR and LABELPEN #RRGGBB, LABELFONT
+    (a PostScript name) and LABELSIZE, DIMMING and DIMSTYLE GRADUAL or
+    STEP, ROTSTEP, TRANSSTEP and MAGSTEP, and BALLRADIUS and
+    STICKRADIUS, keeping the file's other lines. ANIMSPEED and COLOUR
+    are new commands, which mog.def and colour files may use too. A
+    file from before 28.12.26, an .ini file ("[Animation]", "fps=10"),
+    still gives the speed, and the first Save rewrites it in this form.
+    The window cannot be shorter than the panel of buttons beside the
+    display, as with mog.def's DISPLAY. (The tests use
+    MOG_GTK_PREFS=file; a script's "reset N" presses Reset button N.
+    src/mogli/prefs.c; LxDialogResetButton(), LxDialogColour(),
+    LxDialogChanged(), LxDialogSetOkLabel(), LxSetDisplaySize():
+    src/gtk/mog_gtk.c; gBallRadius, gBondRadius: src/mogli/ballstick.c;
+    ctest mog_gtk: saved as given, read at the start, the Resets, taken
+    effect now, other lines kept, mog.def overriding; the sizes
+    measured in the picture.)
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 

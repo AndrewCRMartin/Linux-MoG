@@ -388,7 +388,7 @@ DoMake(int atom1,
    if (j < MAXLINK && mol[atom1].link[j] == 0)
    {
       mol[atom1].link[j]   = offset;
-      mol[atom1].colour[j] = LxColour(1);   /* standard colour 1 */
+      mol[atom1].colour[j] = LxColour(gDrawColour); /* COLOUR, Preferences */
    }
    else     /* That link array WAS full, so make the link the other way */
    {
@@ -398,7 +398,7 @@ DoMake(int atom1,
       if (j < MAXLINK && mol[atom2].link[j] == 0)
       {
          mol[atom2].link[j]   = -offset;
-         mol[atom2].colour[j] = LxColour(1);
+         mol[atom2].colour[j] = LxColour(gDrawColour);
       }
       else
       {

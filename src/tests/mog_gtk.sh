@@ -369,20 +369,23 @@ printf 'entry 0 50\ndialog cancel\nmenu File/Preferences\nquit 0\n' > p.txt
 prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> Cancel' || fail "Cancel"
 [ ! -e config/mogli/preferences ] || fail "Cancel saved the preferences"
 printf 'entry 0 50\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
-prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' || fail "OK"
-grep -qx 'fps=50' config/mogli/preferences || fail "fps not saved"
+prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' || fail "Save"
+grep -qx 'ANIMSPEED *50' config/mogli/preferences || fail "fps not saved"
 ms=$(hold); echo "20 frames at 50 fps: $ms ms"
 [ "$ms" -ge 360 ] || fail "50 fps too fast"
 grep -qx 'MoGLi animation: 50 fps' hold.out || fail "50 fps not in use"
 printf 'entry 0 99\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
-prun p.txt > /dev/null
-grep -qx 'fps=50' config/mogli/preferences || fail "fps over 50 accepted"
+prun p.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' ||
+   fail "99 fps (50) not unchanged: OK"
+grep -qx 'ANIMSPEED *50' config/mogli/preferences ||
+   fail "fps over 50 accepted"
 rm -r config
 # Without MOG_GTK_PREFS: ~/.config/mogli/preferences, or with MOG_DATA set
 # that directory's preferences, read first and always written
 printf 'entry 0 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
-grep -qx 'fps=30' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
+grep -qx 'ANIMSPEED *30' xdg/mogli/preferences ||
+   fail "not saved in ~/.config/mogli"
 [ ! -e xdg/mog ] || fail "saved in ~/.config/mog"
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
@@ -391,8 +394,9 @@ grep -qx 'MoGLi animation: 30 fps' hold.out ||
 printf 'entry 0 20\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    prun p.txt > /dev/null)
-grep -qx 'fps=20' data/preferences  || fail "not saved in MOG_DATA"
-grep -qx 'fps=30' xdg/mogli/preferences || fail "~/.config/mogli's changed"
+grep -qx 'ANIMSPEED *20' data/preferences  || fail "not saved in MOG_DATA"
+grep -qx 'ANIMSPEED *30' xdg/mogli/preferences ||
+   fail "~/.config/mogli's changed"
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_DATA=$PWD/data \
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out)
 grep -qx 'MoGLi animation: 20 fps' hold.out || fail "MOG_DATA's not read first"
@@ -406,13 +410,162 @@ grep -qx 'MoGLi animation: 40 fps' hold.out ||
    fail "~/.config/mog's preferences not read with no ~/.config/mogli"
 printf 'entry 0 25\ndialog ok\nmenu File/Preferences\nquit 0\n' > p.txt
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg prun p.txt > /dev/null)
-grep -qx 'fps=25' xdg/mogli/preferences || fail "not saved in ~/.config/mogli"
+grep -qx 'ANIMSPEED *25' xdg/mogli/preferences ||
+   fail "not saved in ~/.config/mogli"
+grep -q '^\[' xdg/mogli/preferences && fail "saved as an .ini file"
 grep -qx 'fps=40' xdg/mog/preferences || fail "~/.config/mog's changed"
 (unset MOG_GTK_PREFS; XDG_CONFIG_HOME=$PWD/xdg MOG_GTK_DEBUG=1 \
    prun hold.txt > hold.out)
 grep -qx 'MoGLi animation: 25 fps' hold.out ||
    fail "~/.config/mogli's preferences not read before ~/.config/mog's"
 rm -r xdg
+
+# File > Preferences' defaults, kept in the preferences file as mog.def
+# keeps them: entries 0 Speed, 1-2 Ball and Stick size, 3-4 Size (the
+# display), 5 Background, 6 Drawing colour, 7 the labels' Colour, 8-9
+# Font and Style, 10 Size, 11 Dimming (toggle 0 Gradual dimming), 12-14
+# Rotate, Translate and Magnify; Reset buttons 0 Size, 1-3 the colours,
+# 4 the font, 5-7 the steps. OK becomes Save when anything changes
+ppref() {              # ppref FILE SCRIPT: a run with that preferences
+   MOG_GTK_PREFS=$PWD/$1 prun "$2"
+}
+pngcol() {             # pngcol PNG: its size and two commonest colours
+                       # (- if there is one)
+   python3 -I - "$1" <<'EOS'
+import sys, zlib, struct
+d = open(sys.argv[1], 'rb').read()
+w, h = struct.unpack('>II', d[16:24])
+idat, p = b'', 8
+while p < len(d):
+    n = struct.unpack('>I', d[p:p+4])[0]
+    if d[p+4:p+8] == b'IDAT': idat += d[p+8:p+8+n]
+    p += 12 + n
+raw, bpp = zlib.decompress(idat), d[25] == 6 and 4 or 3
+rows, prev, stride = [], bytearray(w * bpp), w * bpp
+for y in range(h):
+    f, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:
+                                                 (y + 1) * (stride + 1)])
+    for i in range(stride):
+        a = line[i - bpp] if i >= bpp else 0
+        b, c = prev[i], prev[i - bpp] if i >= bpp else 0
+        if f == 1: line[i] = (line[i] + a) & 255
+        elif f == 2: line[i] = (line[i] + b) & 255
+        elif f == 3: line[i] = (line[i] + (a + b) // 2) & 255
+        elif f == 4:
+            pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+            pr = a if pa <= pb and pa <= pc else b if pb <= pc else c
+            line[i] = (line[i] + pr) & 255
+    rows.append(line); prev = line
+count = {}
+for line in rows:
+    for i in range(0, stride, bpp):
+        k = '%02X%02X%02X' % tuple(line[i:i + 3])
+        count[k] = count.get(k, 0) + 1
+top = sorted(count, key=count.get, reverse=True) + ['-']
+print('%dx%d %s %s' % (w, h, top[0], top[1]))
+EOS
+}
+mkdir -p pf
+printf 'dialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+ppref pf/a pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' &&
+   [ ! -e pf/a ] || fail "Preferences: unchanged, OK saved"
+printf '%s\n' 'entry 0 20' 'entry 1 40' 'entry 2 10' 'entry 3 500' \
+   'entry 4 400' 'entry 5 #102030' 'entry 6 #FF8000' 'entry 7 #FFFF00' \
+   'entry 8 1' 'entry 9 3' 'entry 10 12' 'entry 11 50' 'toggle 0 1' \
+   'entry 12 5' 'entry 13 2' 'entry 14 1.5' 'dialog ok' \
+   'menu File/Preferences' 'quit 0' > pf.txt
+ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
+   fail "Preferences: changed, not Save"
+cat > pf/want <<'EOS'
+! MoGLi preferences (File > Preferences); as mog.def
+! DISPLAY: the display's width + 100, and height
+ANIMSPEED   20
+DISPLAY     600 400
+BACKCOLOUR  #102030
+COLOUR      #FF8000
+LABELPEN    #FFFF00
+LABELFONT   Times-BoldItalic
+LABELSIZE   12
+DIMMING     50
+DIMSTYLE    GRADUAL
+ROTSTEP     5
+TRANSSTEP   2
+MAGSTEP     1.5
+BALLRADIUS  0.40
+STICKRADIUS 0.10
+EOS
+cmp -s pf/b pf/want || fail "Preferences: not saved as given"
+# Read at the start: the same again is no change (OK); one change
+# saves the rest as read. The background and drawing colour as they
+# say, from the start
+cp pf/b pf/c
+printf 'dialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+ppref pf/c pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' ||
+   fail "Preferences: not read at the start"
+printf 'entry 13 3\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+ppref pf/c pf.txt > /dev/null
+sed 's/^TRANSSTEP   2$/TRANSSTEP   3/' pf/want | cmp -s - pf/c ||
+   fail "Preferences: one change did not keep the rest"
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\npng pf/s.png\nquit 0\n' \
+   > pf.txt
+ppref pf/c pf.txt > /dev/null
+set -- $(pngcol pf/s.png)
+[ "$2" = 102030 ] || fail "Preferences: BACKCOLOUR not used ($2)"
+grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
+   fail "Preferences: COLOUR not used ($3)"
+# Resets: the hard-coded defaults (the display's, what makes the window
+# 800 x 600 on this screen: MoGLi's debug line says; the colours
+# standard colours 0, 1 and 13, as the built-in palette has them here,
+# with no S:mog.def's PEN lines)
+printf '%s\n' 'reset 0' 'reset 1' 'reset 2' 'reset 3' 'reset 4' \
+   'reset 5' 'reset 6' 'reset 7' 'dialog ok' 'menu File/Preferences' \
+   'quit 0' > pf.txt
+MOG_GTK_DEBUG=1 ppref pf/c pf.txt > pf/out
+size=$(sed -n 's/^MoGLi window: work area.*: display \([0-9]*\) x \([0-9]*\)$/\1 \2/p' \
+       pf/out | head -1)
+set -- $size
+printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
+   "! DISPLAY: the display's width + 100, and height" 'ANIMSPEED   20' \
+   "DISPLAY     $(($1 + 100)) $2" 'BACKCOLOUR  #000000' \
+   'COLOUR      #FF9900' 'LABELPEN    #33DDFF' 'LABELFONT   Courier' \
+   'LABELSIZE   8' 'DIMMING     50' 'DIMSTYLE    GRADUAL' \
+   'ROTSTEP     15' 'TRANSSTEP   1' 'MAGSTEP     1.1' \
+   'BALLRADIUS  0.40' 'STICKRADIUS 0.10' | cmp -s - pf/c ||
+   fail "Preferences: the Resets"
+# Save: those changed take effect now (the display's size, background,
+# and the atoms and bonds in the drawing colour)
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'png pf/n0.png' 'entry 3 600' 'entry 4 560' 'entry 5 #402000' \
+   'entry 6 #0000FF' 'dialog ok' 'menu File/Preferences' 'wait' \
+   'png pf/n1.png' 'quit 0' > pf.txt
+ppref pf/d pf.txt > /dev/null
+set -- $(pngcol pf/n0.png)
+[ "$2" = 000000 ] && [ "${3:0:4}" != 0000 ] ||
+   fail "Preferences: not black, and not blue, at first ($*)"
+set -- $(pngcol pf/n1.png)
+[ "$1" = 600x560 ] && [ "$2" = 402000 ] && [ "${3:0:4}" = 0000 ] ||
+   fail "Preferences: Save did not take effect now ($*)"
+# The file's other lines are kept (an .ini file's are not), and
+# mog.def, read after it, overrides it
+printf '! mine\nATOM CA #FF0000\nANIMSPEED 30\n' > pf/e
+printf 'entry 12 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+ppref pf/e pf.txt > /dev/null
+grep -qx '! mine' pf/e && grep -qx 'ATOM CA #FF0000' pf/e &&
+   grep -qx 'ANIMSPEED   30' pf/e && grep -qx 'ROTSTEP     30' pf/e &&
+   [ "$(grep -ci '^ANIMSPEED' pf/e)" = 1 ] ||
+   fail "Preferences: the file's other lines not kept"
+printf '[Animation]\nfps=40\n' > pf/f
+printf 'entry 12 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+ppref pf/f pf.txt > /dev/null
+grep -qx 'ANIMSPEED   40' pf/f && ! grep -q 'fps\|^\[' pf/f ||
+   fail "Preferences: an .ini file not saved as mog.def's"
+mkdir -p pf/dir && printf 'BACKCOLOUR #203040\n' > pf/dir/mog.def
+printf 'png s.png\nquit 0\n' > pf/dir/s.txt
+(cd pf/dir && MOG_GTK_PREFS=$WORK/pf/c AMIGA_ROOT=$WORK/amiga \
+   MOG_GTK_SCRIPT=s.txt timeout 60 "$PROG" > /dev/null 2>&1)
+set -- $(pngcol pf/dir/s.png)
+[ "$2" = 203040 ] || fail "Preferences: mog.def does not override ($2)"
+rm -r pf pf.txt
 
 # Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
 # EHB are Amiga screen modes), and a Run button that takes the settings
@@ -1430,6 +1583,7 @@ printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
    'png bsb.png' 'menu Render/Display As/Wireframe' 'png bsc.png' \
    'quit 0' > bs2.txt
 prun bs2.txt > bs2.out || fail "Ball and Stick sizes run"
+rm -r config          # Save wrote the preferences: not for what follows
 cmp -s bsa.png bsn.png || fail "Preferences Cancel changed the sizes"
 python3 -I - bs2.out "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys

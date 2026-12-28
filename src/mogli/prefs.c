@@ -1,0 +1,769 @@
+/************************************************************************/
+/**
+
+   Program:    MoGLi
+   \file       prefs.c
+
+   \version    V1.0.0
+   \date       28.12.26
+   \brief      File > Preferences: the defaults MoGLi starts with
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   The preferences file (~/.config/mogli/preferences, or MOG_DATA's:
+   LxPrefsFile()) is read at the start, before mog.def, which can
+   override it. It holds mog.def's commands, a keyword and its values
+   a line ('!' starts a comment): any of them, though File >
+   Preferences writes these:
+
+      ANIMSPEED    frames a second while a panel button is held
+      DISPLAY      the display's width + 100 (as mog.def's) and height
+      BACKCOLOUR   the background's colour (#RRGGBB)
+      COLOUR       the colour atoms and bonds are drawn in at first
+      LABELPEN     the labels' colour
+      LABELFONT    their font (a PostScript name) and LABELSIZE size
+      DIMMING      depth cueing's dimming (%), and DIMSTYLE GRADUAL
+                   or STEP
+      ROTSTEP, TRANSSTEP, MAGSTEP   the steps (degrees, units, x)
+      BALLRADIUS, STICKRADIUS       Ball and Stick's radii (A)
+
+   The requester shows these defaults: hard-coded (main.c and
+   others), then as the file sets them. A Reset button gives back a
+   hard-coded one. When anything differs, OK becomes Save, which
+   writes them all (keeping the file's other lines) and makes those
+   changed take effect now as well.
+
+**************************************************************************
+
+   Usage:
+   ======
+   LxReadPreferences() from ReadDefaults(); LxPreferences() is File >
+   Preferences.
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    28.12.26 Original (File > Preferences was lx_preferences()
+                      in mog_gtk.c: the animation speed, in an .ini
+                      file, and the ball and stick sizes)   By: CLAUDE
+
+*************************************************************************/
+/* Includes
+*/
+#include <stdio.h>
+#include <string.h>
+#include <strings.h>
+#include <ctype.h>
+#include <math.h>
+#include <glib.h>
+#include <glib/gstdio.h>
+
+#include "includes.h"
+#include "mog.h"
+
+/************************************************************************/
+/* Defines and macros
+*/
+#define LX_DISPLAY_MIN   200         /* the display's least size, and  */
+#define LX_DISPLAY_MAX   10000       /* its greatest (pixels)          */
+#define LX_ROT_DEFAULT   15.0        /* the steps at first             */
+#define LX_TRANS_DEFAULT 1.0
+#define LX_MAG_DEFAULT   1.1
+#define LX_DIM_DEFAULT   33          /* depth cueing's dimming (%)     */
+#define LX_DRAW_DEFAULT  1           /* standard colour 1               */
+#define LX_LABEL_DEFAULT 13          /* standard colour 13              */
+#define LX_FONT_DEFAULT  "Courier"
+#define LX_SIZE_DEFAULT  8           /* points                         */
+#define LX_NUMBER        16          /* a number's text                */
+
+/* An Angstrom size in hundredths (the sliders'), and back             */
+#define LX_CENTI(a)      ((int)floor((a) * 100.0 + 0.5))
+#define LX_UNCENTI(c)    ((c) / 100.0)
+
+/************************************************************************/
+/* Globals
+*/
+typedef struct
+{
+   int    anim,                      /* frames a second                */
+          width, height,             /* the display (0: the default)   */
+          back, draw, label,         /* colours                        */
+          family, style, size,       /* the labels' font               */
+          dimming, gradual,
+          ball, stick;               /* hundredths of an A             */
+   double rot, trans, mag;
+}  LXPREFS;
+
+/* The requester's entries' numbers (a script's), as it adds them      */
+typedef struct
+{
+   int width, back, draw, label, family, size, rot, trans, mag;
+}  LXPREFENTRIES;
+
+static LXPREFS       sPrefs;         /* the defaults (the file's)      */
+static int           sRead = FALSE;  /* sPrefs set                     */
+static LXPREFENTRIES sEntry;
+static int           sChanged;       /* a field differs from before    */
+
+/* The keywords File > Preferences writes: the file's lines with them
+   are replaced, its others kept */
+static const char *const sKeywords[] =
+{
+   "ANIMSPEED", "DISPLAY", "BACKCOLOUR", "COLOUR", "LABELPEN",
+   "LABELFONT", "LABELSIZE", "DIMMING", "DIMSTYLE", "ROTSTEP",
+   "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", NULL
+};
+#define LX_PREFS_HEAD1 "! MoGLi preferences (File > Preferences); " \
+                       "as mog.def"
+#define LX_PREFS_HEAD2 "! DISPLAY: the display's width + 100, " \
+                       "and height"
+
+/************************************************************************/
+/* Prototypes
+*/
+static void currentPrefs(LXPREFS *prefs);
+static int  ourLine(const char *line);
+static void writePrefs(FILE *fp, const LXPREFS *prefs);
+static int  savePrefs(const LXPREFS *prefs);
+static void setColourText(LxDialog *d, int entry, int colour);
+static void resetDisplay(LxDialog *d, void *data);
+static void resetColour(LxDialog *d, void *data);
+static void resetFont(LxDialog *d, void *data);
+static void resetStep(LxDialog *d, void *data);
+static void prefsChanged(LxDialog *d, void *data);
+static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
+                           char *height);
+static void addLabelRows(LxDialog *d, LXPREFS *prefs);
+static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER]);
+static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
+                      const char *width, const char *height);
+static void applyColours(const LXPREFS *now, const LXPREFS *old);
+static void applyPrefs(const LXPREFS *now, const LXPREFS *old);
+static int  prefsDialog(LXPREFS *prefs);
+
+/************************************************************************/
+/*>static void currentPrefs(LXPREFS *prefs)
+   ----------------------------------------
+*//**
+
+   \param[out]    prefs    The settings as they are (the display: as
+                           DISPLAY gave it, else 0, the default; the
+                           colours as given: standard colours 0-15
+                           are known only when the display is open)
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void currentPrefs(LXPREFS *prefs)
+{
+   prefs->anim    = LxAnimSpeed();
+   prefs->width   = DispOverride ? ScrWidth  : 0;
+   prefs->height  = DispOverride ? ScrHeight : 0;
+   prefs->back    = LxBackground;
+   prefs->draw    = gDrawColour;
+   prefs->label   = labelpen;
+   LxLabelFontParse(labelfont, &prefs->family, &prefs->style);
+   prefs->size    = labelsize;
+   prefs->dimming = LxDimming;
+   prefs->gradual = gGradualDim;
+   prefs->ball    = LX_CENTI(gBallRadius);
+   prefs->stick   = LX_CENTI(gBondRadius);
+   prefs->rot     = rotstep;
+   prefs->trans   = transstep;
+   prefs->mag     = magstep;
+}
+
+/************************************************************************/
+/*>void LxReadPreferences(void)
+   ----------------------------
+*//**
+
+   Reads the preferences file (mog.def's commands, as at the start),
+   if there is one in this form (one of before 28.12.26, an .ini file,
+   gives the animation speed alone: mog_gtk.c), and keeps the
+   defaults it leaves for File > Preferences. Call before mog.def is
+   read.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxReadPreferences(void)
+{
+   struct FileHandle *fh;
+   char              *file = LxPrefsFile(FALSE);
+
+   if(!LxPrefsOld(file) &&
+      (fh = (struct FileHandle *)Open(file, MODE_OLDFILE)) != NULL)
+   {
+      Interpret(fh, 1);
+      Close((BPTR)fh);
+   }
+   g_free(file);
+   currentPrefs(&sPrefs);
+   sRead = TRUE;
+}
+
+/************************************************************************/
+/*>static int ourLine(const char *line)
+   ------------------------------------
+*//**
+
+   \param[in]     line     A line of the preferences file
+   \return                 TRUE if File > Preferences writes it: its
+                           heading, or a line with one of sKeywords
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int ourLine(const char *line)
+{
+   size_t length;
+   int    i;
+
+   while(*line == ' ' || *line == '\t') line++;
+   if(!strncmp(line, LX_PREFS_HEAD1, strlen(LX_PREFS_HEAD1)) ||
+      !strncmp(line, LX_PREFS_HEAD2, strlen(LX_PREFS_HEAD2)))
+   {
+      return(TRUE);
+   }
+   for(length = 0; line[length] && !isspace((unsigned char)line[length]);
+       length++);
+   for(i = 0; sKeywords[i]; i++)
+   {
+      if(length == strlen(sKeywords[i]) &&
+         !strncasecmp(line, sKeywords[i], length))
+      {
+         return(TRUE);
+      }
+   }
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>static void writePrefs(FILE *fp, const LXPREFS *prefs)
+   ------------------------------------------------------
+*//**
+
+   \param[in]     fp       The preferences file, being written
+   \param[in]     prefs    The defaults
+
+   Writes the heading and a line for each of sKeywords.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void writePrefs(FILE *fp, const LXPREFS *prefs)
+{
+   fprintf(fp, "%s\n%s\n", LX_PREFS_HEAD1, LX_PREFS_HEAD2);
+   fprintf(fp, "ANIMSPEED   %d\n", prefs->anim);
+   fprintf(fp, "DISPLAY     %d %d\n", prefs->width + 100,
+           prefs->height);
+   fprintf(fp, "BACKCOLOUR  #%06lX\n", lx_rgb(prefs->back));
+   fprintf(fp, "COLOUR      #%06lX\n", lx_rgb(prefs->draw));
+   fprintf(fp, "LABELPEN    #%06lX\n", lx_rgb(prefs->label));
+   fprintf(fp, "LABELFONT   %s\n",
+           LxLabelFontName(prefs->family, prefs->style));
+   fprintf(fp, "LABELSIZE   %d\n", prefs->size);
+   fprintf(fp, "DIMMING     %d\n", prefs->dimming);
+   fprintf(fp, "DIMSTYLE    %s\n", prefs->gradual ? "GRADUAL" : "STEP");
+   fprintf(fp, "ROTSTEP     %g\n", prefs->rot);
+   fprintf(fp, "TRANSSTEP   %g\n", prefs->trans);
+   fprintf(fp, "MAGSTEP     %g\n", prefs->mag);
+   fprintf(fp, "BALLRADIUS  %.2f\n", LX_UNCENTI(prefs->ball));
+   fprintf(fp, "STICKRADIUS %.2f\n", LX_UNCENTI(prefs->stick));
+}
+
+/************************************************************************/
+/*>static int savePrefs(const LXPREFS *prefs)
+   ------------------------------------------
+*//**
+
+   \param[in]     prefs    The defaults
+   \return                 TRUE if saved
+
+   Writes the preferences file: these, then the other lines of the
+   one read (if it is of this form: an .ini file's are dropped). A
+   message says if it cannot be written.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int savePrefs(const LXPREFS *prefs)
+{
+   char  *file = LxPrefsFile(TRUE), *from = LxPrefsFile(FALSE),
+         *dir  = g_path_get_dirname(file), *text = NULL, **lines;
+   FILE  *fp   = NULL;
+   int    i, ok;
+
+   if(!LxPrefsOld(from)) g_file_get_contents(from, &text, NULL, NULL);
+   if(g_mkdir_with_parents(dir, 0700) == 0)
+      fp = fopen(file, "w");
+   if(fp != NULL)
+   {
+      writePrefs(fp, prefs);
+      lines = g_strsplit(text ? text : "", "\n", -1);
+      for(i = 0; lines[i]; i++)
+      {
+         if(lines[i][0] && !ourLine(lines[i]))
+            fprintf(fp, "%s\n", lines[i]);
+      }
+      g_strfreev(lines);
+   }
+   ok = (fp != NULL && fclose(fp) == 0);
+   if(!ok)
+   {
+      char *message = g_strdup_printf("Cannot save the preferences "
+                                      "in %s", file);
+      ReqMessage(DWindow, message, 0);
+      g_free(message);
+   }
+   g_free(text);
+   g_free(dir);
+   g_free(from);
+   g_free(file);
+   return(ok);
+}
+
+/************************************************************************/
+/*>static void setColourText(LxDialog *d, int entry, int colour)
+   -------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     entry    A colour button's entry number
+   \param[in]     colour   Its colour
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void setColourText(LxDialog *d, int entry, int colour)
+{
+   char text[LX_NUMBER];
+
+   sprintf(text, "#%06lX", lx_rgb(colour));
+   LxDialogSet(d, entry, text);
+}
+
+/************************************************************************/
+/*>static void resetDisplay(LxDialog *d, void *data)
+   -------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     Unused
+
+   The display size's Reset: the hard-coded default.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void resetDisplay(LxDialog *d, void *data)
+{
+   char text[LX_NUMBER];
+
+   (void)data;
+   sprintf(text, "%d", gDefaultDisplayWidth);
+   LxDialogSet(d, sEntry.width, text);
+   sprintf(text, "%d", gDefaultDisplayHeight);
+   LxDialogSet(d, sEntry.width + 1, text);
+}
+
+/************************************************************************/
+/*>static void resetColour(LxDialog *d, void *data)
+   ------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     The colour button's entry number (an int)
+
+   A colour's Reset: standard colours 0 (the background), 1 (drawing)
+   and 13 (the labels), as the palette has them: black, orange and
+   light blue, or as S:mog.def's PEN lines make them.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void resetColour(LxDialog *d, void *data)
+{
+   int entry = GPOINTER_TO_INT(data);
+
+   setColourText(d, entry,
+                 LxColour(entry == sEntry.back ? 0 :
+                          entry == sEntry.draw ? LX_DRAW_DEFAULT
+                                               : LX_LABEL_DEFAULT));
+}
+
+/************************************************************************/
+/*>static void resetFont(LxDialog *d, void *data)
+   ----------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     Unused
+
+   The labels' font's Reset: Monospace (Courier), Regular, 8 points.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void resetFont(LxDialog *d, void *data)
+{
+   char text[LX_NUMBER];
+   int  family, style;
+
+   (void)data;
+   LxLabelFontParse(LX_FONT_DEFAULT, &family, &style);
+   sprintf(text, "%d", family);
+   LxDialogSet(d, sEntry.family, text);
+   sprintf(text, "%d", style);
+   LxDialogSet(d, sEntry.family + 1, text);
+   sprintf(text, "%d", LX_SIZE_DEFAULT);
+   LxDialogSet(d, sEntry.size, text);
+}
+
+/************************************************************************/
+/*>static void resetStep(LxDialog *d, void *data)
+   ----------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     The step's entry number (an int)
+
+   A step's Reset: rotation 15 degrees, translation 1, zoom 1.1.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void resetStep(LxDialog *d, void *data)
+{
+   char text[LX_NUMBER];
+   int  entry = GPOINTER_TO_INT(data);
+
+   sprintf(text, "%g", entry == sEntry.rot   ? LX_ROT_DEFAULT   :
+                       entry == sEntry.trans ? LX_TRANS_DEFAULT
+                                             : LX_MAG_DEFAULT);
+   LxDialogSet(d, entry, text);
+}
+
+/************************************************************************/
+/*>static void prefsChanged(LxDialog *d, void *data)
+   -------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     Unused
+
+   A field has changed: OK is Save while any shows other than it did.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void prefsChanged(LxDialog *d, void *data)
+{
+   (void)data;
+   sChanged = LxDialogChanged(d);
+   LxDialogSetOkLabel(d, sChanged ? "_Save" : "_OK");
+}
+
+/************************************************************************/
+/*>static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
+                              char *height)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
+   \param[in,out] width    The display's width's text
+   \param[in,out] height   Its height's
+
+   The Display heading's rows: Ball size and Stick size (entries 1
+   and 2), Size (3 and 4), Background (5) and Drawing colour (6).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
+                           char *height)
+{
+   static const int         sizes[2] = {6, 6};
+   static const char *const names[2] = {"X", "Y"};
+   void *const              bufs[2]  = {width, height};
+
+   lx_dialog_heading(d, "Display");
+   LxDialogScalePlaces(d, "Ball size:", &prefs->ball,
+                       LX_CENTI(LX_BALL_RADIUS_MIN),
+                       LX_CENTI(LX_BALL_RADIUS_MAX), 2, "\xc3\x85");
+   LxDialogScalePlaces(d, "Stick size:", &prefs->stick, 0,
+                       LX_CENTI(LX_BOND_RADIUS_MAX), 2, "\xc3\x85");
+   sEntry.width = LxDialogEntryCount(d);
+   lx_dialog_entries(d, "Size:", 2, bufs, sizes, names);
+   LxDialogResetButton(d, resetDisplay, NULL);
+   sEntry.back = LxDialogColour(d, "Background:", &prefs->back);
+   LxDialogResetButton(d, resetColour, GINT_TO_POINTER(sEntry.back));
+   sEntry.draw = LxDialogColour(d, "Drawing colour:", &prefs->draw);
+   LxDialogResetButton(d, resetColour, GINT_TO_POINTER(sEntry.draw));
+}
+
+/************************************************************************/
+/*>static void addLabelRows(LxDialog *d, LXPREFS *prefs)
+   -----------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
+
+   The Labels heading's rows: Colour (entry 7), Font and its Style
+   (8 and 9; their Reset the Size's too) and Size (10).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void addLabelRows(LxDialog *d, LXPREFS *prefs)
+{
+   static const char *const names[2] = {"", "Style"};
+   const char *const *const items[2] = {LxLabelFamilies(),
+                                        LxLabelStyles()};
+   int *const               values[2] = {&prefs->family,
+                                         &prefs->style};
+
+   lx_dialog_heading(d, "Labels");
+   sEntry.label = LxDialogColour(d, "Colour:", &prefs->label);
+   LxDialogResetButton(d, resetColour, GINT_TO_POINTER(sEntry.label));
+   sEntry.family = LxDialogEntryCount(d);
+   LxDialogLists(d, "Font:", 2, names, items, values);
+   LxDialogResetButton(d, resetFont, NULL);
+   sEntry.size = lx_dialog_scale(d, "Size:", &prefs->size,
+                                 LX_LABEL_SIZE_MIN, LX_LABEL_SIZE_MAX,
+                                 "pt");
+}
+
+/************************************************************************/
+/*>static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER])
+   --------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] steps    The rotation, translation and zoom steps'
+                           texts
+
+   The Steps heading's rows: Rotate, Translate and Magnify (entries
+   12 to 14), each with a Reset.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER])
+{
+   lx_dialog_heading(d, "Steps");
+   sEntry.rot = lx_dialog_entry(d, "Rotate:", steps[0], LX_NUMBER,
+                                "degrees");
+   LxDialogResetButton(d, resetStep, GINT_TO_POINTER(sEntry.rot));
+   sEntry.trans = lx_dialog_entry(d, "Translate:", steps[1], LX_NUMBER,
+                                  "units");
+   LxDialogResetButton(d, resetStep, GINT_TO_POINTER(sEntry.trans));
+   sEntry.mag = lx_dialog_entry(d, "Magnify:", steps[2], LX_NUMBER,
+                                "\xc3\x97");
+   LxDialogResetButton(d, resetStep, GINT_TO_POINTER(sEntry.mag));
+}
+
+/************************************************************************/
+/*>static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
+                         const char *width, const char *height)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] prefs    The defaults, from the requester
+   \param[in]     steps    The steps' texts
+   \param[in]     width    The display's width's text
+   \param[in]     height   Its height's
+
+   The numbers typed in, each kept to its range (one that is not a
+   number left as it was): the display 200 to 10000 pixels, rotation
+   0.01 to 180 degrees, translation 0.001 to 1000 units, zoom 1.001 to
+   10 times.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
+                      const char *width, const char *height)
+{
+   double value;
+   int    number;
+
+   if(sscanf(width, "%d", &number) == 1)
+      prefs->width  = RANGECHECK(number, LX_DISPLAY_MIN, LX_DISPLAY_MAX);
+   if(sscanf(height, "%d", &number) == 1)
+      prefs->height = RANGECHECK(number, LX_DISPLAY_MIN, LX_DISPLAY_MAX);
+   if(sscanf(steps[0], "%lf", &value) == 1)
+      prefs->rot   = RANGECHECK(value, 0.01, 180.0);
+   if(sscanf(steps[1], "%lf", &value) == 1)
+      prefs->trans = RANGECHECK(value, 0.001, 1000.0);
+   if(sscanf(steps[2], "%lf", &value) == 1)
+      prefs->mag   = RANGECHECK(value, 1.001, 10.0);
+}
+
+/************************************************************************/
+/*>static void applyColours(const LXPREFS *now, const LXPREFS *old)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     now      The new defaults
+   \param[in]     old      Those before
+
+   The colours and label font that have changed, now: a new drawing
+   colour recolours the atoms and bonds in the old one.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void applyColours(const LXPREFS *now, const LXPREFS *old)
+{
+   int j, k, was = LxColour(gDrawColour);
+
+   if(now->back  != old->back)  LxBackground = now->back;
+   if(now->label != old->label) labelpen     = now->label;
+   if(now->draw  != old->draw)
+   {
+      gDrawColour = now->draw;
+      for(j = 0; j < NAtom; j++)
+      {
+         if(mol[j].atcol == was) mol[j].atcol = now->draw;
+         for(k = 0; k < MAXLINK; k++)
+         {
+            if(mol[j].colour[k] == was) mol[j].colour[k] = now->draw;
+         }
+      }
+   }
+   if(now->family != old->family || now->style != old->style ||
+      now->size   != old->size)
+   {
+      strcpy(labelfont, LxLabelFontName(now->family, now->style));
+      labelsize = now->size;
+      LxLabelFontApply();
+   }
+}
+
+/************************************************************************/
+/*>static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
+   --------------------------------------------------------------
+*//**
+
+   \param[in]     now      The new defaults
+   \param[in]     old      Those before
+
+   Those that have changed take effect now (the others stay as they
+   are), and the display is redrawn.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
+{
+   if(now->anim != old->anim) LxSetAnimSpeed(now->anim);
+   applyColours(now, old);
+   if(now->dimming != old->dimming) LxDimming   = now->dimming;
+   if(now->gradual != old->gradual) gGradualDim = now->gradual;
+   if(now->rot != old->rot)
+   {
+      rotstep = now->rot;
+      sinxrot = sinyrot = sinzrot = sin(PI * rotstep / 180.0);
+      cosxrot = cosyrot = coszrot = cos(PI * rotstep / 180.0);
+   }
+   if(now->trans != old->trans) transstep = now->trans;
+   if(now->mag   != old->mag)   magstep   = now->mag;
+   if(now->ball  != old->ball)  LxSetBallRadius(LX_UNCENTI(now->ball));
+   if(now->stick != old->stick) LxSetBondRadius(LX_UNCENTI(now->stick));
+   if(now->ball != old->ball || now->stick != old->stick)
+      LxSizesChanged();
+   if(now->width != old->width || now->height != old->height)
+      LxSetDisplaySize(now->width, now->height);
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>static int prefsDialog(LXPREFS *prefs)
+   --------------------------------------
+*//**
+
+   \param[in,out] prefs    The defaults shown: set from it if Save is
+                           pressed
+   \return                 TRUE if Save was (anything changed)
+
+   The requester: Animation's Speed (entry 0), then the Display,
+   Labels, Depth cueing (Dimming, entry 11, and Gradual dimming,
+   toggle 0) and Steps headings' rows.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int prefsDialog(LXPREFS *prefs)
+{
+   LxDialog *d;
+   char      width[LX_NUMBER], height[LX_NUMBER],
+             steps[3][LX_NUMBER], *file = LxPrefsFile(TRUE), *text;
+   int       saved;
+
+   sprintf(width, "%d", prefs->width);
+   sprintf(height, "%d", prefs->height);
+   sprintf(steps[0], "%g", prefs->rot);
+   sprintf(steps[1], "%g", prefs->trans);
+   sprintf(steps[2], "%g", prefs->mag);
+   text = g_strdup_printf("The defaults MoGLi starts with, kept in\n"
+                          "%s.\nSave keeps them, and makes those "
+                          "changed take effect now.", file);
+   d = lx_dialog_new("MoGLi Preferences", text);
+   lx_dialog_heading(d, "Animation");
+   lx_dialog_scale(d, "Speed:", &prefs->anim, LX_FPS_MIN, LX_FPS_MAX,
+                   "fps");
+   addDisplayRows(d, prefs, width, height);
+   addLabelRows(d, prefs);
+   lx_dialog_heading(d, "Depth cueing");
+   lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0, 100, "%");
+   lx_dialog_toggle(d, "Gradual dimming", &prefs->gradual, -1, -1);
+   addStepRows(d, steps);
+   sChanged = FALSE;
+   LxDialogOnChange(d, prefsChanged, NULL);
+   saved = (lx_dialog_run(d, "_OK", NULL) == LX_OK && sChanged);
+   if(saved) readSteps(prefs, steps, width, height);
+   lx_dialog_free(d);
+   g_free(text);
+   g_free(file);
+   return(saved);
+}
+
+/************************************************************************/
+/*>void LxPreferences(void)
+   ------------------------
+*//**
+
+   File > Preferences: the requester; Save writes the preferences file
+   and makes the defaults changed take effect.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxPreferences(void)
+{
+   LXPREFS prefs, old;
+
+   if(!sRead) currentPrefs(&sPrefs);
+   sRead = TRUE;
+   if(sPrefs.width <= 0 || sPrefs.height <= 0) /* the default's        */
+   {
+      sPrefs.width  = gDefaultDisplayWidth;
+      sPrefs.height = gDefaultDisplayHeight;
+   }
+   sPrefs.back  = LxColour(sPrefs.back); /* as #RRGGBB                 */
+   sPrefs.draw  = LxColour(sPrefs.draw);
+   sPrefs.label = LxColour(sPrefs.label);
+   prefs = old = sPrefs;
+   if(!prefsDialog(&prefs)) return;
+   sPrefs = prefs;
+   if(savePrefs(&prefs)) applyPrefs(&prefs, &old);
+}

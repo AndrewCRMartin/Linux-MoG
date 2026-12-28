@@ -37,6 +37,7 @@
 extern int RefreshDisplay(int);
 
 int LxBackground = 0;          /* standard colour 0 until chosen */
+int gDrawColour  = 1;          /* standard colour 1: COLOUR         */
 int LxDimming    = 33;         /* depth cueing: % less (2/3 left) */
 
 /* Depth cueing's dimming graded by depth, not a step at the centre;

@@ -263,10 +263,10 @@ ReadCoord(struct FileHandle *fp,
          count2=0;
          while(count2<MAXLINK && mol[j].link[count2])
          {
-            mol[j].colour[count2]=LxColour(1);    /* standard colour 1 */
+            mol[j].colour[count2]=LxColour(gDrawColour); /* COLOUR (prefs.c) */
             count2++;
          }
-         mol[j].atcol = LxColour(1);
+         mol[j].atcol = LxColour(gDrawColour);
          mol[j].label = 0;
          
          if(RenumFlag) mol[j].resnum += maxres;

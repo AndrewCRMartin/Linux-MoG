@@ -45,8 +45,9 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 46        /* Linux: BACKCOLOUR, CHAIN, DIMMING,
-                           BALLRADIUS, STICKRADIUS, DIMSTYLE */
+#define NCOMM 48        /* Linux: BACKCOLOUR, CHAIN, DIMMING,
+                           BALLRADIUS, STICKRADIUS, DIMSTYLE,
+                           ANIMSPEED, COLOUR */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -191,6 +192,26 @@ void LxPlot(void);
 void LxPrintPlot(void);
 void LxLabelStyle(void);       /* Display > Labels > Style (labelstyle.c)*/
 void LxLabelFontApply(void);   /* the screen text: labelfont, labelsize  */
+/* The label fonts (labelstyle.c): a PostScript name's family and
+   style; the name of one; the families' and styles' names (NULL after
+   the last); and the sizes offered (points). 28.12.26 By: CLAUDE
+*/
+#define LX_LABEL_SIZE_MIN 4
+#define LX_LABEL_SIZE_MAX 48
+void LxLabelFontParse(const char *name, int *family, int *style);
+const char *LxLabelFontName(int family, int style);
+const char *const *LxLabelFamilies(void);
+const char *const *LxLabelStyles(void);
+/* File > Preferences (prefs.c): the preferences file, read before
+   mog.def, and the requester. gDrawColour: the colour atoms and bonds
+   are drawn in at first (COLOUR; standard colour 1 at first;
+   colour.c). The display's size by default, what makes the whole
+   window 800 x 600 on this screen (main.c). 28.12.26 By: CLAUDE
+*/
+void LxReadPreferences(void);
+void LxPreferences(void);
+extern int gDrawColour;
+extern int gDefaultDisplayWidth, gDefaultDisplayHeight;
 void LxColourByChain(void);    /* Render > Colour By > Chain             */
 void LxColourByResidue(void);  /* Render > Colour By > Residue           */
 void LxColourByAtomType(void); /* Render > Colour By > Atom Type         */

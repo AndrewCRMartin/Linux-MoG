@@ -1174,7 +1174,7 @@ SetColours(APTR object)
            *chain[1] = {lxchain};
       if(!lxset)
       {
-         for(lxj=0; lxj<4; lxj++) lxcol[lxj] = LxColour(1);
+         for(lxj=0; lxj<4; lxj++) lxcol[lxj] = LxColour(gDrawColour);
          lxset = TRUE;
       }
       d = lx_dialog_new("Set Colouring",
@@ -1225,9 +1225,9 @@ SetColours(APTR object)
          {
             for(lxj=0; lxj<NAtom; lxj++)
             {
-               mol[lxj].atcol = LxColour(1);
+               mol[lxj].atcol = LxColour(gDrawColour);
                for(lxk=0; lxk<MAXLINK; lxk++)
-                  mol[lxj].colour[lxk] = LxColour(1);
+                  mol[lxj].colour[lxk] = LxColour(gDrawColour);
             }
          }
          else
