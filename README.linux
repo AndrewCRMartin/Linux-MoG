@@ -193,14 +193,33 @@ panel's and status bar's colour).
     effect now, other lines kept, mog.def overriding; the sizes
     measured in the picture.)
   - A Macros menu (GTK only, before Space Fill; not in the Amiga menus,
-    so their numbers are unchanged): Macros > Setup and Macros > Run,
-    for now placeholders. Setup's requester says it is still to come;
-    Run's file requester ("Run Macro") takes a file but does not yet
-    run it. Items of the macros' own, made as MoGLi runs, are to follow.
-    (src/mogli/macros.c; LxMenuBarAdd(): src/gtk/mog_gtk.c; ctest
-    mog_gtk. Under MOG_GTK_DISPLAY the tests' menu bar may be cut off
-    at the right, so that the window stays as narrow as the display and
-    panel need.)
+    so their numbers are unchanged). A macro is a file of the keyword/
+    value commands of mog.def and colour files, run as a colour file is
+    read, or (still to come) of Lua. Its name ends .def, .mog, .mogli,
+    .col or .lua (Lua); the file requesters show only those, and other
+    files are refused. Macros are kept in ~/.config/mogli/macros/
+    (MOG_GTK_MACROS, for tests).
+    - Macros > Setup: a list of the macros, each with a check box; a
+      double-click on one closes the requester and runs it. Add Macro
+      copies a file into the directory (asking before replacing one of
+      the same name); Delete Macro (one or more ticked; it asks first)
+      removes them, and the links to them; Add to Menu (one to five
+      ticked) makes the symbolic links m1, m2, ... to them, in the
+      list's order, in place of those before; Assign (one ticked) makes
+      the link default to it: Ctrl+M runs it, and it is shown in bold.
+      The buttons are greyed out until enough macros are ticked. The
+      links are not listed as macros.
+    - Macros > Run: a file requester for a macro to run, from anywhere.
+    - After a line, the macros m1 to m5 name, labelled with the macros'
+      names without the extension.
+    - Ctrl+M was Modify > Move Group's shortcut; it has none now.
+    (src/mogli/macros.c; LxMenuBarAdd(), LxShortcut(),
+    LxDialogCheckList(), LxDialogAction(): src/gtk/mog_gtk.c; ctest
+    mog_gtk. A script ticks a row with "check ROW 1", double-clicks it
+    with "activate ROW" and presses a button with "action LABEL".
+    Under MOG_GTK_DISPLAY the tests' menu bar may be cut off at the
+    right, so that the window stays as narrow as the display and panel
+    need.)
   - The mouse turns and moves the molecule too, dragging in the display
     (a click without moving still picks an atom):
 

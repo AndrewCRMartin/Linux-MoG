@@ -12,8 +12,9 @@ rm -rf "$WORK"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
 cp "$SAMPLE" mol.mog
 export XDG_RUNTIME_DIR=$WORK/run
-# MoGLi's preferences here, not the user's
+# MoGLi's preferences and macros here, not the user's
 export MOG_GTK_PREFS=$WORK/config/mogli/preferences
+export MOG_GTK_MACROS=$WORK/config/mogli/macros
 # The display at the size the clicks below were measured on, whatever
 # the screen's size
 export MOG_GTK_DISPLAY=270x158
@@ -570,20 +571,126 @@ set -- $(pngcol pf/dir/s.png)
 [ "$2" = 203040 ] || fail "Preferences: mog.def does not override ($2)"
 rm -r pf pf.txt
 
-# The Macros menu, before Space Fill: Setup (for now a requester with
-# Close alone) and Run (a file requester; the file not yet run)
-printf 'menus\nmenu Macros/Setup\nfile x.mac\nmenu Macros/Run\nquit 0\n' \
-   > mac.txt
+# The Macros menu, before Space Fill. Macros (DEPTHCUE, NODEPTHCUE:
+# seen in Display > Depth Cue's tick) are kept in MOG_GTK_MACROS; their
+# names end .def, .mog, .mogli, .col or .lua (Lua: still to come), and
+# the menu shows them without it. Setup:
+# Add Macro copies one there; Delete Macro (one or more ticked), Add to
+# Menu (one to five: the links m1...) and Assign (one: the link
+# default, Ctrl+M's) are greyed out until enough are ticked; a
+# double-click (activate) runs one. Run runs any file. Ctrl+M is no
+# longer Modify > Move Group's.
+dc() { grep '^MENU: Display/Depth Cue' "$1" | sed -n "${2}p"; }
+printf 'DEPTHCUE\n' > on.def
+printf 'NODEPTHCUE\n' > off.def
+cat > mac.txt << 'EOF'
+menus
+action Delete Macro
+file on.def
+action Add Macro
+dialog cancel
+menu Macros/Setup
+file off.def
+action Add Macro
+file on.def
+answer cancel
+action Add Macro
+dialog cancel
+menu Macros/Setup
+action Assign
+check 0 1
+check 1 1
+action Assign
+action Add to Menu
+dialog cancel
+menu Macros/Setup
+check 1 1
+action Assign
+dialog cancel
+menu Macros/Setup
+key <Control>m
+menus
+activate 0
+menu Macros/Setup
+menus
+menu Macros/on
+menus
+quit 0
+EOF
 prun mac.txt > mac.out
-[ "$(grep -o '^MENU: [^/]*' mac.out | uniq | tr '\n' '|')" = \
+[ "$(grep -o '^MENU: [^/]*' mac.out | uniq | head -7 | tr '\n' '|')" = \
   "MENU: File|MENU: Display|MENU: Calculate|MENU: Modify|MENU: Render|MENU: Macros|MENU: Space Fill|" ] ||
    fail "Macros: not before Space Fill"
+grep -q '^MENU: Modify/Move Group' mac.out ||
+   fail "Macros: no Move Group"
+[ "$(grep '^ACTION' mac.out | tr '\n' '|')" = \
+  "ACTION: Delete Macro -> inactive|ACTION: Add Macro|ACTION: Add Macro|ACTION: Add Macro|ACTION: Assign -> inactive|ACTION: Assign -> inactive|ACTION: Add to Menu|ACTION: Assign|" ] ||
+   fail "Macros: Setup's buttons"
+grep -qx 'MESSAGE: There is already a macro called' mac.out &&
+   grep -qx 'Replace it? -> Cancel' mac.out ||
+   fail "Macros: replacing not asked"
+[ -f "$MOG_GTK_MACROS/on.def" ] && [ -f "$MOG_GTK_MACROS/off.def" ] &&
+   [ "$(readlink "$MOG_GTK_MACROS/m1")" = off.def ] &&
+   [ "$(readlink "$MOG_GTK_MACROS/m2")" = on.def ] &&
+   [ ! -e "$MOG_GTK_MACROS/m3" ] &&
+   [ "$(readlink "$MOG_GTK_MACROS/default")" = on.def ] ||
+   fail "Macros: the files and links"
+[ "$(grep '^MENU: Macros/' mac.out | sed -n 1,5p | tr '\n' '|')" = \
+  "MENU: Macros/Setup|MENU: Macros/Run|MENU: Macros/Setup|MENU: Macros/Run|MENU: Macros/off|" ] ||
+   fail "Macros: the menu's macros"
+# Ctrl+M (on.def), the double-click (row 0: off.def), the menu (on.def)
+[ "$(dc mac.out 1)" = "MENU: Display/Depth Cue [ ]" ] &&
+   [ "$(dc mac.out 2)" = "MENU: Display/Depth Cue [x]" ] &&
+   [ "$(dc mac.out 3)" = "MENU: Display/Depth Cue [ ]" ] &&
+   [ "$(dc mac.out 4)" = "MENU: Display/Depth Cue [x]" ] ||
+   fail "Macros: Ctrl+M, double-click or the menu"
+grep -qx 'DIALOG: Macro Setup -> Activate' mac.out ||
+   fail "Macros: the double-click"
+# Next time: Run and Add Macro refuse x.mac; Run does not yet run
+# x.lua (Add Macro takes it); the menu's macros again; Run; then Delete
+# Macro takes the macros, their links and the menu's items; Ctrl+M has
+# none to run
+printf 'DEPTHCUE\n' > x.mac
+printf 'print("hi")\n' > x.lua
+cat > mac.txt << 'EOF'
+file x.mac
+menu Macros/Run
+file x.lua
+menu Macros/Run
+file x.mac
+action Add Macro
+file x.lua
+action Add Macro
+dialog cancel
+menu Macros/Setup
+menus
+file off.def
+menu Macros/Run
+menus
+check 0 1
+check 1 1
+action Delete Macro
+dialog cancel
+menu Macros/Setup
+menus
+key <Control>m
+quit 0
+EOF
+prun mac.txt > mac.out
 [ "$(grep '^MENU: Macros/' mac.out | tr '\n' '|')" = \
-  "MENU: Macros/Setup|MENU: Macros/Run|" ] || fail "Macros: not Setup, Run"
-grep -qx 'DIALOG: Macro Setup -> Cancel' mac.out &&
-   grep -qx 'FILE: Run Macro -> x.mac' mac.out ||
-   fail "Macros: Setup or Run"
-rm -f mac.txt mac.out
+  "MENU: Macros/Setup|MENU: Macros/Run|MENU: Macros/off|MENU: Macros/on|MENU: Macros/Setup|MENU: Macros/Run|MENU: Macros/off|MENU: Macros/on|MENU: Macros/Setup|MENU: Macros/Run|" ] ||
+   fail "Macros: the menu next time, or after Delete Macro"
+grep -qx 'FILE: Run Macro -> off.def' mac.out &&
+   grep -qx 'MESSAGE: Delete the 2 macros ticked? -> OK' mac.out &&
+   grep -q '^MESSAGE: There is no default macro' mac.out ||
+   fail "Macros: Run, Delete Macro or Ctrl+M"
+[ "$(grep -c "^MESSAGE: A macro's name must end .def, .mog, .mogli," mac.out)" = 2 ] &&
+   grep -q '^MESSAGE: Lua macros are still to come:' mac.out &&
+   [ "$(dc mac.out 1)" = "MENU: Display/Depth Cue [ ]" ] ||
+   fail "Macros: .mac or .lua"
+[ "$(ls -A "$MOG_GTK_MACROS")" = x.lua ] ||
+   fail "Macros: not deleted ($(ls -A "$MOG_GTK_MACROS"))"
+rm -f mac.txt mac.out on.def off.def x.mac x.lua
 
 # Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
 # EHB are Amiga screen modes), and a Run button that takes the settings

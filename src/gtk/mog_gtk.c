@@ -80,6 +80,7 @@ static GQueue pend_choices = G_QUEUE_INIT;  /* "n k" for next dialog     */
 /* "n v" for the next dialog's check boxes (script toggle) */
 static GQueue sPendToggles = G_QUEUE_INIT;
 static GQueue sPendResets  = G_QUEUE_INIT;  /* "reset N": N's button  */
+static GQueue sPendActions = G_QUEUE_INIT;  /* check, activate, press */
 static char  *shot_dir = NULL;        /* "shots": save dialogs here   */
 static void script_start(const char *file);
 static void script_go(void);
@@ -1030,8 +1031,9 @@ static GtkWidget *pathItem(const char *path)
 
 -  27.12.26 Original   By: CLAUDE
 */
-void LxMenuPathAdd(const char *path, const char *before,
-                   const char *label, void (*fn)(void), const char *key)
+void *LxMenuPathAdd(const char *path, const char *before,
+                    const char *label, void (*fn)(void),
+                    const char *key)
 {
    GtkWidget *item = pathItem(path),
              *sub  = NULL,
@@ -1039,7 +1041,7 @@ void LxMenuPathAdd(const char *path, const char *before,
    guint     keyval;
 
    if(item) sub = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
-   if(!sub) return;
+   if(!sub) return(NULL);
    mi = menu_insert(sub, before, label, fn);
    if(key && key[0] && accel)
    {
@@ -1048,6 +1050,7 @@ void LxMenuPathAdd(const char *path, const char *before,
       gtk_widget_add_accelerator(mi, "activate", accel, keyval,
                                  GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
    }
+   return(mi);
 }
 
 /************************************************************************/
@@ -1072,6 +1075,102 @@ void LxMenuBarAdd(const char *before, const char *label)
    item = menu_insert(menubar, before, label, NULL);
    gtk_menu_set_accel_group(
       GTK_MENU(gtk_menu_item_get_submenu(GTK_MENU_ITEM(item))), accel);
+}
+
+/************************************************************************/
+/*>void LxMenuItemDelete(void *item)
+   ----------------------------------
+*//**
+
+   \param[in]     item     An item LxMenuPathAdd() or
+                           LxMenuPathSeparator() returned (or NULL)
+
+   Removes the item (not hiding it, as LxMenuPathRemove() does: for
+   items made as the program runs, found by the item, not by a label
+   another item may share).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxMenuItemDelete(void *item)
+{
+   if(item) gtk_widget_destroy(GTK_WIDGET(item));
+}
+
+/************************************************************************/
+/*>void *LxMenuPathSeparator(const char *path)
+   -------------------------------------------
+*//**
+
+   \param[in]     path     A menu's path ("Macros")
+   \return                 The line added, at the end (NULL: no menu)
+
+   A line across the menu, between its items. A script's "menus" does
+   not list it.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void *LxMenuPathSeparator(const char *path)
+{
+   GtkWidget *item = pathItem(path),
+             *sub  = NULL,
+             *line;
+
+   if(item) sub = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
+   if(!sub) return(NULL);
+   line = gtk_separator_menu_item_new();
+   gtk_menu_shell_append(GTK_MENU_SHELL(sub), line);
+   gtk_widget_show(line);
+   return(line);
+}
+
+/************************************************************************/
+/*>static gboolean shortcutPressed(GtkAccelGroup *group, GObject *object,
+                                   guint key, GdkModifierType mods,
+                                   gpointer fn)
+   ----------------------------------------------------------------------
+*//**
+
+   \param[in]     group    The window's shortcuts (unused)
+   \param[in]     object   The window (unused)
+   \param[in]     key      The key (unused)
+   \param[in]     mods     Its modifiers (unused)
+   \param[in]     fn       LxShortcut()'s function
+   \return                 TRUE: handled
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static gboolean shortcutPressed(GtkAccelGroup *group, GObject *object,
+                                guint key, GdkModifierType mods,
+                                gpointer fn)
+{
+   (void)group; (void)object; (void)key; (void)mods;
+   on_extra_item(NULL, fn);
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxShortcut(const char *key, void (*fn)(void))
+   --------------------------------------------------
+*//**
+
+   \param[in]     key      A letter ("m"): with Ctrl, the shortcut
+   \param[in]     fn       What it does
+
+   A shortcut in the main window with no menu item of its own (a
+   script presses it with "key <Control>m").
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxShortcut(const char *key, void (*fn)(void))
+{
+   GClosure *closure;
+
+   if(!accel || !key || !key[0]) return;
+   closure = g_cclosure_new(G_CALLBACK(shortcutPressed), (gpointer)fn,
+                            NULL);
+   gtk_accel_group_connect(accel,
+      gdk_unicode_to_keyval((guint32)tolower((unsigned char)key[0])),
+      GDK_CONTROL_MASK, 0, closure);
 }
 
 /************************************************************************/
@@ -2465,20 +2564,24 @@ int lx_check_ext(const char *file, const char *ext)
    return(lx_message(1, text, "", "Select it anyway?", NULL));
 }
 
-/* File types for the file chooser, from the requester's title */
-static const struct { const char *word, *name, *pattern; } filetypes[] = {
-   { "MOG",        "MoG files",           "*.mog" },
-   { "PostScript", "PostScript files",    "*.ps"  },
-   { "HPGL",       "HP-GL files",         "*.hpgl *.plt" },
-   { "Palette",    "Palette files",       "*.pal" },
-   { "Defaults",   "Defaults files",      "*.def" },
-   { "Colouring",  "Colouring files",     "*.col" },
-   { "PNG",        "PNG pictures",        "*.png" },
-   { "IFF",        "IFF pictures",        "*.iff" },
-   { "JPEG",       "JPEG pictures",       "*.jpg" },
-   { "PDB",        "PDB files",           "*.pdb *.ent" },
-   { "CSSR",       "CSSR files",          "*.cssr" },
-   { "Convert",    "PDB and CSSR files",  "*.pdb *.ent *.cssr" },
+/* File types for the file chooser, from the requester's title; only:
+   no "All files" (28.12.26 By: CLAUDE) */
+static const struct { const char *word, *name, *pattern; int only; }
+   filetypes[] = {
+   { "Macro",      "Macros",
+     "*.def *.mog *.mogli *.col *.lua", 1 },
+   { "MOG",        "MoG files",           "*.mog", 0 },
+   { "PostScript", "PostScript files",    "*.ps", 0 },
+   { "HPGL",       "HP-GL files",         "*.hpgl *.plt", 0 },
+   { "Palette",    "Palette files",       "*.pal", 0 },
+   { "Defaults",   "Defaults files",      "*.def", 0 },
+   { "Colouring",  "Colouring files",     "*.col", 0 },
+   { "PNG",        "PNG pictures",        "*.png", 0 },
+   { "IFF",        "IFF pictures",        "*.iff", 0 },
+   { "JPEG",       "JPEG pictures",       "*.jpg", 0 },
+   { "PDB",        "PDB files",           "*.pdb *.ent", 0 },
+   { "CSSR",       "CSSR files",          "*.cssr", 0 },
+   { "Convert",    "PDB and CSSR files",  "*.pdb *.ent *.cssr", 0 },
 };
 
 /************************************************************************/
@@ -2570,9 +2673,11 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
                                    GTK_RESPONSE_ACCEPT, NULL);
    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
    gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(d), TRUE);
+   int        only = 0;
    for(i = 0; i < G_N_ELEMENTS(filetypes); i++)
       if(strstr(title, filetypes[i].word))
       {
+         only = filetypes[i].only;
          /* The patterns, space-separated, each in either case */
          GtkFileFilter *f = gtk_file_filter_new();
          char         **pat = g_strsplit(filetypes[i].pattern, " ", -1),
@@ -2592,6 +2697,7 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
          gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
          break;
       }
+   if(!only)
    {
       GtkFileFilter *f = gtk_file_filter_new();
       gtk_file_filter_set_name(f, "All files");
@@ -2756,8 +2862,23 @@ struct LxDialog {
    void       *resetData[16];
    int         nreset;
    char       *okText;
+   /* LxDialogCheckList() (one a dialog): its rows (ticked, name,
+      weight), LxDialogOnActivate()'s function, and TRUE once a row has
+      been double-clicked; LxDialogAction()'s buttons (28.12.26)       */
+   GtkListStore *list;
+   GtkWidget  *tree;
+   void      (*activateFn)(LxDialog *d, int row, void *data);
+   void       *activateData;
+   int         activated;
+   GtkWidget  *actionBox;
+   GtkWidget  *action[LX_MAXACTION];
+   void      (*actionFn[LX_MAXACTION])(LxDialog *d, void *data);
+   void       *actionData[LX_MAXACTION];
+   int         naction;
 };
 static void pressReset(LxDialog *d, int reset);
+static void scriptAction(LxDialog *d, char *item);
+static void fieldChanged(GtkWidget *widget, gpointer data);
 
 LxDialog *lx_dialog_new(const char *title, const char *text)
 {
@@ -3414,13 +3535,19 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
       while(!g_queue_is_empty(&sPendResets))         /* reset N      */
          pressReset(d,
                     GPOINTER_TO_INT(g_queue_pop_head(&sPendResets)) - 1);
+      while((e = g_queue_pop_head(&sPendActions)) != NULL)
+      {
+         scriptAction(d, e);
+         g_free(e);
+      }
       r = g_queue_is_empty(&pend_dialogs)
           ? (ok_label ? GTK_RESPONSE_OK : GTK_RESPONSE_CANCEL)
           : GPOINTER_TO_INT(g_queue_pop_head(&pend_dialogs));
       {
          const char *what = r == GTK_RESPONSE_OK ?
                                (d->okText ? d->okText : "OK") :
-                            r == LX_APPLY ? "Apply" : "Cancel";
+                            r == LX_APPLY    ? "Apply"    :
+                            r == LX_ACTIVATE ? "Activate" : "Cancel";
          char *plain;
          for(i = 0; i < d->nbutton; i++)
             if(r == d->button_id[i]) what = d->button[i];
@@ -3462,7 +3589,8 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
    }
    r = gtk_dialog_run(GTK_DIALOG(d->dlg));
    }
-   if(r != GTK_RESPONSE_OK && r != LX_APPLY && r < LX_USER)
+   if(r != GTK_RESPONSE_OK && r != LX_APPLY && r != LX_ACTIVATE &&
+      r < LX_USER)
       return(LX_CANCEL);
    for(i = 0; i < d->nf; i++)
    {
@@ -3497,7 +3625,8 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          break;
       }
    }
-   return(r == LX_APPLY || r >= LX_USER ? r : LX_OK);
+   return(r == LX_APPLY || r == LX_ACTIVATE || r >= LX_USER ? r
+                                                             : LX_OK);
 }
 
 int lx_choose_colour(const char *title, int *colour)
@@ -3739,6 +3868,372 @@ int LxDialogFilling(LxDialog *d)
 int LxDialogEntryCount(LxDialog *d)
 {
    return(d->nentry);
+}
+
+/************************************************************************/
+/*>static void checkToggled(GtkCellRendererToggle *cell, gchar *path,
+                            gpointer data)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     cell     The list's check box column (unused)
+   \param[in]     path     The row clicked
+   \param[in]     data     Its dialog
+
+   A click on a row's check box ticks or unticks it, and calls the
+   dialog's LxDialogOnChange() function.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void checkToggled(GtkCellRendererToggle *cell, gchar *path,
+                         gpointer data)
+{
+   LxDialog   *d = data;
+   GtkTreeIter iter;
+   gboolean    on;
+
+   (void)cell;
+   if(!gtk_tree_model_get_iter_from_string(GTK_TREE_MODEL(d->list),
+                                           &iter, path)) return;
+   gtk_tree_model_get(GTK_TREE_MODEL(d->list), &iter, 0, &on, -1);
+   gtk_list_store_set(d->list, &iter, 0, !on, -1);
+   fieldChanged(d->tree, d);
+}
+
+/************************************************************************/
+/*>static void activateRow(LxDialog *d, int row)
+   ---------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog with a check list
+   \param[in]     row      The row double-clicked (from 0)
+
+   Calls the dialog's LxDialogOnActivate() function for the row, then
+   ends the dialog: lx_dialog_run() returns LX_ACTIVATE.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void activateRow(LxDialog *d, int row)
+{
+   if(row < 0 || row >= LxDialogCheckListRows(d)) return;
+   if(d->activateFn) d->activateFn(d, row, d->activateData);
+   d->activated = TRUE;
+   if(!scripted) gtk_dialog_response(GTK_DIALOG(d->dlg), LX_ACTIVATE);
+}
+
+/************************************************************************/
+/*>static void rowActivated(GtkTreeView *tree, GtkTreePath *path,
+                            GtkTreeViewColumn *column, gpointer data)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     tree     The check list (unused)
+   \param[in]     path     The row double-clicked
+   \param[in]     column   Its column (unused)
+   \param[in]     data     Its dialog
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void rowActivated(GtkTreeView *tree, GtkTreePath *path,
+                         GtkTreeViewColumn *column, gpointer data)
+{
+   (void)tree; (void)column;
+   activateRow((LxDialog *)data, gtk_tree_path_get_indices(path)[0]);
+}
+
+/************************************************************************/
+/*>void LxDialogCheckList(LxDialog *d, int height)
+   -----------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     height   The list's height (pixels): it scrolls
+
+   A list, the dialog's whole width, each row a check box and a name
+   (LxDialogCheckListFill() fills it). A double-click on a row ends the
+   dialog (LxDialogOnActivate()). One a dialog. A script ticks row N
+   with "check N 1" and double-clicks it with "activate N".
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogCheckList(LxDialog *d, int height)
+{
+   GtkCellRenderer *cell;
+   GtkWidget       *scroll;
+
+   d->list = gtk_list_store_new(3, G_TYPE_BOOLEAN, G_TYPE_STRING,
+                                G_TYPE_INT);
+   d->tree = gtk_tree_view_new_with_model(GTK_TREE_MODEL(d->list));
+   g_object_unref(d->list);
+   gtk_tree_view_set_headers_visible(GTK_TREE_VIEW(d->tree), FALSE);
+   cell = gtk_cell_renderer_toggle_new();
+   g_signal_connect(cell, "toggled", G_CALLBACK(checkToggled), d);
+   gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(d->tree),
+      -1, "", cell, "active", 0, NULL);
+   cell = gtk_cell_renderer_text_new();
+   gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(d->tree),
+      -1, "", cell, "text", 1, "weight", 2, NULL);
+   g_signal_connect(d->tree, "row-activated", G_CALLBACK(rowActivated),
+                    d);
+   scroll = gtk_scrolled_window_new(NULL, NULL);
+   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+                                  GTK_POLICY_NEVER,
+                                  GTK_POLICY_AUTOMATIC);
+   gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(scroll),
+                                       GTK_SHADOW_IN);
+   gtk_widget_set_size_request(scroll, 320, height);
+   gtk_widget_set_hexpand(scroll, TRUE);
+   gtk_widget_set_vexpand(scroll, TRUE);
+   gtk_container_add(GTK_CONTAINER(scroll), d->tree);
+   gtk_grid_attach(GTK_GRID(d->grid), scroll, 0, d->row++,
+                   d->wide + 1, 1);
+}
+
+/************************************************************************/
+/*>void LxDialogCheckListFill(LxDialog *d, int n,
+                              const char *const *names, const int *bold)
+   ----------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog with a check list
+   \param[in]     n        The rows
+   \param[in]     names    Their names
+   \param[in]     bold     TRUE for a row shown in bold (or NULL: none)
+
+   Fills the list again, every box unticked, and calls the dialog's
+   LxDialogOnChange() function.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogCheckListFill(LxDialog *d, int n, const char *const *names,
+                           const int *bold)
+{
+   GtkTreeIter iter;
+   int         row;
+
+   if(!d->list) return;
+   gtk_list_store_clear(d->list);
+   for(row = 0; row < n; row++)
+   {
+      gtk_list_store_append(d->list, &iter);
+      gtk_list_store_set(d->list, &iter, 0, FALSE, 1, names[row], 2,
+                         (bold && bold[row]) ? PANGO_WEIGHT_BOLD
+                                             : PANGO_WEIGHT_NORMAL, -1);
+   }
+   fieldChanged(d->tree, d);
+}
+
+/************************************************************************/
+/*>int LxDialogCheckListRows(LxDialog *d)
+   --------------------------------------
+*//**
+
+   \param[in]     d        A dialog
+   \return                 Its check list's rows (0 if it has none)
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogCheckListRows(LxDialog *d)
+{
+   return(d->list ? gtk_tree_model_iter_n_children(
+                       GTK_TREE_MODEL(d->list), NULL) : 0);
+}
+
+/************************************************************************/
+/*>int LxDialogCheckListChecked(LxDialog *d, int row)
+   --------------------------------------------------
+*//**
+
+   \param[in]     d        A dialog with a check list
+   \param[in]     row      A row (from 0)
+   \return                 TRUE if its box is ticked
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogCheckListChecked(LxDialog *d, int row)
+{
+   GtkTreeIter iter;
+   gboolean    on = FALSE;
+
+   if(d->list && gtk_tree_model_iter_nth_child(GTK_TREE_MODEL(d->list),
+                                               &iter, NULL, row))
+      gtk_tree_model_get(GTK_TREE_MODEL(d->list), &iter, 0, &on, -1);
+   return(on);
+}
+
+/************************************************************************/
+/*>static void checkRow(LxDialog *d, int row, int on)
+   --------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog with a check list
+   \param[in]     row      A row (from 0)
+   \param[in]     on       TRUE to tick its box, FALSE to untick it
+
+   A script's "check ROW 0|1", as a click on the box.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void checkRow(LxDialog *d, int row, int on)
+{
+   GtkTreeIter iter;
+
+   if(!d->list || !gtk_tree_model_iter_nth_child(GTK_TREE_MODEL(d->list),
+                                                 &iter, NULL, row))
+      return;
+   gtk_list_store_set(d->list, &iter, 0, on != 0, -1);
+   fieldChanged(d->tree, d);
+}
+
+/************************************************************************/
+/*>void LxDialogOnActivate(LxDialog *d,
+                           void (*fn)(LxDialog *d, int row, void *data),
+                           void *data)
+   ---------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog with a check list
+   \param[in]     fn       Called with the row double-clicked, before the
+                           dialog ends (lx_dialog_run() then returns
+                           LX_ACTIVATE)
+   \param[in]     data     For fn
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogOnActivate(LxDialog *d,
+                        void (*fn)(LxDialog *d, int row, void *data),
+                        void *data)
+{
+   d->activateFn   = fn;
+   d->activateData = data;
+}
+
+/************************************************************************/
+/*>static void actionClicked(GtkButton *button, gpointer data)
+   -----------------------------------------------------------
+*//**
+
+   \param[in]     button   An LxDialogAction() button
+   \param[in]     data     Its dialog
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void actionClicked(GtkButton *button, gpointer data)
+{
+   LxDialog *d = data;
+   int       action = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button),
+                                                        "lx-action"));
+
+   if(d->actionFn[action]) d->actionFn[action](d, d->actionData[action]);
+}
+
+/************************************************************************/
+/*>int LxDialogAction(LxDialog *d, const char *label,
+                      void (*fn)(LxDialog *d, void *data), void *data)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     label    The button's label
+   \param[in]     fn       Called when it is pressed (the dialog stays)
+   \param[in]     data     For fn
+   \return                 Its number (from 0); -1 if there are too many
+
+   A button in a row of them, under the fields added before the first
+   (the row added then), side by side. A script presses it with
+   "action LABEL" (a file given before it with "file" is kept for
+   it).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+int LxDialogAction(LxDialog *d, const char *label,
+                   void (*fn)(LxDialog *d, void *data), void *data)
+{
+   GtkWidget *button;
+
+   if(d->naction >= LX_MAXACTION) return(-1);
+   if(!d->actionBox)
+   {
+      d->actionBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+      gtk_box_set_homogeneous(GTK_BOX(d->actionBox), TRUE);
+      gtk_grid_attach(GTK_GRID(d->grid), d->actionBox, 0, d->row++,
+                      d->wide + 1, 1);
+   }
+   button = gtk_button_new_with_label(label);
+   g_object_set_data(G_OBJECT(button), "lx-action",
+                     GINT_TO_POINTER(d->naction));
+   g_signal_connect(button, "clicked", G_CALLBACK(actionClicked), d);
+   gtk_box_pack_start(GTK_BOX(d->actionBox), button, TRUE, TRUE, 0);
+   d->action[d->naction]     = button;
+   d->actionFn[d->naction]   = fn;
+   d->actionData[d->naction] = data;
+   return(d->naction++);
+}
+
+/************************************************************************/
+/*>void LxDialogActionSensitive(LxDialog *d, int action, int on)
+   -------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     action   One of its LxDialogAction() buttons
+   \param[in]     on       TRUE: it can be pressed; FALSE: greyed out
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxDialogActionSensitive(LxDialog *d, int action, int on)
+{
+   if(action >= 0 && action < d->naction)
+      gtk_widget_set_sensitive(d->action[action], on);
+}
+
+/************************************************************************/
+/*>static void scriptAction(LxDialog *d, char *item)
+   -------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog being run by a script
+   \param[in]     item     A queued "check ROW 0|1" ("c ROW ON"),
+                           "activate ROW" ("a ROW") or "action LABEL"
+                           ("p LABEL", then a tab and the file given
+                           before it, if one was)
+
+   Does it, as the user would. A press of a button that is greyed out
+   (or not there) does nothing, and says so: "ACTION: LABEL -> inactive".
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static void scriptAction(LxDialog *d, char *item)
+{
+   char *file;
+   int   action, row = -1, on = 0;
+
+   if(item[0] == 'c' && sscanf(item + 1, "%d %d", &row, &on) == 2)
+      checkRow(d, row, on);
+   else if(item[0] == 'a' && sscanf(item + 1, "%d", &row) == 1)
+      activateRow(d, row);
+   else if(item[0] == 'p')
+   {
+      if((file = strchr(item, '\t')) != NULL) *file++ = '\0';
+      for(action = 0; action < d->naction; action++)
+      {
+         if(!strcmp(gtk_button_get_label(GTK_BUTTON(d->action[action])),
+                    item + 2)) break;
+      }
+      if(action == d->naction ||
+         !gtk_widget_get_sensitive(d->action[action]))
+      {
+         printf("ACTION: %s -> inactive\n", item + 2);
+         return;
+      }
+      printf("ACTION: %s\n", item + 2);
+      if(file)
+      {
+         g_free(pend_file);
+         pend_file = g_strdup(file);
+      }
+      actionClicked(GTK_BUTTON(d->action[action]), d);
+   }
 }
 
 /************************************************************************/
@@ -4611,6 +5106,7 @@ static void print_menus(GtkWidget *shell, const char *prefix)
    GList *l, *kids = gtk_container_get_children(GTK_CONTAINER(shell));
    for(l = kids; l; l = l->next)
       if(GTK_IS_MENU_ITEM(l->data) &&
+         !GTK_IS_SEPARATOR_MENU_ITEM(l->data) &&
          !gtk_widget_get_no_show_all(l->data))       /* lx_menu_remove() */
       {
          GtkWidget  *sub  = gtk_menu_item_get_submenu(GTK_MENU_ITEM(l->data));
@@ -4697,6 +5193,22 @@ static void script_command(char *line)
       g_queue_push_tail(&sPendToggles, g_strdup(arg));
    else if(!strcmp(cmd, "reset"))
       g_queue_push_tail(&sPendResets, GINT_TO_POINTER(atoi(arg) + 1));
+   else if(!strcmp(cmd, "check"))                 /* check ROW 0|1     */
+      g_queue_push_tail(&sPendActions, g_strdup_printf("c %s", arg));
+   else if(!strcmp(cmd, "action"))                /* action LABEL      */
+   {
+      g_queue_push_tail(&sPendActions,
+                        g_strdup_printf("p %s%s%s", arg,
+                                        pend_file ? "\t" : "",
+                                        pend_file ? pend_file : ""));
+      g_free(pend_file);
+      pend_file = NULL;
+   }
+   else if(!strcmp(cmd, "activate"))              /* activate ROW      */
+   {
+      g_queue_push_tail(&sPendActions, g_strdup_printf("a %s", arg));
+      g_queue_push_tail(&pend_dialogs, GINT_TO_POINTER(LX_ACTIVATE));
+   }
    else if(!strcmp(cmd, "button"))
    {
       if(a < 0 || a >= npanel || busy || !on_gadget) return;

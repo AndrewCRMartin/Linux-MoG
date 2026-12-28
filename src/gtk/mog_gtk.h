@@ -211,6 +211,8 @@ typedef struct LxDialog LxDialog;
 #define LX_CANCEL 0
 #define LX_OK     1
 #define LX_APPLY  2
+#define LX_ACTIVATE 3      /* a check list's row double-clicked       */
+#define LX_MAXACTION 8     /* LxDialogAction() buttons in a dialog    */
 #define LX_USER   10       /* lx_dialog_button ids: LX_USER and up */
 LxDialog        *lx_dialog_new(const char *title, const char *text);
 void             lx_dialog_heading(LxDialog *d, const char *text);
@@ -298,6 +300,28 @@ int              LxDialogResetButton(LxDialog *d,
                                      void *data);
 int              LxDialogChanged(LxDialog *d);
 int              LxDialogEntryCount(LxDialog *d);
+/* A scrolling list of names with check boxes (one a dialog; a
+   double-click on a row ends the dialog, lx_dialog_run() returning
+   LX_ACTIVATE, after LxDialogOnActivate()'s function); and buttons in
+   a row that do not end it (LxDialogAction()). Scripts: "check ROW
+   0|1", "activate ROW", "action LABEL" (28.12.26 By: CLAUDE) */
+void             LxDialogCheckList(LxDialog *d, int height);
+void             LxDialogCheckListFill(LxDialog *d, int n,
+                                       const char *const *names,
+                                       const int *bold);
+int              LxDialogCheckListRows(LxDialog *d);
+int              LxDialogCheckListChecked(LxDialog *d, int row);
+void             LxDialogOnActivate(LxDialog *d,
+                                    void (*fn)(LxDialog *d, int row,
+                                               void *data),
+                                    void *data);
+int              LxDialogAction(LxDialog *d, const char *label,
+                                void (*fn)(LxDialog *d, void *data),
+                                void *data);
+void             LxDialogActionSensitive(LxDialog *d, int action,
+                                         int on);
+/* A Ctrl shortcut (key "m") for fn, with no menu item */
+void             LxShortcut(const char *key, void (*fn)(void));
 void             LxDialogSetOkLabel(LxDialog *d, const char *label);
 int              LxDialogScalePlaces(LxDialog *d, const char *label,
                                      int *value, int min, int max,
@@ -334,13 +358,19 @@ void             lx_menu_remove(int menu, const char *label);
    labelled before (NULL: at the end), with fn NULL a sub-menu, key a
    Ctrl shortcut ("p") or NULL; and the item at path hidden
 */
-void             LxMenuPathAdd(const char *path, const char *before,
+void            *LxMenuPathAdd(const char *path, const char *before,
                                const char *label, void (*fn)(void),
                                const char *key);
 void             LxMenuPathRemove(const char *path);
 /* A GTK-only menu in the menu bar, before the menu labelled before
    (NULL: at the end), for LxMenuPathAdd() to fill (28.12.26) */
 void             LxMenuBarAdd(const char *before, const char *label);
+/* LxMenuPathAdd() returns the item it adds (NULL: no menu at path);
+   LxMenuItemDelete() removes it (not hiding it: for items made as
+   MoGLi runs, the Macros menu's); LxMenuPathSeparator() adds a line
+   at the end of the menu at path (28.12.26 By: CLAUDE) */
+void             LxMenuItemDelete(void *item);
+void            *LxMenuPathSeparator(const char *path);
 void             lx_dialog_free(LxDialog *d);
 /* A picture bigger (or smaller) than the window, for File > Plot's
    PNG (src/mogli/plot.c): MoGLi draws it after LxRenderBegin(), at

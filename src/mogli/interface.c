@@ -301,11 +301,14 @@ struct MenuItem MenuItem9 = {
    &MenuItem10,   /* next MenuItem structure */
    0,8,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
    163,8,   /* hit box width and height */
-   CHECKIT+ITEMTEXT+COMMSEQ+MENUTOGGLE+ITEMENABLED+HIGHCOMP,   /* Item flags */
+   /* No Ctrl+M (28.12.26 By: CLAUDE): it runs the default macro
+      (macros.c); it was COMMSEQ with 'M'
+   */
+   CHECKIT+ITEMTEXT+MENUTOGGLE+ITEMENABLED+HIGHCOMP,   /* Item flags */
    0,   /* each bit mutually-excludes a same-level Item */
    (APTR)&IText13,   /* Item render  (IntuiText or Image or NULL) */
    NULL,   /* Select render */
-   'M',   /* alternate command-key */
+   NULL,   /* alternate command-key */
    NULL,   /* SubItem list */
    MENUNULL   /* filled in by Intuition for drag selections */
 };

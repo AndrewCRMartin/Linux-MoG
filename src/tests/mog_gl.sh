@@ -24,6 +24,7 @@ mkdir -p "$WORK" && cd "$WORK" || exit 1
 cp "$SAMPLE" butane.mog
 export XDG_RUNTIME_DIR=$WORK/run
 export MOG_GTK_PREFS=$WORK/config/mogli/preferences
+export MOG_GTK_MACROS=$WORK/config/mogli/macros
 mkdir -m 700 run
 
 # A headless X server with OpenGL

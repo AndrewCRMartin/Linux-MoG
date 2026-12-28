@@ -11,8 +11,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$WORK"
 mkdir -p "$WORK" && cd "$WORK" || exit 1
 export XDG_RUNTIME_DIR=$WORK/run
-# MoGLi's preferences here, not the user's
+# MoGLi's preferences and macros here, not the user's
 export MOG_GTK_PREFS=$WORK/config/mogli/preferences
+export MOG_GTK_MACROS=$WORK/config/mogli/macros
 mkdir -m 700 run
 
 # A headless X server with OpenGL
