@@ -213,10 +213,11 @@ static int sMeasLabel[4];
    Takes items off the File menu (as lx_menu_remove() does, so the
    Amiga menus' item numbers are unchanged): Export > MoG File, Export
    As > MoG File, User, Set Convert, Convert and Defaults (Read and
-   Write). Their code (Save(), SaveAs(), User(), SetConvert(),
-   Convert(), ReadDef(), WriteDef()) is now unused, kept until it is
-   purged; mog.def is still read at start-up. And Paper, now File >
-   Plot's requester's (SetPaper() unused, to be purged).
+   Write). Their code (Save(), SaveAs(), SetConvert(), Convert(),
+   ReadDef(), WriteDef()) is now unused, kept until it is purged
+   (User()'s is gone, with UserSource.c); mog.def is still read at
+   start-up. And Paper, now File > Plot's requester's (SetPaper()
+   unused, to be purged).
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 Paper too
@@ -558,6 +559,108 @@ static void LxDrag(int mode, double dx, double dy, int end)
    moved = TRUE;
 }
 
+/************************************************************************/
+/*>void LxKeyRotate(int axis, double degrees)
+   ------------------------------------------
+*//**
+
+   \param[in]     axis     'x', 'y' or 'z'
+   \param[in]     degrees  How far (+ as the axis's + button turns)
+
+   ROTATE (keywords.c): the molecule (the group, in Move Group mode)
+   turned at once, as a drag turns it.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxKeyRotate(int axis, double degrees)
+{
+   if(!NAtom) return;
+   if(DoGroups) LxGLBake();
+   LxRotate(axis, degrees);
+   if(DoGroups) MakeTrueFit();
+}
+
+/************************************************************************/
+/*>void LxKeyTranslate(int axis, double step)
+   ------------------------------------------
+*//**
+
+   \param[in]     axis     'x', 'y' or 'z'
+   \param[in]     step     How far (Angstroms; + as the axis's +
+                           button moves)
+
+   TRANSLATE (keywords.c): the molecule (or group) moved at once.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxKeyTranslate(int axis, double step)
+{
+   if(!NAtom) return;
+   if(DoGroups) LxGLBake();
+   LxTranslate(axis == 'x' ? step : 0.0, axis == 'y' ? step : 0.0,
+               axis == 'z' ? step : 0.0);
+   if(DoGroups) MakeTrueFit();
+}
+
+/************************************************************************/
+/*>void LxKeyZoom(double factor)
+   -----------------------------
+*//**
+
+   \param[in]     factor   How much bigger (0.9: smaller)
+
+   ZOOM (keywords.c): the molecule zoomed at once.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxKeyZoom(double factor)
+{
+   REAL step = magstep;
+
+   if(!NAtom || factor <= 0.0) return;
+   magstep = factor;
+   magnify();
+   magstep = step;
+}
+
+/************************************************************************/
+/*>void LxKeyAnimate(int kind, int axis, double seconds)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     kind     'r' (ANIMROTATE), 't' (ANIMTRANSLATE) or
+                           'z' (ANIMZOOM)
+   \param[in]     axis     'x', 'y' or 'z'; for 'z', 'i' (IN) or 'o'
+                           (OUT)
+   \param[in]     seconds  How long; negative: the other way (the -
+                           button, or OUT for IN)
+
+   As the panel's button held down for so long (keywords.c), drawn as
+   it goes, at the animation's speed.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+void LxKeyAnimate(int kind, int axis, double seconds)
+{
+   static struct Gadget *const rot[3][2] =
+      { { &XRot1Gadget, &XRot2Gadget }, { &YRot1Gadget, &YRot2Gadget },
+        { &ZRot1Gadget, &ZRot2Gadget } };
+   static struct Gadget *const trans[3][2] =
+      { { &XTrans1Gadget, &XTrans2Gadget },
+        { &YTrans1Gadget, &YTrans2Gadget },
+        { &ZTrans1Gadget, &ZTrans2Gadget } };
+   int back = (seconds < 0.0);
+
+   if(!NAtom || seconds == 0.0) return;
+   if(kind == 'z') back = (axis == 'o') != back;
+   LxControlHold(fabs(seconds));
+   if(kind == 'z')
+      LxGadget(back ? (void *)&ReduceGadget : (void *)&MagnifyGadget);
+   else
+      LxGadget((kind == 'r' ? rot : trans)[axis - 'x'][back]);
+   LxControlHold(0.0);
+}
+
 static void LxQuit(void)
 {
    QuitProgram((APTR)1);
@@ -665,9 +768,9 @@ main(int argc, char **argv)
    }
 
 
-   
-   /* Call a routine to perform any user specific initialisation */
-   UserInit();
+   /* Linux: no UserInit() (28.12.26 By: CLAUDE): UserSource.c, for
+      code of the user's own linked into MoG, is no more
+   */
 
 
    /* The file given on the command line. Busy, as a menu's Open is:
@@ -909,7 +1012,7 @@ QuitProgram(APTR object)
       }
    }
 
-   UserCleanup();
+   /* Linux: no UserCleanup() (UserSource.c is no more)             */
 
 
    if(mol)           free(mol);

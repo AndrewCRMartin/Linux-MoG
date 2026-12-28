@@ -1,0 +1,870 @@
+/************************************************************************/
+/**
+
+   Program:    MoGLi
+   \file       keywords.c
+
+   \version    V1.0.0
+   \date       28.12.26
+   \brief      The keywords of mog.def, colour and macro files
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   The commands of the preferences file, mog.def, colour files and
+   macros: a keyword and its parameters a line (docs/macros.md lists
+   them). In place of the Amiga's UserSource.c (SetupParser() and
+   Interpret(); its User(), UserInit() and UserCleanup(), for code of
+   the user's own linked into MoG, are no more), without the Amiga's
+   PEN, LINK, 3DLOOK, HAM, EHB and NOLACE; with ROTATE, TRANSLATE,
+   ZOOM, ANIMROTATE, ANIMTRANSLATE and ANIMZOOM.
+
+   SetupParser() makes keywords[], for parse(), with MAKEKEY(), as the
+   Amiga's did; sActions[] says what each does. Each Lua macro's
+   functions are made from keywords[] (luamacro.c), so a keyword added
+   here is a Lua function with nothing more to do: give it a KW_
+   number, a MAKEKEY() in SetupParser() (its name a name Lua can use),
+   a line in sActions[], the code in one of the do...() functions,
+   NCOMM in mog.h, and a line in docs/macros.md.
+
+   A keyword with no parameters (DEPTHCUE) may be done "off" (in Lua,
+   mog.depthcue(false)): sActions[]'s off says how (the keyword done
+   in its place, KW_ON_OFF if its function takes on itself, or
+   KW_ON_ONLY if it has no off).
+
+**************************************************************************
+
+   Usage:
+   ======
+   SetupParser() once; then Interpret(fh, setup) for a file, or
+   LxRunKeyword() for one command parse() has read (or Lua has put in
+   floatparam[] or strparam[]).
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    28.12.26 Original, from UserSource.c's SetupParser() and
+                      Interpret() (V1.07, 20.05.92, By: ACRM)
+                      By: CLAUDE
+
+*************************************************************************/
+/* Includes
+*/
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <math.h>
+#include <glib.h>
+
+#include "includes.h"
+#include "mog.h"
+#include "menudefs.h"
+#include "M:MyIO.h"
+
+/************************************************************************/
+/* Defines and macros
+*/
+/* The keywords' numbers: their places in keywords[] and sActions[]  */
+enum
+{
+   KW_SIZE, KW_OFFSET, KW_EPSF, KW_OUTLINE, KW_NOOUTLINE, KW_CONVERT,
+   KW_ASPECT, KW_DISPLAY, KW_SHOWCOORDS, KW_DEPTHCUE, KW_NODEPTHCUE,
+   KW_ROTSTEP, KW_TRANSSTEP, KW_MAGSTEP, KW_LABELSIZE, KW_LABELFONT,
+   KW_ATOM, KW_TYPE, KW_ZONE, KW_CHAIN, KW_LABELPEN, KW_BACKCOLOUR,
+   KW_COLOUR, KW_PREVIEW, KW_SHADE, KW_RAYTRACE, KW_SHINY, KW_MATT,
+   KW_CPKSIZE, KW_BACKGROUND, KW_AMBIENT, KW_YOFFSET, KW_DISPOSE,
+   KW_NODISPOSE, KW_RENUMBER, KW_NORENUMBER, KW_MAXBOND, KW_DIMMING,
+   KW_DIMSTYLE, KW_BALLRADIUS, KW_STICKRADIUS, KW_ANIMSPEED, KW_ROTATE,
+   KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
+   KW_COUNT
+};
+
+#define KW_ON_ONLY  (-1)            /* no off: an error                */
+#define KW_ON_OFF   (-2)            /* its function takes on           */
+
+/* What a keyword does (its name and parameters are keywords[]'s, from
+   SetupParser()'s MAKEKEY()s): how it is done off, and the function
+   that does it
+*/
+typedef struct
+{
+   int   off;
+   int (*fn)(int key, int on, int setup);
+}  LXACTION;
+
+/************************************************************************/
+/* Prototypes
+*/
+static void makeKeywords(void);
+static int keywordError(const char *detail);
+static int axisOf(const char *text);
+static int numberOf(const char *text, double *value);
+static int doPlot(int key, int on, int setup);
+static int doDisplay(int key, int on, int setup);
+static int doView(int key, int on, int setup);
+static int doSteps(int key, int on, int setup);
+static int doLabels(int key, int on, int setup);
+static int doColour(int key, int on, int setup);
+static int doCPK(int key, int on, int setup);
+static int doCPKColours(int key, int on, int setup);
+static int doMove(int key, int on, int setup);
+static int doAnimate(int key, int on, int setup);
+
+/************************************************************************/
+/* Globals
+*/
+/* How each keyword is done off, and the function that does it         */
+static const LXACTION sActions[KW_COUNT] =
+{
+   [KW_SIZE]          = { KW_ON_ONLY,    doPlot       },
+   [KW_OFFSET]        = { KW_ON_ONLY,    doPlot       },
+   [KW_EPSF]          = { KW_ON_OFF,     doPlot       },
+   [KW_OUTLINE]       = { KW_NOOUTLINE,  doPlot       },
+   [KW_NOOUTLINE]     = { KW_OUTLINE,    doPlot       },
+   [KW_CONVERT]       = { KW_ON_ONLY,    doPlot       },
+   [KW_ASPECT]        = { KW_ON_ONLY,    doDisplay    },
+   [KW_DISPLAY]       = { KW_ON_ONLY,    doDisplay    },
+   [KW_SHOWCOORDS]    = { KW_ON_OFF,     doDisplay    },
+   [KW_DEPTHCUE]      = { KW_NODEPTHCUE, doDisplay    },
+   [KW_NODEPTHCUE]    = { KW_DEPTHCUE,   doDisplay    },
+   [KW_ROTSTEP]       = { KW_ON_ONLY,    doSteps      },
+   [KW_TRANSSTEP]     = { KW_ON_ONLY,    doSteps      },
+   [KW_MAGSTEP]       = { KW_ON_ONLY,    doSteps      },
+   [KW_LABELSIZE]     = { KW_ON_ONLY,    doLabels     },
+   [KW_LABELFONT]     = { KW_ON_ONLY,    doLabels     },
+   [KW_ATOM]          = { KW_ON_ONLY,    doColour     },
+   [KW_TYPE]          = { KW_ON_ONLY,    doColour     },
+   [KW_ZONE]          = { KW_ON_ONLY,    doColour     },
+   [KW_CHAIN]         = { KW_ON_ONLY,    doColour     },
+   [KW_LABELPEN]      = { KW_ON_ONLY,    doColour     },
+   [KW_BACKCOLOUR]    = { KW_ON_ONLY,    doColour     },
+   [KW_COLOUR]        = { KW_ON_ONLY,    doColour     },
+   [KW_PREVIEW]       = { KW_ON_ONLY,    doCPK        },
+   [KW_SHADE]         = { KW_ON_ONLY,    doCPK        },
+   [KW_RAYTRACE]      = { KW_ON_ONLY,    doCPK        },
+   [KW_SHINY]         = { KW_MATT,       doCPK        },
+   [KW_MATT]          = { KW_SHINY,      doCPK        },
+   [KW_CPKSIZE]       = { KW_ON_ONLY,    doCPK        },
+   [KW_BACKGROUND]    = { KW_ON_ONLY,    doCPKColours },
+   [KW_AMBIENT]       = { KW_ON_ONLY,    doCPKColours },
+   [KW_YOFFSET]       = { KW_ON_ONLY,    doCPK        },
+   [KW_DISPOSE]       = { KW_NODISPOSE,  doCPK        },
+   [KW_NODISPOSE]     = { KW_DISPOSE,    doCPK        },
+   [KW_RENUMBER]      = { KW_NORENUMBER, doView       },
+   [KW_NORENUMBER]    = { KW_RENUMBER,   doView       },
+   [KW_MAXBOND]       = { KW_ON_ONLY,    doView       },
+   [KW_DIMMING]       = { KW_ON_ONLY,    doView       },
+   [KW_DIMSTYLE]      = { KW_ON_ONLY,    doView       },
+   [KW_BALLRADIUS]    = { KW_ON_ONLY,    doView       },
+   [KW_STICKRADIUS]   = { KW_ON_ONLY,    doView       },
+   [KW_ANIMSPEED]     = { KW_ON_ONLY,    doView       },
+   [KW_ROTATE]        = { KW_ON_ONLY,    doMove       },
+   [KW_TRANSLATE]     = { KW_ON_ONLY,    doMove       },
+   [KW_ZOOM]          = { KW_ON_ONLY,    doMove       },
+   [KW_ANIMROTATE]    = { KW_ON_ONLY,    doAnimate    },
+   [KW_ANIMTRANSLATE] = { KW_ON_ONLY,    doAnimate    },
+   [KW_ANIMZOOM]      = { KW_ON_ONLY,    doAnimate    }
+};
+
+static const char *sError = NULL;   /* the last command's error        */
+
+/************************************************************************/
+/*>static int keywordError(const char *detail)
+   -------------------------------------------
+*//**
+
+   \param[in]     detail   What is wrong with a parameter (or NULL)
+   \return                 FALSE, for a do...() function to return
+
+   Keeps the error for LxRunKeyword() to show or LxKeywordError() to
+   give.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int keywordError(const char *detail)
+{
+   sError = detail ? detail : "";
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>static int axisOf(const char *text)
+   -----------------------------------
+*//**
+
+   \param[in]     text     An axis: X, Y or Z, in either case
+   \return                 'x', 'y' or 'z'; 0 if it is not one
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int axisOf(const char *text)
+{
+   int axis = tolower((unsigned char)text[0]);
+
+   if(text[0] == '\0' || text[1] != '\0') return(0);
+   return((axis == 'x' || axis == 'y' || axis == 'z') ? axis : 0);
+}
+
+/************************************************************************/
+/*>static int numberOf(const char *text, double *value)
+   ----------------------------------------------------
+*//**
+
+   \param[in]     text     A number, as text
+   \param[out]    value    It
+   \return                 TRUE if text is a number and nothing else
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int numberOf(const char *text, double *value)
+{
+   char *end;
+
+   *value = strtod(text, &end);
+   return(end != text && *end == '\0' && isfinite(*value));
+}
+
+/************************************************************************/
+/*>static int doPlot(int key, int on, int setup)
+   ---------------------------------------------
+*//**
+
+   \param[in]     key      SIZE, OFFSET, EPSF, OUTLINE, NOOUTLINE or
+                           CONVERT
+   \param[in]     on       FALSE: EPSF off
+   \param[in]     setup    Unused
+   \return                 TRUE
+
+   The plots' (File > Plot's) settings.
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doPlot(int key, int on, int setup)
+{
+   (void)setup;
+   switch(key)
+   {
+   case KW_SIZE:
+      PSOverride = TRUE;
+      gPlotFit   = FALSE;                  /* as given, not fitted     */
+      PSxpicsize = floatparam[0];
+      PSypicsize = floatparam[1];
+      break;
+   case KW_OFFSET:
+      gPlotFit  = FALSE;
+      PSxoffset = floatparam[0];
+      PSyoffset = floatparam[1];
+      break;
+   case KW_EPSF:
+      EPSF = on;
+      break;
+   case KW_OUTLINE:
+   case KW_NOOUTLINE:
+      boxit = (key == KW_OUTLINE);
+      break;
+   case KW_CONVERT:
+      strncpy(ConvertCommand, strparam[0], SMALLBUFF - 1);
+      ConvertCommand[SMALLBUFF - 1] = '\0';
+      break;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doDisplay(int key, int on, int setup)
+   ------------------------------------------------
+*//**
+
+   \param[in]     key      ASPECT, DISPLAY, SHOWCOORDS, DEPTHCUE or
+                           NODEPTHCUE
+   \param[in]     on       FALSE: SHOWCOORDS off
+   \param[in]     setup    TRUE at start-up: ASPECT and DISPLAY are
+                           only then; the menus are not yet ticked
+   \return                 TRUE
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doDisplay(int key, int on, int setup)
+{
+   switch(key)
+   {
+   case KW_ASPECT:
+      if(setup) Aspect = floatparam[0];
+      break;
+   case KW_DISPLAY:
+      if(!setup) break;
+      DispOverride = TRUE;
+      ScreenWidth  = (int)floatparam[0];
+      if(ScreenWidth < 300) ScreenWidth = 300;  /* room to draw        */
+      ScrWidth     = ScreenWidth - 100;
+      HalfScrWidth = ScrWidth / 2.0;
+      ScrHeight    = (int)floatparam[1];
+      break;
+   case KW_SHOWCOORDS:
+      showcoords = on;
+      if(!setup)
+      {
+         if(on) Check(&MenuShowCoords);
+         else   Uncheck(&MenuShowCoords);
+      }
+      break;
+   case KW_DEPTHCUE:
+   case KW_NODEPTHCUE:
+      DepthCueFlag = (key == KW_DEPTHCUE);
+      if(setup) break;
+      if(DepthCueFlag)
+      {
+         Check(&MenuDepthCue);
+         SetDCColours(MyScreen);
+      }
+      else
+      {
+         Uncheck(&MenuDepthCue);
+         ResetDCColours(MyScreen);
+      }
+      RefreshDisplay(0);
+      break;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doView(int key, int on, int setup)
+   ---------------------------------------------
+*//**
+
+   \param[in]     key      RENUMBER, NORENUMBER, MAXBOND, DIMMING,
+                           DIMSTYLE, BALLRADIUS, STICKRADIUS or
+                           ANIMSPEED
+   \param[in]     on       Unused (off is the keyword's pair)
+   \param[in]     setup    TRUE at start-up: nothing is redrawn
+   \return                 TRUE
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doView(int key, int on, int setup)
+{
+   (void)on;
+   switch(key)
+   {
+   case KW_RENUMBER:
+   case KW_NORENUMBER:
+      RenumFlag = (key == KW_RENUMBER);
+      break;
+   case KW_MAXBOND:
+      MaxLen = floatparam[0];
+      break;
+   case KW_DIMMING:
+      LxDimming = (int)(floatparam[0] + 0.5);
+      if(LxDimming < 0)   LxDimming = 0;
+      if(LxDimming > 100) LxDimming = 100;
+      break;
+   case KW_DIMSTYLE:                       /* GRADUAL or STEP          */
+      gGradualDim = (toupper((unsigned char)strparam[0][0]) == 'G');
+      if(!setup) RefreshDisplay(0);
+      break;
+   case KW_BALLRADIUS:
+   case KW_STICKRADIUS:
+      if(key == KW_BALLRADIUS) LxSetBallRadius(floatparam[0]);
+      else                     LxSetBondRadius(floatparam[0]);
+      if(!setup) LxSizesChanged();
+      break;
+   case KW_ANIMSPEED:
+      LxSetAnimSpeed((int)(floatparam[0] + 0.5));
+      break;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doSteps(int key, int on, int setup)
+   ----------------------------------------------
+*//**
+
+   \param[in]     key      ROTSTEP, TRANSSTEP or MAGSTEP
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 TRUE
+
+   The panel buttons' steps: degrees, Angstroms, and a factor.
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doSteps(int key, int on, int setup)
+{
+   (void)on; (void)setup;
+   switch(key)
+   {
+   case KW_ROTSTEP:
+      rotstep = floatparam[0];
+      sinxrot = sinyrot = sinzrot = sin(PI * rotstep / 180.0);
+      cosxrot = cosyrot = coszrot = cos(PI * rotstep / 180.0);
+      break;
+   case KW_TRANSSTEP:
+      transstep = floatparam[0];
+      break;
+   case KW_MAGSTEP:
+      magstep = floatparam[0];
+      break;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doLabels(int key, int on, int setup)
+   -----------------------------------------------
+*//**
+
+   \param[in]     key      LABELSIZE or LABELFONT
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 TRUE
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doLabels(int key, int on, int setup)
+{
+   (void)on; (void)setup;
+   if(key == KW_LABELSIZE)
+   {
+      labelsize = (int)floatparam[0];
+   }
+   else
+   {
+      strncpy(labelfont, strparam[0], sizeof(labelfont) - 1);
+      labelfont[sizeof(labelfont) - 1] = '\0';
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doColour(int key, int on, int setup)
+   -----------------------------------------------
+*//**
+
+   \param[in]     key      ATOM, TYPE, ZONE, CHAIN, LABELPEN,
+                           BACKCOLOUR or COLOUR
+   \param[in]     on       Unused
+   \param[in]     setup    TRUE at start-up: nothing is redrawn
+   \return                 FALSE if the colour (#RRGGBB) or ZONE's
+                           residues are not right
+
+   Colours: the last parameter a colour, #RRGGBB; ZONE's residues are
+   residue specifications (24, L24, 1.24A: colzone.c).
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doColour(int key, int on, int setup)
+{
+   int colour,
+       last = (key == KW_ZONE) ? 2 :
+              (key == KW_ATOM || key == KW_TYPE ||
+               key == KW_CHAIN) ? 1 : 0;
+
+   (void)on;
+   if(!LxParseColour(strparam[last], &colour))
+      return(keywordError("a colour is #RRGGBB"));
+   switch(key)
+   {
+   case KW_ATOM:  SetAtomColour(strparam[0], colour);           break;
+   case KW_TYPE:  SetResColour(strparam[0], colour);            break;
+   case KW_CHAIN: LxChainColour(strparam[0], colour);           break;
+   case KW_ZONE:
+      if(LxZoneColour(strparam[0], strparam[1], colour))
+         return(keywordError("the residues are not right"));
+      break;
+   case KW_LABELPEN:  labelpen    = colour;                     break;
+   case KW_COLOUR:    gDrawColour = colour;                     break;
+   case KW_BACKCOLOUR:
+      LxBackground = colour;
+      if(!setup) RefreshDisplay(TRUE);       /* erased in it           */
+      break;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doCPK(int key, int on, int setup)
+   --------------------------------------------
+*//**
+
+   \param[in]     key      PREVIEW, SHADE, RAYTRACE, SHINY, MATT,
+                           CPKSIZE, YOFFSET, DISPOSE or NODISPOSE
+   \param[in]     on       Unused (off is the keyword's pair)
+   \param[in]     setup    Unused
+   \return                 TRUE
+
+   Space Fill's (CPK's) settings. (CPK is to be replaced, and these
+   with it.)
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doCPK(int key, int on, int setup)
+{
+   (void)on; (void)setup;
+   switch(key)
+   {
+   case KW_PREVIEW:  CPKMode    = 1;                            break;
+   case KW_SHADE:    CPKMode    = 2;                            break;
+   case KW_RAYTRACE: CPKMode    = 3;                            break;
+   case KW_SHINY:    CPKSurface = 1;                            break;
+   case KW_MATT:     CPKSurface = 2;                            break;
+   case KW_YOFFSET:  CPKYoff    = (int)floatparam[0];           break;
+   case KW_DISPOSE:
+   case KW_NODISPOSE:
+      CPKDispose = (key == KW_DISPOSE);
+      break;
+   case KW_CPKSIZE:                        /* FULL HALF QUARTER EIGHTH */
+      switch(toupper((unsigned char)strparam[0][0]))
+      {
+      case 'H': CPKSize = 2;                                    break;
+      case 'Q': CPKSize = 4;                                    break;
+      case 'E': CPKSize = 8;                                    break;
+      default:  CPKSize = 1;                                    break;
+      }
+      break;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doCPKColours(int key, int on, int setup)
+   ---------------------------------------------------
+*//**
+
+   \param[in]     key      BACKGROUND or AMBIENT
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 TRUE
+
+   CPK's background and ambient light: red, green and blue from 0 to
+   1.
+
+-  28.12.26 Original (from Interpret())   By: CLAUDE
+*/
+static int doCPKColours(int key, int on, int setup)
+{
+   REAL *rgb = (key == KW_BACKGROUND) ? CPKBack : CPKAmb;
+   int   i;
+
+   (void)on; (void)setup;
+   for(i = 0; i < 3; i++)
+   {
+      rgb[i] = floatparam[i];
+      if(rgb[i] < 0.0) rgb[i] = 0.0;
+      if(rgb[i] > 1.0) rgb[i] = 1.0;
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doMove(int key, int on, int setup)
+   ---------------------------------------------
+*//**
+
+   \param[in]     key      ROTATE (axis, degrees), TRANSLATE (axis,
+                           Angstroms) or ZOOM (percent bigger;
+                           negative smaller)
+   \param[in]     on       Unused
+   \param[in]     setup    Unused (with no molecule, nothing moves)
+   \return                 FALSE if a parameter is not right
+
+   Turns, moves or zooms the molecule (the group, in Move Group mode)
+   at once, by as much as is given.
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int doMove(int key, int on, int setup)
+{
+   double value;
+   int    axis = 0;
+
+   (void)on; (void)setup;
+   if(key == KW_ZOOM)
+   {
+      value = floatparam[0];
+      if(value <= -100.0)
+         return(keywordError("the percentage must be above -100"));
+      LxKeyZoom(1.0 + value / 100.0);
+      return(TRUE);
+   }
+   if((axis = axisOf(strparam[0])) == 0)
+      return(keywordError("the axis must be X, Y or Z"));
+   if(!numberOf(strparam[1], &value))
+      return(keywordError(key == KW_ROTATE
+                          ? "the angle must be a number"
+                          : "the step must be a number"));
+   if(key == KW_ROTATE) LxKeyRotate(axis, value);
+   else                 LxKeyTranslate(axis, value);
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doAnimate(int key, int on, int setup)
+   ------------------------------------------------
+*//**
+
+   \param[in]     key      ANIMROTATE or ANIMTRANSLATE (axis, seconds)
+                           or ANIMZOOM (IN or OUT, seconds)
+   \param[in]     on       Unused
+   \param[in]     setup    Unused (with no molecule, nothing moves)
+   \return                 FALSE if a parameter is not right
+
+   As the panel's button held for so many seconds: + for a positive
+   time, - for a negative one (ANIMZOOM: IN magnifies, OUT reduces, a
+   negative time the other way).
+
+-  28.12.26 Original   By: CLAUDE
+*/
+static int doAnimate(int key, int on, int setup)
+{
+   double seconds;
+   int    axis = 0;
+
+   (void)on; (void)setup;
+   if(key == KW_ANIMZOOM)
+   {
+      if(!g_ascii_strcasecmp(strparam[0], "IN"))       axis = 'i';
+      else if(!g_ascii_strcasecmp(strparam[0], "OUT")) axis = 'o';
+      else return(keywordError("IN or OUT expected"));
+   }
+   else if((axis = axisOf(strparam[0])) == 0)
+   {
+      return(keywordError("the axis must be X, Y or Z"));
+   }
+   if(!numberOf(strparam[1], &seconds))
+      return(keywordError("the time must be a number (seconds)"));
+   LxKeyAnimate(key == KW_ANIMROTATE    ? 'r' :
+                key == KW_ANIMTRANSLATE ? 't' : 'z', axis, seconds);
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>int SetupParser(void)
+   ---------------------
+*//**
+
+   \return                 0
+
+   The parse()'s string parameters' room, and the keywords for parse()
+   (makeKeywords()).
+
+-  20.05.92 Original (UserSource.c)   By: ACRM
+-  28.12.26 The keywords by makeKeywords()   By: CLAUDE
+*/
+int SetupParser(void)
+{
+   int i;
+
+   if(KW_COUNT != NCOMM) Die("NCOMM (mog.h) is not the keywords'");
+   for(i = 0; i < MAXSTRPARAM; i++)
+   {
+      if((strparam[i] = (char *)malloc(SMALLBUFF)) == NULL)
+         Die("allocating strings");
+   }
+   makeKeywords();
+   return(0);
+}
+
+/************************************************************************/
+/*>static void makeKeywords(void)
+   ------------------------------
+*//**
+
+   The keywords for parse(), keywords[]: each one's name, whether it
+   takes strings or numbers, and how many.
+
+-  20.05.92 Original (UserSource.c's SetupParser())   By: ACRM
+-  28.12.26 KW_ numbers; no PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
+            ROTATE ... ANIMZOOM   By: CLAUDE
+*/
+static void makeKeywords(void)
+{
+/***********************
+>>>>> Each keyword: a KW_ number, a MAKEKEY() here, a line in     <<<<<
+>>>>> sActions[], NCOMM in mog.h and a line in docs/macros.md.    <<<<<
+>>>>> Its Lua function (luamacro.c) is made from keywords[].      <<<<<
+***********************/
+   MAKEKEY(keywords[KW_SIZE],          "SIZE",           NUMBER,2);
+   MAKEKEY(keywords[KW_OFFSET],        "OFFSET",         NUMBER,2);
+   MAKEKEY(keywords[KW_EPSF],          "EPSF",           NUMBER,0);
+   MAKEKEY(keywords[KW_OUTLINE],       "OUTLINE",        NUMBER,0);
+   MAKEKEY(keywords[KW_NOOUTLINE],     "NOOUTLINE",      NUMBER,0);
+   MAKEKEY(keywords[KW_CONVERT],       "CONVERT",        STRING,1);
+   MAKEKEY(keywords[KW_ASPECT],        "ASPECT",         NUMBER,1);
+   MAKEKEY(keywords[KW_DISPLAY],       "DISPLAY",        NUMBER,2);
+   MAKEKEY(keywords[KW_SHOWCOORDS],    "SHOWCOORDS",     NUMBER,0);
+   MAKEKEY(keywords[KW_DEPTHCUE],      "DEPTHCUE",       NUMBER,0);
+   MAKEKEY(keywords[KW_NODEPTHCUE],    "NODEPTHCUE",     NUMBER,0);
+   MAKEKEY(keywords[KW_ROTSTEP],       "ROTSTEP",        NUMBER,1);
+   MAKEKEY(keywords[KW_TRANSSTEP],     "TRANSSTEP",      NUMBER,1);
+   MAKEKEY(keywords[KW_MAGSTEP],       "MAGSTEP",        NUMBER,1);
+   MAKEKEY(keywords[KW_LABELSIZE],     "LABELSIZE",      NUMBER,1);
+   MAKEKEY(keywords[KW_LABELFONT],     "LABELFONT",      STRING,1);
+   MAKEKEY(keywords[KW_ATOM],          "ATOM",           STRING,2);
+   MAKEKEY(keywords[KW_TYPE],          "TYPE",           STRING,2);
+   MAKEKEY(keywords[KW_ZONE],          "ZONE",           STRING,3);
+   MAKEKEY(keywords[KW_CHAIN],         "CHAIN",          STRING,2);
+   MAKEKEY(keywords[KW_LABELPEN],      "LABELPEN",       STRING,1);
+   MAKEKEY(keywords[KW_BACKCOLOUR],    "BACKCOLOUR",     STRING,1);
+   MAKEKEY(keywords[KW_COLOUR],        "COLOUR",         STRING,1);
+   MAKEKEY(keywords[KW_PREVIEW],       "PREVIEW",        NUMBER,0);
+   MAKEKEY(keywords[KW_SHADE],         "SHADE",          NUMBER,0);
+   MAKEKEY(keywords[KW_RAYTRACE],      "RAYTRACE",       NUMBER,0);
+   MAKEKEY(keywords[KW_SHINY],         "SHINY",          NUMBER,0);
+   MAKEKEY(keywords[KW_MATT],          "MATT",           NUMBER,0);
+   MAKEKEY(keywords[KW_CPKSIZE],       "CPKSIZE",        STRING,1);
+   MAKEKEY(keywords[KW_BACKGROUND],    "BACKGROUND",     NUMBER,3);
+   MAKEKEY(keywords[KW_AMBIENT],       "AMBIENT",        NUMBER,3);
+   MAKEKEY(keywords[KW_YOFFSET],       "YOFFSET",        NUMBER,1);
+   MAKEKEY(keywords[KW_DISPOSE],       "DISPOSE",        NUMBER,0);
+   MAKEKEY(keywords[KW_NODISPOSE],     "NODISPOSE",      NUMBER,0);
+   MAKEKEY(keywords[KW_RENUMBER],      "RENUMBER",       NUMBER,0);
+   MAKEKEY(keywords[KW_NORENUMBER],    "NORENUMBER",     NUMBER,0);
+   MAKEKEY(keywords[KW_MAXBOND],       "MAXBOND",        NUMBER,1);
+   MAKEKEY(keywords[KW_DIMMING],       "DIMMING",        NUMBER,1);
+   MAKEKEY(keywords[KW_DIMSTYLE],      "DIMSTYLE",       STRING,1);
+   MAKEKEY(keywords[KW_BALLRADIUS],    "BALLRADIUS",     NUMBER,1);
+   MAKEKEY(keywords[KW_STICKRADIUS],   "STICKRADIUS",    NUMBER,1);
+   MAKEKEY(keywords[KW_ANIMSPEED],     "ANIMSPEED",      NUMBER,1);
+   MAKEKEY(keywords[KW_ROTATE],        "ROTATE",         STRING,2);
+   MAKEKEY(keywords[KW_TRANSLATE],     "TRANSLATE",      STRING,2);
+   MAKEKEY(keywords[KW_ZOOM],          "ZOOM",           NUMBER,1);
+   MAKEKEY(keywords[KW_ANIMROTATE],    "ANIMROTATE",     STRING,2);
+   MAKEKEY(keywords[KW_ANIMTRANSLATE], "ANIMTRANSLATE",  STRING,2);
+   MAKEKEY(keywords[KW_ANIMZOOM],      "ANIMZOOM",       STRING,2);
+}
+
+/************************************************************************/
+/*>int LxRunKeyword(int key, int on, int setup, int tell)
+   ------------------------------------------------------
+*//**
+
+   \param[in]     key      A keyword's number in keywords[] (parse()'s
+                           answer: PARSE_ERRC, PARSE_ERRP or
+                           PARSE_COMMENT too), its parameters in
+                           floatparam[] or strparam[]
+   \param[in]     on       FALSE: a keyword with no parameters off
+                           (its pair, as NODEPTHCUE for DEPTHCUE)
+   \param[in]     setup    TRUE for the preferences file and mog.def
+                           at start-up (ASPECT and DISPLAY only then)
+   \param[in]     tell     TRUE: an error is shown
+   \return                 FALSE for an error (LxKeywordError() says
+                           what)
+
+   Does one command.
+
+-  28.12.26 Original (from UserSource.c's Interpret())   By: CLAUDE
+*/
+int LxRunKeyword(int key, int on, int setup, int tell)
+{
+   int done = TRUE;
+
+   sError = NULL;
+   if(key == PARSE_COMMENT) return(TRUE);
+   if(key < 0 || key >= KW_COUNT)
+   {
+      sError = (key == PARSE_ERRP) ? "" : NULL;
+      done   = FALSE;
+   }
+   else
+   {
+      if(!on && keywords[key].nparam == 0 &&
+         sActions[key].off >= 0)
+      {
+         key = sActions[key].off;
+         on  = TRUE;
+      }
+      if(!on && sActions[key].off == KW_ON_ONLY)
+         done = keywordError("it cannot be off");
+      else
+         done = sActions[key].fn(key, on, setup);
+   }
+   if(!done && tell)
+   {
+      if(sError && sError[0])
+         ReqMessage2(DWindow, "Error in command file parameter",
+                     sError, 0);
+      else if(sError)
+         ReqMessage(DWindow, "Error in command file parameter", 0);
+      else
+         ReqMessage(DWindow, "Error in command file", 0);
+      RefreshDisplay(0);
+   }
+   return(done);
+}
+
+/************************************************************************/
+/*>const char *LxKeywordError(void)
+   --------------------------------
+*//**
+
+   \return                 The last LxRunKeyword()'s error: what is
+                           wrong with a parameter ("" if not said),
+                           or NULL for a command that is not known
+
+-  28.12.26 Original   By: CLAUDE
+*/
+const char *LxKeywordError(void)
+{
+   return(sError);
+}
+
+/************************************************************************/
+/*>int Interpret(struct FileHandle *fh, int setup)
+   -----------------------------------------------
+*//**
+
+   \param[in]     fh       An open preferences, defaults, colour or
+                           macro file
+   \param[in]     setup    TRUE for the preferences file and mog.def
+                           at start-up: errors are not shown
+   \return                 0
+
+   Does the file's commands, a line each.
+
+-  19.05.92 Original (UserSource.c)   By: ACRM
+-  28.12.26 Each command by LxRunKeyword()   By: CLAUDE
+*/
+int Interpret(struct FileHandle *fh, int setup)
+{
+   char buffer[LARGEBUFF];
+   int  key;
+
+   while(mygets(fh, buffer, LARGEBUFF - 1) > 0)
+   {
+      TERMINATE(buffer);
+      key = parse(buffer, NCOMM, keywords, floatparam, strparam);
+      LxRunKeyword(key, TRUE, setup, !setup);
+   }
+   if(setup && DispOverride)           /* mog.def's DISPLAY: a minimum */
+   {
+      if(ScrHeight < 200) ScrHeight = 200;
+      HalfScrHeight = ScrHeight / 2.0;
+   }
+   return(0);
+}

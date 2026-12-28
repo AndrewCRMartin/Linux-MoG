@@ -2891,7 +2891,8 @@ void HandleEvent(APTR object)
   if (object == (APTR)&SubItem4) { ReadDef(object); return; }
   if (object == (APTR)&SubItem5) { WriteDef(object); return; }
   if (object == (APTR)&MenuItem33) { About(object); return; }
-  if (object == (APTR)&MenuItem34) { User(object); return; }
+  /* MenuItem34 (File > User, hidden): User() is no more, with
+     UserSource.c (28.12.26 By: CLAUDE) */
   if (object == (APTR)&MenuItem35) { QuitProgram(object); return; }
   if (object == (APTR)&SubItem1) { ToggleShowCoords(object); return; }
   if (object == (APTR)&SubItem2) { LabAllAtoms(object); return; }

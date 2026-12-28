@@ -322,6 +322,9 @@ void             LxDialogActionSensitive(LxDialog *d, int action,
                                          int on);
 /* A Ctrl shortcut (key "m") for fn, with no menu item */
 void             LxShortcut(const char *key, void (*fn)(void));
+/* The next control button held for so long (0: no more): ANIMROTATE
+   and the like (28.12.26 By: CLAUDE) */
+void             LxControlHold(double seconds);
 void             LxDialogSetOkLabel(LxDialog *d, const char *label);
 int              LxDialogScalePlaces(LxDialog *d, const char *label,
                                      int *value, int min, int max,

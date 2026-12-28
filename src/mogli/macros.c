@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.3.0
+   \version    V0.4.0
    \date       28.12.26
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
@@ -35,8 +35,8 @@
    ============
    The Macros menu, before Space Fill. A macro is a file of the
    keyword/value commands of mog.def and colour files, run as a colour
-   file is read, or (to come) of Lua. Its name ends .def, .mog, .mogli,
-   .col or .lua (.lua: Lua).
+   file is read, or of Lua (luamacro.c). Its name ends .def, .mog,
+   .mogli, .col or .lua (.lua: Lua).
 
    The macros are kept in ~/.config/mogli/macros/ (MOG_GTK_MACROS, for
    tests). There, the symbolic links m1 to m5 name the macros in the
@@ -71,6 +71,7 @@
 -  V0.3.0    28.12.26 Macros' files end .def, .mog, .mogli, .col or
                       .lua; the menu's macros without the extension
                       By: CLAUDE
+-  V0.4.0    28.12.26 Lua macros run (luamacro.c)   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -686,10 +687,11 @@ static void macroActivated(LxDialog *dialog, int row, void *data)
                            is)
 
    Runs it: its commands, as a colour file's are read; then the
-   display is drawn again. Not yet a Lua macro (.lua).
+   display is drawn again. A Lua macro (.lua) is run by LxRunLua().
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 Only macros' files; not yet Lua   By: CLAUDE
+-  28.12.26 Lua macros   By: CLAUDE
 */
 static void runMacroFile(const char *file, const char *name)
 {
@@ -703,7 +705,7 @@ static void runMacroFile(const char *file, const char *name)
    g_free(lower);
    if(lua)
    {
-      ReqMessage2(NULL, "Lua macros are still to come:", file, FALSE);
+      LxRunLua(file);
       return;
    }
    if((fh = (struct FileHandle *)Open((char *)file, MODE_OLDFILE))

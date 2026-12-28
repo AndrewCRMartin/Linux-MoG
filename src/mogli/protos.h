@@ -47,7 +47,7 @@
 #include "rou2a_protos.h"
 #include "rou2b_protos.h"
 #include "rou3_protos.h"
-#include "usersource_protos.h"
+#include "keywords_protos.h"
 
 int HandleGadget(APTR object);
 #endif

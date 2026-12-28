@@ -45,9 +45,13 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 48        /* Linux: BACKCOLOUR, CHAIN, DIMMING,
+#define NCOMM 48        /* Linux: keywords.c's (sKeywords[]): no
+                           PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
+                           with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
-                           ANIMSPEED, COLOUR */
+                           ANIMSPEED, COLOUR, ROTATE, TRANSLATE,
+                           ZOOM, ANIMROTATE, ANIMTRANSLATE and
+                           ANIMZOOM */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -210,6 +214,12 @@ const char *const *LxLabelStyles(void);
 */
 void LxReadPreferences(void);
 void LxMacrosMenu(void);       /* the Macros menu (macros.c)             */
+int  LxRunLua(const char *file);  /* a Lua macro (luamacro.c)            */
+/* ROTATE, TRANSLATE, ZOOM and the ANIM ones (keywords.c; main.c)      */
+void LxKeyRotate(int axis, double degrees);
+void LxKeyTranslate(int axis, double step);
+void LxKeyZoom(double factor);
+void LxKeyAnimate(int kind, int axis, double seconds);
 void LxPreferences(void);
 extern int gDrawColour;
 extern int gDefaultDisplayWidth, gDefaultDisplayHeight;

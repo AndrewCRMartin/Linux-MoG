@@ -95,7 +95,7 @@ static void zoneAtomColour(int j, void *colour)
 /* Colour the zone spec1 to spec2 in colour, or with LX_ATOMTYPE each
    atom by its element (CPK colours): 0, or 1 (nothing coloured) if
    either is not a residue specification, 2 if they give different
-   chains. (mog.def's and colour files' ZONE: UserSource.c)
+   chains. (mog.def's and colour files' ZONE: keywords.c)
    27.12.26 By LxZoneForEach() (By: CLAUDE)
 */
 int LxZoneColour(char *spec1, char *spec2, int colour)
@@ -128,7 +128,7 @@ void LxChainName(const char *chain, char *name, int size)
 
 /* Colour every atom of chain (as given, less spaces), and its bonds, as
    SetZoneColour() colours a zone's: the number of atoms coloured.
-   (mog.def's and colour files' CHAIN: UserSource.c) */
+   (mog.def's and colour files' CHAIN: keywords.c) */
 int LxChainColour(char *chain, int colour)
 {
    char name[16];

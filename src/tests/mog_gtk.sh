@@ -646,12 +646,12 @@ grep -qx 'MESSAGE: There is already a macro called' mac.out &&
    fail "Macros: Ctrl+M, double-click or the menu"
 grep -qx 'DIALOG: Macro Setup -> Activate' mac.out ||
    fail "Macros: the double-click"
-# Next time: Run and Add Macro refuse x.mac; Run does not yet run
-# x.lua (Add Macro takes it); the menu's macros again; Run; then Delete
+# Next time: Run and Add Macro refuse x.mac; Run runs x.lua, and Add
+# Macro takes it; the menu's macros again; Run; then Delete
 # Macro takes the macros, their links and the menu's items; Ctrl+M has
 # none to run
 printf 'DEPTHCUE\n' > x.mac
-printf 'print("hi")\n' > x.lua
+printf 'print("LUA: ran")\n' > x.lua
 cat > mac.txt << 'EOF'
 file x.mac
 menu Macros/Run
@@ -685,12 +685,148 @@ grep -qx 'FILE: Run Macro -> off.def' mac.out &&
    grep -q '^MESSAGE: There is no default macro' mac.out ||
    fail "Macros: Run, Delete Macro or Ctrl+M"
 [ "$(grep -c "^MESSAGE: A macro's name must end .def, .mog, .mogli," mac.out)" = 2 ] &&
-   grep -q '^MESSAGE: Lua macros are still to come:' mac.out &&
+   [ "$(grep -c '^LUA: ran$' mac.out)" = 1 ] &&
    [ "$(dc mac.out 1)" = "MENU: Display/Depth Cue [ ]" ] ||
    fail "Macros: .mac or .lua"
 [ "$(ls -A "$MOG_GTK_MACROS")" = x.lua ] ||
    fail "Macros: not deleted ($(ls -A "$MOG_GTK_MACROS"))"
 rm -f mac.txt mac.out on.def off.def x.mac x.lua
+
+# Lua macros (luamacro.c): every keyword of keywords.c's (MAKEKEY) is a
+# function in the table mog, named in lower case; PEN, LINK, 3DLOOK,
+# HAM, EHB and NOLACE (the Amiga's) are none; a keyword of no
+# parameters takes true or false (DEPTHCUE false is NODEPTHCUE);
+# mog.command() does a .def line; the arguments are checked; an error
+# is shown
+keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
+          "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
+[ "$(echo "$keys" | wc -l)" = 48 ] || fail "Lua: the keywords not read"
+{
+   echo 'local n = 0'
+   for k in $keys; do
+      echo "if type(mog[\"$(echo "$k" | tr 'A-Z' 'a-z')\"]) ~= \"function\" then print(\"LUA: no $k\") end"
+      echo 'n = n + 1'
+   done
+   for k in pen link 3dlook ham ehb nolace; do
+      echo "if mog[\"$k\"] ~= nil then print(\"LUA: $k\") end"
+   done
+   echo 'print("LUA: checked " .. n)'
+   echo 'mog.depthcue(true)'
+} > keys.lua
+printf 'mog.command("NODEPTHCUE")\nmog.showcoords(true)\n' > cmd.lua
+printf 'mog.atom("CA")\n' > args.lua
+printf 'mog.rotstep("fast")\n' > num.lua
+printf 'mog.depthcue(\n' > syntax.lua
+printf 'mog.depthcue(false)\nmog.showcoords(false)\nmog.depthcue(1)\nprint("LUA: after")\n' > late.lua
+printf 'mog.preview(false)\n' > off.lua
+printf 'mog.rotate("w", 10)\n' > axis.lua
+printf 'mog.zone("1", "2", "red")\n' > colour.lua
+printf 'mog.command("HAM")\n' > ham.lua
+cat > lua.txt << 'EOF'
+file keys.lua
+menu Macros/Run
+menus
+file cmd.lua
+menu Macros/Run
+menus
+file args.lua
+menu Macros/Run
+file num.lua
+menu Macros/Run
+file syntax.lua
+menu Macros/Run
+file late.lua
+menu Macros/Run
+menus
+file off.lua
+menu Macros/Run
+file axis.lua
+menu Macros/Run
+file colour.lua
+menu Macros/Run
+file ham.lua
+menu Macros/Run
+quit 0
+EOF
+prun lua.txt > lua.out
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 48" ] ||
+   { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
+sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
+[ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
+   [ "$(dc lua.out 2)" = "MENU: Display/Depth Cue [ ]" ] &&
+   [ "$(sc lua.out 2)" = "MENU: Calculate/Coordinates [x]" ] &&
+   [ "$(dc lua.out 3)" = "MENU: Display/Depth Cue [ ]" ] &&
+   [ "$(sc lua.out 3)" = "MENU: Calculate/Coordinates [ ]" ] ||
+   fail "Lua: true, false or mog.command()"
+for e in 'args.lua:1: mog.atom: 2 arguments expected, 1 given' \
+         'syntax.lua:2: unexpected symbol near <eof>' \
+         'late.lua:3: mog.depthcue: true or false expected' \
+         'off.lua:1: mog.preview: it cannot be off' \
+         'axis.lua:1: mog.rotate: the axis must be X, Y or Z' \
+         'colour.lua:1: mog.zone: a colour is #RRGGBB' \
+         'ham.lua:1: mog.command: not a command'; do
+   grep -qxF "$e -> OK" lua.out || fail "Lua: no error \"$e\""
+done
+grep -q '^num.lua:1: bad argument #1 to .rotstep. (number expected' \
+   lua.out && ! grep -q '^LUA: after' lua.out ||
+   fail "Lua: rotstep's number, or late.lua went on"
+[ "$(grep -c '^MESSAGE: Error in Lua macro:$' lua.out)" = 8 ] ||
+   fail "Lua: errors"
+
+# ROTATE (axis, degrees), TRANSLATE (axis, Angstroms) and ZOOM (percent)
+# at once, from a file and from Lua: undone, the view is as it was.
+# ANIMROTATE, ANIMTRANSLATE (axis, seconds) and ANIMZOOM (IN or OUT,
+# seconds): the panel's button held so long (a negative time: the
+# other way); a bad axis is an error in a parameter
+printf 'ROTATE y 90\nTRANSLATE X 2\nZOOM 100\n' > mv.def
+printf 'mog.zoom(-50)\nmog.translate("x", -2)\nmog.rotate("Y", -90)\n' \
+   > back.lua
+printf 'mog.animrotate("x", 0.5)\nmog.animrotate("x", -0.5)\n' > anim.lua
+printf 'mog.animtranslate("Y", 0.5)\nmog.animzoom("in", 0.5)\n' >> anim.lua
+printf 'ANIMZOOM OUT 0.5\nANIMROTATE q 1\n' > anim.def
+cat > mv.txt << 'EOF'
+file mol.mog
+menu File/Open/MoG File
+wait
+view
+file mv.def
+menu Macros/Run
+view
+file back.lua
+menu Macros/Run
+view
+file anim.lua
+menu Macros/Run
+view
+file anim.def
+menu Macros/Run
+quit 0
+EOF
+t0=$(date +%s%N)
+prun mv.txt > mv.out
+t1=$(date +%s%N)
+views() { awk -v n="$2" '/^VIEW: OpenGL/{k++} k==n && /^VIEW: [0-9]/' \
+          "$1"; }
+[ -n "$(views mv.out 1)" ] && [ "$(views mv.out 1)" = "$(views mv.out 3)" ] ||
+   fail "ROTATE, TRANSLATE, ZOOM: not undone"
+# ROTATE Y 90 then TRANSLATE X 2: x, y, z to 2 - z, y, x; ZOOM 100:
+# the scale (Angstroms a pixel) halved
+paste -d' ' <(views mv.out 1) <(views mv.out 2) | awk '
+   function off(a, b) { return (a - b > 0.002 || b - a > 0.002) }
+   off($11, 2 - $5) || off($12, $4) || off($13, $3) ||
+   off($14, $6 / 2) { bad++ }
+   END { exit(bad || NR != 18) }' ||
+   fail "ROTATE, TRANSLATE, ZOOM: not as given"
+[ "$(views mv.out 3)" != "$(views mv.out 4)" ] ||
+   fail "ANIMROTATE and the like: nothing moved"
+[ $(( (t1 - t0) / 1000000 )) -ge 2500 ] ||
+   fail "ANIMROTATE and the like: $(( (t1 - t0) / 1000000 )) ms"
+grep -q '^MESSAGE: Error in command file parameter$' mv.out &&
+   grep -qx 'the axis must be X, Y or Z -> OK' mv.out ||
+   fail "ANIMROTATE: a bad axis not refused"
+rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
+   axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.lua \
+   anim.def mv.txt mv.out
 
 # Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
 # EHB are Amiga screen modes), and a Run button that takes the settings
@@ -1942,7 +2078,7 @@ EOS
 # To the display's left: 10 pixels of the panel's colour
 mkdir -p logo/amiga logo/data logo/bin
 cp "$PROG" logo/bin/mog-gtk
-grep '^PEN' "$(dirname "$0")/../mogli/mog.def" > logo/mog.def
+: > logo/mog.def                 # no PEN: the colours are fixed
 printf 'shot %s/logo/win.png\nquit 0\n' "$PWD" > logo/s.txt
 (cd logo && XDG_DATA_HOME=$PWD/data AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_WORKAREA=800x700 MOG_GTK_DEBUG=1 \

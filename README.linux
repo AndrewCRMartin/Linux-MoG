@@ -28,7 +28,8 @@ Zoom) where the Amiga had its control window; GTK dialogs for the
 requesters, the GTK file chooser for files, message dialogs for MoGLi's
 messages, and a status bar ("Click on an atom") when MoGLi waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel), and needs libepoxy
-(libepoxy-devel, which gtk3-devel brings) for its OpenGL display.
+(libepoxy-devel, which gtk3-devel brings) for its OpenGL display, and
+Lua 5.4 (lua-devel) for Lua macros.
 Under the panel is MoGLi's icon (the cat of src/icons, as the desktop
 shows it), 96 pixels square, in black and white (greys) but for the
 molecule at its upper right, drawn over it in colour (colourMolecule(),
@@ -65,8 +66,9 @@ panel's and status bar's colour).
     Export As > MoG File, User, Set Convert, Convert and Defaults (Read,
     Write), so MoGLi writes PDB and CSSR files only and Ctrl+S does
     nothing; mog.def is still read at the start. Their code (Save(),
-    SaveAs(), User(), SetConvert(), Convert(), ReadDef(), WriteDef())
-    is unused, marked so, to be purged (main.c's hideFileItems()).
+    SaveAs(), SetConvert(), Convert(), ReadDef(), WriteDef()) is
+    unused, marked so, to be purged (main.c's hideFileItems()); User()
+    is gone, with UserSource.c.
   - File > Plot is a requester (src/mogli/plot.c), not a sub-menu:
     the format (radio buttons: PNG, PDF, Colour PostScript, Black &
     White PostScript, HPGL), then the file, as the Amiga's Plot items
@@ -195,9 +197,9 @@ panel's and status bar's colour).
   - A Macros menu (GTK only, before Space Fill; not in the Amiga menus,
     so their numbers are unchanged). A macro is a file of the keyword/
     value commands of mog.def and colour files, run as a colour file is
-    read, or (still to come) of Lua. Its name ends .def, .mog, .mogli,
-    .col or .lua (Lua); the file requesters show only those, and other
-    files are refused. Macros are kept in ~/.config/mogli/macros/
+    read, or of Lua (below). Its name ends .def, .mog, .mogli, .col or
+    .lua (Lua); the file requesters show only those, and other files
+    are refused. Macros are kept in ~/.config/mogli/macros/
     (MOG_GTK_MACROS, for tests).
     - Macros > Setup: a list of the macros, each with a check box; a
       double-click on one closes the requester and runs it. Add Macro
@@ -213,6 +215,42 @@ panel's and status bar's colour).
     - After a line, the macros m1 to m5 name, labelled with the macros'
       names without the extension.
     - Ctrl+M was Modify > Move Group's shortcut; it has none now.
+    - Lua macros (src/mogli/luamacro.c): every keyword is a function
+      in the table mog, named in lower case, taking the keyword's
+      parameters; a keyword with none takes true or false (on or off):
+         mog.depthcue(true)                  DEPTHCUE
+         mog.depthcue(false)                 NODEPTHCUE
+         mog.atom("CA", "#FF0000")           ATOM CA #FF0000
+         mog.rotate("y", 30)                 ROTATE Y 30
+         mog.animrotate("y", 2)              ANIMROTATE Y 2
+         mog.command("ZONE A10 A20 #00FF00") a line as in a .def file
+      docs/macros.md lists them all. The arguments are checked (how
+      many, numbers for a keyword of numbers, true or false); an
+      error, a keyword's (a bad axis or colour) or Lua's, is shown
+      with the macro's file and line, and ends the macro. The display
+      is drawn again when the macro ends. Lua's standard libraries are
+      there too (print() writes to the terminal). The functions are
+      made from keywords.c's keywords (MAKEKEY()), and run by the code
+      that does the files' commands (LxRunKeyword()), so a new keyword
+      is a Lua function with nothing more to do; Lua functions of other
+      kinds go in luamacro.c's addFunctions(). The ctest mog_gtk checks
+      every keyword keywords.c makes has its function.
+  - The keywords (of the preferences file, mog.def, colour files and
+    macros; docs/macros.md) are in src/mogli/keywords.c (made for
+    parse() with MAKEKEY(), as before; sActions[] says what each does),
+    in place of UserSource.c, which is gone: its
+    User(), UserInit() and UserCleanup() were for code of the user's
+    own linked into MoG (File > User, already hidden). The Amiga's
+    PEN, LINK, 3DLOOK, HAM, EHB and NOLACE are no more (an "Error in
+    command file"). New:
+      ROTATE axis degrees, TRANSLATE axis Angstroms and ZOOM percent
+    (negative: smaller) turn, move or zoom the molecule (the group, in
+    Move Group mode) at once; the axis is X, Y or Z, in either case.
+      ANIMROTATE axis seconds, ANIMTRANSLATE axis seconds and ANIMZOOM
+    IN|OUT seconds are as the panel's button held down so long, drawn
+    at the animation's speed (a negative time: the other way, the -
+    button). (main.c's LxKeyRotate() ... LxKeyAnimate();
+    LxControlHold(): src/gtk/mog_gtk.c; ctest mog_gtk.)
     (src/mogli/macros.c; LxMenuBarAdd(), LxShortcut(),
     LxDialogCheckList(), LxDialogAction(): src/gtk/mog_gtk.c; ctest
     mog_gtk. A script ticks a row with "check ROW 1", double-clicks it
@@ -259,8 +297,8 @@ panel's and status bar's colour).
   - The window can be resized: it opens 800 x 600 (menus, display,
     panel and status bar), or with the drawing area (ScrWidth x
     ScrHeight) DISPLAY's size from mog.def (its width less
-    the 100 the Amiga's control panel took; no Amiga limits, LACE/NOLACE
-    make no difference as a window's pixels are square), but no more
+    the 100 the Amiga's control panel took; no Amiga limits, and no
+    NOLACE, as a window's pixels are square), but no more
     than leaves room on the screen for the whole window, panel and all.
     The molecule stays centred. (MOG_GTK_DEBUG=1 prints the sizes;
     MOG_GTK_WORKAREA=WxH pretends the screen's size, for tests;
@@ -366,7 +404,7 @@ panel's and status bar's colour).
       Run CPK and File > Plot's PDF use the colours as they are.
     New atoms and bonds (Open, Bond Make) and Set Colours' Reset are
     the drawing colour (gDrawColour: green, or COLOUR's). (rou1.c, rou2a.c, rou2b.c, FileIO.c,
-    UserSource.c, main.c; ctest mog_gtk.)
+    keywords.c, main.c; ctest mog_gtk.)
   - Modify > Kill Unlinked no longer corrupts the heap: removing an
     atom, it blanked a row past the end of its list of bonds (row NAtom
     of NAtom), which could end MoGLi later with "corrupted size vs.
@@ -824,7 +862,7 @@ insertion code and then its chain, both optional (a space when blank):
     not in a zone that ends at 30). Two different chains are refused
     with a message. A colour file's or mog.def's ZONE takes the same
     residue specifications (24 30 is as before), and a colour (above).
-    (src/mogli/colzone.c, from rou1.c's SetColours() and UserSource.c;
+    (src/mogli/colzone.c, from rou1.c's SetColours() and keywords.c;
     ctest mog_gtk.)
   - Render > Set Colours' CPK colours (by atom type), a check box under
     Zone's colour button, its label to its left (a click on either

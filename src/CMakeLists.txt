@@ -256,7 +256,8 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
 # Display > Labels > Style (labelstyle.c), File > Preferences and
-# the preferences file (prefs.c), the Macros menu (macros.c),
+# the preferences file (prefs.c), the Macros menu (macros.c), Lua
+# macros (luamacro.c),
 # Display > Recentre
 # (recentre.c), Render > Set Style (setstyle.c) and the view with
 # OpenGL (glview.c).
@@ -270,7 +271,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/rou2b.c
     ${MOG_SRC_DIR}/rou3.c
     ${MOG_SRC_DIR}/FileIO.c
-    ${MOG_SRC_DIR}/UserSource.c
+    ${MOG_SRC_DIR}/keywords.c
     ${MOG_SRC_DIR}/atomsel.c
     ${MOG_SRC_DIR}/pdfplot.c
     ${MOG_SRC_DIR}/atomlabel.c
@@ -280,12 +281,16 @@ add_executable(mogli
     ${MOG_SRC_DIR}/plot.c
     ${MOG_SRC_DIR}/prefs.c
     ${MOG_SRC_DIR}/macros.c
+    ${MOG_SRC_DIR}/luamacro.c
     ${MOG_SRC_DIR}/recentre.c
     ${MOG_SRC_DIR}/ballstick.c
     ${MOG_SRC_DIR}/setstyle.c
     ${MOG_SRC_DIR}/psballs.c
     ${MOG_SRC_DIR}/glview.c)
 target_include_directories(mogli PRIVATE ${MOG_SRC_DIR})
+# Lua macros (luamacro.c)
+pkg_check_modules(LUA REQUIRED IMPORTED_TARGET lua)
+target_link_libraries(mogli PRIVATE PkgConfig::LUA)
 
 # ---------------------------------------------------------------------
 # Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB): a dialog, or with
