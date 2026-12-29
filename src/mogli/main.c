@@ -1037,11 +1037,11 @@ OpenDisplay(void)
       after Set Style (surface.c; 29.12.26 By: CLAUDE)
    */
    lx_menu_add(MENU_RENDER,"Atom Selection","Surface",LxSurface);
-   /* Render > Spacefill Style: the spheres' lighting, after Set Style
-      (lighting.c; 29.12.26 By: CLAUDE)
+   /* Render > Settings: the ball and stick sizes and the lighting,
+      after Set Style (lighting.c; 29.12.26 By: CLAUDE; was Spacefill
+      Style)
    */
-   lx_menu_add(MENU_RENDER,"Surface","Spacefill Style",
-               LxSpacefillStyle);
+   lx_menu_add(MENU_RENDER,"Surface","Settings",LxRenderSettings);
    lx_show();
    return(0);
 }

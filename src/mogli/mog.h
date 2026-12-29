@@ -45,15 +45,16 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 54        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 56        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
                            ANIMSPEED, COLOUR, ROTATE, TRANSLATE,
                            ZOOM, ANIMROTATE, ANIMTRANSLATE,
                            ANIMZOOM, SLAB, ANIMSLAB,
-                           RESETVIEW, SHININESS, AMBIENTLIGHT and
-                           LIGHTPOSITION */
+                           RESETVIEW, SHININESS, AMBIENTLIGHT,
+                           LIGHTPOSITION, WIRERADIUS and
+                           BACKBONERADIUS */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -241,17 +242,17 @@ int  LxAtomTypeColour(int j);
 */
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
-/* Render > Spacefill Style (lighting.c; 29.12.26 By: CLAUDE): the
-   spheres', bonds' and surface's lighting: shininess and ambient light
-   (%), the direct light's direction (degrees right and up, at most
-   LX_LIGHT_MAX each way)
+/* Render > Settings (lighting.c; 29.12.26 By: CLAUDE): the ball and
+   stick sizes and the spheres', bonds' and surface's lighting:
+   shininess and ambient light (%), the direct light's direction
+   (degrees right and up, at most LX_LIGHT_MAX each way)
 */
 #define LX_SHININESS_DEFAULT 50
 #define LX_AMBIENT_DEFAULT   25
 #define LX_LIGHT_LR_DEFAULT  (-22)
 #define LX_LIGHT_UD_DEFAULT  25
 #define LX_LIGHT_MAX         90
-void LxSpacefillStyle(void);
+void LxRenderSettings(void);
 void LxSetLighting(double shine, double ambient, double lr, double ud);
 void LxGetLighting(int *shine, int *ambient, int *lr, int *ud);
 void LxLightDirection(double light[3]);
@@ -261,13 +262,13 @@ int  LxResetViewKey(void);     /* RESETVIEW (recentre.c)               */
 void LxInitialView(void);      /* the view as read (rou2a.c)           */
 /* Render > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
    Stick (a sphere of radius gBallRadius, A, on each atom: at first
-   LX_BALL_RADIUS; File > Preferences' Ball size and mog.def's
-   BALLRADIUS, LX_BALL_RADIUS_MIN to _MAX) or CPK (a sphere of its van
-   der Waals radius)
+   LX_BALL_RADIUS; Render > Settings', File > Preferences' Ball size
+   and mog.def's BALLRADIUS, LX_BALL_RADIUS_MIN to _MAX: 1A from
+   29.12.26) or CPK (a sphere of its van der Waals radius)
 */
 #define LX_BALL_RADIUS     0.3
 #define LX_BALL_RADIUS_MIN 0.1
-#define LX_BALL_RADIUS_MAX 0.75
+#define LX_BALL_RADIUS_MAX 1.0
 extern double gBallRadius;
 #define LX_WIREFRAME   0
 #define LX_BALLSTICK   1
@@ -321,19 +322,32 @@ double LxGLDepth(int j);
 */
 void   LxSurface(void);
 void   LxSurfaceScene(void);
-/* The bonds' cylinders (Wireframe and Ball and Stick): their radius
-   (A), gBondRadius (File > Preferences' Stick size and mog.def's
-   STICKRADIUS, up to LX_BOND_RADIUS_MAX); LX_BOND_RADIUS, 0, is a
-   pixel across, as thin as can be seen (ballstick.c). A radius set
-   (Preferences, mog.def), within its range, and the display redrawn
+/* The bonds' cylinders: their radius (A), gStickRadius[], one for each
+   of Ball and Stick's bonds (LX_STICK_BALL: mog.def's STICKRADIUS),
+   Wireframe's (LX_STICK_WIRE: WIRERADIUS) and a CA backbone's
+   (LX_STICK_TRACE: BACKBONERADIUS; Set Style's CA traces and the
+   atoms of Atom Selection's or Set Style's CA, N CA C or N CA C O),
+   set by Render > Settings and File > Preferences too, up to
+   LX_BOND_RADIUS_MAX; LX_BOND_RADIUS, 0, is a pixel across, as thin as
+   can be seen (ballstick.c; 29.12.26: one radius for all before).
+   The radius for an atom's half of its bonds; a radius set, within
+   its range; the display redrawn. An Angstrom size in hundredths (the
+   requesters' sliders') and back
 */
 #define LX_BOND_RADIUS     0.0
 #define LX_BOND_RADIUS_MAX 0.75
-extern double gBondRadius;
-double LxBondRadius(void);
+#define LX_STICK_BALL      0
+#define LX_STICK_WIRE      1
+#define LX_STICK_TRACE     2
+#define LX_NSTICK          3
+#define LX_CENTI(a)        ((int)floor((a) * 100.0 + 0.5))
+#define LX_UNCENTI(c)      ((c) / 100.0)
+extern double gStickRadius[LX_NSTICK];
+double LxStickRadius(int j);
 void   LxSetBallRadius(double r);
-void   LxSetBondRadius(double r);
+void   LxSetStickRadius(int kind, double r);
 void   LxSizesChanged(void);
+int    LxAtomSelReduced(void);   /* Atom Selection not All atoms       */
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():

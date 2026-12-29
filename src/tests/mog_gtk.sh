@@ -368,7 +368,7 @@ rvview() { awk -v n="$1" '/^VIEW: OpenGL/{k++} k==n && /^VIEW: [0-9]/' \
    fail "Reset View in Move Group: $(grep 'Reset View\|Move Group or' rv.out)"
 rm -f rv.lua rv.def rv.txt rv.out rv0.png rv1.png
 
-# Render > Spacefill Style: CPK's spheres lit otherwise by its sliders
+# Render > Settings: CPK's spheres lit otherwise by its sliders 4-7
 # (shininess, ambient light, the light's position) and by SHININESS,
 # AMBIENTLIGHT and LIGHTPOSITION; Cancel after Apply puts it back as
 # it was; Reset gives the defaults; mog.shininess() and the like back to
@@ -379,26 +379,26 @@ printf 'mog.shininess(50)\nmog.ambientlight(25)\n' > sf.lua
 printf 'mog.lightposition(-22, 25)\n' >> sf.lua
 printf 'LIGHTPOSITION 100 0\nSHININESS 101\n' > sfbad.def
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'menu Render/Display As/CPK' 'png sf0.png' 'entry 0 100' \
-   'entry 2 60' 'dialog ok' 'menu Render/Spacefill Style' 'png sf1.png' \
-   'entry 0 0' 'entry 1 90' 'dialog apply' 'dialog cancel' \
-   'menu Render/Spacefill Style' 'png sf5.png' \
+   'menu Render/Display As/CPK' 'png sf0.png' 'entry 4 100' \
+   'entry 6 60' 'dialog ok' 'menu Render/Settings' 'png sf1.png' \
+   'entry 4 0' 'entry 5 90' 'dialog apply' 'dialog cancel' \
+   'menu Render/Settings' 'png sf5.png' \
    'file sf.def' 'menu Macros/Run' 'png sf2.png' 'action Reset' \
-   'dialog ok' 'menu Render/Spacefill Style' 'png sf6.png' 'file sf.lua' \
+   'dialog ok' 'menu Render/Settings' 'png sf6.png' 'file sf.lua' \
    'menu Macros/Run' 'png sf3.png' 'file sfbad.def' 'menu Macros/Run' \
    'png sf4.png' 'quit 0' > sf.txt
 MOG_GTK_SCRIPT=sf.txt timeout 60 "$PROG" > sf.out 2>&1 ||
-   fail "Spacefill Style run"
-grep -qx 'DIALOG: Spacefill Style -> OK' sf.out ||
-   fail "Spacefill Style: no requester"
+   fail "Render Settings run"
+grep -qx 'DIALOG: Render Settings -> OK' sf.out ||
+   fail "Render Settings: no requester"
 [ "$(diff sf0.png sf1.png)" -gt 1000 ] ||
-   fail "Spacefill Style: the requester changed nothing"
-grep -qx 'DIALOG: Spacefill Style -> Apply' sf.out &&
-   grep -qx 'DIALOG: Spacefill Style -> Cancel' sf.out &&
+   fail "Render Settings: the requester changed nothing"
+grep -qx 'DIALOG: Render Settings -> Apply' sf.out &&
+   grep -qx 'DIALOG: Render Settings -> Cancel' sf.out &&
    [ "$(diff sf1.png sf5.png)" -le 20 ] ||
-   fail "Spacefill Style: Cancel after Apply not as before ($(diff sf1.png sf5.png) pixels)"
+   fail "Render Settings: Cancel after Apply not as before ($(diff sf1.png sf5.png) pixels)"
 [ "$(diff sf0.png sf6.png)" -le 20 ] ||
-   fail "Spacefill Style: Reset not the defaults ($(diff sf0.png sf6.png) pixels)"
+   fail "Render Settings: Reset not the defaults ($(diff sf0.png sf6.png) pixels)"
 [ "$(diff sf0.png sf2.png)" -gt 1000 ] &&
    [ "$(diff sf1.png sf2.png)" -gt 1000 ] ||
    fail "SHININESS, AMBIENTLIGHT, LIGHTPOSITION: nothing changed"
@@ -498,12 +498,14 @@ grep -qx 'MoGLi animation: 25 fps' hold.out ||
 rm -r xdg
 
 # File > Preferences' defaults, kept in the preferences file as mog.def
-# keeps them: entries 0 Speed, 1-2 Ball and Stick size, 3-4 Size (the
-# display), 5 Background, 6 Drawing colour, 7 the labels' Colour, 8-9
-# Font and Style, 10 Size, 11 Dimming (toggles 0 Depth cueing on at the
-# start, 1 Gradual dimming), 12-14
-# Rotate, Translate and Magnify; Reset buttons 0 Size, 1-3 the colours,
-# 4 the font, 5-7 the steps. OK becomes Save when anything changes
+# keeps them: entries 0 Speed, 1 Ball size, 2-4 Stick size (Ball and
+# Stick, Wireframe, CA backbone), 5-6 Size (the display), 7 Background,
+# 8 Drawing colour, 9 the labels' Colour, 10-11 Font and Style, 12
+# Size, 13 Dimming (toggles 0 Depth cueing on at the start, 1 Gradual
+# dimming), 14-16 Rotate, Translate and Magnify, 17-20 Spacefill;
+# Reset buttons 0 the ball and stick sizes, 1 Size, 2-4 the colours, 5
+# the font, 6-8 the steps, 9 Spacefill. OK becomes Save when anything
+# changes
 ppref() {              # ppref FILE SCRIPT: a run with that preferences
    MOG_GTK_PREFS=$PWD/$1 prun "$2"
 }
@@ -547,11 +549,12 @@ mkdir -p pf
 printf 'dialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/a pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' &&
    [ ! -e pf/a ] || fail "Preferences: unchanged, OK saved"
-printf '%s\n' 'entry 0 20' 'entry 1 40' 'entry 2 10' 'entry 3 500' \
-   'entry 4 400' 'entry 5 #102030' 'entry 6 #FF8000' 'entry 7 #FFFF00' \
-   'entry 8 1' 'entry 9 3' 'entry 10 12' 'entry 11 50' 'toggle 1 1' \
-   'entry 12 5' 'entry 13 2' 'entry 14 1.5' 'entry 15 70' \
-   'entry 16 40' 'entry 17 30' 'entry 18 -45' 'dialog ok' \
+printf '%s\n' 'entry 0 20' 'entry 1 90' 'entry 2 10' 'entry 3 5' \
+   'entry 4 30' 'entry 5 500' \
+   'entry 6 400' 'entry 7 #102030' 'entry 8 #FF8000' 'entry 9 #FFFF00' \
+   'entry 10 1' 'entry 11 3' 'entry 12 12' 'entry 13 50' 'toggle 1 1' \
+   'entry 14 5' 'entry 15 2' 'entry 16 1.5' 'entry 17 70' \
+   'entry 18 40' 'entry 19 30' 'entry 20 -45' 'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
    fail "Preferences: changed, not Save"
@@ -571,8 +574,10 @@ DIMSTYLE    GRADUAL
 ROTSTEP     5
 TRANSSTEP   2
 MAGSTEP     1.5
-BALLRADIUS  0.40
+BALLRADIUS  0.90
 STICKRADIUS 0.10
+WIRERADIUS  0.05
+BACKBONERADIUS 0.30
 SHININESS   70
 AMBIENTLIGHT 40
 LIGHTPOSITION 30 -45
@@ -585,7 +590,7 @@ cp pf/b pf/c
 printf 'dialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/c pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' ||
    fail "Preferences: not read at the start"
-printf 'entry 13 3\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+printf 'entry 15 3\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/c pf.txt > /dev/null
 sed 's/^TRANSSTEP   2$/TRANSSTEP   3/' pf/want | cmp -s - pf/c ||
    fail "Preferences: one change did not keep the rest"
@@ -598,9 +603,10 @@ grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
    fail "Preferences: COLOUR not used ($3)"
 # Resets: the hard-coded defaults (the display's, what makes the window
 # 800 x 600 on this screen: MoGLi's debug line says; black, green and
-# white; Spacefill's 50%, 25%, 22 degrees left and 25 up)
+# white; balls 0.30A, sticks 0; Spacefill's 50%, 25%, 22 degrees left
+# and 25 up)
 printf '%s\n' 'reset 0' 'reset 1' 'reset 2' 'reset 3' 'reset 4' \
-   'reset 5' 'reset 6' 'reset 7' 'reset 8' 'dialog ok' \
+   'reset 5' 'reset 6' 'reset 7' 'reset 8' 'reset 9' 'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 MOG_GTK_DEBUG=1 ppref pf/c pf.txt > pf/out
 size=$(sed -n 's/^MoGLi window: work area.*: display \([0-9]*\) x \([0-9]*\)$/\1 \2/p' \
@@ -612,14 +618,15 @@ printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
    'COLOUR      #00FF00' 'LABELPEN    #FFFFFF' 'LABELFONT   Courier' \
    'LABELSIZE   8' 'NODEPTHCUE' 'DIMMING     50' 'DIMSTYLE    GRADUAL' \
    'ROTSTEP     15' 'TRANSSTEP   1' 'MAGSTEP     1.1' \
-   'BALLRADIUS  0.40' 'STICKRADIUS 0.10' 'SHININESS   50' \
+   'BALLRADIUS  0.30' 'STICKRADIUS 0.00' 'WIRERADIUS  0.00' \
+   'BACKBONERADIUS 0.00' 'SHININESS   50' \
    'AMBIENTLIGHT 25' 'LIGHTPOSITION -22 25' | cmp -s - pf/c ||
    fail "Preferences: the Resets"
 # Save: those changed take effect now (the display's size, background,
 # and the atoms and bonds in the drawing colour)
 printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
-   'png pf/n0.png' 'entry 3 600' 'entry 4 560' 'entry 5 #402000' \
-   'entry 6 #0000FF' 'dialog ok' 'menu File/Preferences' 'wait' \
+   'png pf/n0.png' 'entry 5 600' 'entry 6 560' 'entry 7 #402000' \
+   'entry 8 #0000FF' 'dialog ok' 'menu File/Preferences' 'wait' \
    'png pf/n1.png' 'quit 0' > pf.txt
 ppref pf/d pf.txt > /dev/null
 set -- $(pngcol pf/n0.png)
@@ -631,14 +638,14 @@ set -- $(pngcol pf/n1.png)
 # The file's other lines are kept (an .ini file's are not), and
 # mog.def, read after it, overrides it
 printf '! mine\nATOM CA #FF0000\nANIMSPEED 30\n' > pf/e
-printf 'entry 12 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+printf 'entry 14 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/e pf.txt > /dev/null
 grep -qx '! mine' pf/e && grep -qx 'ATOM CA #FF0000' pf/e &&
    grep -qx 'ANIMSPEED   30' pf/e && grep -qx 'ROTSTEP     30' pf/e &&
    [ "$(grep -ci '^ANIMSPEED' pf/e)" = 1 ] ||
    fail "Preferences: the file's other lines not kept"
 printf '[Animation]\nfps=40\n' > pf/f
-printf 'entry 12 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
+printf 'entry 14 30\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/f pf.txt > /dev/null
 grep -qx 'ANIMSPEED   40' pf/f && ! grep -q 'fps\|^\[' pf/f ||
    fail "Preferences: an .ini file not saved as mog.def's"
@@ -780,7 +787,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 54 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 56 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -829,7 +836,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 54" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 56" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -1272,7 +1279,7 @@ mv zone0.mog zone.mog
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
-# colour, then Display As, Set Style, Spacefill Style, Surface, Atom
+# colour, then Display As, Set Style, Settings, Surface, Atom
 # Selection and Waters (Label Colour is Display > Labels > Style;
 # Background Colour is Display)
 printf 'menus\nquit 0\n' > cm.txt
@@ -1281,7 +1288,7 @@ rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
    'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' 'Set Style' \
-   'Spacefill Style' 'Surface' \
+   'Settings' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \
@@ -2042,13 +2049,14 @@ EOS
    fail "CPK: the spheres' radii"
 rm -f cpk4.mog cpk4.txt cpk4.png
 
-# File > Preferences' Ball size and Stick size (entries 1 and 2, in
-# hundredths of an A), and mog.def's BALLRADIUS and STICKRADIUS. One
-# horizontal bond: Ball and Stick's spheres 0.3A at first, its bond a
-# pixel thick (Stick size 0); set to 0.6A and 0.25A, measured in the
-# picture (to within a pixel), Wireframe's bond as thick; mog.def (at
-# start) sets them, kept to 0.1-0.75A and 0-0.75A; Cancel changes
-# nothing
+# File > Preferences' Ball size and Stick sizes (entries 1, 2 Ball and
+# Stick's, 3 Wireframe's, in hundredths of an A), and mog.def's
+# BALLRADIUS and STICKRADIUS. One horizontal bond: Ball and Stick's
+# spheres 0.3A at first, its bond a pixel thick (Stick size 0); set to
+# 0.6A and 0.25A, measured in the picture (to within a pixel),
+# Wireframe's bond 0.15A; mog.def (at start) sets them, kept to 0.1-1A
+# and 0-0.75A; Cancel changes nothing. Render > Settings' sliders 0
+# and 1 do the same as Preferences' (Cancel after Apply nothing)
 printf '%s\n' '    2' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
    '  -1.500   0.000   0.000    1    0    0    0 CA   Xx      1 0' \
    '   1.500   0.000   0.000    0    0    0    0 CB   Xx      1 0' \
@@ -2057,7 +2065,8 @@ printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'png bsa.png' 'view' \
    'entry 1 60' 'entry 2 25' 'dialog cancel' 'menu File/Preferences' \
    'png bsn.png' \
-   'entry 1 60' 'entry 2 25' 'dialog ok' 'menu File/Preferences' \
+   'entry 1 60' 'entry 2 25' 'entry 3 15' 'dialog ok' \
+   'menu File/Preferences' \
    'png bsb.png' 'menu Render/Display As/Wireframe' 'png bsc.png' \
    'quit 0' > bs2.txt
 prun bs2.txt > bs2.out || fail "Ball and Stick sizes run"
@@ -2084,7 +2093,7 @@ def run(f, x, y):
 bad = []
 mid = (x0 + x1) // 2
 for f, ball, stick in [('bsa.png', 0.3, 0.0), ('bsb.png', 0.6, 0.25),
-                       ('bsc.png', None, 0.25)]:
+                       ('bsc.png', None, 0.15)]:
     if ball is not None:
         got = (run(f, x0, y) - 1) / 2 * s
         if abs(got - ball) > s:
@@ -2111,7 +2120,57 @@ printf 'BALLRADIUS 0.01\nSTICKRADIUS 2\n' > bsdef/mog.def
 printf 'BALLRADIUS 0.10\nSTICKRADIUS 0.75\n' > bsdef/mog.def
 ( cd bsdef && prun d.txt > d.out ) || fail "mog.def sizes at their ends run"
 cmp -s bsdef/bsl.png bsdef/bsd.png || fail "Sizes not kept to their ranges"
-rm -rf bs2.mog bs2.txt bs2.out bs[abcn].png bsdef
+printf 'BALLRADIUS 5\n' > bsdef/mog.def
+( cd bsdef && prun d.txt > d.out && mv bsd.png bsl.png ) ||
+   fail "mog.def BALLRADIUS 5 run"
+printf 'BALLRADIUS 1.00\n' > bsdef/mog.def
+( cd bsdef && prun d.txt > d.out ) || fail "mog.def BALLRADIUS 1 run"
+cmp -s bsdef/bsl.png bsdef/bsd.png && ! cmp -s bsdef/bsd.png bsb.png ||
+   fail "Ball size not up to 1A"
+printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Render/Display As/Ball and Stick' 'entry 0 90' 'entry 1 50' \
+   'dialog apply' 'dialog cancel' 'menu Render/Settings' 'png bse.png' \
+   'entry 0 60' 'entry 1 25' 'dialog ok' 'menu Render/Settings' \
+   'png bsf.png' 'quit 0' > bs2.txt
+prun bs2.txt > bs2.out || fail "Render Settings sizes run"
+cmp -s bsa.png bse.png ||
+   fail "Render Settings: Cancel after Apply changed the sizes"
+cmp -s bsb.png bsf.png || fail "Render Settings: not Preferences' sizes"
+rm -rf bs2.mog bs2.txt bs2.out bs[abcefn].png bsdef
+
+# A CA backbone's sticks (Render > Settings' slider 3; BACKBONERADIUS):
+# with Atom Selection's CA atoms alone shown, Ball and Stick's and
+# Wireframe's sticks change nothing, a CA backbone's does; with all
+# atoms shown again, a CA backbone's changes nothing
+cat > ala3.pdb <<'EOF'
+ATOM      1  N   ALA A   1      -1.200   0.500   0.000  1.00  0.00           N
+ATOM      2  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C
+ATOM      3  C   ALA A   1       1.200   0.600   0.000  1.00  0.00           C
+ATOM      4  O   ALA A   1       1.300   1.800   0.000  1.00  0.00           O
+ATOM      5  N   ALA A   2       2.400  -0.500  -0.000  1.00  0.00           N
+ATOM      6  CA  ALA A   2       3.600  -0.000  -0.000  1.00  0.00           C
+ATOM      7  C   ALA A   2       4.800  -0.600  -0.000  1.00  0.00           C
+ATOM      8  O   ALA A   2       4.900  -1.800  -0.000  1.00  0.00           O
+ATOM      9  N   ALA A   3       6.000   0.500   0.000  1.00  0.00           N
+ATOM     10  CA  ALA A   3       7.200   0.000   0.000  1.00  0.00           C
+ATOM     11  C   ALA A   3       8.400   0.600   0.000  1.00  0.00           C
+ATOM     12  O   ALA A   3       8.500   1.800   0.000  1.00  0.00           O
+END
+EOF
+printf 'BACKBONERADIUS 0.4\n' > bb.def
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Atom Selection/CA atoms' 'png bb0.png' 'entry 1 40' \
+   'entry 2 40' 'dialog ok' 'menu Render/Settings' 'png bb1.png' \
+   'file bb.def' 'menu Macros/Run' 'png bb2.png' \
+   'menu Render/Atom Selection/All atoms' 'png bb3.png' 'entry 3 0' \
+   'dialog ok' 'menu Render/Settings' 'png bb4.png' 'quit 0' > bb.txt
+prun bb.txt > bb.out || fail "CA backbone sticks run"
+[ "$(diff bb0.png bb1.png)" -le 20 ] &&
+   [ "$(diff bb1.png bb2.png)" -gt 1000 ] &&
+   [ "$(diff bb3.png bb4.png)" -le 20 ] ||
+   fail "CA backbone sticks: $(diff bb0.png bb1.png) $(diff bb1.png bb2.png) $(diff bb3.png bb4.png)"
+rm -f ala3.pdb bb.def bb.txt bb.out bb0.png bb1.png bb2.png bb3.png \
+   bb4.png
 
 # Export and Export As with no molecule loaded: a message for each, no file
 # and no crash (Save As MoG File, now hidden, crashed in WriteCoords())

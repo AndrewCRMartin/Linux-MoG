@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.4.0
+   \version    V1.4.1
    \date       29.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
@@ -78,6 +78,8 @@
                       CA traces' links
 -  V1.4.0    29.12.26 The spheres lit by Render > Spacefill Style's
                       settings   By: CLAUDE
+-  V1.4.1    29.12.26 Each atom's bonds as wide as its own radius
+                      (LxStickRadius())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -321,6 +323,7 @@ static void psSphere(int j, double ppa, int style)
 -  27.12.26 style: black again for Black & White
 -  27.12.26 As wide as the bonds' cylinders (Stick size), if wider
 -  27.12.26 From a Wireframe atom's centre (Set Style)
+-  29.12.26 As wide as its atom's bonds (LxStickRadius())
 */
 static void psHalf(int a, int b, double ppa, int style)
 {
@@ -344,8 +347,8 @@ static void psHalf(int a, int b, double ppa, int style)
       c[0] = c[1] = c[2] = 0.0;      /* black (white on white)        */
    }
    width = (DepthCueFlag && mol[a].z < 0.0) ? 0.5 : 1.0;
-   if(2.0 * LxBondRadius() * ppa > width)       /* Stick size */
-      width = 2.0 * LxBondRadius() * ppa;
+   if(2.0 * LxStickRadius(a) * ppa > width)     /* Stick size          */
+      width = 2.0 * LxStickRadius(a) * ppa;
    snprintf(buf, sizeof(buf),
             "%.6g %.6g %.6g setrgbcolor %.6g setlinewidth newpath\n"
             "%.6g %.6g moveto %.6g %.6g lineto stroke\n",

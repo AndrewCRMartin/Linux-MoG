@@ -275,30 +275,32 @@ static void ballVertices(int j, double radius, float kind)
 }
 
 /************************************************************************/
-/*>static void bondVertices(int a, int b, int colour)
+/*>static void bondVertices(int a, int b, int colour, double radius)
    --------------------------------------------------
 *//**
 
    \param[in]     a        The bond's atom whose half this is
    \param[in]     b        Its other atom
    \param[in]     colour   The half's colour
+   \param[in]     radius   The cylinder's radius (A)
 
    The half of the bond a-b nearer a for OpenGL, a cylinder: the
    rectangle from a to the bond's middle, as two triangles, as wide as
-   the cylinder, radius LxBondRadius() (A), but never less than a pixel
+   the cylinder, but never less than a pixel
    (mog_gl.c's vertex shader), shaded and at the depth of its surface
    by the fragment shader.
 
 -  27.12.26 Original   By: CLAUDE
+-  29.12.26 The radius given
 */
-static void bondVertices(int a, int b, int colour)
+static void bondVertices(int a, int b, int colour, double radius)
 {
    static const float corner[6][2] = {{0,-1}, {1,-1}, {1,1},
                                       {0,-1}, {1,1},  {0,1}};
    int k;
 
    sKind   = LX_GL_CYLINDER;
-   sRadius = (float)LxBondRadius();
+   sRadius = (float)radius;
    for(k = 0; k < 6; k++)
    {
       Vertex(a, b, 0, corner[k][0], corner[k][1], colour);
@@ -308,23 +310,28 @@ static void bondVertices(int a, int b, int colour)
 }
 
 /************************************************************************/
-/*>static void bondHalf(int a, int b)
-   ----------------------------------
+/*>static void bondHalf(int a, int b, int trace)
+   ---------------------------------------------
 *//**
 
    \param[in]     a        The atom whose half of the bond a-b this is
    \param[in]     b        Its other atom
+   \param[in]     trace    TRUE if a-b joins CAs in a CA trace
 
    The half of bond a-b nearer a, in a's colour (or its group's: Move
-   Group, Torsion), unless a is drawn as CPK: its sphere hides it.
+   Group, Torsion), unless a is drawn as CPK: its sphere hides it. Its
+   radius is a's (LxStickRadius()), or a CA backbone's in a CA trace.
 
 -  27.12.26 Original (from glBonds())   By: CLAUDE
+-  29.12.26 The radius by the atom, or a CA trace's
 */
-static void bondHalf(int a, int b)
+static void bondHalf(int a, int b, int trace)
 {
    if(LxAtomStyle(a) == LX_CPK) return;
    bondVertices(a, b, (DoGroups || DoTorsion)
-                         ? LxGroupColour(mol[a].group) : mol[a].atcol);
+                         ? LxGroupColour(mol[a].group) : mol[a].atcol,
+                trace ? gStickRadius[LX_STICK_TRACE]
+                      : LxStickRadius(a));
 }
 
 /************************************************************************/
@@ -340,6 +347,7 @@ static void bondHalf(int a, int b)
 
 -  27.12.26 Original (the bonds of LxGLDraw(), as lines)   By: CLAUDE
 -  27.12.26 Each half by its atom's style; the CA traces
+-  29.12.26 The CA traces a CA backbone's radius
 */
 static void glBonds(void)
 {
@@ -350,16 +358,16 @@ static void glBonds(void)
       if(LX_HIDE(j)) continue;
       if((i = LxTraceNext(j)) >= 0)
       {
-         bondHalf(j, i);
-         bondHalf(i, j);
+         bondHalf(j, i, TRUE);
+         bondHalf(i, j, TRUE);
       }
       if(mol[j].unlinked) continue;
       for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
       {
          i = j + mol[j].link[k];
          if(LX_HIDE(i)) continue;
-         bondHalf(j, i);
-         bondHalf(i, j);
+         bondHalf(j, i, FALSE);
+         bondHalf(i, j, FALSE);
       }
    }
 }
@@ -381,16 +389,17 @@ static void glBonds(void)
 -  27.12.26 Not sorted: the depth buffer does it
 -  27.12.26 Joints, for thick bonds
 -  27.12.26 By each atom's style (Set Style)
+-  29.12.26 The joint by the atom's bonds' radius
 */
 static void glBalls(void)
 {
    int    j;
-   double ball,
-          stick = LxBondRadius();
+   double ball, stick;
 
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j)) continue;
+      stick = LxStickRadius(j);
       ball = (LxAtomStyle(j) == LX_WIREFRAME) ? 0.0 : LxBallRadius(j);
       if(ball > 0.0 && ball >= stick)
          ballVertices(j, ball, LX_GL_SPHERE);

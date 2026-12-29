@@ -148,10 +148,9 @@ panel's and status bar's colour).
     Spacefill at the right):
       Animation     Speed: frames a second while a panel button is held
                     (2-50, 10 at first)
-      Display       Ball size, Stick size (Ball and Stick's spheres'
-                    radius, 0.10-0.75A, 0.30A at first; the bonds'
-                    cylinders' radius, 0.00-0.75A, 0.00A at first, a
-                    bond then drawn a pixel across); Size, the display's
+      Display       Ball size, and the Stick sizes of Ball and Stick,
+                    Wireframe and a CA backbone, as Render > Settings
+                    offers them (one Reset for the four); Size, the display's
                     X and Y in pixels (at first what makes the whole
                     window 800 x 600, on that screen); Background and
                     Drawing colour (the colour atoms and bonds are drawn
@@ -161,10 +160,10 @@ panel's and status bar's colour).
       Depth cueing  On at the start, Dimming (%) and Gradual dimming
       Steps         Rotate (degrees), Translate (units) and Magnify (x)
       Spacefill     Shininess, Ambient light and the light's position,
-                    as Render > Spacefill Style offers them
-    Size, the three colours, the Font (with its Size) and each step
-    have a Reset button, which gives back the hard-coded default: 800 x
-    600's display, a black background, green drawing and white labels
+                    as Render > Settings offers them
+    The sizes, Size, the three colours, the Font (with its Size) and
+    each step have a Reset button, which gives back the hard-coded
+    default: balls 0.30A and sticks 0, 800 x 600's display, a black background, green drawing and white labels
     (#000000, #00FF00 and #FFFFFF, not pens), Courier Regular 8 points,
     and 15, 1 and 1.1. While anything
     shows other than it did, OK is labelled Save: Save writes them all
@@ -182,8 +181,9 @@ panel's and status bar's colour).
     Save writes ANIMSPEED fps, DISPLAY x y (the display's width + 100,
     as mog.def's), BACKCOLOUR, COLOUR and LABELPEN #RRGGBB, LABELFONT
     (a PostScript name) and LABELSIZE, DEPTHCUE or NODEPTHCUE, DIMMING
-    and DIMSTYLE GRADUAL or STEP, ROTSTEP, TRANSSTEP and MAGSTEP, and BALLRADIUS and
-    STICKRADIUS, keeping the file's other lines. ANIMSPEED and COLOUR
+    and DIMSTYLE GRADUAL or STEP, ROTSTEP, TRANSSTEP and MAGSTEP,
+    BALLRADIUS, STICKRADIUS, WIRERADIUS and BACKBONERADIUS, SHININESS,
+    AMBIENTLIGHT and LIGHTPOSITION, keeping the file's other lines. ANIMSPEED and COLOUR
     are new commands, which mog.def and colour files may use too. The
     preferences file takes the place of S:mog.def, which is no longer
     read (28.12.26; ./mog.def still is). A
@@ -490,9 +490,15 @@ panel's and status bar's colour).
     rou2a.c; ctest mog_gtk.)
   - The bonds (Wireframe and Ball and Stick) are cylinders, each half
     in its atom's colour (or its group's), darker if behind with depth
-    cueing. Their radius (gBondRadius: File > Preferences' Stick size,
-    mog.def's STICKRADIUS) is 0A at first, which draws them a pixel
-    across, as the lines were: one pixel for each step along the
+    cueing. Their radius is 0A at first, which draws them a pixel
+    across, as the lines were. There are three radii (29.12.26; one
+    before), each set by Render > Settings and File > Preferences, 0 to
+    0.75A: Ball and Stick's bonds' (mog.def's STICKRADIUS), Wireframe's
+    (WIRERADIUS) and a CA backbone's (BACKBONERADIUS: Set Style's CA
+    traces, and the bonds of atoms that Atom Selection, or Set Style's
+    Atoms, shows as CA, N CA C or N CA C O atoms alone). Each half of a
+    bond has its own atom's radius (gStickRadius[], LxStickRadius() in
+    ballstick.c). At 0A a bond is drawn a pixel across: one pixel for each step along the
     bond's longer axis, its halves meeting with no gap. Whatever the
     radius, a cylinder is never drawn thinner than that, and under 3 pixels across it is plain
     (as a line); wider, it is shaded as the spheres are, and at the
@@ -508,8 +514,9 @@ panel's and status bar's colour).
     pixel those of the lines: where a bond passes exactly between two
     pixels, a cylinder may take the other.)
   - Render > Display As > Ball and Stick: a small sphere (radius
-    0.3A at first, LX_BALL_RADIUS in mog.h: gBallRadius, File >
-    Preferences' Ball size, mog.def's BALLRADIUS; and at least a pixel)
+    0.3A at first, LX_BALL_RADIUS in mog.h: gBallRadius, Render >
+    Settings' and File > Preferences' Ball size, mog.def's BALLRADIUS,
+    0.1 to 1A (0.75A until 29.12.26); and at least a pixel)
     on each atom
     shown, in its atom's colour (or its group's, in Move Group and
     Torsion), darker if behind with depth cueing, and shaded: lit from
@@ -580,16 +587,19 @@ panel's and status bar's colour).
     CPK, a CA backbone, a residue type, an atom type with a wildcard,
     the order of the rows, Atom Selection, Reset, Display As and the
     messages for a chain with no atoms and a zone in two chains.)
-  - Render > Spacefill Style (after Set Style): a requester for how
-    OpenGL lights the spheres of Display As CPK (Spacefill) and Ball
-    and Stick, and with them the bonds and Render > Surface: Shininess
+  - Render > Settings (after Set Style; Render > Spacefill Style until
+    29.12.26): a requester for the ball and stick sizes (Ball, and the
+    Sticks of Ball and Stick, Wireframe and a CA backbone, as above) and
+    for how OpenGL lights the spheres of Display As CPK (Spacefill) and
+    Ball and Stick, and with them the bonds and Render > Surface: Shininess
     (0 to 100%: matt to a bright, small highlight; 50), Ambient light
     (0 to 100%: how bright the side away from the light is; 25) and
     the direct light's position (degrees right, negative left, and up,
     negative down, each -90 to 90; -22 and 25: from the upper left, as
-    before). OK or Apply redraws the display; Cancel puts the lighting
-    back as it was when the requester was opened, even after Apply;
-    Reset sets the sliders to those defaults. The commands SHININESS,
+    before). OK or Apply redraws the display; Cancel puts the sizes and
+    lighting back as they were when the requester was opened, even
+    after Apply; Reset sets the sliders to the defaults (balls 0.30A,
+    sticks 0, and those). The commands SHININESS,
     AMBIENTLIGHT and LIGHTPOSITION (mog.shininess() and the like in
     Lua) set them too, and File > Preferences keeps them (its Spacefill
     rows, one Reset for all four). The PostScript and PDF plots'
@@ -598,7 +608,7 @@ panel's and status bar's colour).
     (src/mogli/lighting.c; the shaders' uniforms, lx_gl_lighting(),
     src/gtk/mog_gl.c; psballs.c; ctest mog_gtk.) Sliders below zero
     now show and give their value (it was rounded towards zero).
-  - Requesters with Apply (Render > Spacefill Style, Surface, Display >
+  - Requesters with Apply (Render > Settings, Surface, Display >
     Labels > Style) stay open when it is pressed: they were closed and
     opened again (29.12.26). Every requester and popup window (the
     message and file requesters, the colour chooser, Popout Results,

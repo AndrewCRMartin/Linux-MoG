@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       28.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -75,6 +75,8 @@
 -  V1.1.1    29.12.26 Escape stops a macro file (Interpret())
 -  V1.2.0    29.12.26 RESETVIEW
 -  V1.3.0    29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
+-  V1.4.0    29.12.26 WIRERADIUS and BACKBONERADIUS; STICKRADIUS
+                      Ball and Stick's bonds alone   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -107,7 +109,7 @@ enum
    KW_DIMSTYLE, KW_BALLRADIUS, KW_STICKRADIUS, KW_ANIMSPEED, KW_ROTATE,
    KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
    KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
-   KW_LIGHTPOSITION, KW_COUNT
+   KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
@@ -203,7 +205,9 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_RESETVIEW]     = { KW_ON_ONLY,    doResetView  },
    [KW_SHININESS]     = { KW_ON_ONLY,    doLighting   },
    [KW_AMBIENTLIGHT]  = { KW_ON_ONLY,    doLighting   },
-   [KW_LIGHTPOSITION] = { KW_ON_ONLY,    doLighting   }
+   [KW_LIGHTPOSITION] = { KW_ON_ONLY,    doLighting   },
+   [KW_WIRERADIUS]    = { KW_ON_ONLY,    doView       },
+   [KW_BACKBONERADIUS] = { KW_ON_ONLY,   doView       }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -374,13 +378,15 @@ static int doDisplay(int key, int on, int setup)
 *//**
 
    \param[in]     key      RENUMBER, NORENUMBER, MAXBOND, DIMMING,
-                           DIMSTYLE, BALLRADIUS, STICKRADIUS or
-                           ANIMSPEED
+                           DIMSTYLE, BALLRADIUS, STICKRADIUS,
+                           WIRERADIUS, BACKBONERADIUS or ANIMSPEED
    \param[in]     on       Unused (off is the keyword's pair)
    \param[in]     setup    TRUE at start-up: nothing is redrawn
    \return                 TRUE
 
 -  28.12.26 Original (from Interpret())   By: CLAUDE
+-  29.12.26 WIRERADIUS and BACKBONERADIUS; STICKRADIUS Ball and
+            Stick's alone
 */
 static int doView(int key, int on, int setup)
 {
@@ -404,9 +410,16 @@ static int doView(int key, int on, int setup)
       if(!setup) RefreshDisplay(0);
       break;
    case KW_BALLRADIUS:
+      LxSetBallRadius(floatparam[0]);
+      if(!setup) LxSizesChanged();
+      break;
    case KW_STICKRADIUS:
-      if(key == KW_BALLRADIUS) LxSetBallRadius(floatparam[0]);
-      else                     LxSetBondRadius(floatparam[0]);
+   case KW_WIRERADIUS:
+   case KW_BACKBONERADIUS:
+      LxSetStickRadius((key == KW_STICKRADIUS) ? LX_STICK_BALL :
+                       (key == KW_WIRERADIUS)  ? LX_STICK_WIRE :
+                                                 LX_STICK_TRACE,
+                       floatparam[0]);
       if(!setup) LxSizesChanged();
       break;
    case KW_ANIMSPEED:
@@ -881,6 +894,8 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_SHININESS],     "SHININESS",      NUMBER,1);
    MAKEKEY(keywords[KW_AMBIENTLIGHT],  "AMBIENTLIGHT",   NUMBER,1);
    MAKEKEY(keywords[KW_LIGHTPOSITION], "LIGHTPOSITION",  NUMBER,2);
+   MAKEKEY(keywords[KW_WIRERADIUS],    "WIRERADIUS",     NUMBER,1);
+   MAKEKEY(keywords[KW_BACKBONERADIUS],"BACKBONERADIUS", NUMBER,1);
 }
 
 /************************************************************************/

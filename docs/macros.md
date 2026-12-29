@@ -78,9 +78,11 @@ to none.
 | `DIMMING percent` | `mog.dimming(50)` | How much depth cueing dims the farthest atoms |
 | `DIMSTYLE GRADUAL\|STEP` | `mog.dimstyle("gradual")` | Dimming gradually, or in steps |
 | `SHOWCOORDS` | `mog.showcoords(true)` | Calculate > Coordinates on (or off) |
-| `BALLRADIUS radius` | `mog.ballradius(0.4)` | Balls' radius (Angstroms) |
-| `STICKRADIUS radius` | `mog.stickradius(0.15)` | Sticks' radius (Angstroms) |
-| `SHININESS percent` | `mog.shininess(70)` | Render > Spacefill Style's shininess: 0 (matt) to 100 (a bright, small highlight); 50 at first |
+| `BALLRADIUS radius` | `mog.ballradius(0.4)` | Ball and Stick's balls' radius (Angstroms, 0.1 to 1) |
+| `STICKRADIUS radius` | `mog.stickradius(0.15)` | Ball and Stick's sticks' radius (Angstroms, 0 to 0.75; 0 is a pixel across) |
+| `WIRERADIUS radius` | `mog.wireradius(0.1)` | Wireframe's sticks' radius (Angstroms, 0 to 0.75) |
+| `BACKBONERADIUS radius` | `mog.backboneradius(0.3)` | A CA backbone's sticks' radius (Angstroms, 0 to 0.75): CA traces, and atoms shown as CA, N CA C or N CA C O alone |
+| `SHININESS percent` | `mog.shininess(70)` | Render > Settings' shininess: 0 (matt) to 100 (a bright, small highlight); 50 at first |
 | `AMBIENTLIGHT percent` | `mog.ambientlight(40)` | Its ambient light: how bright the side away from the light is, 0 to 100; 25 at first |
 | `LIGHTPOSITION right up` | `mog.lightposition(-22, 25)` | Its direct light's position: degrees to the right (negative: left) and up (negative: down), each -90 to 90; -22 and 25 at first |
 | `MAXBOND length` | `mog.maxbond(4.0)` | The longest distance at which atoms are bonded (Angstroms) |

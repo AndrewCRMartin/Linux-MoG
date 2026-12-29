@@ -1161,6 +1161,7 @@ doHPGLPlot(void)
    27.12.26 Linux: BALLRADIUS and STICKRADIUS (By: CLAUDE)
    27.12.26 Linux: DIMSTYLE (By: CLAUDE)
    28.12.26 Linux: no PEN lines (no PEN command now) (By: CLAUDE)
+   29.12.26 Linux: WIRERADIUS and BACKBONERADIUS (By: CLAUDE)
 */
 doWriteDef(struct FileHandle *fh)
 {
@@ -1231,9 +1232,12 @@ doWriteDef(struct FileHandle *fh)
    sprintf(buffer,"DIMMING %d\nDIMSTYLE %s\n",LxDimming,
            gGradualDim ? "GRADUAL" : "STEP");
    myputs(fh,buffer);
-   /* and the ball and stick sizes (File > Preferences) */
+   /* and the ball and stick sizes (Render > Settings) */
    sprintf(buffer,"BALLRADIUS %.2f\nSTICKRADIUS %.2f\n",gBallRadius,
-           gBondRadius);
+           gStickRadius[LX_STICK_BALL]);
+   myputs(fh,buffer);
+   sprintf(buffer,"WIRERADIUS %.2f\nBACKBONERADIUS %.2f\n",
+           gStickRadius[LX_STICK_WIRE],gStickRadius[LX_STICK_TRACE]);
    myputs(fh,buffer);
 
    /* CPK display mode */

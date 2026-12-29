@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.6.0
+   \version    V1.8.0
    \date       29.12.26
    \brief      Render > Display As: Wireframe, Ball and Stick or CPK
 
@@ -67,6 +67,10 @@
                       (LxClearStyles())
 -  V1.6.0    29.12.26 LxVdwRadius(), for Render > Surface too
 -  V1.7.0    29.12.26 LxNameRadius(), by an atom's name alone
+-  V1.8.0    29.12.26 Three stick radii (gStickRadius[]: Ball and
+                      Stick's, Wireframe's and a CA backbone's;
+                      LxStickRadius(), LxSetStickRadius()), not
+                      gBondRadius   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -92,9 +96,12 @@
 /* Display As: LX_WIREFRAME, LX_BALLSTICK or LX_CPK */
 int gDisplayAs = LX_WIREFRAME;
 
-/* The radius (A) of the bonds' cylinders: 0, as thin as can be seen
-   (a pixel), as the lines were */
-double gBondRadius = LX_BOND_RADIUS;
+/* The radius (A) of the bonds' cylinders: Ball and Stick's,
+   Wireframe's and a CA backbone's; 0, as thin as can be seen (a
+   pixel), as the lines were
+*/
+double gStickRadius[LX_NSTICK] = {LX_BOND_RADIUS, LX_BOND_RADIUS,
+                                  LX_BOND_RADIUS};
 
 /* Ball and Stick's spheres' radius (A) */
 double gBallRadius = LX_BALL_RADIUS;
@@ -124,20 +131,37 @@ int LxBallColour(int j)
 }
 
 /************************************************************************/
-/*>double LxBondRadius(void)
-   -------------------------
+/*>double LxStickRadius(int j)
+   ----------------------------
 *//**
 
-   \return                 The radius of the bonds' cylinders (A)
+   \param[in]     j        An atom (index into mol[])
+   \return                 The radius of its half of its bonds'
+                           cylinders (A)
 
-   gBondRadius, never less than 0. The display draws a cylinder at
-   least a pixel across however small it is (mog_gl.c).
+   A CA backbone's (gStickRadius[LX_STICK_TRACE]) while Atom Selection
+   shows CA, N CA C or N CA C O atoms alone, or Set Style's Atoms
+   give atom j one of those; else Wireframe's if it is drawn so (its
+   own style, LxAtomStyle()), else Ball and Stick's. Never less than
+   0: the display draws a cylinder at least a pixel across however
+   small it is (mog_gl.c).
 
--  27.12.26 Original   By: CLAUDE
+-  27.12.26 Original (LxBondRadius())   By: CLAUDE
+-  29.12.26 By the atom: three radii
 */
-double LxBondRadius(void)
+double LxStickRadius(int j)
 {
-   return((gBondRadius > 0.0) ? gBondRadius : 0.0);
+   double radius;
+   int    sel = mol[j].sel;
+
+   if(LxAtomSelReduced() || sel == LX_SEL_CA || sel == LX_SEL_NCAC ||
+      sel == LX_SEL_NCACO)
+      radius = gStickRadius[LX_STICK_TRACE];
+   else if(LxAtomStyle(j) == LX_WIREFRAME)
+      radius = gStickRadius[LX_STICK_WIRE];
+   else
+      radius = gStickRadius[LX_STICK_BALL];
+   return((radius > 0.0) ? radius : 0.0);
 }
 
 /************************************************************************/
@@ -293,22 +317,27 @@ void LxSetBallRadius(double r)
 }
 
 /************************************************************************/
-/*>void LxSetBondRadius(double r)
-   ------------------------------
+/*>void LxSetStickRadius(int kind, double r)
+   ------------------------------------------
 *//**
 
-   \param[in]     r        The bonds' cylinders' radius (A)
+   \param[in]     kind     LX_STICK_BALL, LX_STICK_WIRE or
+                           LX_STICK_TRACE
+   \param[in]     r        Those bonds' cylinders' radius (A)
 
-   Sets gBondRadius, within 0 (a pixel across) to LX_BOND_RADIUS_MAX
-   (mog.def's STICKRADIUS).
+   Sets gStickRadius[kind], within 0 (a pixel across) to
+   LX_BOND_RADIUS_MAX (mog.def's STICKRADIUS, WIRERADIUS and
+   BACKBONERADIUS).
 
--  27.12.26 Original   By: CLAUDE
+-  27.12.26 Original (LxSetBondRadius())   By: CLAUDE
+-  29.12.26 One of three
 */
-void LxSetBondRadius(double r)
+void LxSetStickRadius(int kind, double r)
 {
+   if(kind < 0 || kind >= LX_NSTICK) return;
    if(r < 0.0)                r = 0.0;
    if(r > LX_BOND_RADIUS_MAX) r = LX_BOND_RADIUS_MAX;
-   gBondRadius = r;
+   gStickRadius[kind] = r;
 }
 
 /************************************************************************/

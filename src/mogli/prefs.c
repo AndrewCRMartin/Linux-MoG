@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.2.1
+   \version    V1.3.0
    \date       29.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -50,8 +50,10 @@
                    or STEP
       ROTSTEP, TRANSSTEP, MAGSTEP   the steps (degrees, units, x)
       BALLRADIUS, STICKRADIUS       Ball and Stick's radii (A)
+      WIRERADIUS, BACKBONERADIUS    Wireframe's and a CA backbone's
+                                    bonds' radii (A)
       SHININESS, AMBIENTLIGHT, LIGHTPOSITION
-                   Render > Spacefill Style's lighting (lighting.c)
+                   Render > Settings' lighting (lighting.c)
 
    The requester shows these defaults: hard-coded (main.c and
    others), then as the file sets them. A Reset button gives back a
@@ -80,6 +82,9 @@
                       light's position   By: CLAUDE
 -  V1.2.1    29.12.26 The requester in two columns, to fit the
                       screen   By: CLAUDE
+-  V1.3.0    29.12.26 Three stick sizes (Ball and Stick's,
+                      Wireframe's and a CA backbone's), a Reset for
+                      the sizes; balls up to 1A   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -112,9 +117,6 @@
 #define LX_SIZE_DEFAULT  8           /* points                         */
 #define LX_NUMBER        16          /* a number's text                */
 
-/* An Angstrom size in hundredths (the sliders'), and back             */
-#define LX_CENTI(a)      ((int)floor((a) * 100.0 + 0.5))
-#define LX_UNCENTI(c)    ((c) / 100.0)
 
 /************************************************************************/
 /* Globals
@@ -126,8 +128,9 @@ typedef struct
           back, draw, label,         /* colours                        */
           family, style, size,       /* the labels' font               */
           depthcue, dimming, gradual,
-          ball, stick,               /* hundredths of an A             */
-          shine, ambient,            /* Spacefill Style's (%)          */
+          ball,                      /* hundredths of an A             */
+          stick[LX_NSTICK],          /* the same: ballstick.c's three  */
+          shine, ambient,            /* Render > Settings' (%)         */
           lightLR, lightUD;          /* its light (degrees)            */
    double rot, trans, mag;
 }  LXPREFS;
@@ -151,7 +154,8 @@ static const char *const sKeywords[] =
    "LABELFONT", "LABELSIZE", "DEPTHCUE", "NODEPTHCUE", "DIMMING",
    "DIMSTYLE", "ROTSTEP",
    "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", "SHININESS",
-   "AMBIENTLIGHT", "LIGHTPOSITION", NULL
+   "AMBIENTLIGHT", "LIGHTPOSITION", "WIRERADIUS", "BACKBONERADIUS",
+   NULL
 };
 #define LX_PREFS_HEAD1 "! MoGLi preferences (File > Preferences); " \
                        "as mog.def"
@@ -167,6 +171,8 @@ static void writePrefs(FILE *fp, const LXPREFS *prefs);
 static int  savePrefs(const LXPREFS *prefs);
 static void setColourText(LxDialog *d, int entry, int colour);
 static void resetDisplay(LxDialog *d, void *data);
+static void resetSizes(LxDialog *d, void *data);
+static void addSizeRows(LxDialog *d, LXPREFS *prefs);
 static void resetColour(LxDialog *d, void *data);
 static void resetFont(LxDialog *d, void *data);
 static void resetStep(LxDialog *d, void *data);
@@ -195,9 +201,12 @@ static int  prefsDialog(LXPREFS *prefs);
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill Style's lighting
+-  29.12.26 Three stick sizes
 */
 static void currentPrefs(LXPREFS *prefs)
 {
+   int i;
+
    prefs->anim    = LxAnimSpeed();
    prefs->width   = DispOverride ? ScrWidth  : 0;
    prefs->height  = DispOverride ? ScrHeight : 0;
@@ -210,7 +219,8 @@ static void currentPrefs(LXPREFS *prefs)
    prefs->dimming = LxDimming;
    prefs->gradual = gGradualDim;
    prefs->ball    = LX_CENTI(gBallRadius);
-   prefs->stick   = LX_CENTI(gBondRadius);
+   for(i = 0; i < LX_NSTICK; i++)
+      prefs->stick[i] = LX_CENTI(gStickRadius[i]);
    prefs->rot     = rotstep;
    prefs->trans   = transstep;
    prefs->mag     = magstep;
@@ -294,6 +304,7 @@ static int ourLine(const char *line)
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
+-  29.12.26 WIRERADIUS and BACKBONERADIUS
 */
 static void writePrefs(FILE *fp, const LXPREFS *prefs)
 {
@@ -314,7 +325,12 @@ static void writePrefs(FILE *fp, const LXPREFS *prefs)
    fprintf(fp, "TRANSSTEP   %g\n", prefs->trans);
    fprintf(fp, "MAGSTEP     %g\n", prefs->mag);
    fprintf(fp, "BALLRADIUS  %.2f\n", LX_UNCENTI(prefs->ball));
-   fprintf(fp, "STICKRADIUS %.2f\n", LX_UNCENTI(prefs->stick));
+   fprintf(fp, "STICKRADIUS %.2f\n",
+           LX_UNCENTI(prefs->stick[LX_STICK_BALL]));
+   fprintf(fp, "WIRERADIUS  %.2f\n",
+           LX_UNCENTI(prefs->stick[LX_STICK_WIRE]));
+   fprintf(fp, "BACKBONERADIUS %.2f\n",
+           LX_UNCENTI(prefs->stick[LX_STICK_TRACE]));
    fprintf(fp, "SHININESS   %d\n", prefs->shine);
    fprintf(fp, "AMBIENTLIGHT %d\n", prefs->ambient);
    fprintf(fp, "LIGHTPOSITION %d %d\n", prefs->lightLR, prefs->lightUD);
@@ -504,6 +520,63 @@ static void prefsChanged(LxDialog *d, void *data)
 }
 
 /************************************************************************/
+/*>static void resetSizes(LxDialog *d, void *data)
+   -----------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     Ball size's entry number (an int)
+
+   The ball and stick sizes' Reset: balls 0.30A, every stick 0 (a
+   pixel across).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void resetSizes(LxDialog *d, void *data)
+{
+   char text[LX_NUMBER];
+   int  entry = GPOINTER_TO_INT(data), i;
+
+   sprintf(text, "%d", LX_CENTI(LX_BALL_RADIUS));
+   LxDialogSet(d, entry, text);
+   sprintf(text, "%d", LX_CENTI(LX_BOND_RADIUS));
+   for(i = 1; i <= LX_NSTICK; i++)
+      LxDialogSet(d, entry + i, text);
+}
+
+/************************************************************************/
+/*>static void addSizeRows(LxDialog *d, LXPREFS *prefs)
+   ----------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
+
+   Ball size and the Stick sizes (Ball and Stick's, Wireframe's and a
+   CA backbone's), as Render > Settings has them, in hundredths of an
+   A; a Reset for them all (resetSizes()) on the last.
+
+-  29.12.26 Original (from addDisplayRows())   By: CLAUDE
+*/
+static void addSizeRows(LxDialog *d, LXPREFS *prefs)
+{
+   static const char *const stick[LX_NSTICK] =
+      {"Stick (ball and stick):", "Stick (wireframe):",
+       "Stick (CA backbone):"};
+   int first, i;
+
+   first = LxDialogScalePlaces(d, "Ball size:", &prefs->ball,
+                               LX_CENTI(LX_BALL_RADIUS_MIN),
+                               LX_CENTI(LX_BALL_RADIUS_MAX), 2,
+                               "\xc3\x85");
+   for(i = 0; i < LX_NSTICK; i++)
+      LxDialogScalePlaces(d, stick[i], &prefs->stick[i], 0,
+                          LX_CENTI(LX_BOND_RADIUS_MAX), 2,
+                          "\xc3\x85");
+   LxDialogResetButton(d, resetSizes, GINT_TO_POINTER(first));
+}
+
+/************************************************************************/
 /*>static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
                               char *height)
    --------------------------------------------------------------------
@@ -514,10 +587,12 @@ static void prefsChanged(LxDialog *d, void *data)
    \param[in,out] width    The display's width's text
    \param[in,out] height   Its height's
 
-   The Display heading's rows: Ball size and Stick size (entries 1
-   and 2), Size (3 and 4), Background (5) and Drawing colour (6).
+   The Display heading's rows: Ball size and the three Stick sizes
+   (entries 1 to 4, a Reset for them all), Size (5 and 6), Background
+   (7) and Drawing colour (8).
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 Three stick sizes (addSizeRows())
 */
 static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
                            char *height)
@@ -527,11 +602,7 @@ static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
    void *const              bufs[2]  = {width, height};
 
    lx_dialog_heading(d, "Display");
-   LxDialogScalePlaces(d, "Ball size:", &prefs->ball,
-                       LX_CENTI(LX_BALL_RADIUS_MIN),
-                       LX_CENTI(LX_BALL_RADIUS_MAX), 2, "\xc3\x85");
-   LxDialogScalePlaces(d, "Stick size:", &prefs->stick, 0,
-                       LX_CENTI(LX_BOND_RADIUS_MAX), 2, "\xc3\x85");
+   addSizeRows(d, prefs);
    sEntry.width = LxDialogEntryCount(d);
    lx_dialog_entries(d, "Size:", 2, bufs, sizes, names);
    LxDialogResetButton(d, resetDisplay, NULL);
@@ -549,8 +620,8 @@ static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   The Labels heading's rows: Colour (entry 7), Font and its Style
-   (8 and 9; their Reset the Size's too) and Size (10).
+   The Labels heading's rows: Colour (entry 9), Font and its Style
+   (10 and 11; their Reset the Size's too) and Size (12).
 
 -  28.12.26 Original   By: CLAUDE
 */
@@ -583,7 +654,7 @@ static void addLabelRows(LxDialog *d, LXPREFS *prefs)
                            texts
 
    The Steps heading's rows: Rotate, Translate and Magnify (entries
-   12 to 14), each with a Reset.
+   14 to 16), each with a Reset.
 
 -  28.12.26 Original   By: CLAUDE
 */
@@ -639,9 +710,9 @@ static void resetLighting(LxDialog *d, void *data)
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   The Spacefill heading's rows (Render > Spacefill Style's):
-   Shininess, Ambient light and the light's Right and Up (entries 15
-   to 18), a Reset for them all on the last.
+   The Spacefill heading's rows (Render > Settings' lighting):
+   Shininess, Ambient light and the light's Right and Up (entries 17
+   to 20), a Reset for them all on the last.
 
 -  29.12.26 Original   By: CLAUDE
 */
@@ -749,9 +820,12 @@ static void applyColours(const LXPREFS *now, const LXPREFS *old)
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill Style's lighting
+-  29.12.26 Three stick sizes
 */
 static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 {
+   int i;
+
    if(now->anim != old->anim) LxSetAnimSpeed(now->anim);
    applyColours(now, old);
    if(now->depthcue != old->depthcue)
@@ -779,9 +853,11 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
    if(now->trans != old->trans) transstep = now->trans;
    if(now->mag   != old->mag)   magstep   = now->mag;
    if(now->ball  != old->ball)  LxSetBallRadius(LX_UNCENTI(now->ball));
-   if(now->stick != old->stick) LxSetBondRadius(LX_UNCENTI(now->stick));
-   if(now->ball != old->ball || now->stick != old->stick)
-      LxSizesChanged();
+   for(i = 0; i < LX_NSTICK; i++)
+   {
+      if(now->stick[i] != old->stick[i])
+         LxSetStickRadius(i, LX_UNCENTI(now->stick[i]));
+   }
    if(now->width != old->width || now->height != old->height)
       LxSetDisplaySize(now->width, now->height);
    if(now->shine   != old->shine   || now->ambient != old->ambient ||
@@ -802,12 +878,13 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 
    The requester: Animation's Speed (entry 0), then the Display and
    Labels headings' rows; in a second column, to the right, Depth
-   cueing (On at the start, toggle 0; Dimming, entry 11; Gradual
+   cueing (On at the start, toggle 0; Dimming, entry 13; Gradual
    dimming, toggle 1), Steps and Spacefill headings' rows.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill
 -  29.12.26 Two columns
+-  29.12.26 Three stick sizes
 */
 static int prefsDialog(LXPREFS *prefs)
 {

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       lighting.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       29.12.26
    \brief      Render > Spacefill Style: how the spheres are lit
 
@@ -47,18 +47,20 @@
                      the viewer, -90 to 90 each (-22 and 25 at first:
                      from the upper left, in front)
 
-   Render > Spacefill Style is their requester. The commands
-   SHININESS, AMBIENTLIGHT and LIGHTPOSITION (keywords.c; Lua's
-   mog.shininess() and the like) set them, and File > Preferences keeps
-   them (prefs.c). The PostScript and PDF plots' spheres follow them
-   as their shading can (psballs.c).
+   Render > Settings is their requester, with the ball and stick sizes
+   (ballstick.c: Ball and Stick's balls; Ball and Stick's, Wireframe's
+   and a CA backbone's sticks). The commands SHININESS, AMBIENTLIGHT
+   and LIGHTPOSITION (keywords.c; Lua's mog.shininess() and the like)
+   set them, and File > Preferences keeps them (prefs.c). The
+   PostScript and PDF plots' spheres follow them as their shading can
+   (psballs.c).
 
 **************************************************************************
 
    Usage:
    ======
    LxLightingApply() as the display is drawn (glview.c);
-   LxSpacefillStyle() is the menu item.
+   LxRenderSettings() is the menu item.
 
 **************************************************************************
 
@@ -66,6 +68,8 @@
    =================
 -  V1.0.0    29.12.26 Original   By: CLAUDE
 -  V1.0.1    29.12.26 The requester stays open on Apply   By: CLAUDE
+-  V1.1.0    29.12.26 Render > Settings (was Spacefill Style): the
+                      ball and stick sizes too   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -80,6 +84,7 @@
 /* Defines and macros
 */
 #define LX_RADIANS(d) ((d) * PI / 180.0)
+#define LX_NSETTINGS  8      /* Render > Settings' sliders             */
 
 /************************************************************************/
 /* Globals
@@ -89,13 +94,23 @@ static int sShininess = LX_SHININESS_DEFAULT,   /* %                   */
            sLightLR   = LX_LIGHT_LR_DEFAULT,    /* degrees right       */
            sLightUD   = LX_LIGHT_UD_DEFAULT;    /* degrees up          */
 
+/* Render > Settings' sliders: the ball's and sticks' sizes in
+   hundredths of an A, the lighting's
+*/
+typedef struct
+{
+   int ball, stick[LX_NSTICK],
+       shine, ambient, lr, ud;
+}  LXSETTINGS;
+
 /************************************************************************/
 /* Prototypes
 */
 static int clampInt(double value, int low, int high);
-static LxDialog *spacefillDialog(int *shine, int *ambient, int *lr,
-                                 int *ud);
-static void resetSpacefill(LxDialog *dialog, void *data);
+static void getSettings(LXSETTINGS *settings);
+static void setSettings(const LXSETTINGS *settings);
+static void resetSettings(LxDialog *dialog, void *data);
+static LxDialog *settingsDialog(LXSETTINGS *settings);
 
 /************************************************************************/
 /*>static int clampInt(double value, int low, int high)
@@ -205,29 +220,77 @@ void LxLightingApply(void)
 }
 
 /************************************************************************/
-/*>static void resetSpacefill(LxDialog *dialog, void *data)
-   --------------------------------------------------------
+/*>static void getSettings(LXSETTINGS *settings)
+   ---------------------------------------------
 *//**
 
-   \param[in,out] dialog   Render > Spacefill Style's requester
-   \param[in]     data     Unused
-
-   Its Reset button: the sliders at the hard-coded defaults (50%, 25%,
-   22 degrees left and 25 up), to be used with OK or Apply.
+   \param[out]    settings The sizes and lighting as they are now
 
 -  29.12.26 Original   By: CLAUDE
 */
-static void resetSpacefill(LxDialog *dialog, void *data)
+static void getSettings(LXSETTINGS *settings)
 {
-   static const int values[4] = {LX_SHININESS_DEFAULT,
-                                 LX_AMBIENT_DEFAULT,
-                                 LX_LIGHT_LR_DEFAULT,
-                                 LX_LIGHT_UD_DEFAULT};
+   int i;
+
+   settings->ball = LX_CENTI(gBallRadius);
+   for(i = 0; i < LX_NSTICK; i++)
+      settings->stick[i] = LX_CENTI(gStickRadius[i]);
+   settings->shine   = sShininess;
+   settings->ambient = sAmbient;
+   settings->lr      = sLightLR;
+   settings->ud      = sLightUD;
+}
+
+/************************************************************************/
+/*>static void setSettings(const LXSETTINGS *settings)
+   ---------------------------------------------------
+*//**
+
+   \param[in]     settings Sizes and lighting
+
+   Sets them (each kept to its range) and draws the display again.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void setSettings(const LXSETTINGS *settings)
+{
+   int i;
+
+   LxSetBallRadius(LX_UNCENTI(settings->ball));
+   for(i = 0; i < LX_NSTICK; i++)
+      LxSetStickRadius(i, LX_UNCENTI(settings->stick[i]));
+   LxSetLighting(settings->shine, settings->ambient, settings->lr,
+                 settings->ud);
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>static void resetSettings(LxDialog *dialog, void *data)
+   -------------------------------------------------------
+*//**
+
+   \param[in,out] dialog   Render > Settings' requester
+   \param[in]     data     Unused
+
+   Its Reset button: the sliders at the hard-coded defaults (balls
+   0.30A, every stick 0, a pixel across; 50%, 25%, the light 22
+   degrees left and 25 up), to be used with OK or Apply.
+
+-  29.12.26 Original (resetSpacefill())   By: CLAUDE
+-  29.12.26 The sizes too
+*/
+static void resetSettings(LxDialog *dialog, void *data)
+{
+   const int values[LX_NSETTINGS] =
+      {LX_CENTI(LX_BALL_RADIUS), LX_CENTI(LX_BOND_RADIUS),
+       LX_CENTI(LX_BOND_RADIUS), LX_CENTI(LX_BOND_RADIUS),
+       LX_SHININESS_DEFAULT, LX_AMBIENT_DEFAULT, LX_LIGHT_LR_DEFAULT,
+       LX_LIGHT_UD_DEFAULT};
    char text[16];
    int  i;
 
    (void)data;
-   for(i = 0; i < 4; i++)
+   for(i = 0; i < LX_NSETTINGS; i++)
    {
       sprintf(text, "%d", values[i]);
       LxDialogSet(dialog, i, text);
@@ -235,84 +298,91 @@ static void resetSpacefill(LxDialog *dialog, void *data)
 }
 
 /************************************************************************/
-/*>static LxDialog *spacefillDialog(int *shine, int *ambient, int *lr,
-                                    int *ud)
-   -------------------------------------------------------------------
+/*>static LxDialog *settingsDialog(LXSETTINGS *settings)
+   -----------------------------------------------------
 *//**
 
-   \param[in,out] shine    Shininess (%), slider 0
-   \param[in,out] ambient  Ambient light (%), slider 1
-   \param[in,out] lr       The direct light: degrees right, slider 2
-   \param[in,out] ud       And up, slider 3
+   \param[in,out] settings The sizes and lighting it shows
    \return                 The requester, to be run (and freed)
 
-   With a Reset button (resetSpacefill()) under the sliders.
+   Sliders 0 Ball size, 1-3 Stick size (Ball and Stick, Wireframe and
+   a CA backbone; hundredths of an A), 4 Shininess, 5 Ambient light,
+   6-7 the direct light's Right and Up; a Reset button
+   (resetSettings()) under them.
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (spacefillDialog())   By: CLAUDE
 -  29.12.26 Reset
 -  29.12.26 Made, not run: it stays open on Apply
+-  29.12.26 The ball and stick sizes
 */
-static LxDialog *spacefillDialog(int *shine, int *ambient, int *lr,
-                                 int *ud)
+static LxDialog *settingsDialog(LXSETTINGS *settings)
 {
+   static const char *const stick[LX_NSTICK] =
+      {"Stick (ball and stick):", "Stick (wireframe):",
+       "Stick (CA backbone):"};
    LxDialog *dialog;
+   int       i;
 
-   dialog = lx_dialog_new("Spacefill Style",
-                          "How the spheres (Display As CPK and Ball "
-                          "and Stick), bonds and surface are lit");
-   lx_dialog_scale(dialog, "Shininess:", shine, 0, 100, "%");
-   lx_dialog_scale(dialog, "Ambient light:", ambient, 0, 100, "%");
+   dialog = lx_dialog_new("Render Settings",
+                          "The spheres' and bonds' sizes, and how "
+                          "the spheres, bonds and surface are lit");
+   lx_dialog_heading(dialog, "Sizes");
+   LxDialogScalePlaces(dialog, "Ball:", &settings->ball,
+                       LX_CENTI(LX_BALL_RADIUS_MIN),
+                       LX_CENTI(LX_BALL_RADIUS_MAX), 2, "\xc3\x85");
+   for(i = 0; i < LX_NSTICK; i++)
+      LxDialogScalePlaces(dialog, stick[i], &settings->stick[i], 0,
+                          LX_CENTI(LX_BOND_RADIUS_MAX), 2,
+                          "\xc3\x85");
+   lx_dialog_heading(dialog, "Lighting");
+   lx_dialog_scale(dialog, "Shininess:", &settings->shine, 0, 100,
+                   "%");
+   lx_dialog_scale(dialog, "Ambient light:", &settings->ambient, 0,
+                   100, "%");
    lx_dialog_heading(dialog, "Direct light");
-   lx_dialog_scale(dialog, "Right (- left):", lr, -LX_LIGHT_MAX,
-                   LX_LIGHT_MAX, "\xc2\xb0");
-   lx_dialog_scale(dialog, "Up (- down):", ud, -LX_LIGHT_MAX,
-                   LX_LIGHT_MAX, "\xc2\xb0");
-   LxDialogAction(dialog, "Reset", resetSpacefill, NULL);
+   lx_dialog_scale(dialog, "Right (- left):", &settings->lr,
+                   -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
+   lx_dialog_scale(dialog, "Up (- down):", &settings->ud,
+                   -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
+   LxDialogAction(dialog, "Reset", resetSettings, NULL);
    return(dialog);
 }
 
 /************************************************************************/
-/*>void LxSpacefillStyle(void)
+/*>void LxRenderSettings(void)
    ---------------------------
 *//**
 
-   Render > Spacefill Style: the requester; OK or Apply sets the
+   Render > Settings: the requester; OK or Apply sets the sizes and
    lighting and draws the display again (Apply keeps the requester
-   open). Cancel puts back the lighting as it was before the requester
-   was opened, though Apply has been pressed.
+   open). Cancel puts them back as they were before the requester was
+   opened, though Apply has been pressed.
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (LxSpacefillStyle())   By: CLAUDE
 -  29.12.26 Cancel undoes Apply
 -  29.12.26 The requester stays open on Apply
+-  29.12.26 Render > Settings: the ball and stick sizes too
 */
-void LxSpacefillStyle(void)
+void LxRenderSettings(void)
 {
-   int shine   = sShininess,
-       ambient = sAmbient,
-       lr      = sLightLR,
-       ud      = sLightUD,
-       applied = FALSE,
-       ret;
-   const int oldShine   = sShininess,         /* for Cancel            */
-             oldAmbient = sAmbient,
-             oldLR      = sLightLR,
-             oldUD      = sLightUD;
-   LxDialog *dialog = spacefillDialog(&shine, &ambient, &lr, &ud);
+   LXSETTINGS settings, old;
+   LxDialog  *dialog;
+   int        applied = FALSE,
+              ret;
 
+   getSettings(&settings);
+   old    = settings;                         /* for Cancel            */
+   dialog = settingsDialog(&settings);
    do
    {
       ret = lx_dialog_run(dialog, "_OK", "_Apply");
       if(ret == LX_OK || ret == LX_APPLY)
       {
-         LxSetLighting(shine, ambient, lr, ud);
-         RefreshDisplay(TRUE);
+         setSettings(&settings);
          applied = TRUE;
       }
    }  while(ret == LX_APPLY);
    lx_dialog_free(dialog);
    if(ret != LX_OK && applied)             /* Cancel: as it was before */
-   {
-      LxSetLighting(oldShine, oldAmbient, oldLR, oldUD);
-      RefreshDisplay(TRUE);
-   }
+      setSettings(&old);
 }

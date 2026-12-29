@@ -445,7 +445,8 @@ static void Leave(void)
    \param[out]    rot      The turn and ...
    \param[out]    shift    ... shift that put full[]'s atoms where the
                            shown ones are now (rot x + shift)
-   eturn                 TRUE if a reduced version is shown (else
+   
+eturn                 TRUE if a reduced version is shown (else
                            nothing is set)
 
    The whole molecule, in the view the reduced version shown has now
@@ -462,6 +463,23 @@ int LxSelFullView(ENTRY **full, int *nFull, const int **map,
    *map   = Map[Active];
    ViewChange(rot, shift);
    return(TRUE);
+}
+
+/************************************************************************/
+/*>int LxAtomSelReduced(void)
+   --------------------------
+*//**
+
+   \return                 TRUE if Render > Atom Selection shows CA,
+                           N CA C or N CA C O atoms alone
+
+   For a CA backbone's bonds' radius (LxStickRadius(), ballstick.c).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxAtomSelReduced(void)
+{
+   return(Active != 0);
 }
 
 /*************************************************************************/
