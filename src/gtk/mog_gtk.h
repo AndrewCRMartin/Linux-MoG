@@ -318,6 +318,10 @@ int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
 void             LxDialogSet(LxDialog *d, int entry, const char *text);
 int              LxDialogColour(LxDialog *d, const char *label,
                                 int *colour);
+/* A check box with a colour button to its right, greyed out while the
+   box is ticked; the button's entry number (29.12.26 By: CLAUDE) */
+int              LxDialogToggleColour(LxDialog *d, const char *label,
+                                      int *value, int *colour);
 int              LxDialogResetButton(LxDialog *d,
                                      void (*fn)(LxDialog *d,
                                                 void *data),

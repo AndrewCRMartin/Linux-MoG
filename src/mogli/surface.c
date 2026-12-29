@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       29.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
@@ -68,7 +68,8 @@
    split into 6 tetrahedra; Doi A, Koide A (1991) IEICE Trans E74:
    214-224), each vertex with its normal (the values' gradient) and the
    colour of the atom nearest it (that atom's, as its bonds are,
-   darker if behind: depth cueing).
+   darker if behind: depth cueing), or, with the requester's Colour by
+   the atoms cleared, its Colour, all of it (darker behind too).
 
    The display (LxGLDraw(): LxSurfaceScene()) hands OpenGL the
    triangles (lx_gl_surface()), which draws them over the atoms. The
@@ -92,6 +93,7 @@
 -  V1.0.0    29.12.26 Original   By: CLAUDE
 -  V1.1.0    29.12.26 All atoms: the whole molecule's surface while
                       CA or backbone atoms alone are shown
+-  V1.2.0    29.12.26 Colour by the atoms, or one Colour for all
 
 *************************************************************************/
 /* Includes
@@ -125,6 +127,7 @@
 #define LX_SURF_FAR       1000.0f    /* a value for far from it all    */
 #define LX_SURF_SAME      0.001      /* atoms not moved (A)            */
 #define LX_SURF_PROBE_LEN 16         /* the probe field's text         */
+#define LX_SURF_COLOUR    (LX_RGB | 0xC0C0C0) /* one colour: grey      */
 
 /* A grid point's index from its place (i, j, k) */
 #define GRIDINDEX(grid, i, j, k)                                        \
@@ -196,6 +199,13 @@ static double *sXYZ     = NULL,
 */
 static int    sAllAtoms = FALSE;
 
+/* The requester's Colour by the atoms box (sByAtom): the surface
+   coloured as the atoms nearest it are; cleared, all of it its
+   Colour (sColour)
+*/
+static int    sByAtom   = TRUE,
+              sColour   = LX_SURF_COLOUR;
+
 /* The atoms the surface is made around (sourceAtoms()): mol[], or,
    for sAllAtoms while a reduced Atom Selection is shown, the whole
    molecule (sSrcFull) put in the view with the turn and shift
@@ -230,6 +240,7 @@ static void   sourceAtoms(void);
 static int    sourceHidden(int j);
 static void   sourcePos(int j, double pos[3]);
 static int    sourceColour(int j);
+static int    surfaceColour(int n);
 static int    collectAtoms(void);
 static int    sameAtoms(void);
 static int    frameOf(const double *p0, const double *p1,
@@ -262,7 +273,7 @@ static unsigned long colourSum(void);
 static void   colourVertices(void);
 static void   surfaceChanged(LxDialog *dialog, void *data);
 static int    surfaceDialog(int *type, char *probe, int *clear,
-                            int *all);
+                            int *all, int *byAtom, int *colour);
 
 /************************************************************************/
 /*>static void sourceMaps(const int *map, int nShown)
@@ -429,6 +440,23 @@ static int sourceColour(int j)
       mol[shown].atcol != sSrc[sSrcMap[shown]].atcol)
       return(LxBallColour(shown));
    return(sSrc[j].atcol);
+}
+
+/************************************************************************/
+/*>static int surfaceColour(int n)
+   -------------------------------
+*//**
+
+   \param[in]     n        One of the surface's atoms (sAtom[] index)
+   \return                 The colour of the surface nearest it: the
+                           atom's (sourceColour()), or, with Colour by
+                           the atoms cleared, the requester's Colour
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static int surfaceColour(int n)
+{
+   return(sByAtom ? sourceColour(sAtom[n]) : sColour);
 }
 
 /************************************************************************/
@@ -1528,6 +1556,7 @@ static int makeSurface(void)
                            changes, so must the surface's
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 surfaceColour()'s
 */
 static unsigned long colourSum(void)
 {
@@ -1536,7 +1565,7 @@ static unsigned long colourSum(void)
 
    for(n = 0; n < sNAtom; n++)
    {
-      colour = sourceColour(sAtom[n]);
+      colour = surfaceColour(n);
       sum = sum * 31ul + (unsigned long)LxCue(colour, FALSE);
       sum = sum * 31ul + (unsigned long)LxCue(colour, TRUE);
    }
@@ -1549,9 +1578,11 @@ static unsigned long colourSum(void)
 *//**
 
    The surface's vertices' colours: each its atom's (LxBallColour(): or
-   its group's), and that behind (depth cueing).
+   its group's), or the requester's Colour (surfaceColour()), and that
+   behind (depth cueing).
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 surfaceColour()'s
 */
 static void colourVertices(void)
 {
@@ -1560,7 +1591,7 @@ static void colourVertices(void)
 
    for(v = 0; v < sNVerts; v++)
    {
-      colour = sourceColour(sAtom[sVertAtom[v]]);
+      colour = surfaceColour(sVertAtom[v]);
       rgb[0] = lx_rgb(LxCue(colour, FALSE));
       rgb[1] = lx_rgb(LxCue(colour, TRUE));
       for(c = 0; c < 3; c++)
@@ -1651,16 +1682,21 @@ static void surfaceChanged(LxDialog *dialog, void *data)
    \param[in,out] clear    Its transparency (0-100%)
    \param[in,out] all      TRUE: around all the atoms, while only CA,
                            N, CA, C or N, CA, C, O atoms are shown
+   \param[in,out] byAtom   TRUE: coloured as the atoms nearest it
+   \param[in,out] colour   Else its colour (LX_RGB | 0xRRGGBB)
    \return                 LX_OK, LX_APPLY or LX_CANCEL
 
    The requester: Surface (choice 0), Probe radius (entry 0),
-   Transparency (entry 1, a slider) and All atoms (check box 0).
+   Transparency (entry 1, a slider), All atoms (check box 0), Colour
+   by the atoms (check box 1) and, to its right, Colour (entry 2, a
+   colour button: greyed out while Colour by the atoms is ticked).
 
 -  29.12.26 Original   By: CLAUDE
--  29.12.26 All atoms
+-  29.12.26 All atoms; Colour by the atoms and Colour
+-  29.12.26 Colour on Colour by the atoms' row
 */
 static int surfaceDialog(int *type, char *probe, int *clear,
-                         int *all)
+                         int *all, int *byAtom, int *colour)
 {
    static const char *const names[LX_SURF_NTYPE] =
       {"None", "Van der Waals", "Solvent accessible",
@@ -1680,6 +1716,8 @@ static int surfaceDialog(int *type, char *probe, int *clear,
    lx_dialog_scale(dialog, "Transparency:", clear, 0, 100, "%");
    lx_dialog_toggle(dialog, "All atoms when CA or backbone atoms "
                     "alone are shown", all, -1, -1);
+   LxDialogToggleColour(dialog, "Colour by the atoms", byAtom,
+                        colour);
    LxDialogOnChange(dialog, surfaceChanged, NULL);
    ret = lx_dialog_run(dialog, "_OK", "_Apply");
    lx_dialog_free(dialog);
@@ -1694,9 +1732,11 @@ static int surfaceDialog(int *type, char *probe, int *clear,
    Render > Surface: its requester, until OK or Cancel. Apply (and OK)
    takes the surface, probe radius (LX_SURF_PROBE_MIN to
    LX_SURF_PROBE_MAX A, else a message and the requester again),
-   transparency and All atoms (sAllAtoms: the surface around the
-   whole molecule while Render > Atom Selection or Set Style shows CA,
-   N, CA, C or N, CA, C, O atoms alone); the surface is made again if
+   transparency, All atoms (sAllAtoms: the surface around the whole
+   molecule while Render > Atom Selection or Set Style shows CA, N,
+   CA, C or N, CA, C, O atoms alone), Colour by the atoms (sByAtom)
+   and Colour (sColour: the whole surface's when Colour by the atoms
+   is cleared; only its colours change); the surface is made again if
    the surface, probe radius or All atoms changed (the pointer busy
    meanwhile), and the display redrawn. Not during Move Group or
    Torsion (a message): the Render menu is off then, and a surface
@@ -1704,13 +1744,16 @@ static int surfaceDialog(int *type, char *probe, int *clear,
 
 -  29.12.26 Original   By: CLAUDE
 -  29.12.26 All atoms
+-  29.12.26 Colour by the atoms and Colour
 */
 void LxSurface(void)
 {
    char   probe[LX_SURF_PROBE_LEN];
-   int    type  = sType,
-          clear = sTransparency,
-          all   = sAllAtoms,
+   int    type   = sType,
+          clear  = sTransparency,
+          all    = sAllAtoms,
+          byAtom = sByAtom,
+          colour = sColour,
           ret;
    double radius;
 
@@ -1722,7 +1765,8 @@ void LxSurface(void)
    snprintf(probe, sizeof(probe), "%.2f", sProbe);
    do
    {
-      ret = surfaceDialog(&type, probe, &clear, &all);
+      ret = surfaceDialog(&type, probe, &clear, &all, &byAtom,
+                          &colour);
       if(ret != LX_OK && ret != LX_APPLY) break;
       if(sscanf(probe, "%lf", &radius) != 1 ||
          radius < LX_SURF_PROBE_MIN || radius > LX_SURF_PROBE_MAX)
@@ -1742,6 +1786,8 @@ void LxSurface(void)
       sProbe        = radius;
       sTransparency = clear;
       sAllAtoms     = all;
+      sByAtom       = byAtom;
+      sColour       = colour;
       sChanged      = TRUE;
       if(!sMade && sType != LX_SURF_NONE)
       {

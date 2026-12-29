@@ -18,6 +18,8 @@
 #          before it went), not MOG_GL=0  By: CLAUDE
 # 29.12.26 Render > Surface  By: CLAUDE
 # 29.12.26 Render > Surface's All atoms box  By: CLAUDE
+# 29.12.26 Render > Surface's Colour by the atoms and Colour
+#          By: CLAUDE
 # 29.12.26 The Slab buttons (and the panel's buttons renumbered: Slab's
 #          are 8-10, Translate's 11-16, Zoom's 17-18)  By: CLAUDE
 set -u
@@ -376,6 +378,35 @@ one allatoms
 [ "$(sed -n 's/^SURFACE: van der Waals, probe 1.40, \([0-9]*\) atoms.*/\1/p' \
      allatoms.out | tr '\n' ' ')" = "3 15 9 15 3 15 " ] ||
    fail "Surface's All atoms: $(grep '^SURFACE:' allatoms.out | tr '\n' '|')"
+
+# ---- Render > Surface's Colour by the atoms box: butane's
+# Connolly surface green, as its atoms; the box cleared and Colour
+# #E08020, orange (red over green), the surface not made again; the box
+# ticked again, green, as at first
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'choice 0 3' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
+   'png @OUT@.0.png' \
+   'toggle 1 0' 'entry 2 #E08020' 'dialog ok' 'menu Render/Surface' \
+   'png @OUT@.1.png' \
+   'toggle 1 1' 'dialog ok' 'menu Render/Surface' 'png @OUT@.2.png' \
+   'quit 0' > scolour.txt
+one scolour
+for k in 0 1 2; do pictures scolour $k 000000; done
+orange() {
+   python3 -I - "$1" "$HERE/pngdiff.py" <<'EOS'
+import sys
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+print(sum(p[0] > p[1] + 40 for r in rows for p in r))
+EOS
+}
+[ "$(orange scolour.0.png)" -lt 100 ] &&
+[ "$(orange scolour.1.png)" -gt 10000 ] ||
+   fail "Surface's Colour: not orange ($(orange scolour.0.png), $(orange scolour.1.png))"
+[ "$(differ scolour.0.png scolour.2.png)" = 0 ] ||
+   fail "Surface's Colour by the atoms again: not as at first"
+[ "$(grep -c '^SURFACE:' scolour.out)" = 1 ] ||
+   fail "Surface's Colour: the surface made again"
 
 # ---- The panel's Slab (buttons 8 -, 9 O, 10 +; slab.c), on butane in
 # Ball and Stick, zoomed out: + greyed out at first; - held clips the front and back (less drawn), and + then

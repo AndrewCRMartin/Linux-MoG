@@ -4415,6 +4415,58 @@ int LxDialogColour(LxDialog *d, const char *label, int *colour)
 }
 
 /************************************************************************/
+/*>int LxDialogToggleColour(LxDialog *d, const char *label, int *value,
+                            int *colour)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     label    The check box's label
+   \param[in,out] value    The check box's state (TRUE: ticked): set by
+                           OK (or Apply)
+   \param[in,out] colour   The colour shown: set by OK (or Apply)
+   \return                 The colour button's entry number (a script
+                           sets it with #RRGGBB; the box is a toggle)
+
+   A check box (lx_dialog_toggle()'s) with a colour button
+   (LxDialogColour()'s) to its right on the same row, greyed out while
+   the box is ticked (Render > Surface's Colour by the atoms).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxDialogToggleColour(LxDialog *d, const char *label, int *value,
+                         int *colour)
+{
+   GtkWidget *row    = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12),
+             *check  = gtk_check_button_new_with_label(label),
+             *button;
+   Field     *field;
+   GdkRGBA    rgba;
+
+   rgba_of(*colour, &rgba);
+   button = gtk_color_button_new_with_rgba(&rgba);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(button), FALSE);
+   gtk_color_button_set_title(GTK_COLOR_BUTTON(button), "Colour");
+   gtk_box_pack_start(GTK_BOX(row), check, FALSE, FALSE, 0);
+   gtk_box_pack_start(GTK_BOX(row), button, FALSE, FALSE, 0);
+   gtk_grid_attach(GTK_GRID(d->grid), row, 1, d->row++, 2, 1);
+
+   field        = &d->f[d->nf++];             /* the box: greys ...    */
+   field->kind  = F_TOGGLE;
+   field->w     = check;
+   field->value = value;
+   field->from  = field->to = d->nentry;       /* ... the button       */
+   g_signal_connect(check, "toggled", G_CALLBACK(toggle_greys), d);
+
+   field        = &d->f[d->nf++];
+   field->kind  = F_COLOUR;
+   field->w     = button;
+   field->value = colour;
+   if(d->nentry < 64) d->entry[d->nentry++] = button;
+   return(d->nentry - 1);
+}
+
+/************************************************************************/
 /*>static void pressReset(LxDialog *d, int reset)
    ----------------------------------------------
 *//**

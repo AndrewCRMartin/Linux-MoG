@@ -566,7 +566,10 @@ panel's and status bar's colour).
     LxSelFullView(), atomsel.c). An atom not shown takes its own
     colour, or, if its residue's shown atom (its CA) has been coloured
     since (Colour By, Set Colours, while only those atoms are shown),
-    that one's. Only the surface's nearest layer is seen
+    that one's; and "Colour by the atoms" (ticked at first), with a
+    colour button to its right, greyed out while it is ticked: cleared, the whole surface is that Colour (light grey at first;
+    darker behind with depth cueing) instead of its atoms' (only its
+    colours change: it is not made again). Only the surface's nearest layer is seen
     through (it is drawn twice: its depths, then its colours where
     nearest, blended), so its far side does not cloud the atoms. Each
     part is the colour of the atom nearest it (its van der Waals
@@ -604,7 +607,8 @@ panel's and status bar's colour).
     Move Group, and one already on hidden then and made again after;
     All atoms: tri-alanine's CA atoms alone, 3 atoms' surface, ticked
     15, kept for N, CA, C, unticked their 9; Set Style's CA 3, ticked
-    15.)
+    15; Colour: butane's green surface orange with the box cleared and
+    #E08020, not made again, and green again, as it was, ticked.)
   - Render > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),
