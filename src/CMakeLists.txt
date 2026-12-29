@@ -13,6 +13,10 @@
 cmake_minimum_required(VERSION 3.18)
 project(MoGLinux C)
 
+# All the code optimised (-O3), whatever the build type: Render >
+# Surface's grid work takes seconds for a protein without (29.12.26)
+add_compile_options(-O3)
+
 # compile_commands.json, for tools/check64.py (applies to targets created
 # after this line, so it must come first).
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -259,8 +263,8 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # the preferences file (prefs.c), the Macros menu (macros.c), Lua
 # macros (luamacro.c),
 # Display > Recentre
-# (recentre.c), Render > Set Style (setstyle.c) and the view with
-# OpenGL (glview.c).
+# (recentre.c), Render > Set Style (setstyle.c), Render > Surface
+# (surface.c) and the view with OpenGL (glview.c).
 # ---------------------------------------------------------------------
 add_executable(mogli
     ${MOG_SRC_DIR}/main.c
@@ -286,6 +290,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/ballstick.c
     ${MOG_SRC_DIR}/setstyle.c
     ${MOG_SRC_DIR}/psballs.c
+    ${MOG_SRC_DIR}/surface.c
     ${MOG_SRC_DIR}/glview.c)
 target_include_directories(mogli PRIVATE ${MOG_SRC_DIR})
 # Lua macros (luamacro.c)

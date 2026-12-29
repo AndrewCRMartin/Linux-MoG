@@ -1129,14 +1129,15 @@ mv zone0.mog zone.mog
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
-# colour, then Display As, Set Style, Atom Selection and Waters (Label
-# Colour is Display > Labels > Style; Background Colour is Display)
+# colour, then Display As, Set Style, Surface, Atom Selection and
+# Waters (Label Colour is Display > Labels > Style; Background Colour
+# is Display)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
    'Display As/Ball and Stick' \
-   'Display As/CPK' 'Display As/Wireframe' 'Set Style' \
+   'Display As/CPK' 'Display As/Wireframe' 'Set Style' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \

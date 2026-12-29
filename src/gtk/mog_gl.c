@@ -61,6 +61,18 @@ static GtkWidget       *gl_area = NULL;
    draws them (28.12.26 By: CLAUDE) */
 static float sLineWidth = 1.0f,
              sLineMax   = 1.0f;
+/* Render > Surface (lx_gl_surface()): its program and buffers, its
+   vertices and triangles (surface.c's), whether they are in the
+   buffers, its opacity and the atoms' h (29.12.26 By: CLAUDE)
+*/
+static GLuint                   sSurfProg, sSurfVao, sSurfVbo, sSurfEbo;
+static const LxGLSurfaceVertex *sSurfVerts    = NULL;
+static const unsigned int      *sSurfTri      = NULL;
+static int                      sSurfN        = 0,
+                                sSurfNTri     = 0,
+                                sSurfUploaded = 0;
+static float              sSurfOpacity  = 1.0f,
+                          sSurfH        = 1.0f;
 
 /* ---------------------------------------------------------------- */
 /* Shaders                                                          */
@@ -217,6 +229,61 @@ static const char *fs_src =
    "   }\n"
    "}\n";
 
+/* Render > Surface: a triangle's vertex, in the view as an atom is
+   (but not to the pixel), its depth as theirs; coloured as they are
+   (depth cueing), its normal turned with the view
+   29.12.26 Original (By: CLAUDE)
+*/
+static const char *svs_src =
+   "#version 150\n"
+   "uniform mat4  view;\n"
+   "uniform float zoom, aspect, h;\n"
+   "uniform float gradual, cuenear, cuefar;\n"
+   "uniform vec2  halfsize, size;\n"
+   "in vec3 pos;\n"
+   "in vec3 normal;\n"
+   "in vec3 col;\n"
+   "in vec3 dim;\n"
+   "out vec3 c;\n"
+   "out vec3 n;\n"
+   "void main()\n"
+   "{\n"
+   "   vec4  v = view * vec4(pos, 1.0);\n"
+   "   vec2  p = vec2(halfsize.x + v.x * zoom / h,\n"
+   "                  halfsize.y - aspect * (v.y * zoom / h));\n"
+   "   float z = v.z;\n"
+   "   c = z < 0.0 ? dim : col;\n"
+   "   if(gradual > 0.5)\n"
+   "      c = mix(col, dim, cuenear > cuefar ?\n"
+   "              clamp((cuenear - z) / (cuenear - cuefar), 0.0, 1.0)\n"
+   "              : 0.0);\n"
+   "   n = mat3(view) * normal;\n"
+   "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
+   "                      1.0 - p.y / size.y * 2.0,\n"
+   "                      -z / " LX_GL_DEPTH ", 1.0);\n"
+   "}\n";
+
+/* Render > Surface: lit as the spheres are, from either side, its
+   opacity alpha
+   29.12.26 Original (By: CLAUDE)
+*/
+static const char *sfs_src =
+   "#version 150\n"
+   "uniform float alpha;\n"
+   "in vec3 c;\n"
+   "in vec3 n;\n"
+   "out vec4 colour;\n"
+   "void main()\n"
+   "{\n"
+   "   vec3  nn = normalize(n);\n"
+   "   if(nn.z < 0.0) nn = -nn;\n"
+   "   vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
+   "   float d  = max(dot(nn, l), 0.0);\n"
+   "   float sp = pow(max(dot(nn, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
+   "                      0.0), 40.0);\n"
+   "   colour = vec4(c * (0.25 + 0.75 * d) + vec3(0.4 * sp), alpha);\n"
+   "}\n";
+
 /* The overlay: a texture over the whole display, row 0 at the top */
 static const char *ovs_src =
    "#version 150\n"
@@ -280,6 +347,54 @@ static void attrib(GLuint p, const char *name, int n, size_t offset)
                          sizeof(LxGLVertex), (const void *)offset);
 }
 
+/************************************************************************/
+/*>static void surfAttrib(const char *name, size_t offset)
+   -------------------------------------------------------
+*//**
+
+   \param[in]     name     A vertex shader input of svs_src (3 floats)
+   \param[in]     offset   Its offset in LxGLSurfaceVertex
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void surfAttrib(const char *name, size_t offset)
+{
+   GLint at = glGetAttribLocation(sSurfProg, name);
+
+   if(at < 0) return;
+   glEnableVertexAttribArray((GLuint)at);
+   glVertexAttribPointer((GLuint)at, 3, GL_FLOAT, GL_FALSE,
+                         sizeof(LxGLSurfaceVertex),
+                         (const void *)offset);
+}
+
+/************************************************************************/
+/*>static void makeSurfaceObjects(void)
+   ------------------------------------
+*//**
+
+   Render > Surface's program, vertex array and buffers, its vertices
+   and triangles to be put in them again.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void makeSurfaceObjects(void)
+{
+   sSurfProg = program(svs_src, sfs_src);
+   glGenVertexArrays(1, &sSurfVao);
+   glBindVertexArray(sSurfVao);
+   glGenBuffers(1, &sSurfVbo);
+   glBindBuffer(GL_ARRAY_BUFFER, sSurfVbo);
+   surfAttrib("pos",    offsetof(LxGLSurfaceVertex, pos));
+   surfAttrib("normal", offsetof(LxGLSurfaceVertex, normal));
+   surfAttrib("col",    offsetof(LxGLSurfaceVertex, col));
+   surfAttrib("dim",    offsetof(LxGLSurfaceVertex, dim));
+   glGenBuffers(1, &sSurfEbo);
+   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, sSurfEbo);
+   glBindVertexArray(0);
+   sSurfUploaded = 0;
+}
+
 static void make_objects(void)
 {
    static const float corners[] = {0,0, 1,0, 0,1, 1,1};
@@ -317,8 +432,88 @@ static void make_objects(void)
    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
    glBindVertexArray(0);
+   makeSurfaceObjects();
    uploaded = -1;
    ready = 1;
+}
+
+/************************************************************************/
+/*>static void surfaceUniforms(int lw, int lh)
+   -------------------------------------------
+*//**
+
+   \param[in]     lw       The display's width (logical pixels)
+   \param[in]     lh       Its height
+
+   Render > Surface's program in use, with the view, depth cueing and
+   opacity as the scene's.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void surfaceUniforms(int lw, int lh)
+{
+   GLuint sp = sSurfProg;
+
+   glUseProgram(sp);
+   glUniformMatrix4fv(glGetUniformLocation(sp, "view"), 1, GL_FALSE,
+                      view);
+   glUniform1f(glGetUniformLocation(sp, "zoom"),   zoom);
+   glUniform1f(glGetUniformLocation(sp, "aspect"), aspect);
+   glUniform1f(glGetUniformLocation(sp, "h"),      sSurfH);
+   glUniform1f(glGetUniformLocation(sp, "gradual"),
+               sGradual ? 1.0f : 0.0f);
+   glUniform1f(glGetUniformLocation(sp, "cuenear"), sCueNear);
+   glUniform1f(glGetUniformLocation(sp, "cuefar"),  sCueFar);
+   glUniform2f(glGetUniformLocation(sp, "halfsize"), halfw, halfh);
+   glUniform2f(glGetUniformLocation(sp, "size"), (float)lw, (float)lh);
+   glUniform1f(glGetUniformLocation(sp, "alpha"), sSurfOpacity);
+}
+
+/************************************************************************/
+/*>static void drawSurface(int lw, int lh)
+   ---------------------------------------
+*//**
+
+   \param[in]     lw       The display's width (logical pixels)
+   \param[in]     lh       Its height
+
+   Render > Surface, over the scene drawn (the depth test on). Opaque,
+   drawn as the scene is; else twice: its depths alone, then its
+   colours where they are the nearest, blended with what is behind,
+   so that only its nearest layer is seen through.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void drawSurface(int lw, int lh)
+{
+   if(sSurfNTri == 0 || sSurfOpacity <= 0.0f) return;
+   glBindVertexArray(sSurfVao);
+   if(!sSurfUploaded)
+   {
+      glBindBuffer(GL_ARRAY_BUFFER, sSurfVbo);
+      glBufferData(GL_ARRAY_BUFFER,
+                   (GLsizeiptr)(sSurfN * sizeof(LxGLSurfaceVertex)),
+                   sSurfVerts, GL_STATIC_DRAW);
+      glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                   (GLsizeiptr)(sSurfNTri * sizeof(unsigned int)),
+                   sSurfTri, GL_STATIC_DRAW);
+      sSurfUploaded = 1;
+   }
+   surfaceUniforms(lw, lh);
+   if(sSurfOpacity >= 1.0f)
+   {
+      glDrawElements(GL_TRIANGLES, sSurfNTri, GL_UNSIGNED_INT, NULL);
+      return;
+   }
+   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+   glDrawElements(GL_TRIANGLES, sSurfNTri, GL_UNSIGNED_INT, NULL);
+   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+   glDepthMask(GL_FALSE);
+   glEnable(GL_BLEND);
+   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+   glDrawElements(GL_TRIANGLES, sSurfNTri, GL_UNSIGNED_INT, NULL);
+   glDisable(GL_BLEND);
+   glDepthMask(GL_TRUE);
 }
 
 /* ---------------------------------------------------------------- */
@@ -367,6 +562,7 @@ static void draw_scene(int w, int h, int lw, int lh)
    }
    if(nverts > sLines)
       glDrawArrays(GL_TRIANGLES, sLines, nverts - sLines);
+   drawSurface(lw, lh);          /* Render > Surface, over the rest    */
    glDisable(GL_DEPTH_TEST);
 
    /* MoGLi's own drawing, its background colour clear */
@@ -433,6 +629,10 @@ static void on_unrealize(GtkWidget *w, gpointer data)
    glDeleteVertexArrays(1, &vao);
    glDeleteVertexArrays(1, &ovao);
    glDeleteTextures(1, &otex);
+   glDeleteProgram(sSurfProg);
+   glDeleteBuffers(1, &sSurfVbo);
+   glDeleteBuffers(1, &sSurfEbo);
+   glDeleteVertexArrays(1, &sSurfVao);
    ready = 0;
 }
 
@@ -602,4 +802,39 @@ void lx_gl_depth_cue(int gradual, double zNear, double zFar)
    sGradual = gradual;
    sCueNear = (float)zNear;
    sCueFar  = (float)zFar;
+}
+
+/************************************************************************/
+/*>void lx_gl_surface(const LxGLSurfaceVertex *v, int n,
+                      const unsigned int *tri, int nTri, int changed,
+                      double opacity, double h)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     v        Render > Surface's vertices (kept, not
+                           copied, until the next call)
+   \param[in]     n        How many
+   \param[in]     tri      Its triangles: 3 vertex numbers each (kept)
+   \param[in]     nTri     How many numbers (0: no surface)
+   \param[in]     changed  FALSE: v and tri are as last time
+   \param[in]     opacity  0 (not seen) to 1 (opaque)
+   \param[in]     h        The atoms' h (MoGLi's ENTRY h)
+
+   The surface for the next draw (mog_gtk.h).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void lx_gl_surface(const LxGLSurfaceVertex *v, int n,
+                   const unsigned int *tri, int nTri, int changed,
+                   double opacity, double h)
+{
+   sSurfOpacity = (float)(opacity < 0.0 ? 0.0 :
+                          opacity > 1.0 ? 1.0 : opacity);
+   sSurfH       = (h > 0.0) ? (float)h : 1.0f;
+   sSurfVerts   = v;
+   sSurfTri     = tri;
+   if(!changed && n == sSurfN && nTri == sSurfNTri) return;
+   sSurfN        = (v && tri) ? n : 0;
+   sSurfNTri     = (v && tri) ? nTri : 0;
+   sSurfUploaded = 0;
 }

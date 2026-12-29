@@ -167,6 +167,21 @@ void             lx_gl_view(const double m[3][4], double zoom,
    step at the centre */
 void             lx_gl_depth_cue(int gradual, double zNear,
                                  double zFar);
+/* Render > Surface (src/mogli/surface.c; 29.12.26 By: CLAUDE): its n
+   vertices, each at pos (MoGLi's coordinates, drawn in the view as
+   the atoms are, h theirs), with its normal and colours (col, or dim
+   behind, as the scene's), and its triangles, nTri vertex numbers (3
+   a triangle): not copied, so kept until the next call; changed
+   FALSE: as last time. Drawn over the scene, opacity 0 (none) to 1,
+   only its nearest layer seen
+*/
+typedef struct
+{
+   float pos[3], normal[3], col[3], dim[3];
+} LxGLSurfaceVertex;
+void             lx_gl_surface(const LxGLSurfaceVertex *v, int n,
+                               const unsigned int *tri, int nTri,
+                               int changed, double opacity, double h);
 /* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoGLi prints its
  * view coordinates */
 void             lx_set_view_report(void (*fn)(void));

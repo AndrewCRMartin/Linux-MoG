@@ -970,6 +970,10 @@ OpenDisplay(void)
       residue types, zones and chains, after Display As (setstyle.c;
       27.12.26, in Render 28.12.26 By: CLAUDE) */
    lx_menu_add(MENU_RENDER,"Atom Selection","Set Style",LxSetStyle);
+   /* Render > Surface: van der Waals, solvent accessible or Connolly,
+      after Set Style (surface.c; 29.12.26 By: CLAUDE)
+   */
+   lx_menu_add(MENU_RENDER,"Atom Selection","Surface",LxSurface);
    lx_show();
    return(0);
 }

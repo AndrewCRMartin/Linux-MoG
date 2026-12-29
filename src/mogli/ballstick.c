@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.5.0
-   \date       27.12.26
+   \version    V1.6.0
+   \date       29.12.26
    \brief      Render > Display As: Wireframe, Ball and Stick or CPK
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -65,6 +65,7 @@
 -  V1.5.0    27.12.26 Each atom's own style (Render > Set Style:
                       LxAtomStyle()); Display As sets every atom's
                       (LxClearStyles())
+-  V1.6.0    29.12.26 LxVdwRadius(), for Render > Surface too
 
 *************************************************************************/
 /* Includes
@@ -139,28 +140,23 @@ double LxBondRadius(void)
 }
 
 /************************************************************************/
-/*>double LxBallRadius(int j)
-   --------------------------
+/*>double LxVdwRadius(int j)
+   -------------------------
 *//**
 
    \param[in]     j        An atom (index into mol[])
-   \return                 The radius of its sphere (A)
+   \return                 Its van der Waals radius (A)
 
-   With Ball and Stick (or Wireframe), gBallRadius. With CPK (the
-   atom's style, LxAtomStyle()), its van der Waals radius by its
-   element, taken from the first letter of its name after any digits,
-   as LxAtomTypeColour() takes it: carbon 1.8A, nitrogen 1.65A, oxygen
-   1.4A and anything else 1.5A.
+   The atom's van der Waals radius by its element, taken from the
+   first letter of its name after any digits, as LxAtomTypeColour()
+   takes it: carbon 1.8A, nitrogen 1.65A, oxygen 1.4A and anything
+   else 1.5A. CPK's spheres and Render > Surface (surface.c) use it.
 
--  27.12.26 Original   By: CLAUDE
--  27.12.26 gBallRadius, not LX_BALL_RADIUS
--  27.12.26 By the atom's own style (Set Style)
+-  29.12.26 Original (from LxBallRadius())   By: CLAUDE
 */
-double LxBallRadius(int j)
+double LxVdwRadius(int j)
 {
    char *p;
-
-   if(LxAtomStyle(j) != LX_CPK) return(gBallRadius);
 
    for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
    switch(toupper((unsigned char)*p))
@@ -174,6 +170,29 @@ double LxBallRadius(int j)
    default:
       return(LX_CPK_RADIUS_OTHER);
    }
+}
+
+/************************************************************************/
+/*>double LxBallRadius(int j)
+   --------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 The radius of its sphere (A)
+
+   With Ball and Stick (or Wireframe), gBallRadius. With CPK (the
+   atom's style, LxAtomStyle()), its van der Waals radius
+   (LxVdwRadius()).
+
+-  27.12.26 Original   By: CLAUDE
+-  27.12.26 gBallRadius, not LX_BALL_RADIUS
+-  27.12.26 By the atom's own style (Set Style)
+-  29.12.26 The radius from LxVdwRadius()
+*/
+double LxBallRadius(int j)
+{
+   if(LxAtomStyle(j) != LX_CPK) return(gBallRadius);
+   return(LxVdwRadius(j));
 }
 
 /************************************************************************/

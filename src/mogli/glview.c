@@ -409,8 +409,10 @@ static void glCueRange(void)
 
 /* DrawIt(): a cross (lines) for each unbonded atom, the bonds as
    cylinders (glBonds()) and the spheres of Display As (glBalls());
-   hidden atoms (Atom Selection) left out. TRUE
-   27.12.26 The bonds cylinders, not lines (By: CLAUDE) */
+   hidden atoms (Atom Selection) left out; Render > Surface's
+   triangles (LxSurfaceScene()). TRUE
+   27.12.26 The bonds cylinders, not lines (By: CLAUDE)
+   29.12.26 Render > Surface (By: CLAUDE) */
 int LxGLDraw(struct RastPort *ras_p)
 {
    int groups = DoGroups || DoTorsion, j, c, lines;
@@ -431,6 +433,7 @@ int LxGLDraw(struct RastPort *ras_p)
    glBonds();                    /* cylinders                     */
    glBalls();                    /* Display As's spheres; joints  */
    glCueRange();                 /* Gradual dimming               */
+   LxSurfaceScene();             /* Render > Surface (29.12.26)        */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);

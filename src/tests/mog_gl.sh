@@ -6,7 +6,9 @@
 # drew alone (gl/*.view: the atoms' coordinates and pixels, as MoGLi's
 # software drawing made them), torsion and Move Group must turn and
 # save as they did (gl/tor.*, gl/group.pdb), and the pictures, labels,
-# depth cue and Display As's spheres (shaded, zoomed, CPK) be drawn.
+# depth cue and Display As's spheres (shaded, zoomed, CPK) be drawn,
+# and Render > Surface's surfaces (their areas, transparency, turned
+# with the atoms, not during Move Group).
 # Without OpenGL (an X server with no GLX) MoGLi must say so and stop.
 #   mog_gl.sh path/to/mog butane.mog workdir
 # Exit 77 (skipped) if Xvnc is not installed, or its X server has no
@@ -14,6 +16,7 @@
 #
 # 27.12.26 OpenGL alone: against gl/ (made by the software drawing,
 #          before it went), not MOG_GL=0  By: CLAUDE
+# 29.12.26 Render > Surface  By: CLAUDE
 set -u
 PROG=$(realpath "$1") SAMPLE=$(realpath "$2") WORK=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -257,6 +260,81 @@ mog() { sed 1,2d two.mog | sed -n "$1p" | awk '{print $1, $2, $3}'; }
 [ "$(saved 15)" != "$(mog 15)" ] || fail "Move Group: the atom did not move"
 [ "$(saved 1,14)" = "$(mog 1,14)" ] ||
    fail "Move Group: butane moved in the file"
+
+# ---- Render > Surface: a carbon atom's van der Waals, solvent
+# accessible and Connolly surfaces' areas (4 pi r^2: r 1.8A, 1.8 + 1.4A
+# and 1.8A) within 3%; butane's, Connolly's the least, solvent
+# accessible's the most
+printf '%s\n' '    1' '   0.000   0.000   0.000   1.000   0.000   1.000' \
+   '   0.000   0.000   0.000    0    0    0    0 C1   Xx      1 0' > one.mog
+surfaces() {
+   printf '%s\n' "file $1" 'menu File/Open/MoG File' 'wait' \
+      'choice 0 1' 'dialog ok' 'menu Render/Surface' \
+      'choice 0 2' 'dialog ok' 'menu Render/Surface' \
+      'choice 0 3' 'dialog ok' 'menu Render/Surface' 'quit 0' > "$2.txt"
+   one "$2"
+   grep '^SURFACE:' "$2.out" | sed 's/.*area //'
+}
+areas=$(surfaces one.mog surf1 | tr '\n' ' ')
+echo "$areas" | awk '{pi = 3.14159265
+   if($1 < 0.97*4*pi*1.8^2 || $1 > 1.03*4*pi*1.8^2 ||
+      $2 < 0.97*4*pi*3.2^2 || $2 > 1.03*4*pi*3.2^2 ||
+      $3 < 0.97*4*pi*1.8^2 || $3 > 1.03*4*pi*1.8^2) exit 1}' ||
+   fail "Surface: a carbon atom's areas $areas, not 40.7 128.7 40.7"
+areas=$(surfaces butane.mog surf2 | tr '\n' ' ')
+echo "$areas" | awk '{if(!($3 < $1 && $1 < $2)) exit 1}' ||
+   fail "Surface: butane's areas $areas (vdW, accessible, Connolly)"
+
+# ---- Render > Surface drawn over Ball and Stick: opaque, hiding more
+# than the spheres did; 100% transparent, not seen; 50%, the spheres
+# seen through it; made once (transparency alone and a turn do not
+# make it again), turned with the atoms
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'wheel 8' 'menu Render/Display As/Ball and Stick' 'png @OUT@.0.png' \
+   'choice 0 3' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
+   'png @OUT@.1.png' \
+   'entry 1 100' 'dialog ok' 'menu Render/Surface' 'png @OUT@.2.png' \
+   'entry 1 50' 'dialog ok' 'menu Render/Surface' 'png @OUT@.3.png' \
+   'button 1 4' 'png @OUT@.4.png' 'quit 0' > seen.txt
+one seen
+for k in 0 1 2 3 4; do pictures seen $k 000000; done
+[ "$(grep -c '^SURFACE: Connolly' seen.out)" = 1 ] ||
+   fail "Surface: made $(grep -c '^SURFACE:' seen.out) times, not once"
+[ "$(count seen.1.png 000000)" -lt "$(count seen.0.png 000000)" ] ||
+   fail "Surface: opaque, no more drawn than the spheres"
+[ "$(differ seen.0.png seen.2.png)" = 0 ] ||
+   fail "Surface: 100% transparent, but seen"
+[ "$(differ seen.3.png seen.0.png)" -gt 300 ] &&
+[ "$(differ seen.3.png seen.1.png)" -gt 300 ] ||
+   fail "Surface: 50% transparent, as no surface or an opaque one"
+[ "$(differ seen.3.png seen.4.png)" -gt 300 ] ||
+   fail "Surface: not turned with the atoms"
+
+# ---- Render > Surface: a probe radius that is not a number refused
+# (the requester again, cancelled); none switched on during Move Group
+# (the message); one already on hidden during it and made again after
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'choice 0 2' 'entry 0 abc' 'dialog ok' 'dialog cancel' \
+   'menu Render/Surface' 'quit 0' > probe.txt
+one probe
+grep -q '^MESSAGE: The probe radius must be a number' probe.out &&
+! grep -q '^SURFACE:' probe.out || fail "Surface: probe radius abc taken"
+printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' 'view' 'quit 0' > where.txt
+run "$PWD/where.txt" where.out
+printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Modify/Move Group' "click $(at 14)" \
+   'choice 0 1' 'dialog ok' 'menu Render/Surface' 'menu Modify/Move Group' \
+   'choice 0 1' 'dialog ok' 'menu Render/Surface' \
+   'menu Modify/Move Group' "click $(at 14)" 'button 9 5' \
+   'png @OUT@.0.png' 'menu Modify/Move Group' 'png @OUT@.1.png' \
+   'quit 0' > sgroup.txt
+one sgroup
+grep -q '^MESSAGE: Finish Move Group or Torsion first' sgroup.out ||
+   fail "Surface: switched on during Move Group"
+[ "$(grep -c '^SURFACE:' sgroup.out)" = 2 ] ||
+   fail "Surface: made $(grep -c '^SURFACE:' sgroup.out) times, not twice"
+[ "$(differ sgroup.0.png sgroup.1.png)" -gt 300 ] ||
+   fail "Surface: shown during Move Group"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
 echo "OpenGL display: as MoGLi's own maths, and drawn"

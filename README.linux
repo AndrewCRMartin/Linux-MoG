@@ -51,8 +51,8 @@ panel's and status bar's colour).
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Screen To
     Back is renamed: it minimises the window ("Minimise Window").
   - Menus rearranged: the Colour menu is called Render, and has
-    Display As (Wireframe, Ball and Stick, CPK), Set Style, Atom
-    Selection and Waters, moved there from Display. File > Save and
+    Display As (Wireframe, Ball and Stick, CPK), Set Style, Surface,
+    Atom Selection and Waters, moved there from Display. File > Save and
     Save As are called Export and Export As. Label Colour is Display >
     Labels > Style (below), and Render > Background Colour is Display
     > Background Colour; Display > Labels > Show Coordinates is
@@ -515,6 +515,52 @@ panel's and status bar's colour).
     CPK, a CA backbone, a residue type, an atom type with a wildcard,
     the order of the rows, Atom Selection, Reset, Display As and the
     messages for a chain with no atoms and a zone in two chains.)
+  - Render > Surface (after Set Style): a requester choosing a surface
+    around the atoms shown (not hidden by Atom Selection, Hydrogens,
+    Waters or Set Style): None, Van der Waals (the atoms' spheres, of
+    CPK's radii), Solvent accessible (traced by the centre of a probe
+    sphere rolled over them: each sphere larger by the probe's
+    radius) or Connolly (the solvent excluded surface: the probe's own
+    surface as it rolls, smoothing over the crevices); the Probe
+    radius (1.4A, water, at first; 0.1 to 10A; greyed out for Van der
+    Waals); and a Transparency slider, 0% (opaque) to 100% (not seen),
+    50% at first, through which the atoms, as Display As and Set Style
+    draw them, are seen. Only the surface's nearest layer is seen
+    through (it is drawn twice: its depths, then its colours where
+    nearest, blended), so its far side does not cloud the atoms. Each
+    part is the colour of the atom nearest it (its van der Waals
+    sphere; for Solvent accessible its larger one), as Set Colours and
+    Colour By colour it, darker behind with depth cueing. The surface
+    is found on a grid 0.5A apart (wider for a molecule so large that
+    it would have over 4 million points): each point's value is how
+    far inside the nearest sphere it is (r - d), and, for Connolly,
+    how much further than the probe's radius it is from the nearest
+    place the probe's centre can be (outside the solvent accessible
+    surface: a Euclidean distance transform, as EDTSurf's: Xu & Zhang
+    2009, PLoS ONE 4:e8140). Cavities the outside (or the probe)
+    cannot reach are filled, so only the outer surface is drawn. Its
+    triangles are found by marching tetrahedra (each grid cube in 6),
+    sharing their vertices, each vertex's normal the values' gradient.
+    A protein of 3,249 atoms (1yqv) takes about a second (Connolly 2
+    seconds; all the code is compiled -O3 whatever the build type), the
+    pointer busy meanwhile. The surface moves with the atoms (a turn,
+    Recentre, Set View: the motion found from three atoms, if all the
+    others moved alike); when they change otherwise (a new molecule,
+    Atom Selection, Hydrogens, Waters, Set Style's Atoms, Move Group or
+    Torsion) it is made again. Move Group and Torsion change atoms
+    frame by frame, so the surface is not shown while either is on,
+    and cannot be switched on or changed then (Render is off; Render >
+    Surface says to finish them first); it is made again when they
+    end. File > Plot's PNG has it (drawn by OpenGL); PostScript, PDF
+    and HPGL do not. Not saved in MoG files or mog.def.
+    (src/mogli/surface.c; drawn by src/gtk/mog_gl.c's lx_gl_surface()
+    with shaders of its own; LxVdwRadius(), ballstick.c, the radii.
+    ctest mog_gl: a carbon atom's three areas against 4 pi r^2, within
+    3%; butane's Connolly area less than its van der Waals area, less
+    than its solvent accessible one; the pictures opaque, 100% (as none)
+    and 50%; made once, through transparency changes and a turn; a
+    probe radius that is not a number refused; none switched on during
+    Move Group, and one already on hidden then and made again after.)
   - Render > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

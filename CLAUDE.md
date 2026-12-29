@@ -1,4 +1,7 @@
-C source code should be split into functions which, as a general rule, should each have an individual purpose and be no longer than 65 lines in length. Code should be formatted such that lines are no longer than 73 characters wide.
+C source code should be split into functions which, as a general rule, should each have an individual purpose and be no longer than 65 lines in length.
+Note that this is not a strict rule and should not be used at the expense of simple readable code.
+
+Code should be formatted such that lines are no longer than 73 characters wide.
 
 Indentation should use 3 spaces with curly brackets on their own lines.
 

@@ -271,6 +271,14 @@ int  LxNearWhite(const double c[3]);
 /* A sphere's colour (glview.c) */
 int  LxBallColour(int j);
 double LxBallRadius(int j);    /* a sphere's radius (A) */
+double LxVdwRadius(int j);     /* its van der Waals radius (A)  */
+/* Linux: Render > Surface (src/mogli/surface.c; 29.12.26 By: CLAUDE):
+   a van der Waals, solvent accessible or Connolly surface around the
+   atoms shown, its probe radius and transparency (the requester); its
+   triangles to OpenGL as the display is drawn (LxGLDraw())
+*/
+void   LxSurface(void);
+void   LxSurfaceScene(void);
 /* The bonds' cylinders (Wireframe and Ball and Stick): their radius
    (A), gBondRadius (File > Preferences' Stick size and mog.def's
    STICKRADIUS, up to LX_BOND_RADIUS_MAX); LX_BOND_RADIUS, 0, is a
