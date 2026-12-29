@@ -129,6 +129,7 @@ void LxSetStyle(void);
 int  LxHasChainOrInsert(int j);
 void LxResidueSpec(int j, char *buf, int size);
 void LxAtomLabel(int j, char *buf, int size);
+void LxResultLabel(int j, char *buf, int size);   /* "PRO L15-C"       */
 /* Linux: ENTRY's label: an atom's own (as a click or All Atoms puts
    it), or its residue's alone, on its CA (Display > Labels > All
    residues: LxLabelResidues(); 28.12.26 By: CLAUDE)
@@ -283,6 +284,9 @@ double LxNameRadius(const char *atnam);  /* the same, by its name  */
 */
 #define LX_MINUS "\xe2\x88\x92"
 #define LX_UNSEEN(j) (LX_HIDE(j) || LxSlabbed(j))
+/* Linux: a result's text (Calculate > Distance and the like: LxResult(),
+   mog_gtk.c; 29.12.26 By: CLAUDE) */
+#define LX_RESULT_LEN 512
 void   LxSlabPanel(void);
 void   LxSlabButtons(void);
 int    LxSlabGadget(void *gadget);

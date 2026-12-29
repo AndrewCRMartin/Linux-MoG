@@ -670,6 +670,25 @@ panel's and status bar's colour).
     zoomed meanwhile, and any other menu command starts the measurement
     afresh. Ctrl+D, Ctrl+A and Ctrl+T tick and untick them too. (On the
     Amiga each measured once.)
+  - Calculate's results (Distance, Angle, Torsion and Coordinates) are
+    shown in the status bar, not a requester, with the labels of the
+    atoms involved: "PRO L15-C / LEU H178-C Distance: 38.423Å",
+    "... Angle: 114.106°", "HIS L215A-CA Coordinates: 0.000, 0.000,
+    0.000" (LxResultLabel(), atomlabel.c: the atom's label without
+    runs of spaces). A result stays there until a mouse button is
+    next pressed; then the measurement's instructions ("click on 1
+    more atom") come back with the next click.
+  - Display > Popout Results opens a window of its own (resizable; as
+    wide as MoGLi's window, 100 pixels high at first) in which results
+    are listed instead, the newest at the bottom, with a scroll bar;
+    the last 1000 lines are kept. Calculate > View's rotation matrix
+    goes there too (without the window, it is a requester, as before).
+    The instructions stay in the status bar. Closing the window sends
+    the results to the status bar again; choosing the item while it
+    is open brings it to the front. (LxResult(), LxPopoutResults():
+    src/gtk/mog_gtk.c. A test script prints each result, "RESULT:
+    status|window: text"; "results" lists the window, "close results"
+    closes it. ctest mog_gtk.)
   - The Escape key cancels picking atoms. With Calculate > Distance,
     Angle or Torsion ticked, it drops the atoms picked so far and
     unticks it. While MoGLi waits for atoms to be clicked (Modify >
@@ -992,9 +1011,9 @@ insertion code and then its chain, both optional (a space when blank):
     LxZoneColour(), src/mogli/colzone.c; ctest mog_gtk.)
   - Atom labels: an atom's label (clicked on, or Display > Labels > All
     Atoms; on the screen and in the PostScript, HPGL and PDF plots),
-    and Calculate > Coordinates' "Atom:" message, give its residue with the
+    and Calculate > Coordinates' result, give its residue with the
     chain and insertion code when it has either, as a PDB residue
-    specification: "HIS L215A-CA" (the message: "CA  HIS L215A"); a
+    specification: "HIS L215A-CA"; a
     numeric chain has a '.' after it: "HIS 1.214A-CA". With
     neither, they are as before ("HIS  215-CA"). A version 1 file's
     chain "0" is how version 1 writes a blank chain, so MoGLi reads it

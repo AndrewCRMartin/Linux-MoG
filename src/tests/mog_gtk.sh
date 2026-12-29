@@ -110,10 +110,11 @@ cat out.txt
 fail() { echo "FAIL: $*"; cat err.txt; exit 1; }
 [ $rc -eq 0 ]                                   || fail "exit code $rc"
 grep -qx 'FILE: Read MOG File -> mol.mog' out.txt || fail "file not opened"
-grep -qx 'MESSAGE: Distance =   2.451 -> OK' out.txt || fail "Distance"
+grep -q '^RESULT: status: .* Distance: 2\.451Å$' out.txt || fail "Distance"
 grep -qx 'DIALOG: Set Step Sizes -> OK' out.txt  || fail "Step Size dialog"
 grep -qx 'DIALOG: Set Colouring -> Apply' out.txt || fail "Set Colours"
-grep -q  '^MESSAGE: Atom: .* H9 ' out.txt        || fail "Coordinates pick"
+grep -q  '^RESULT: status: .*-H9 Coordinates: ' out.txt \
+                                                 || fail "Coordinates pick"
 grep -qx 'MENU: Calculate/Coordinates \[x\]' out.txt \
                                                  || fail "check mark"
 grep -qx 'MESSAGE: Quit-Are you sure? -> Cancel' out.txt || fail "quit cancel"
@@ -961,9 +962,9 @@ VERSION 2.0
 EOS
 printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Calculate/Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nchoice 0 3\ndialog ok\nmenu File/Plot\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
-grep -qx 'MESSAGE: Atom:  0.000   0.000   0.000   CA  HIS L215A -> OK' lab.out ||
-   fail "clicked atom: no chain and insertion code: $(grep MESSAGE lab.out)"
-grep -qx 'MESSAGE: Atom:  1.200   0.000   0.000   CA  SER  216 -> OK' lab.out ||
+grep -qx 'RESULT: status: HIS L215A-CA Coordinates: 0.000, 0.000, 0.000' lab.out ||
+   fail "clicked atom: no chain and insertion code: $(grep RESULT lab.out)"
+grep -qx 'RESULT: status: SER 216-CA Coordinates: 1.200, 0.000, 0.000' lab.out ||
    fail "clicked atom with neither: not as before"
 [ "$(grep ') show$' lab.ps | tr '\n' '|')" = \
   "(GLY L215-CA) show|(HIS L215A-CA) show|(SER  216-CA) show|(ALA 1.214A-CA) show|" ] ||
@@ -1790,16 +1791,54 @@ def tor(i, j, k, m):
     y = dot(cross(n1, n2), b2) / math.sqrt(dot(b2, b2))
     return math.degrees(math.atan2(y, x))
 for d in (dist(0, 1), dist(1, 2), dist(0, 2)):
-    print('MESSAGE: Distance = %7.3f -> OK' % d)
-print('MESSAGE: Angle = %7.3f -> OK' % ang(0, 1, 2))
-print('MESSAGE: Torsion = %7.3f -> OK' % tor(0, 1, 2, 3))
+    print('Distance %.3f' % d)
+print('Angle %.3f' % ang(0, 1, 2))
+print('Torsion %.3f' % tor(0, 1, 2, 3))
 EOF
-grep '^MESSAGE: \(Distance\|Angle\|Torsion\)' measure.out > measure.got
+sed -n 's/^RESULT: status: .* \(Distance\|Angle\|Torsion\): \([-0-9.]*\).*/\1 \2/p' \
+   measure.out > measure.got
 command diff measure.want measure.got || fail "Calculate values"
 grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
    tr '\n' ' ' > measure.ticks
 [ "$(cat measure.ticks)" = "MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [x] MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [ ] " ] ||
    { cat measure.ticks; fail "Calculate ticks"; }
+
+# Display > Popout Results: a window as wide as MoGLi's, 100 high, in
+# which Calculate's results are listed (Distance, Calculate > View's
+# matrix too) while the status bar keeps the instructions; closed, the
+# results go to the status bar again; at most 1000 lines kept (1003
+# Coordinates clicks: the first 3 gone)
+{
+   printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+      'results' 'menu Display/Popout Results' 'results' \
+      'menu Calculate/Distance' 'click 114 31' 'click 113 63' 'status' \
+      'menu Calculate/Distance' 'menu Calculate/View' 'results' \
+      'close results' 'results' \
+      'menu Calculate/Distance' 'click 114 31' 'click 113 63' 'status' \
+      'menu Calculate/Distance' 'menu Display/Popout Results' \
+      'menu Calculate/Coordinates'
+   for k in $(seq 1003); do echo 'click 114 31'; done
+   printf '%s\n' 'results' 'quit 0'
+} > pop.txt
+prun pop.txt > pop.out || fail "Popout Results run"
+res() { grep '^RESULTS: \(open\|closed\)' pop.out | sed -n "${1}p"; }
+[ "$(res 1)" = "RESULTS: closed" ] &&
+   res 2 | grep -q '^RESULTS: open \([0-9]*\) 100 0 main \1$' &&
+   res 3 | grep -q '^RESULTS: open \([0-9]*\) 100 5 main \1$' &&
+   [ "$(res 4)" = "RESULTS: closed" ] &&
+   res 5 | grep -q '^RESULTS: open [0-9]* [0-9]* 1000 main ' ||
+   fail "Popout Results: the window: $(grep '^RESULTS: [oc]' pop.out | tr '\n' '|')"
+[ "$(grep -c '^RESULT: window: [^/]* / [^/]* Distance: ' pop.out)" = 1 ] &&
+   grep -q '^RESULTS: View: rotation matrix$' pop.out &&
+   [ "$(grep -c '^RESULT: status: [^/]* / [^/]* Distance: ' pop.out)" = 1 ] ||
+   fail "Popout Results: Distance and View not where they should be"
+[ "$(grep '^STATUS:' pop.out | sed -n 1p)" = \
+  "STATUS: Distance: click on 2 atoms (Escape or Calculate > Distance again to stop)" ] &&
+   grep '^STATUS:' pop.out | sed -n 2p | grep -q ' Distance: [0-9.]*Å$' ||
+   fail "Popout Results: the status bar: $(grep '^STATUS:' pop.out | tr '\n' '|')"
+[ "$(grep -c '^RESULTS: .* Coordinates: ' pop.out)" = 1000 ] ||
+   fail "Popout Results: not 1000 lines kept"
+rm -f pop.txt pop.out
 
 # The Escape key cancels picking atoms: Calculate's Torsion (a tick:
 # the atoms picked so far dropped, the tick off), and those that wait
@@ -1867,7 +1906,7 @@ cmp -s esc4.png esc5.png || fail "Escape: labels there before taken off"
 [ "$(python3 -I "$(dirname "$0")/bonds.py" esc.cssr)" = \
   "$(python3 -I "$(dirname "$0")/bonds.py" butane.mog)" ] ||
    fail "Escape: the molecule changed"
-grep -q '^MESSAGE: Distance = ' esc.out || fail "Escape: no measuring after"
+grep -q '^RESULT: .* Distance: ' esc.out || fail "Escape: no measuring after"
 rm -f esc*.png esc.txt esc.mog
 
 # Render > Display As > CPK: each atom's sphere its van der Waals
@@ -2031,7 +2070,7 @@ prun hyd.txt > hyd.out || fail "Hydrogens run"
 ! cmp -s h_on.png h_off.png     || fail "Hydrogens off: still drawn"
 cmp -s h_on.png h_back.png      || fail "Hydrogens back on: not as before"
 ! cmp -s lab_on.png lab_off.png || fail "Hydrogens off: still labelled"
-[ "$(grep -c '^MESSAGE: Atom: .* H9 ' hyd.out)" = 1 ] ||
+[ "$(grep -c '^RESULT: .*-H9 Coordinates: ' hyd.out)" = 1 ] ||
    fail "Hydrogens off: H9 picked (or not, on)"
 [ "$(wc -l < off.ps)" -lt "$(wc -l < on.ps)" ] ||
    fail "Hydrogens off: still in the PostScript plot"

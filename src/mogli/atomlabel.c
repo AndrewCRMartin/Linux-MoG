@@ -65,6 +65,39 @@ void LxAtomLabel(int j, char *buf, int size)
 }
 
 /************************************************************************/
+/*>void LxResultLabel(int j, char *buf, int size)
+   ----------------------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \param[out]    buf      Its label for a result: "PRO L15-C",
+                           "Bu 1-C1"
+   \param[in]     size     buf's size
+
+   LxAtomLabel()'s label, always with the atom's name, and with no run
+   of spaces (as its residue number is padded to line labels up): for
+   Calculate's results (LxResult(), mog_gtk.c).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxResultLabel(int j, char *buf, int size)
+{
+   int   label = mol[j].label;
+   char *from, *to;
+
+   mol[j].label = 1;                      /* with the atom's name      */
+   LxAtomLabel(j, buf, size);
+   mol[j].label = label;
+   for(from = to = buf; *from; from++)
+   {
+      if(*from == ' ' && (to == buf || to[-1] == ' ')) continue;
+      *to++ = *from;
+   }
+   if(to > buf && to[-1] == ' ') to--;
+   *to = '\0';
+}
+
+/************************************************************************/
 /*>void LxLabelResidues(void)
    --------------------------
 *//**

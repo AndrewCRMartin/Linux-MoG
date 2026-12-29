@@ -264,9 +264,41 @@ static void LxMeasSet(int n)      /* n atoms: 2, 3 or 4; 0 for none   */
    LxMeasPrompt();
 }
 
+/************************************************************************/
+/*>static int measResult(int n, REAL value)
+   ----------------------------------------
+*//**
+
+   \param[in]     n        Atoms measured (LxMeasAtom[]): 2, 3 or 4
+   \param[in]     value    The distance (A) or angle (degrees)
+   \return                 TRUE if it went to the results window,
+                           FALSE if to the status bar
+
+   The measurement as a result (LxResult(), mog_gtk.c): the atoms'
+   labels and the value, "PRO L15-C / LEU H178-C Distance: 38.423Å".
+
+-  29.12.26 Original (from LxMeasPick()'s requester)   By: CLAUDE
+*/
+static int measResult(int n, REAL value)
+{
+   char text[LX_RESULT_LEN], label[SMALLBUFF];
+   int  k;
+
+   text[0] = '\0';
+   for(k = 0; k < n; k++)
+   {
+      LxResultLabel(LxMeasAtom[k], label, sizeof(label));
+      snprintf(text + strlen(text), sizeof(text) - strlen(text),
+               "%s%s", k ? " / " : "", label);
+   }
+   snprintf(text + strlen(text), sizeof(text) - strlen(text),
+            " %s: %.3f%s", LxMeasName[n - 2], value,
+            n == 2 ? "\xc3\x85" : "\xc2\xb0");
+   return(LxResult(text));
+}
+
 static void LxMeasPick(int mousex, int mousey)
 {
-   char buffer[SMALLBUFF];
    REAL value;
    ENTRY *a[4];
    int  j, k;
@@ -307,9 +339,9 @@ static void LxMeasPick(int mousex, int mousey)
                      a[3]->truex,a[3]->truey,a[3]->truez) * 180.0 / PI;
       }
       LxMeasN = 0;
-      sprintf(buffer,"%s = %7.3lf",LxMeasName[LxMeasure-2],value);
-      ReqMessage(DWindow,buffer,0);
-      RefreshDisplay(0);
+      lx_pointer(LxMeasure);              /* (its status overwritten)  */
+      if(!measResult(LxMeasure, value))   /* in the status bar: the    */
+         return;                          /* prompt after next click   */
    }
    LxMeasPrompt();
 }
@@ -979,6 +1011,10 @@ OpenDisplay(void)
    /* Display > Recentre: on the centre of geometry, after Centre on
       atom (src/mogli/recentre.c) */
    lx_menu_add(MENU_DISPLAY,"Set View","Recentre",LxRecentre);
+   /* Display > Popout Results: Calculate's results in a window of
+      their own (mog_gtk.c's LxResult(); 29.12.26 By: CLAUDE)
+   */
+   lx_menu_add(MENU_DISPLAY,NULL,"Popout Results",LxPopoutResults);
    /* Render > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       before Atom Selection (ballstick.c; Display before 28.12.26

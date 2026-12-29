@@ -1750,7 +1750,16 @@ CalcView(APTR object)
    sprintf(buff2,"%7.4lf %7.4lf %7.4lf",rm[1][0],rm[1][1],rm[1][2]);
    sprintf(buff3,"%7.4lf %7.4lf %7.4lf",rm[2][0],rm[2][1],rm[2][2]);
 
-   ReqMessage4(DWindow,"Rotation matrix",buff1,buff2,buff3,0);
+   /* Linux: to Display > Popout Results' window if it is open; else
+      the requester, as before (29.12.26 By: CLAUDE)
+   */
+   {
+      char lxview[LX_RESULT_LEN];
+      snprintf(lxview,sizeof(lxview),"View: rotation matrix\n%s\n%s\n%s",
+               buff1,buff2,buff3);
+      if(!LxResult(lxview))
+         ReqMessage4(DWindow,"Rotation matrix",buff1,buff2,buff3,0);
+   }
    RefreshDisplay(0);
 
    return(0); 

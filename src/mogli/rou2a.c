@@ -686,12 +686,15 @@ DisplayLabels(void)
    it. If the global showcoords flag is set, a requester is displayed 
    showing the coordinates of the atom.
    19.05.92 ANSIed and documented
+   29.12.26 Linux: the coordinates a result (LxResult(): the status bar
+            or Display > Popout Results' window), with the atom's label
+            By: CLAUDE
 */
 PickAtom(int mousex,
          int mousey)
 {
    int   j;
-   char  buffer[SMALLBUFF];
+   char  buffer[LX_RESULT_LEN];
    
    for(j=0;j<NAtom;j++)
    {
@@ -705,30 +708,13 @@ PickAtom(int mousex,
          RefreshDisplay(0);
 
          if(showcoords)
-         {  /* Show coords in requester */
-            /* With the chain and insertion code, if it has either */
-            if(LxHasChainOrInsert(j))
-            {
-               char lxres[24];
-               LxResidueSpec(j,lxres,sizeof(lxres));
-               sprintf(buffer,"Atom:%7.3lf %7.3lf %7.3lf %4s %4s %s",
-                       mol[j].truex,
-                       mol[j].truey,
-                       mol[j].truez,
-                       mol[j].atnam,
-                       mol[j].resnam,
-                       lxres);
-            }
-            else
-            sprintf(buffer,"Atom:%7.3lf %7.3lf %7.3lf %4s %4s%5d",
-                    mol[j].truex,
-                    mol[j].truey,
-                    mol[j].truez,
-                    mol[j].atnam,
-                    mol[j].resnam,
-                    mol[j].resnum);
-            ReqMessage(DWindow,buffer,0);
-            RefreshDisplay(0);
+         {  /* Linux: the coordinates a result, with the atom's label  */
+            char lxlab[SMALLBUFF];
+            LxResultLabel(j,lxlab,sizeof(lxlab));
+            snprintf(buffer,sizeof(buffer),
+                     "%s Coordinates: %.3f, %.3f, %.3f",
+                     lxlab,mol[j].truex,mol[j].truey,mol[j].truez);
+            LxResult(buffer);
          }
          break;
       }

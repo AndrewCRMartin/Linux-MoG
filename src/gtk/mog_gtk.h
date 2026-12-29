@@ -152,6 +152,12 @@ void             lx_status(const char *text);
 /* A status bar message until a mouse button is next pressed
    (29.12.26 By: CLAUDE) */
 void             LxStatusUntilPress(const char *text);
+/* Results (Calculate > Distance and the like; 29.12.26 By: CLAUDE):
+   to Display > Popout Results' window while it is open (TRUE), else a
+   line to the status bar (FALSE); the window opened, or brought to the
+   front */
+int              LxResult(const char *text);
+void             LxPopoutResults(void);
 /* The OpenGL display (mog_gl.c), which draws the molecule; the
  * rastport calls draw only what goes over it (labels, text). The
  * scene: GL_LINES, each vertex the atom a (its h, MoGLi's ENTRY h), or,

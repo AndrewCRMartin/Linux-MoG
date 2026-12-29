@@ -2685,6 +2685,209 @@ void LxStatusUntilPress(const char *text)
    sStatusToPress = TRUE;
 }
 
+/************************************************************************/
+/* Display > Popout Results (29.12.26 By: CLAUDE): a window of results,
+   each a line, at most LX_RESULT_LINES of them
+*/
+#define LX_RESULT_LINES  1000
+#define LX_RESULT_HEIGHT 100         /* the window's height at first   */
+static GtkWidget *sResultWin  = NULL,
+                 *sResultView = NULL;
+static int        sResultCount = 0;  /* lines in it                    */
+
+/************************************************************************/
+/*>static gboolean resultsClosed(GtkWidget *widget, GdkEvent *event,
+                                 gpointer data)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in]     widget   The results window (unused)
+   \param[in]     event    Unused
+   \param[in]     data     Unused
+   \return                 FALSE: the window goes
+
+   Its close button: results go to the status bar again.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static gboolean resultsClosed(GtkWidget *widget, GdkEvent *event,
+                              gpointer data)
+{
+   (void)widget; (void)event; (void)data;
+   sResultWin   = NULL;
+   sResultView  = NULL;
+   sResultCount = 0;
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>void LxPopoutResults(void)
+   --------------------------
+*//**
+
+   Display > Popout Results: a window (resizable; as wide as MoGLi's,
+   LX_RESULT_HEIGHT high at first) in which results (LxResult()) are
+   listed from now on, the last at the bottom, with a scroll bar; it is
+   brought to the front if it is open already. Closing it sends them to
+   the status bar again.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxPopoutResults(void)
+{
+   GtkWidget *scroll;
+   int        width = 800, height;
+
+   if(sResultWin)
+   {
+      gtk_window_present(GTK_WINDOW(sResultWin));
+      return;
+   }
+   if(win) gtk_window_get_size(GTK_WINDOW(win), &width, &height);
+   sResultWin = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+   gtk_window_set_title(GTK_WINDOW(sResultWin), "MoGLi Results");
+   gtk_window_set_default_size(GTK_WINDOW(sResultWin), width,
+                               LX_RESULT_HEIGHT);
+   if(win) gtk_window_set_transient_for(GTK_WINDOW(sResultWin),
+                                        GTK_WINDOW(win));
+   g_signal_connect(sResultWin, "delete-event",
+                    G_CALLBACK(resultsClosed), NULL);
+   scroll = gtk_scrolled_window_new(NULL, NULL);
+   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+                                  GTK_POLICY_AUTOMATIC,
+                                  GTK_POLICY_ALWAYS);
+   sResultView = gtk_text_view_new();
+   gtk_text_view_set_editable(GTK_TEXT_VIEW(sResultView), FALSE);
+   gtk_text_view_set_cursor_visible(GTK_TEXT_VIEW(sResultView), FALSE);
+   gtk_text_view_set_monospace(GTK_TEXT_VIEW(sResultView), TRUE);
+   gtk_text_view_set_left_margin(GTK_TEXT_VIEW(sResultView), 4);
+   gtk_container_add(GTK_CONTAINER(scroll), sResultView);
+   gtk_container_add(GTK_CONTAINER(sResultWin), scroll);
+   sResultCount = 0;
+   gtk_widget_show_all(sResultWin);
+}
+
+/************************************************************************/
+/*>static void resultsAdd(const char *text)
+   ----------------------------------------
+*//**
+
+   \param[in]     text     A result: one line or more
+
+   Its lines at the end of the results window, scrolled to; the first
+   lines dropped while there are more than LX_RESULT_LINES.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void resultsAdd(const char *text)
+{
+   GtkTextBuffer *buffer =
+      gtk_text_view_get_buffer(GTK_TEXT_VIEW(sResultView));
+   GtkTextIter    start, end;
+   GtkTextMark   *mark;
+   const char    *at;
+
+   gtk_text_buffer_get_end_iter(buffer, &end);
+   if(sResultCount > 0) gtk_text_buffer_insert(buffer, &end, "\n", 1);
+   gtk_text_buffer_insert(buffer, &end, text, -1);
+   for(sResultCount++, at = text; (at = strchr(at, '\n')) != NULL;
+       at++)
+      sResultCount++;
+   while(sResultCount > LX_RESULT_LINES)          /* the oldest go     */
+   {
+      gtk_text_buffer_get_start_iter(buffer, &start);
+      end = start;
+      gtk_text_iter_forward_line(&end);
+      gtk_text_buffer_delete(buffer, &start, &end);
+      sResultCount--;
+   }
+   gtk_text_buffer_get_end_iter(buffer, &end);
+   mark = gtk_text_buffer_create_mark(buffer, NULL, &end, FALSE);
+   gtk_text_view_scroll_mark_onscreen(GTK_TEXT_VIEW(sResultView), mark);
+   gtk_text_buffer_delete_mark(buffer, mark);
+}
+
+/************************************************************************/
+/*>int LxResult(const char *text)
+   ------------------------------
+*//**
+
+   \param[in]     text     A result (Calculate > Distance's, say): one
+                           line, or more for the results window only
+   \return                 TRUE if it went to the results window;
+                           FALSE if to the status bar (or nowhere, for
+                           more than one line: the caller shows it)
+
+   To the results window (Display > Popout Results) if it is open; else
+   a line to the status bar, until a mouse button is pressed
+   (LxStatusUntilPress()). For test scripts, "RESULT: window|status:
+   text", a line each.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxResult(const char *text)
+{
+   int   inWindow = (sResultWin != NULL);
+   char **lines;
+   int   i;
+
+   if(scripted)
+   {
+      lines = g_strsplit(text, "\n", -1);
+      for(i = 0; lines[i]; i++)
+         printf("RESULT: %s: %s\n", inWindow ? "window" : "status",
+                lines[i]);
+      g_strfreev(lines);
+      fflush(stdout);
+   }
+   if(inWindow)
+   {
+      resultsAdd(text);
+      return(TRUE);
+   }
+   if(!strchr(text, '\n')) LxStatusUntilPress(text);
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>static void scriptResults(void)
+   -------------------------------
+*//**
+
+   A test script's "results": RESULTS: closed; or RESULTS: open, the
+   window's width and height, its lines and "main" and MoGLi's
+   window's width, then RESULTS: and each line.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void scriptResults(void)
+{
+   GtkTextBuffer *buffer;
+   GtkTextIter    start, end;
+   char          *text, **lines;
+   int            width, height, mainWidth = 0, i;
+
+   if(!sResultWin)
+   {
+      printf("RESULTS: closed\n");
+      fflush(stdout);
+      return;
+   }
+   gtk_window_get_size(GTK_WINDOW(sResultWin), &width, &height);
+   if(win) gtk_window_get_size(GTK_WINDOW(win), &mainWidth, &i);
+   printf("RESULTS: open %d %d %d main %d\n", width, height,
+          sResultCount, mainWidth);
+   buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(sResultView));
+   gtk_text_buffer_get_bounds(buffer, &start, &end);
+   text  = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+   lines = g_strsplit(text, "\n", -1);
+   for(i = 0; lines[i] && sResultCount > 0; i++)
+      printf("RESULTS: %s\n", lines[i]);
+   g_strfreev(lines);
+   g_free(text);
+   fflush(stdout);
+}
+
 void lx_pointer(int n)
 {
    GdkWindow *gw = area ? gtk_widget_get_window(area) : NULL;
@@ -5344,6 +5547,11 @@ int lx_image_save(const char *file)
  *   shots DIR              from now on, also picture each dialog there
  *   wait MS                pause
  *   close                  close the window (as its close button)
+ *   results                print RESULTS: closed, or open, its size
+ *                          (W H), the number of lines and "main" and
+ *                          MoGLi's window's width, then RESULTS: and
+ *                          each line
+ *   close results          close the results window (its close button)
  *   key ACCEL              press a key, as gtk_accelerator_parse() names
  *                          it ("<Control>q"): the menus' shortcuts;
  *                          "key Escape" (and the waits before it) also
@@ -5603,8 +5811,19 @@ static void script_command(char *line)
       g_free(frame_png);
       frame_png = g_strdup(arg);
    }
+   else if(!strcmp(cmd, "close") && !strcmp(arg, "results"))
+   {
+      if(sResultWin)
+      {
+         GtkWidget *gone = sResultWin;
+         resultsClosed(gone, NULL, NULL);
+         gtk_widget_destroy(gone);
+      }
+   }
    else if(!strcmp(cmd, "close"))
       on_delete(win, NULL, NULL);
+   else if(!strcmp(cmd, "results"))
+      scriptResults();
    else if(!strcmp(cmd, "key"))
    {
       guint           k = 0;
