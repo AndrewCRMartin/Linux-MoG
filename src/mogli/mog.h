@@ -45,13 +45,14 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 50        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 51        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
                            ANIMSPEED, COLOUR, ROTATE, TRANSLATE,
                            ZOOM, ANIMROTATE, ANIMTRANSLATE,
-                           ANIMZOOM, SLAB and ANIMSLAB */
+                           ANIMZOOM, SLAB, ANIMSLAB and
+                           RESETVIEW */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -239,6 +240,9 @@ int  LxAtomTypeColour(int j);
 */
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
+void LxResetView(void);        /* Display > Reset View (recentre.c)    */
+int  LxResetViewKey(void);     /* RESETVIEW (recentre.c)               */
+void LxInitialView(void);      /* the view as read (rou2a.c)           */
 /* Render > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
    Stick (a sphere of radius gBallRadius, A, on each atom: at first
    LX_BALL_RADIUS; File > Preferences' Ball size and mog.def's

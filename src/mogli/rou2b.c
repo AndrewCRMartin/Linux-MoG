@@ -1382,6 +1382,7 @@ ShowTorAngle(struct RastPort *ras_p)
    If flag is 2, this is for Torsion.
    19.05.92 ANSIed
    28.12.26 Add Fragment greyed too (now in Modify)   By: CLAUDE
+   29.12.26 Display > Reset View too   By: CLAUDE
 */
 GroupMenusOff(int flag)
 {
@@ -1398,6 +1399,7 @@ GroupMenusOff(int flag)
    */
    OffMenu(DWindow,MenuNumSetView);
    OffMenu(DWindow,MenuNumAddFrag);
+   LxMenuPathSensitive("Display/Reset View", FALSE);       /* 29.12.26 */
    
    /* Items depending on flag */
    switch(flag)
@@ -1423,6 +1425,7 @@ GroupMenusOff(int flag)
    If flag is 2, this is after Torsion.
    19.05.92 ANSIed
    28.12.26 Add Fragment too (now in Modify)   By: CLAUDE
+   29.12.26 Display > Reset View too   By: CLAUDE
 */
 GroupMenusOn(int flag)
 {
@@ -1439,6 +1442,7 @@ GroupMenusOn(int flag)
    */
    OnMenu(DWindow,MenuNumSetView);
    OnMenu(DWindow,MenuNumAddFrag);
+   LxMenuPathSensitive("Display/Reset View", TRUE);        /* 29.12.26 */
    
    /* Items depending on flag */
    switch(flag)

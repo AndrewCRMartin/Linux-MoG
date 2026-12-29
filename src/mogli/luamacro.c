@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       luamacro.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       28.12.26
    \brief      Lua macros: the keywords of .def files as Lua functions
 
@@ -43,9 +43,11 @@
       mog.atom("CA", "#FF0000")         ATOM CA #FF0000
       mog.rotate("y", 30)               ROTATE Y 30
       mog.animrotate("y", 90)           ANIMROTATE Y 90
+      mog.resetview()                   RESETVIEW
 
    A keyword with no parameters takes true or false: on or off (its
-   pair, as NODEPTHCUE for DEPTHCUE; an error for one with no off).
+   pair, as NODEPTHCUE for DEPTHCUE; an error for one with no off);
+   or nothing, on (mog.resetview()).
    Each function checks that it is given as many arguments as the
    keyword takes, and numbers for a keyword of numbers; a keyword of
    strings takes numbers too (as their text). An error in a keyword's
@@ -74,6 +76,7 @@
                       no parameters takes true or false; a keyword's
                       error is a Lua error   By: CLAUDE
 -  V1.2.0    29.12.26 Escape stops a macro (stopHook())   By: CLAUDE
+-  V1.3.0    29.12.26 A keyword with no parameters, given none: on
 
 *************************************************************************/
 /* Includes
@@ -160,13 +163,16 @@ static int keywordFailed(lua_State *lua, const char *name)
    \param[in,out] lua      The macro's Lua
    \param[in]     name     The function's name ("depthcue")
    \param[in]     given    How many arguments it was given
-   \return                 Its one argument, true or false; a Lua error
-                           (no return) if it is not one boolean
+   \return                 Its one argument, true or false (none: true);
+                           a Lua error (no return) if it is not one
+                           boolean
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 None: true (mog.resetview())
 */
 static int getOnOff(lua_State *lua, const char *name, int given)
 {
+   if(given == 0) return(TRUE);
    if(given != 1 || !lua_isboolean(lua, 1))
       return(luaL_error(lua, "%s.%s: true or false expected",
                         LX_LUA_TABLE, name));

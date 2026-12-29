@@ -409,6 +409,8 @@ void            *LxMenuPathAdd(const char *path, const char *before,
                                const char *label, void (*fn)(void),
                                const char *key);
 void             LxMenuPathRemove(const char *path);
+/* The item at path greyed out (on FALSE) or not (29.12.26)            */
+void             LxMenuPathSensitive(const char *path, int on);
 /* A GTK-only menu in the menu bar, before the menu labelled before
    (NULL: at the end), for LxMenuPathAdd() to fill (28.12.26) */
 void             LxMenuBarAdd(const char *before, const char *label);

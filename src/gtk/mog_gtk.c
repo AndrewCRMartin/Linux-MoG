@@ -1204,6 +1204,26 @@ void LxMenuPathRemove(const char *path)
    }
 }
 
+/************************************************************************/
+/*>void LxMenuPathSensitive(const char *path, int on)
+   --------------------------------------------------
+*//**
+
+   \param[in]     path     The item's path ("Display/Reset View")
+   \param[in]     on       FALSE: greyed out; TRUE: not
+
+   For items MoGLi adds (lx_menu_add()), which have no Amiga item
+   number for lx_menu_enable(). Nothing if it is not there.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxMenuPathSensitive(const char *path, int on)
+{
+   GtkWidget *item = pathItem(path);
+
+   if(item) gtk_widget_set_sensitive(item, on);
+}
+
 void lx_menu_enable(unsigned num, int on)
 {
    unsigned m = num & 0x1F, i = (num >> 5) & 0x3F, s = (num >> 11) & 0x1F;

@@ -332,10 +332,41 @@ grep '^RECENTRE: ' rb.out | tail -1 | grep -qx 'RECENTRE: -\?0.000 -\?0.000 -\?0
    fail "Recentre: not the same picture after a move ($(diff ra.png rb.png) pixels)"
 printf 'menus\nquit 0\n' > r.txt
 MOG_GTK_SCRIPT=r.txt \
-   timeout 60 "$PROG" 2>&1 | grep -A2 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
-   grep -q 'MENU: Display/Recentre MENU: Display/Set View' ||
-   fail "no Display/Recentre after Centre on atom"
+   timeout 60 "$PROG" 2>&1 | grep -A3 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
+   grep -q 'MENU: Display/Recentre MENU: Display/Reset View MENU: Display/Set View' ||
+   fail "no Display/Recentre and Reset View after Centre on atom"
 rm -f r.txt ra.out rb.out ra.png rb.png
+
+# Display > Reset View: turned, moved, zoomed and recentred, then
+# reset, the view (and picture, Ball and Stick kept) as when read;
+# mog.resetview() the same after a turn and zoom; greyed out in Move
+# Group mode, where RESETVIEW is an error and does nothing
+printf 'mog.rotate("x", 40)\nmog.zoom(50)\nmog.resetview()\n' > rv.lua
+printf 'RESETVIEW\n' > rv.def
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Render/Display As/Ball and Stick' 'view' 'png rv0.png' \
+   'button 1 3' 'button 11 2' 'button 18 2' 'menu Display/Recentre' \
+   'view' 'menu Display/Reset View' 'view' 'png rv1.png' \
+   'file rv.lua' 'menu Macros/Run' 'view' \
+   'menu Modify/Move Group' 'click 114 31' 'menus' \
+   'file rv.def' 'menu Macros/Run' 'view' 'menu Modify/Move Group' \
+   'menus' 'quit 0' > rv.txt
+MOG_GTK_SCRIPT=rv.txt timeout 60 "$PROG" > rv.out 2>&1 ||
+   fail "Reset View run"
+rvview() { awk -v n="$1" '/^VIEW: OpenGL/{k++} k==n && /^VIEW: [0-9]/' \
+           rv.out; }
+[ -n "$(rvview 1)" ] && [ "$(rvview 1)" != "$(rvview 2)" ] &&
+   [ "$(rvview 1)" = "$(rvview 3)" ] &&
+   [ "$(rvview 1)" = "$(rvview 4)" ] &&
+   [ "$(rvview 1)" = "$(rvview 5)" ] ||
+   fail "Reset View: not the view as read: $(grep '^VIEW: 0 ' rv.out | tr '\n' '/')"
+[ "$(diff rv0.png rv1.png)" -le 20 ] ||
+   fail "Reset View: not the same picture ($(diff rv0.png rv1.png) pixels)"
+[ "$(grep '^MENU: Display/Reset View' rv.out | tr '\n' '/')" = \
+  "MENU: Display/Reset View (off)/MENU: Display/Reset View/" ] &&
+   grep -q '^not while in Move Group or Torsion mode' rv.out ||
+   fail "Reset View in Move Group: $(grep 'Reset View\|Move Group or' rv.out)"
+rm -f rv.lua rv.def rv.txt rv.out rv0.png rv1.png
 
 # File > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50
@@ -696,12 +727,13 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # Lua macros (luamacro.c): every keyword of keywords.c's (MAKEKEY) is a
 # function in the table mog, named in lower case; PEN, LINK, 3DLOOK,
 # HAM, EHB and NOLACE (the Amiga's) are none; a keyword of no
-# parameters takes true or false (DEPTHCUE false is NODEPTHCUE);
+# parameters takes true or false (DEPTHCUE false is NODEPTHCUE), or
+# nothing (on);
 # mog.command() does a .def line; the arguments are checked; an error
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 50 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 51 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -750,7 +782,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 50" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 51" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&

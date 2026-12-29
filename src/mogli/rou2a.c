@@ -54,12 +54,20 @@
 
 #include "MyLib:AmigaSupp.h"
 
+/* Linux: DoInitialScaling()'s centre and scale, for Display > Reset
+   View (LxInitialView(); 29.12.26 By: CLAUDE)
+*/
+static REAL sInitOff[3]  = {0.0, 0.0, 0.0},
+            sInitScale   = 1.0;
+
 /***************************************************************************/
 /*>DoInitialScaling(void)
    ----------------------
    This routine does initial positioning and scaling of a newly opened
    structure file.
    19.05.92 ANSIed and documented
+   29.12.26 Linux: the centre and scale kept, and given to the atoms,
+            by LxInitialView() (Display > Reset View)   By: CLAUDE
 */
 DoInitialScaling(void)
 {
@@ -72,7 +80,6 @@ DoInitialScaling(void)
          scale,
          h,
          w;
-   int   j;
          
    /* Calc offsets to centre the display */
    xoff = xmin + xwidth/2.0;
@@ -94,15 +101,38 @@ DoInitialScaling(void)
 #endif
    
    /* Apply these to the initial coordinates */
-   for(j=0;j<NAtom;j++)
-   {
-      mol[j].x = mol[j].truex-xoff;
-      mol[j].y = mol[j].truey-yoff;
-      mol[j].z = mol[j].truez-zoff;
-      mol[j].h = 1.0/scale;
-   }
+   sInitOff[0] = xoff;
+   sInitOff[1] = yoff;
+   sInitOff[2] = zoff;
+   sInitScale  = scale;
+   LxInitialView();
    
    return(0);
+}
+
+/************************************************************************/
+/*>void LxInitialView(void)
+   ------------------------
+*//**
+
+   The atoms' view (x, y, z and h) as DoInitialScaling() first gave it:
+   their true coordinates (with any change Move Group or Torsion has
+   made) centred and scaled as when the molecule was read. Display >
+   Reset View (LxResetView(), recentre.c).
+
+-  29.12.26 Original (from DoInitialScaling())   By: CLAUDE
+*/
+void LxInitialView(void)
+{
+   int j;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      mol[j].x = mol[j].truex - sInitOff[0];
+      mol[j].y = mol[j].truey - sInitOff[1];
+      mol[j].z = mol[j].truez - sInitOff[2];
+      mol[j].h = 1.0 / sInitScale;
+   }
 }
 
 /***************************************************************************/

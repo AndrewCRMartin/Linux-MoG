@@ -1011,6 +1011,10 @@ OpenDisplay(void)
    /* Display > Recentre: on the centre of geometry, after Centre on
       atom (src/mogli/recentre.c) */
    lx_menu_add(MENU_DISPLAY,"Set View","Recentre",LxRecentre);
+   /* Display > Reset View: the view as when the molecule was read,
+      after Recentre (recentre.c; 29.12.26 By: CLAUDE)
+   */
+   lx_menu_add(MENU_DISPLAY,"Set View","Reset View",LxResetView);
    /* Display > Popout Results: Calculate's results in a window of
       their own (mog_gtk.c's LxResult(); 29.12.26 By: CLAUDE)
    */

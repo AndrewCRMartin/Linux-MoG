@@ -475,6 +475,15 @@ panel's and status bar's colour).
     on atom does for an atom clicked. (src/mogli/recentre.c, added to
     the menu from main.c's OpenDisplay(); ctest
     mog_gtk: moved and recentred, the same picture as recentred alone.)
+  - Display > Reset View, after Recentre: the molecule seen as when it
+    was read: its orientation, zoom and position as at first. Display
+    As, styles, colours, labels, the slab and the surface are kept, and
+    so are changes Move Group and Torsion have made to the atoms. It is
+    greyed out in Move Group and Torsion modes, as Set View is. The
+    RESETVIEW command (mog.resetview() in Lua) does the same; it is an
+    error in those modes. (LxResetView(), src/mogli/recentre.c;
+    DoInitialScaling() keeps the first view for LxInitialView(),
+    rou2a.c; ctest mog_gtk.)
   - The bonds (Wireframe and Ball and Stick) are cylinders, each half
     in its atom's colour (or its group's), darker if behind with depth
     cueing. Their radius (gBondRadius: File > Preferences' Stick size,

@@ -1,6 +1,7 @@
 /*************************************************************************
 
-   recentre.c: Display > Recentre (the GTK build only; README.linux).
+   recentre.c: Display > Recentre and Reset View (the GTK build only;
+   README.linux).
 
    Moves the molecule so that the centre of geometry of the atoms shown
    (the mean of their coordinates) is at the centre of the display and
@@ -46,4 +47,47 @@ void LxRecentre(void)
    }
    MakeDispArray();
    RefreshDisplay(1);
+}
+
+/************************************************************************/
+/*>int LxResetViewKey(void)
+   ------------------------
+*//**
+
+   \return                 FALSE in Move Group or Torsion mode (nothing
+                           done), else TRUE
+
+   RESETVIEW (keywords.c), and Display > Reset View: the molecule seen
+   as when it was read, its orientation, zoom and position as at first
+   (LxInitialView(), rou2a.c), any turn, move or zoom (OpenGL's, too)
+   dropped. Display As, the colours, labels, slab and surface are as
+   they were; changes Move Group and Torsion have made to the atoms
+   stay.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxResetViewKey(void)
+{
+   if(DoGroups || DoTorsion) return(FALSE);
+   if(NAtom <= 0) return(TRUE);
+   LxGLBake();                                  /* OpenGL's view: none */
+   LxInitialView();
+   MakeDispArray();
+   RefreshDisplay(1);
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxResetView(void)
+   ----------------------
+*//**
+
+   Display > Reset View (greyed in Move Group and Torsion modes:
+   GroupMenusOff(), rou2b.c): LxResetViewKey().
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxResetView(void)
+{
+   LxResetViewKey();
 }
