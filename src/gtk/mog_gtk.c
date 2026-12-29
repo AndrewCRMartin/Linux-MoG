@@ -1661,6 +1661,7 @@ static void needOpenGL(void)
                                    GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
                                    "%s", text);
       gtk_window_set_title(GTK_WINDOW(box), "MoGLi");
+      LxRememberPlace(box);                                /* 29.12.26 */
       gtk_dialog_run(GTK_DIALOG(box));
       gtk_widget_destroy(box);
    }
@@ -2770,6 +2771,7 @@ void LxPopoutResults(void)
                                LX_RESULT_HEIGHT);
    if(win) gtk_window_set_transient_for(GTK_WINDOW(sResultWin),
                                         GTK_WINDOW(win));
+   LxRememberPlace(sResultWin);                            /* 29.12.26 */
    g_signal_connect(sResultWin, "delete-event",
                     G_CALLBACK(resultsClosed), NULL);
    scroll = gtk_scrolled_window_new(NULL, NULL);
@@ -2984,6 +2986,7 @@ int lx_message(int question, const char *s1, const char *s2,
                                        : GTK_BUTTONS_OK,
                               "%s", text->str);
    gtk_window_set_title(GTK_WINDOW(d), "MoGLi");
+   LxRememberPlace(d);                                     /* 29.12.26 */
    g_string_free(text, TRUE);
    r = gtk_dialog_run(GTK_DIALOG(d));
    gtk_widget_destroy(d);
@@ -3108,6 +3111,7 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
                                    save ? "_Save" : "_Open",
                                    GTK_RESPONSE_ACCEPT, NULL);
    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+   LxRememberPlace(d);                                     /* 29.12.26 */
    gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(d), TRUE);
    int        only = 0;
    for(i = 0; i < G_N_ELEMENTS(filetypes); i++)
@@ -3205,6 +3209,7 @@ void lx_palette_dialog(void)
                                    GTK_DIALOG_DESTROY_WITH_PARENT,
                                    "_Cancel", GTK_RESPONSE_CANCEL,
                                    "_OK", GTK_RESPONSE_OK, NULL);
+   LxRememberPlace(d);                                     /* 29.12.26 */
    grid = gtk_grid_new();
    gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
    gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
@@ -3257,6 +3262,81 @@ void lx_about(const char *name, const char *version, const char *comments)
                          NULL);
 }
 
+/************************************************************************/
+/* Where each requester and popup window was last put, by its title:
+   two ints, x and y (29.12.26 By: CLAUDE)
+*/
+static GHashTable *sPlaces = NULL;
+
+/************************************************************************/
+/*>static gboolean placeMoved(GtkWidget *window, GdkEvent *event,
+                               gpointer data)
+   --------------------------------------------------------------
+*//**
+
+   \param[in]     window   A requester or popup window, shown, moved or
+                           resized
+   \param[in]     event    Not used
+   \param[in]     data     Not used
+   \return                 FALSE: the event goes on
+
+   Keeps where it is, by its title, for LxRememberPlace(). (When it is
+   closed, it is no longer where it was shown.)
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static gboolean placeMoved(GtkWidget *window, GdkEvent *event,
+                           gpointer data)
+{
+   const char *title = gtk_window_get_title(GTK_WINDOW(window));
+   int        *place;
+
+   (void)event;
+   (void)data;
+   if(!gtk_widget_get_mapped(window)) return(FALSE);
+   place = g_new(int, 2);
+   gtk_window_get_position(GTK_WINDOW(window), &place[0], &place[1]);
+   g_hash_table_replace(sPlaces, g_strdup(title ? title : ""), place);
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>void LxRememberPlace(void *window)
+   ----------------------------------
+*//**
+
+   \param[in,out] window   A requester or popup window, its title set,
+                           not yet shown
+
+   It opens where the last window of its title was last put (or
+   shown), if one has been; otherwise where it would have (over the
+   main window). It may be called again before the window is shown
+   again (with a new title, say).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxRememberPlace(void *window)
+{
+   const char *title = gtk_window_get_title(GTK_WINDOW(window));
+   int        *place;
+
+   if(!sPlaces)
+      sPlaces = g_hash_table_new_full(g_str_hash, g_str_equal, g_free,
+                                      g_free);
+   place = g_hash_table_lookup(sPlaces, title ? title : "");
+   if(place)
+   {
+      gtk_window_set_position(GTK_WINDOW(window), GTK_WIN_POS_NONE);
+      gtk_window_move(GTK_WINDOW(window), place[0], place[1]);
+   }
+   if(!g_object_get_data(G_OBJECT(window), "lx-place"))
+   {
+      g_object_set_data(G_OBJECT(window), "lx-place", sPlaces);
+      g_signal_connect(window, "configure-event",
+                       G_CALLBACK(placeMoved), NULL);
+   }
+}
+
 /* ================================================================ */
 /* Dialogs built field by field                                      */
 /* ================================================================ */
@@ -3276,6 +3356,7 @@ typedef struct {
 
 struct LxDialog {
    GtkWidget  *dlg, *grid, *text;
+   GtkWidget  *columns;            /* the grids' box (29.12.26)        */
    int         row;
    int         wide;               /* columns after the labels' (2; 6
                                       with lx_dialog_entries_colour()) */
@@ -3325,6 +3406,7 @@ LxDialog *lx_dialog_new(const char *title, const char *text)
    gtk_window_set_modal(GTK_WINDOW(d->dlg), TRUE);
    gtk_window_set_resizable(GTK_WINDOW(d->dlg), FALSE);
    if(win) gtk_window_set_transient_for(GTK_WINDOW(d->dlg), GTK_WINDOW(win));
+   LxRememberPlace(d->dlg);                                /* 29.12.26 */
    content = gtk_dialog_get_content_area(GTK_DIALOG(d->dlg));
    box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
    g_object_set(box, "margin", 12, NULL);
@@ -3338,11 +3420,39 @@ LxDialog *lx_dialog_new(const char *title, const char *text)
       d->text = l;
    }
    d->wide = 2;
+   /* the grids, side by side: LxDialogColumn() adds one (29.12.26)    */
+   d->columns = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24);
+   gtk_box_set_homogeneous(GTK_BOX(d->columns), TRUE);
+   gtk_box_pack_start(GTK_BOX(box), d->columns, FALSE, FALSE, 0);
    d->grid = gtk_grid_new();
    gtk_grid_set_row_spacing(GTK_GRID(d->grid), 6);
    gtk_grid_set_column_spacing(GTK_GRID(d->grid), 8);
-   gtk_box_pack_start(GTK_BOX(box), d->grid, FALSE, FALSE, 0);
+   gtk_box_pack_start(GTK_BOX(d->columns), d->grid, TRUE, TRUE, 0);
    return(d);
+}
+
+/************************************************************************/
+/*>void LxDialogColumn(LxDialog *d)
+   --------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+
+   The rows added after this go in a new column, to the right of the
+   last, from the top. The columns are of the same width. Fields keep
+   being numbered on from those before.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxDialogColumn(LxDialog *d)
+{
+   d->grid = gtk_grid_new();
+   gtk_grid_set_row_spacing(GTK_GRID(d->grid), 6);
+   gtk_grid_set_column_spacing(GTK_GRID(d->grid), 8);
+   gtk_box_pack_start(GTK_BOX(d->columns), d->grid, TRUE, TRUE, 0);
+   d->row       = 0;
+   d->wide      = 2;
+   d->actionBox = NULL;
 }
 
 static GtkWidget *row_label(LxDialog *d, const char *label)
@@ -4083,6 +4193,7 @@ int lx_choose_colour(const char *title, int *colour)
       return(ok);
    }
    dlg = gtk_color_chooser_dialog_new(title, win ? GTK_WINDOW(win) : NULL);
+   LxRememberPlace(dlg);                                   /* 29.12.26 */
    gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(dlg), FALSE);
    rgba_of(*colour, &c);
    gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(dlg), &c);
@@ -5322,6 +5433,8 @@ struct RastPort *lx_image_open(const char *title, int width, int height)
       gtk_container_add(GTK_CONTAINER(img_win), img_area);
    }
    gtk_window_set_title(GTK_WINDOW(img_win), title);
+   if(!gtk_widget_get_visible(img_win))
+      LxRememberPlace(img_win);                            /* 29.12.26 */
    gtk_widget_set_size_request(img_area, MIN(img_w, 160), MIN(img_h, 120));
    gtk_window_resize(GTK_WINDOW(img_win), img_w, img_h);
    gtk_widget_show_all(img_win);

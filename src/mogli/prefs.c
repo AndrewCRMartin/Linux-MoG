@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.2.0
+   \version    V1.2.1
    \date       29.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -78,6 +78,8 @@
                       By: CLAUDE
 -  V1.2.0    29.12.26 Spacefill: shininess, ambient light and the
                       light's position   By: CLAUDE
+-  V1.2.1    29.12.26 The requester in two columns, to fit the
+                      screen   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -798,12 +800,14 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
                            pressed
    \return                 TRUE if Save was (anything changed)
 
-   The requester: Animation's Speed (entry 0), then the Display,
-   Labels, Depth cueing (On at the start, toggle 0; Dimming, entry
-   11; Gradual dimming, toggle 1), Steps and Spacefill headings' rows.
+   The requester: Animation's Speed (entry 0), then the Display and
+   Labels headings' rows; in a second column, to the right, Depth
+   cueing (On at the start, toggle 0; Dimming, entry 11; Gradual
+   dimming, toggle 1), Steps and Spacefill headings' rows.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill
+-  29.12.26 Two columns
 */
 static int prefsDialog(LXPREFS *prefs)
 {
@@ -826,6 +830,7 @@ static int prefsDialog(LXPREFS *prefs)
                    "fps");
    addDisplayRows(d, prefs, width, height);
    addLabelRows(d, prefs);
+   LxDialogColumn(d);
    lx_dialog_heading(d, "Depth cueing");
    lx_dialog_toggle(d, "On at the start", &prefs->depthcue, -1, -1);
    lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0, 100, "%");

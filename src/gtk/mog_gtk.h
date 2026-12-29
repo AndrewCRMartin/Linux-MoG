@@ -262,6 +262,10 @@ typedef struct LxDialog LxDialog;
 #define LX_MAXACTION 8     /* LxDialogAction() buttons in a dialog    */
 #define LX_USER   10       /* lx_dialog_button ids: LX_USER and up */
 LxDialog        *lx_dialog_new(const char *title, const char *text);
+/* The rows after it in a new column, to the right (29.12.26)         */
+void             LxDialogColumn(LxDialog *d);
+/* A requester or popup opens where the last of its title was closed  */
+void             LxRememberPlace(void *window);   /* a GtkWidget       */
 void             lx_dialog_heading(LxDialog *d, const char *text);
 /* A labelled text field (row), followed by `after` (units), if given */
 int              lx_dialog_entry(LxDialog *d, const char *label, void *buf,

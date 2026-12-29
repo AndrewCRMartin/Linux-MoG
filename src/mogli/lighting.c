@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       lighting.c
 
-   \version    V1.0.0
+   \version    V1.0.1
    \date       29.12.26
    \brief      Render > Spacefill Style: how the spheres are lit
 
@@ -65,6 +65,7 @@
    Revision History:
    =================
 -  V1.0.0    29.12.26 Original   By: CLAUDE
+-  V1.0.1    29.12.26 The requester stays open on Apply   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -92,7 +93,8 @@ static int sShininess = LX_SHININESS_DEFAULT,   /* %                   */
 /* Prototypes
 */
 static int clampInt(double value, int low, int high);
-static int spacefillDialog(int *shine, int *ambient, int *lr, int *ud);
+static LxDialog *spacefillDialog(int *shine, int *ambient, int *lr,
+                                 int *ud);
 static void resetSpacefill(LxDialog *dialog, void *data);
 
 /************************************************************************/
@@ -233,27 +235,27 @@ static void resetSpacefill(LxDialog *dialog, void *data)
 }
 
 /************************************************************************/
-/*>static int spacefillDialog(int *shine, int *ambient, int *lr,
-                              int *ud)
-   -------------------------------------------------------------
+/*>static LxDialog *spacefillDialog(int *shine, int *ambient, int *lr,
+                                    int *ud)
+   -------------------------------------------------------------------
 *//**
 
    \param[in,out] shine    Shininess (%), slider 0
    \param[in,out] ambient  Ambient light (%), slider 1
    \param[in,out] lr       The direct light: degrees right, slider 2
    \param[in,out] ud       And up, slider 3
-   \return                 lx_dialog_run()'s answer: LX_OK, LX_APPLY or
-                           cancelled
+   \return                 The requester, to be run (and freed)
 
    With a Reset button (resetSpacefill()) under the sliders.
 
 -  29.12.26 Original   By: CLAUDE
 -  29.12.26 Reset
+-  29.12.26 Made, not run: it stays open on Apply
 */
-static int spacefillDialog(int *shine, int *ambient, int *lr, int *ud)
+static LxDialog *spacefillDialog(int *shine, int *ambient, int *lr,
+                                 int *ud)
 {
    LxDialog *dialog;
-   int       ret;
 
    dialog = lx_dialog_new("Spacefill Style",
                           "How the spheres (Display As CPK and Ball "
@@ -266,9 +268,7 @@ static int spacefillDialog(int *shine, int *ambient, int *lr, int *ud)
    lx_dialog_scale(dialog, "Up (- down):", ud, -LX_LIGHT_MAX,
                    LX_LIGHT_MAX, "\xc2\xb0");
    LxDialogAction(dialog, "Reset", resetSpacefill, NULL);
-   ret = lx_dialog_run(dialog, "_OK", "_Apply");
-   lx_dialog_free(dialog);
-   return(ret);
+   return(dialog);
 }
 
 /************************************************************************/
@@ -283,6 +283,7 @@ static int spacefillDialog(int *shine, int *ambient, int *lr, int *ud)
 
 -  29.12.26 Original   By: CLAUDE
 -  29.12.26 Cancel undoes Apply
+-  29.12.26 The requester stays open on Apply
 */
 void LxSpacefillStyle(void)
 {
@@ -296,10 +297,11 @@ void LxSpacefillStyle(void)
              oldAmbient = sAmbient,
              oldLR      = sLightLR,
              oldUD      = sLightUD;
+   LxDialog *dialog = spacefillDialog(&shine, &ambient, &lr, &ud);
 
    do
    {
-      ret = spacefillDialog(&shine, &ambient, &lr, &ud);
+      ret = lx_dialog_run(dialog, "_OK", "_Apply");
       if(ret == LX_OK || ret == LX_APPLY)
       {
          LxSetLighting(shine, ambient, lr, ud);
@@ -307,6 +309,7 @@ void LxSpacefillStyle(void)
          applied = TRUE;
       }
    }  while(ret == LX_APPLY);
+   lx_dialog_free(dialog);
    if(ret != LX_OK && applied)             /* Cancel: as it was before */
    {
       LxSetLighting(oldShine, oldAmbient, oldLR, oldUD);

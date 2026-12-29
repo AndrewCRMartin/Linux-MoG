@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       labelstyle.c
 
-   \version    V1.0.0
-   \date       28.12.26
+   \version    V1.1.1
+   \date       29.12.26
    \brief      Display > Labels > Style: the labels' colour, font,
                style and size
 
@@ -61,6 +61,7 @@
 -  V1.0.0    28.12.26 Original (Display > Labels > Colour was
                       LxLabelColour() in colour.c)   By: CLAUDE
 -  V1.1.0    28.12.26 The fonts for File > Preferences   By: CLAUDE
+-  V1.1.1    29.12.26 The requester stays open on Apply   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -113,8 +114,8 @@ static const char *const sStyleNames[LX_NSTYLE + 1] =
 */
 static void parseLabelFont(const char *name, int *family, int *style);
 static int  hasWord(const char *name, const char *word);
-static int  labelStyleDialog(int *colour, int *family, int *style,
-                             int *size);
+static LxDialog *labelStyleDialog(int *colour, int *family,
+                                  int *style, int *size);
 
 /************************************************************************/
 /*>static int hasWord(const char *name, const char *word)
@@ -197,30 +198,30 @@ void LxLabelFontApply(void)
 }
 
 /************************************************************************/
-/*>static int labelStyleDialog(int *colour, int *family, int *style,
-                               int *size)
-   -----------------------------------------------------------------
+/*>static LxDialog *labelStyleDialog(int *colour, int *family,
+                                     int *style, int *size)
+   --------------------------------------------------------------
 *//**
 
    \param[in,out] colour   The labels' colour
    \param[in,out] family   Their font's family (sFonts' index)
    \param[in,out] style    Its style (0-3)
    \param[in,out] size     Its size in points
-   \return                 LX_OK, LX_APPLY or LX_CANCEL
+   \return                 The requester, to be run (and freed)
 
    The requester: Colour (entry 0, the colour chooser), Font and Style
    (entries 1 and 2, drop-down lists) and Size (entry 3, a slider).
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 Made, not run: it stays open on Apply
 */
-static int labelStyleDialog(int *colour, int *family, int *style,
-                            int *size)
+static LxDialog *labelStyleDialog(int *colour, int *family,
+                                  int *style, int *size)
 {
    static const char *const names[]  = {"", "Style"};
    const char *const *const items[]  = {sFamilyNames, sStyleNames};
    int *const               values[] = {family, style};
    LxDialog *dialog;
-   int       ret;
 
    dialog = lx_dialog_new("Label Style",
                      "The atom labels' (and torsion angle's) colour, "
@@ -231,9 +232,7 @@ static int labelStyleDialog(int *colour, int *family, int *style,
                           names, items, values);
    lx_dialog_scale(dialog, "Size:", size, LX_LABEL_SIZE_MIN,
                    LX_LABEL_SIZE_MAX, "pt");
-   ret = lx_dialog_run(dialog, "_OK", "_Apply");
-   lx_dialog_free(dialog);
-   return(ret);
+   return(dialog);
 }
 
 /************************************************************************/
@@ -245,19 +244,22 @@ static int labelStyleDialog(int *colour, int *family, int *style,
    (and OK) sets labelpen, labelfont and labelsize and redraws.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 The requester stays open on Apply
 */
 void LxLabelStyle(void)
 {
-   int colour = labelpen,
-       size   = labelsize,
-       family, style, ret;
+   int       colour = labelpen,
+             size   = labelsize,
+             family, style, ret;
+   LxDialog *dialog;
 
    parseLabelFont(labelfont, &family, &style);
    if(size < LX_LABEL_SIZE_MIN) size = LX_LABEL_SIZE_MIN;
    if(size > LX_LABEL_SIZE_MAX) size = LX_LABEL_SIZE_MAX;
+   dialog = labelStyleDialog(&colour, &family, &style, &size);
    do
    {
-      ret = labelStyleDialog(&colour, &family, &style, &size);
+      ret = lx_dialog_run(dialog, "_OK", "_Apply");
       if(ret == LX_OK || ret == LX_APPLY)
       {
          labelpen  = colour;
@@ -267,6 +269,7 @@ void LxLabelStyle(void)
          RefreshDisplay(TRUE);
       }
    }  while(ret == LX_APPLY);
+   lx_dialog_free(dialog);
 }
 
 /************************************************************************/

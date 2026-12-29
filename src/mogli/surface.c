@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.2.0
+   \version    V1.2.1
    \date       29.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
@@ -94,6 +94,7 @@
 -  V1.1.0    29.12.26 All atoms: the whole molecule's surface while
                       CA or backbone atoms alone are shown
 -  V1.2.0    29.12.26 Colour by the atoms, or one Colour for all
+-  V1.2.1    29.12.26 The requester stays open on Apply   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -272,8 +273,8 @@ static int    makeSurface(void);
 static unsigned long colourSum(void);
 static void   colourVertices(void);
 static void   surfaceChanged(LxDialog *dialog, void *data);
-static int    surfaceDialog(int *type, char *probe, int *clear,
-                            int *all, int *byAtom, int *colour);
+static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
+                               int *all, int *byAtom, int *colour);
 
 /************************************************************************/
 /*>static void sourceMaps(const int *map, int nShown)
@@ -1671,9 +1672,9 @@ static void surfaceChanged(LxDialog *dialog, void *data)
 }
 
 /************************************************************************/
-/*>static int surfaceDialog(int *type, char *probe, int *clear,
-                            int *all)
-   ------------------------------------------------------------
+/*>static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
+                                 int *all, int *byAtom, int *colour)
+   -----------------------------------------------------------------
 *//**
 
    \param[in,out] type     The surface (LX_SURF_NONE ... LX_SURF_SES)
@@ -1684,7 +1685,7 @@ static void surfaceChanged(LxDialog *dialog, void *data)
                            N, CA, C or N, CA, C, O atoms are shown
    \param[in,out] byAtom   TRUE: coloured as the atoms nearest it
    \param[in,out] colour   Else its colour (LX_RGB | 0xRRGGBB)
-   \return                 LX_OK, LX_APPLY or LX_CANCEL
+   \return                 The requester, to be run (and freed)
 
    The requester: Surface (choice 0), Probe radius (entry 0),
    Transparency (entry 1, a slider), All atoms (check box 0), Colour
@@ -1694,9 +1695,10 @@ static void surfaceChanged(LxDialog *dialog, void *data)
 -  29.12.26 Original   By: CLAUDE
 -  29.12.26 All atoms; Colour by the atoms and Colour
 -  29.12.26 Colour on Colour by the atoms' row
+-  29.12.26 Made, not run: it stays open on Apply
 */
-static int surfaceDialog(int *type, char *probe, int *clear,
-                         int *all, int *byAtom, int *colour)
+static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
+                               int *all, int *byAtom, int *colour)
 {
    static const char *const names[LX_SURF_NTYPE] =
       {"None", "Van der Waals", "Solvent accessible",
@@ -1704,7 +1706,6 @@ static int surfaceDialog(int *type, char *probe, int *clear,
    static const int values[LX_SURF_NTYPE] =
       {LX_SURF_NONE, LX_SURF_VDW, LX_SURF_SAS, LX_SURF_SES};
    LxDialog *dialog;
-   int       ret;
 
    dialog = lx_dialog_new("Surface",
                           "A surface around the atoms shown, which "
@@ -1719,9 +1720,7 @@ static int surfaceDialog(int *type, char *probe, int *clear,
    LxDialogToggleColour(dialog, "Colour by the atoms", byAtom,
                         colour);
    LxDialogOnChange(dialog, surfaceChanged, NULL);
-   ret = lx_dialog_run(dialog, "_OK", "_Apply");
-   lx_dialog_free(dialog);
-   return(ret);
+   return(dialog);
 }
 
 /************************************************************************/
@@ -1745,17 +1744,19 @@ static int surfaceDialog(int *type, char *probe, int *clear,
 -  29.12.26 Original   By: CLAUDE
 -  29.12.26 All atoms
 -  29.12.26 Colour by the atoms and Colour
+-  29.12.26 The requester stays open on Apply
 */
 void LxSurface(void)
 {
-   char   probe[LX_SURF_PROBE_LEN];
-   int    type   = sType,
-          clear  = sTransparency,
-          all    = sAllAtoms,
-          byAtom = sByAtom,
-          colour = sColour,
-          ret;
-   double radius;
+   char      probe[LX_SURF_PROBE_LEN];
+   int       type   = sType,
+             clear  = sTransparency,
+             all    = sAllAtoms,
+             byAtom = sByAtom,
+             colour = sColour,
+             ret;
+   double    radius;
+   LxDialog *dialog;
 
    if(DoGroups || DoTorsion)            /* Render is off then too      */
    {
@@ -1763,10 +1764,11 @@ void LxSurface(void)
       return;
    }
    snprintf(probe, sizeof(probe), "%.2f", sProbe);
+   dialog = surfaceDialog(&type, probe, &clear, &all, &byAtom,
+                          &colour);
    do
    {
-      ret = surfaceDialog(&type, probe, &clear, &all, &byAtom,
-                          &colour);
+      ret = lx_dialog_run(dialog, "_OK", "_Apply");
       if(ret != LX_OK && ret != LX_APPLY) break;
       if(sscanf(probe, "%lf", &radius) != 1 ||
          radius < LX_SURF_PROBE_MIN || radius > LX_SURF_PROBE_MAX)
@@ -1797,4 +1799,5 @@ void LxSurface(void)
       }
       RefreshDisplay(TRUE);
    }  while(ret == LX_APPLY);
+   lx_dialog_free(dialog);
 }

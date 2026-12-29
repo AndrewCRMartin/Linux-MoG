@@ -143,7 +143,9 @@ panel's and status bar's colour).
     companions_gtk; scripts press a shortcut with "key <Control>q".)
   - File > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the defaults MoGLi
-    starts with:
+    starts with, in two columns (29.12.26, so that it fits the screen:
+    Animation, Display and Labels at the left; Depth cueing, Steps and
+    Spacefill at the right):
       Animation     Speed: frames a second while a panel button is held
                     (2-50, 10 at first)
       Display       Ball size, Stick size (Ball and Stick's spheres'
@@ -158,6 +160,8 @@ panel's and status bar's colour).
                     Labels > Style offers them
       Depth cueing  On at the start, Dimming (%) and Gradual dimming
       Steps         Rotate (degrees), Translate (units) and Magnify (x)
+      Spacefill     Shininess, Ambient light and the light's position,
+                    as Render > Spacefill Style offers them
     Size, the three colours, the Font (with its Size) and each step
     have a Reset button, which gives back the hard-coded default: 800 x
     600's display, a black background, green drawing and white labels
@@ -594,6 +598,14 @@ panel's and status bar's colour).
     (src/mogli/lighting.c; the shaders' uniforms, lx_gl_lighting(),
     src/gtk/mog_gl.c; psballs.c; ctest mog_gtk.) Sliders below zero
     now show and give their value (it was rounded towards zero).
+  - Requesters with Apply (Render > Spacefill Style, Surface, Display >
+    Labels > Style) stay open when it is pressed: they were closed and
+    opened again (29.12.26). Every requester and popup window (the
+    message and file requesters, the colour chooser, Popout Results,
+    the print requester) opens where the last one of its title was
+    left, if one has been opened this session; else over the main
+    window, as before. (LxRememberPlace() in src/gtk/mog_gtk.c: by the
+    title; X11 alone: Wayland does not let a program place a window.)
   - Render > Surface (after Set Style): a requester choosing a surface
     around the atoms shown (not hidden by Atom Selection, Hydrogens,
     Waters or Set Style): None, Van der Waals (the atoms' spheres, of

@@ -223,6 +223,7 @@ static GtkPrinter *dialogPrinter(const char *title,
                                                   LxMainWindow());
    GtkPrinter *printer = NULL;
 
+   LxRememberPlace(dialog);                                /* 29.12.26 */
    gtk_print_unix_dialog_set_manual_capabilities(
       GTK_PRINT_UNIX_DIALOG(dialog),
       GTK_PRINT_CAPABILITY_GENERATE_PDF | GTK_PRINT_CAPABILITY_COPIES);
