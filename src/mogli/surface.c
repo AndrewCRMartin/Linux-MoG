@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.0.0
+   \version    V1.1.0
    \date       29.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
@@ -36,7 +36,11 @@
    ============
    Render > Surface's requester chooses a surface around the atoms
    shown (not hidden by Atom Selection, Hydrogens, Waters or Set
-   Style): none, van der Waals (the atoms' spheres, LxVdwRadius()),
+   Style; or, with its All atoms box ticked, around the whole molecule
+   while only its CA, N, CA, C or N, CA, C, O atoms are shown, by
+   Atom Selection or Set Style: Atom Selection's whole molecule put in
+   the view the atoms shown have, LxSelFullView()): none, van der
+   Waals (the atoms' spheres, LxVdwRadius()),
    solvent accessible (the surface traced by a probe sphere's centre
    as it rolls over them: each sphere larger by the probe's radius) or
    Connolly (the solvent excluded surface: the probe sphere's own
@@ -86,6 +90,8 @@
    Revision History:
    =================
 -  V1.0.0    29.12.26 Original   By: CLAUDE
+-  V1.1.0    29.12.26 All atoms: the whole molecule's surface while
+                      CA or backbone atoms alone are shown
 
 *************************************************************************/
 /* Includes
@@ -98,6 +104,7 @@
 
 #include "includes.h"
 #include "mog.h"
+#include "atomsel.h"
 
 /************************************************************************/
 /* Defines and macros
@@ -174,13 +181,38 @@ static size_t  sEdgeCap  = 0,
 */
 static double sColourAdd = 0.0;
 
-/* The atoms it was made around (mol[] indices), where they are; three
+/* The atoms it was made around (sSrc[] indices), where they are; three
    of them (sAtom[] indices) by which it moves with them
 */
 static int    *sAtom    = NULL,
                sNAtom   = 0,
                sRef[3]  = {0, 0, 0};
-static double *sXYZ     = NULL;
+static double *sXYZ     = NULL,
+              *sRadius  = NULL;  /* each one's van der Waals radius    */
+
+/* The requester's All atoms box: the surface around the whole
+   molecule while only some of its atoms are shown (Atom Selection's
+   CA, N, CA, C or N, CA, C, O atoms, or Set Style's)
+*/
+static int    sAllAtoms = FALSE;
+
+/* The atoms the surface is made around (sourceAtoms()): mol[], or,
+   for sAllAtoms while a reduced Atom Selection is shown, the whole
+   molecule (sSrcFull) put in the view with the turn and shift
+   sSrcRot, sSrcShift; for that, each of its atoms' shown atom
+   (mol[] index; -1 for none) and that of its residue whose colour
+   it takes (sourceColour()); what the surface was made from
+*/
+static ENTRY  *sSrc       = NULL,
+              *sMadeSrc   = NULL;
+static int     sNSrc      = 0,
+               sSrcFull   = FALSE,
+               sMadeFull  = FALSE,
+              *sSrcShown  = NULL,
+              *sSrcRes    = NULL;
+static const int *sSrcMap = NULL;
+static REAL    sSrcRot[3][3],
+               sSrcShift[3];
 
 /* The six tetrahedra of a cube (its corners: bit 0 x, 1 y, 2 z), each
    from corner 0 to corner 7, the cubes' tetrahedra meeting face to
@@ -193,6 +225,11 @@ static const int sTet[6][4] = {{0, 1, 3, 7}, {0, 1, 5, 7},
 /************************************************************************/
 /* Prototypes
 */
+static void   sourceMaps(const int *map, int nShown);
+static void   sourceAtoms(void);
+static int    sourceHidden(int j);
+static void   sourcePos(int j, double pos[3]);
+static int    sourceColour(int j);
 static int    collectAtoms(void);
 static int    sameAtoms(void);
 static int    frameOf(const double *p0, const double *p1,
@@ -224,7 +261,175 @@ static int    makeSurface(void);
 static unsigned long colourSum(void);
 static void   colourVertices(void);
 static void   surfaceChanged(LxDialog *dialog, void *data);
-static int    surfaceDialog(int *type, char *probe, int *clear);
+static int    surfaceDialog(int *type, char *probe, int *clear,
+                            int *all);
+
+/************************************************************************/
+/*>static void sourceMaps(const int *map, int nShown)
+   --------------------------------------------------
+*//**
+
+   \param[in]     map      Each shown atom's index in the whole
+                           molecule (sSrc[])
+   \param[in]     nShown   The atoms shown (mol[], NAtom)
+
+   For the whole molecule's atoms (sSrc[], sNSrc), their shown atoms
+   (sSrcShown[]: mol[] index, -1 if not shown) and their residues'
+   (sSrcRes[]: its CA if shown, else its first atom shown; -1 if
+   none), by which sourceColour() colours them. If out of memory, none
+   (each its own colour).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void sourceMaps(const int *map, int nShown)
+{
+   size_t room = (size_t)(sNSrc > 0 ? sNSrc : 1) * sizeof(int);
+   int    i, j, first, res;
+
+   free(sSrcShown);
+   free(sSrcRes);
+   sSrcShown = malloc(room);
+   sSrcRes   = malloc(room);
+   sSrcMap   = map;
+   if(!sSrcShown || !sSrcRes)
+   {
+      free(sSrcShown);
+      free(sSrcRes);
+      sSrcShown = sSrcRes = NULL;
+      return;
+   }
+   for(j = 0; j < sNSrc; j++) sSrcShown[j] = -1;
+   for(i = 0; i < nShown; i++)
+      if(map[i] >= 0 && map[i] < sNSrc) sSrcShown[map[i]] = i;
+   for(first = 0; first < sNSrc; first = j) /* residue by residue      */
+   {
+      res = -1;
+      for(j = first;
+          j < sNSrc && sSrc[j].resnum == sSrc[first].resnum &&
+          sSrc[j].chain[0] == sSrc[first].chain[0] &&
+          sSrc[j].insert[0] == sSrc[first].insert[0];
+          j++)
+      {
+         if(sSrcShown[j] >= 0 &&
+            (res < 0 || !strcmp(sSrc[j].atnam, "CA")))
+            res = sSrcShown[j];
+      }
+      for(i = first; i < j; i++) sSrcRes[i] = res;
+   }
+}
+
+/************************************************************************/
+/*>static void sourceAtoms(void)
+   -----------------------------
+*//**
+
+   The atoms the surface is made around now: with All atoms
+   (sAllAtoms) while a reduced Atom Selection is shown, the whole
+   molecule, in the view the shown atoms have (LxSelFullView(),
+   atomsel.c; sourceMaps()); else mol[].
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void sourceAtoms(void)
+{
+   const int *map = NULL;
+   int        row, col;
+
+   sSrcFull = sAllAtoms &&
+              LxSelFullView(&sSrc, &sNSrc, &map, sSrcRot, sSrcShift);
+   if(sSrcFull)
+   {
+      sourceMaps(map, NAtom);
+      return;
+   }
+   sSrc  = mol;
+   sNSrc = NAtom;
+   for(row = 0; row < 3; row++)
+   {
+      sSrcShift[row] = 0.0;
+      for(col = 0; col < 3; col++) sSrcRot[row][col] = (row == col);
+   }
+}
+
+/************************************************************************/
+/*>static int sourceHidden(int j)
+   ------------------------------
+*//**
+
+   \param[in]     j        An atom (sSrc[] index)
+   \return                 TRUE if the surface leaves it out
+
+   As LX_HIDE() (mog.h), but with All atoms (sAllAtoms) not for Set
+   Style's CA, N, CA, C or N, CA, C, O atoms alone.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static int sourceHidden(int j)
+{
+   ENTRY *atom = &sSrc[j];
+
+   if(atom->hidden && !(sAllAtoms && atom->sel >= LX_SEL_CA))
+      return(TRUE);
+   return((!LxShowH && atom->atnam[0] == 'H') ||
+          (!LxShowWater && LxIsWater(atom->resnam)));
+}
+
+/************************************************************************/
+/*>static void sourcePos(int j, double pos[3])
+   -------------------------------------------
+*//**
+
+   \param[in]     j        An atom (sSrc[] index)
+   \param[out]    pos      Where it is in the view
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void sourcePos(int j, double pos[3])
+{
+   double at[3];
+   int    row;
+
+   at[0] = sSrc[j].x;
+   at[1] = sSrc[j].y;
+   at[2] = sSrc[j].z;
+   if(!sSrcFull)
+   {
+      for(row = 0; row < 3; row++) pos[row] = at[row];
+      return;
+   }
+   for(row = 0; row < 3; row++)
+      pos[row] = sSrcRot[row][0] * at[0] + sSrcRot[row][1] * at[1] +
+                 sSrcRot[row][2] * at[2] + sSrcShift[row];
+}
+
+/************************************************************************/
+/*>static int sourceColour(int j)
+   ------------------------------
+*//**
+
+   \param[in]     j        An atom (sSrc[] index)
+   \return                 The colour its part of the surface takes
+
+   Its own (LxBallColour()); of the whole molecule (sSrcFull), its
+   shown atom's if it is shown; if not, its residue's shown atom's if
+   that has been coloured since the Atom Selection was chosen (a
+   Colour By then, which only colours the atoms shown), else its own
+   (as it was coloured before).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static int sourceColour(int j)
+{
+   int shown;
+
+   if(!sSrcFull) return(LxBallColour(j));
+   if(sSrcShown && (shown = sSrcShown[j]) >= 0)
+      return(LxBallColour(shown));
+   if(sSrcRes && (shown = sSrcRes[j]) >= 0 &&
+      mol[shown].atcol != sSrc[sSrcMap[shown]].atcol)
+      return(LxBallColour(shown));
+   return(sSrc[j].atcol);
+}
 
 /************************************************************************/
 /*>static int collectAtoms(void)
@@ -233,29 +438,34 @@ static int    surfaceDialog(int *type, char *probe, int *clear);
 
    \return                 FALSE if out of memory
 
-   The atoms shown (not LX_HIDE()) into sAtom[], sNAtom, and their
-   coordinates into sXYZ[].
+   The atoms the surface is around (sourceAtoms(): not
+   sourceHidden()) into sAtom[] (sSrc[] indices), sNAtom, their
+   places into sXYZ[] and their van der Waals radii into sRadius[].
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 Of the whole molecule too (All atoms), with sRadius[]
 */
 static int collectAtoms(void)
 {
-   int j;
+   size_t room = (size_t)(sNSrc > 0 ? sNSrc : 1);
+   int    j;
 
    free(sAtom);
    free(sXYZ);
-   sAtom  = malloc((size_t)(NAtom > 0 ? NAtom : 1) * sizeof(int));
-   sXYZ   = malloc((size_t)(NAtom > 0 ? NAtom : 1) * 3 *
-                   sizeof(double));
-   sNAtom = 0;
-   if(!sAtom || !sXYZ) return(FALSE);
-   for(j = 0; j < NAtom; j++)
+   free(sRadius);
+   sAtom     = malloc(room * sizeof(int));
+   sXYZ      = malloc(room * 3 * sizeof(double));
+   sRadius   = malloc(room * sizeof(double));
+   sNAtom    = 0;
+   sMadeSrc  = sSrc;
+   sMadeFull = sSrcFull;
+   if(!sAtom || !sXYZ || !sRadius) return(FALSE);
+   for(j = 0; j < sNSrc; j++)
    {
-      if(LX_HIDE(j)) continue;
-      sAtom[sNAtom]          = j;
-      sXYZ[3 * sNAtom]       = mol[j].x;
-      sXYZ[3 * sNAtom + 1]   = mol[j].y;
-      sXYZ[3 * sNAtom + 2]   = mol[j].z;
+      if(sourceHidden(j)) continue;
+      sAtom[sNAtom]   = j;
+      sourcePos(j, sXYZ + 3 * sNAtom);
+      sRadius[sNAtom] = LxNameRadius(sSrc[j].atnam);
       sNAtom++;
    }
    return(TRUE);
@@ -266,24 +476,26 @@ static int collectAtoms(void)
    --------------------------
 *//**
 
-   \return                 TRUE if the atoms shown are the surface's,
-                           where they were (exactly)
+   \return                 TRUE if the atoms the surface is around now
+                           are the surface's, where they were (exactly)
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 sourceAtoms()'s
 */
 static int sameAtoms(void)
 {
-   int j, n = 0;
+   double pos[3];
+   int    j, n = 0;
 
-   for(j = 0; j < NAtom; j++)
+   if(sSrc != sMadeSrc || sSrcFull != sMadeFull) return(FALSE);
+   for(j = 0; j < sNSrc; j++)
    {
-      if(LX_HIDE(j)) continue;
-      if(n >= sNAtom || sAtom[n] != j ||
-         sXYZ[3 * n] != mol[j].x || sXYZ[3 * n + 1] != mol[j].y ||
-         sXYZ[3 * n + 2] != mol[j].z)
-      {
+      if(sourceHidden(j)) continue;
+      if(n >= sNAtom || sAtom[n] != j) return(FALSE);
+      sourcePos(j, pos);
+      if(sXYZ[3 * n] != pos[0] || sXYZ[3 * n + 1] != pos[1] ||
+         sXYZ[3 * n + 2] != pos[2])
          return(FALSE);
-      }
       n++;
    }
    return(n == sNAtom);
@@ -388,21 +600,20 @@ static void chooseRefs(void)
    it, the surface is turned and moved so too.
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 sourceAtoms()'s
 */
 static int followAtoms(void)
 {
-   double was[3][3], now[3][3], rot[3][3], shift[3], cur[9], at[3];
+   double was[3][3], now[3][3], rot[3][3], shift[3], cur[9], at[3],
+          pos[3];
    int    j, n = 0, r, c, k;
 
-   for(j = 0; j < NAtom; j++)
-      if(!LX_HIDE(j) && (n >= sNAtom || sAtom[n++] != j)) return(FALSE);
+   if(sSrc != sMadeSrc || sSrcFull != sMadeFull) return(FALSE);
+   for(j = 0; j < sNSrc; j++)
+      if(!sourceHidden(j) && (n >= sNAtom || sAtom[n++] != j))
+         return(FALSE);
    if(n != sNAtom || n < 3) return(FALSE);
-   for(r = 0; r < 3; r++)
-   {
-      cur[3 * r]     = mol[sAtom[sRef[r]]].x;
-      cur[3 * r + 1] = mol[sAtom[sRef[r]]].y;
-      cur[3 * r + 2] = mol[sAtom[sRef[r]]].z;
-   }
+   for(r = 0; r < 3; r++) sourcePos(sAtom[sRef[r]], cur + 3 * r);
    if(!frameOf(sXYZ + 3 * sRef[0], sXYZ + 3 * sRef[1],
                sXYZ + 3 * sRef[2], was) ||
       !frameOf(cur, cur + 3, cur + 6, now)) return(FALSE);
@@ -415,21 +626,16 @@ static int followAtoms(void)
          shift[r] -= rot[r][k] * sXYZ[3 * sRef[0] + k];
    for(n = 0; n < sNAtom; n++)
    {
-      j = sAtom[n];
+      sourcePos(sAtom[n], pos);
       for(r = 0; r < 3; r++)
          for(k = 0, at[r] = shift[r]; k < 3; k++)
             at[r] += rot[r][k] * sXYZ[3 * n + k];
-      if(fabs(at[0] - mol[j].x) > LX_SURF_SAME ||
-         fabs(at[1] - mol[j].y) > LX_SURF_SAME ||
-         fabs(at[2] - mol[j].z) > LX_SURF_SAME) return(FALSE);
+      if(fabs(at[0] - pos[0]) > LX_SURF_SAME ||
+         fabs(at[1] - pos[1]) > LX_SURF_SAME ||
+         fabs(at[2] - pos[2]) > LX_SURF_SAME) return(FALSE);
    }
    moveSurface(rot, shift);
-   for(n = 0; n < sNAtom; n++)
-   {
-      sXYZ[3 * n]     = mol[sAtom[n]].x;
-      sXYZ[3 * n + 1] = mol[sAtom[n]].y;
-      sXYZ[3 * n + 2] = mol[sAtom[n]].z;
-   }
+   for(n = 0; n < sNAtom; n++) sourcePos(sAtom[n], sXYZ + 3 * n);
    return(TRUE);
 }
 
@@ -498,7 +704,7 @@ static int makeGrid(SURFGRID *grid, double add)
 
    for(n = 0; n < sNAtom; n++)
    {
-      if(LxVdwRadius(sAtom[n]) > rmax) rmax = LxVdwRadius(sAtom[n]);
+      if(sRadius[n] > rmax) rmax = sRadius[n];
       for(k = 0; k < 3; k++)
       {
          if(n == 0 || sXYZ[3 * n + k] < low[k])  low[k]  = sXYZ[3*n+k];
@@ -579,7 +785,7 @@ static void fillSpheres(SURFGRID *grid, double add)
 
    for(n = 0; n < sNAtom; n++)
    {
-      radius = LxVdwRadius(sAtom[n]) + add;
+      radius = sRadius[n] + add;
       reach  = radius + LX_SURF_REACH * grid->step;
       for(c = 0; c < 3; c++)
       {
@@ -728,12 +934,17 @@ static int edgeOfOpen(SURFGRID *grid, int i, int j, int k)
 static void fillProbe(SURFGRID *grid, float *dist, int i, int j, int k)
 {
    int    n = grid->owner[GRIDINDEX(grid, i, j, k)], c, a, b, e,
-          lo[3], hi[3], at[3] = {i, j, k}, max[3];
+          lo[3], hi[3], at[3], max[3];
    double centre[3], len = 0.0, near, d2,
-          radius = LxVdwRadius(sAtom[n]) + sProbe,
+          radius = sRadius[n] + sProbe,
           reach  = sProbe + LX_SURF_REACH * grid->step, d[3];
 
-   max[0] = grid->nx - 1;  max[1] = grid->ny - 1;  max[2] = grid->nz - 1;
+   at[0]  = i;
+   at[1]  = j;
+   at[2]  = k;
+   max[0] = grid->nx - 1;
+   max[1] = grid->ny - 1;
+   max[2] = grid->nz - 1;
    for(c = 0; c < 3; c++)
    {
       centre[c] = grid->origin[c] + at[c] * grid->step;
@@ -862,9 +1073,14 @@ static int vdwOwners(SURFGRID *grid, int **owners)
 static void gradientAt(SURFGRID *grid, int i, int j, int k,
                        double grad[3])
 {
-   int at[3] = {i, j, k}, max[3], c, lo[3], hi[3];
+   int at[3], max[3], c, lo[3], hi[3];
 
-   max[0] = grid->nx - 1;  max[1] = grid->ny - 1;  max[2] = grid->nz - 1;
+   at[0]  = i;
+   at[1]  = j;
+   at[2]  = k;
+   max[0] = grid->nx - 1;
+   max[1] = grid->ny - 1;
+   max[2] = grid->nz - 1;
    for(c = 0; c < 3; c++)
    {
       memcpy(lo, at, sizeof(at));
@@ -893,15 +1109,17 @@ static void gradientAt(SURFGRID *grid, int i, int j, int k,
 static int nearerAtom(const float *pos, int na, int nb)
 {
    double gap[2];
-   int    atoms[2] = {na, nb}, m, c;
+   int    atoms[2], m, c;
 
    if(na == nb) return(na);
+   atoms[0] = na;
+   atoms[1] = nb;
    for(m = 0; m < 2; m++)
    {
       for(c = 0, gap[m] = 0.0; c < 3; c++)
          gap[m] += (pos[c] - sXYZ[3 * atoms[m] + c]) *
                    (pos[c] - sXYZ[3 * atoms[m] + c]);
-      gap[m] = sqrt(gap[m]) - LxVdwRadius(sAtom[atoms[m]]) - sColourAdd;
+      gap[m] = sqrt(gap[m]) - sRadius[atoms[m]] - sColourAdd;
    }
    return(gap[1] < gap[0] ? nb : na);
 }
@@ -971,7 +1189,8 @@ static int newVertex(SURFGRID *grid, const int *ca, const int *cb)
    \param[in]     key      An edge's key (sEdgeKey[])
    \param[in]     cap      The hash table's size, a power of 2
    \return                 Its slot to look in first: the key's bits
-                           mixed (Fibonacci hashing), so that the
+                           mixed (Knuth's multiplicative hashing, in
+                           C90's unsigned long), so that the
                            edges of points side by side are spread
                            out
 
@@ -979,10 +1198,10 @@ static int newVertex(SURFGRID *grid, const int *ca, const int *cb)
 */
 static size_t edgeHash(size_t key, size_t cap)
 {
-   unsigned long long mixed = (unsigned long long)key *
-                              0x9E3779B97F4A7C15ull;
+   unsigned long mixed = ((unsigned long)key ^
+                          ((unsigned long)key >> 16)) * 2654435761ul;
 
-   return((size_t)(mixed >> 32) & (cap - 1));
+   return((size_t)(mixed ^ (mixed >> 15)) & (cap - 1));
 }
 
 /************************************************************************/
@@ -1263,6 +1482,7 @@ static int makeSurface(void)
    sChanged = TRUE;
    sMade    = TRUE;
    sArea    = 0.0;
+   sourceAtoms();
    if(!collectAtoms()) return(FALSE);
    chooseRefs();
    if(sNAtom == 0) return(TRUE);
@@ -1316,7 +1536,7 @@ static unsigned long colourSum(void)
 
    for(n = 0; n < sNAtom; n++)
    {
-      colour = LxBallColour(sAtom[n]);
+      colour = sourceColour(sAtom[n]);
       sum = sum * 31ul + (unsigned long)LxCue(colour, FALSE);
       sum = sum * 31ul + (unsigned long)LxCue(colour, TRUE);
    }
@@ -1340,7 +1560,7 @@ static void colourVertices(void)
 
    for(v = 0; v < sNVerts; v++)
    {
-      colour = LxBallColour(sAtom[sVertAtom[v]]);
+      colour = sourceColour(sAtom[sVertAtom[v]]);
       rgb[0] = lx_rgb(LxCue(colour, FALSE));
       rgb[1] = lx_rgb(LxCue(colour, TRUE));
       for(c = 0; c < 3; c++)
@@ -1378,6 +1598,7 @@ void LxSurfaceScene(void)
       sChanged = TRUE;                  /* to OpenGL again after       */
       return;
    }
+   sourceAtoms();
    if(!sMade || !sameAtoms())
    {
       if(!sMade || !followAtoms()) makeSurface();
@@ -1389,7 +1610,7 @@ void LxSurfaceScene(void)
       sColourSum = sum;
       sChanged   = TRUE;
    }
-   if(sNAtom > 0) h = mol[sAtom[0]].h;
+   if(NAtom > 0) h = mol[0].h;           /* the zoom                   */
    lx_gl_surface(sVerts, sNVerts, sTri, sNTri, sChanged,
                  1.0 - sTransparency / 100.0, h);
    sChanged = FALSE;
@@ -1419,7 +1640,8 @@ static void surfaceChanged(LxDialog *dialog, void *data)
 }
 
 /************************************************************************/
-/*>static int surfaceDialog(int *type, char *probe, int *clear)
+/*>static int surfaceDialog(int *type, char *probe, int *clear,
+                            int *all)
    ------------------------------------------------------------
 *//**
 
@@ -1427,14 +1649,18 @@ static void surfaceChanged(LxDialog *dialog, void *data)
    \param[in,out] probe    The probe's radius (A), as text
                            (LX_SURF_PROBE_LEN)
    \param[in,out] clear    Its transparency (0-100%)
+   \param[in,out] all      TRUE: around all the atoms, while only CA,
+                           N, CA, C or N, CA, C, O atoms are shown
    \return                 LX_OK, LX_APPLY or LX_CANCEL
 
-   The requester: Surface (choice 0), Probe radius (entry 0) and
-   Transparency (entry 1, a slider).
+   The requester: Surface (choice 0), Probe radius (entry 0),
+   Transparency (entry 1, a slider) and All atoms (check box 0).
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 All atoms
 */
-static int surfaceDialog(int *type, char *probe, int *clear)
+static int surfaceDialog(int *type, char *probe, int *clear,
+                         int *all)
 {
    static const char *const names[LX_SURF_NTYPE] =
       {"None", "Van der Waals", "Solvent accessible",
@@ -1452,6 +1678,8 @@ static int surfaceDialog(int *type, char *probe, int *clear)
    lx_dialog_entry(dialog, "Probe radius:", probe, LX_SURF_PROBE_LEN,
                    "A");
    lx_dialog_scale(dialog, "Transparency:", clear, 0, 100, "%");
+   lx_dialog_toggle(dialog, "All atoms when CA or backbone atoms "
+                    "alone are shown", all, -1, -1);
    LxDialogOnChange(dialog, surfaceChanged, NULL);
    ret = lx_dialog_run(dialog, "_OK", "_Apply");
    lx_dialog_free(dialog);
@@ -1465,19 +1693,24 @@ static int surfaceDialog(int *type, char *probe, int *clear)
 
    Render > Surface: its requester, until OK or Cancel. Apply (and OK)
    takes the surface, probe radius (LX_SURF_PROBE_MIN to
-   LX_SURF_PROBE_MAX A, else a message and the requester again) and
-   transparency; the surface is made again if the first two changed
-   (the pointer busy meanwhile), and the display redrawn. Not during
-   Move Group or Torsion (a message): the Render menu is off then, and
-   a surface cannot be switched on or changed.
+   LX_SURF_PROBE_MAX A, else a message and the requester again),
+   transparency and All atoms (sAllAtoms: the surface around the
+   whole molecule while Render > Atom Selection or Set Style shows CA,
+   N, CA, C or N, CA, C, O atoms alone); the surface is made again if
+   the surface, probe radius or All atoms changed (the pointer busy
+   meanwhile), and the display redrawn. Not during Move Group or
+   Torsion (a message): the Render menu is off then, and a surface
+   cannot be switched on or changed.
 
 -  29.12.26 Original   By: CLAUDE
+-  29.12.26 All atoms
 */
 void LxSurface(void)
 {
    char   probe[LX_SURF_PROBE_LEN];
    int    type  = sType,
           clear = sTransparency,
+          all   = sAllAtoms,
           ret;
    double radius;
 
@@ -1489,7 +1722,7 @@ void LxSurface(void)
    snprintf(probe, sizeof(probe), "%.2f", sProbe);
    do
    {
-      ret = surfaceDialog(&type, probe, &clear);
+      ret = surfaceDialog(&type, probe, &clear, &all);
       if(ret != LX_OK && ret != LX_APPLY) break;
       if(sscanf(probe, "%lf", &radius) != 1 ||
          radius < LX_SURF_PROBE_MIN || radius > LX_SURF_PROBE_MAX)
@@ -1499,7 +1732,7 @@ void LxSurface(void)
          ret = LX_APPLY;
          continue;
       }
-      if(type != sType ||
+      if(type != sType || all != sAllAtoms ||
          ((type == LX_SURF_SAS || type == LX_SURF_SES) &&
           radius != sProbe))
       {
@@ -1508,6 +1741,7 @@ void LxSurface(void)
       sType         = type;
       sProbe        = radius;
       sTransparency = clear;
+      sAllAtoms     = all;
       sChanged      = TRUE;
       if(!sMade && sType != LX_SURF_NONE)
       {

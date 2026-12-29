@@ -398,7 +398,7 @@ menu Render/Atom Selection/CA atoms
 button 1 10
 button 4 6
 menu Render/Atom Selection/N, CA, C atoms
-button 9 3
+button 12 3
 menu Render/Atom Selection/All atoms
 png back.png
 menus
@@ -439,7 +439,7 @@ file test.pdb
 menu File/Open/PDB File
 button 1 10
 button 4 6
-button 9 3
+button 12 3
 png direct.png
 close
 EOF

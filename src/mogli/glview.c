@@ -171,6 +171,27 @@ void LxGLProject(int j, int *x, int *y)
    *y = (int)(HalfScrHeight - Aspect * (vy / h));
 }
 
+/************************************************************************/
+/*>double LxGLDepth(int j)
+   -----------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 Its depth (z) as it is shown now, in the
+                           view: 0 at the display's centre, more
+                           nearer
+
+   For the panel's Slab (slab.c): its z once the view is given to the
+   atoms (LxGLBake()).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+double LxGLDepth(int j)
+{
+   return(LxView[2][0] * mol[j].x + LxView[2][1] * mol[j].y +
+          LxView[2][2] * mol[j].z + LxView[2][3]);
+}
+
 /* ---------------------------------------------------------------- */
 /* The scene: what DrawIt() draws                                   */
 /* ---------------------------------------------------------------- */
@@ -434,6 +455,7 @@ int LxGLDraw(struct RastPort *ras_p)
    glBalls();                    /* Display As's spheres; joints  */
    glCueRange();                 /* Gradual dimming               */
    LxSurfaceScene();             /* Render > Surface (29.12.26)        */
+   lx_gl_slab(LxSlabDepth());    /* the panel's Slab (29.12.26)        */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);

@@ -669,7 +669,7 @@ DisplayLabels(void)
    
    for(j=0;j<NAtom;j++)
    {
-      if(mol[j].label && !LX_HIDE(j))
+      if(mol[j].label && !LX_UNSEEN(j))   /* not outside the slab */
       {
          LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
          
@@ -695,7 +695,7 @@ PickAtom(int mousex,
    
    for(j=0;j<NAtom;j++)
    {
-      if(LX_HIDE(j)) continue;            /* hidden (H, water) */
+      if(LX_UNSEEN(j)) continue;          /* hidden, or slabbed */
       if((mol[j].dispx > mousex-6) &&
          (mol[j].dispx < mousex+6) &&
          (mol[j].dispy > mousey-6) &&
@@ -772,7 +772,7 @@ WaitAndFindAtom(REAL *x,
       }
       for(j=0;j<NAtom;j++)
       {
-         if(LX_HIDE(j)) continue;            /* hidden (H, water) */
+         if(LX_UNSEEN(j)) continue;          /* hidden, or slabbed */
          if((mol[j].dispx > mousex-6) &&
             (mol[j].dispx < mousex+6) &&
             (mol[j].dispy > mousey-6) &&

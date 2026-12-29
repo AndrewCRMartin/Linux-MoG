@@ -272,7 +272,8 @@ static void LxMeasPick(int mousex, int mousey)
    int  j, k;
 
    for(j=0; j<NAtom; j++)          /* the atom clicked, as PickAtom()  */
-      if(!LX_HIDE(j) &&(mol[j].dispx > mousex-6) && (mol[j].dispx < mousex+6) &&
+      if(!LX_UNSEEN(j) &&
+         (mol[j].dispx > mousex-6) && (mol[j].dispx < mousex+6) &&
          (mol[j].dispy > mousey-6) && (mol[j].dispy < mousey+6))
          break;
    if(j == NAtom) return;
@@ -463,6 +464,7 @@ static void LxGadget(void *gadget)
    LxGLBake();               /* OpenGL: the atoms given the view first */
    if(gadget == (void *)&LxTorMinusGadget) { LxTorsion(-1); return; }
    if(gadget == (void *)&LxTorPlusGadget)  { LxTorsion(1);  return; }
+   if(LxSlabGadget(gadget)) return;        /* Slab (29.12.26)       */
    HandleGadget((APTR)gadget);
 }
 static void LxPick(int x, int y)
@@ -830,8 +832,9 @@ USHORT Palette[] = {
    the whole window would not fit on the screen) and a panel
    of buttons in place of the control window. Hold a button down to keep
    rotating, moving or zooming.
+   29.12.26 The Slab buttons, below Torsion (slab.c; LX_MINUS now in
+            mog.h)   By: CLAUDE
 */
-#define LX_MINUS "\xe2\x88\x92"
 OpenDisplay(void)
 {
    if(!DispOverride)
@@ -884,6 +887,7 @@ OpenDisplay(void)
                    "Spin the torsion group (Modify > Torsion; hold to "
                    "keep turning)");
    LxTorsionButtons();
+   LxSlabPanel();            /* Slab: -, O, + (slab.c; 29.12.26)       */
    lx_panel_button("Translate", &XTrans1Gadget, "go-previous", "X",
                    "Move left (hold to keep moving)");
    lx_panel_button("Translate", &XTrans2Gadget, "go-next", "X",

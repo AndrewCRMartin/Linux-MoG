@@ -272,6 +272,23 @@ int  LxNearWhite(const double c[3]);
 int  LxBallColour(int j);
 double LxBallRadius(int j);    /* a sphere's radius (A) */
 double LxVdwRadius(int j);     /* its van der Waals radius (A)  */
+double LxNameRadius(const char *atnam);  /* the same, by its name  */
+/* Linux: the panel's Slab (src/mogli/slab.c; 29.12.26 By: CLAUDE):
+   its buttons, added (below Torsion) and greyed as they should be; a
+   button pressed (TRUE if Slab's); the slab (A each way from the
+   display's centre, 0 for none); TRUE if atom j is outside it as it
+   is shown now; and an atom's depth as it is shown now (glview.c).
+   LX_UNSEEN(): hidden (LX_HIDE()) or outside the slab: not labelled
+   or picked. LX_MINUS: a minus sign, for the panel's buttons
+*/
+#define LX_MINUS "\xe2\x88\x92"
+#define LX_UNSEEN(j) (LX_HIDE(j) || LxSlabbed(j))
+void   LxSlabPanel(void);
+void   LxSlabButtons(void);
+int    LxSlabGadget(void *gadget);
+double LxSlabDepth(void);
+int    LxSlabbed(int j);
+double LxGLDepth(int j);
 /* Linux: Render > Surface (src/mogli/surface.c; 29.12.26 By: CLAUDE):
    a van der Waals, solvent accessible or Connolly surface around the
    atoms shown, its probe radius and transparency (the requester); its

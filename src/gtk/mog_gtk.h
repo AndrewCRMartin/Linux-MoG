@@ -61,6 +61,9 @@ void             lx_panel_button(const char *section, struct Gadget *gadget,
                                  const char *tooltip);
 /* A panel button active (on) or greyed out (off) */
 void             lx_panel_sensitive(struct Gadget *gadget, int on);
+/* The next section of the panel columns buttons a row (2 as usual;
+   Slab's 3: 29.12.26 By: CLAUDE) */
+void             LxPanelColumns(int columns);
 /* The logo under the panel: MoGLi's icon in black and white (its
  * molecule in colour); the Amiga's
  * MoGLi logo (planar UWORD data, as ILBM2C wrote it) if there is no icon */
@@ -182,6 +185,12 @@ typedef struct
 void             lx_gl_surface(const LxGLSurfaceVertex *v, int n,
                                const unsigned int *tri, int nTri,
                                int changed, double opacity, double h);
+/* The panel's Slab (src/mogli/slab.c; 29.12.26 By: CLAUDE): only the
+   atoms and bonds within depth A of the display's centre (view z from
+   -depth to depth) drawn, those cut there showing flat faces, and the
+   surface behind its front (cut away); 0: no slab, all drawn
+*/
+void             lx_gl_slab(double depth);
 /* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoGLi prints its
  * view coordinates */
 void             lx_set_view_report(void (*fn)(void));

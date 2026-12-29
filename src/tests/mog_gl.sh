@@ -8,7 +8,7 @@
 # save as they did (gl/tor.*, gl/group.pdb), and the pictures, labels,
 # depth cue and Display As's spheres (shaded, zoomed, CPK) be drawn,
 # and Render > Surface's surfaces (their areas, transparency, turned
-# with the atoms, not during Move Group).
+# with the atoms, not during Move Group), and the panel's Slab.
 # Without OpenGL (an X server with no GLX) MoGLi must say so and stop.
 #   mog_gl.sh path/to/mog butane.mog workdir
 # Exit 77 (skipped) if Xvnc is not installed, or its X server has no
@@ -17,6 +17,9 @@
 # 27.12.26 OpenGL alone: against gl/ (made by the software drawing,
 #          before it went), not MOG_GL=0  By: CLAUDE
 # 29.12.26 Render > Surface  By: CLAUDE
+# 29.12.26 Render > Surface's All atoms box  By: CLAUDE
+# 29.12.26 The Slab buttons (and the panel's buttons renumbered: Slab's
+#          are 8-10, Translate's 11-16, Zoom's 17-18)  By: CLAUDE
 set -u
 PROG=$(realpath "$1") SAMPLE=$(realpath "$2") WORK=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -139,12 +142,12 @@ fi
 # Set View, Recentre and a smaller window; the pictures, the window's
 # too
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'button 1 5' 'button 3 4' 'button 9 1' 'button 14 2' 'png @OUT@.0.png' 'view' \
+   'button 1 5' 'button 3 4' 'button 12 1' 'button 17 2' 'png @OUT@.0.png' 'view' \
    'drag left 50 -40' 'drag left+shift 30 20' 'drag right 10 -10' \
    'drag left+ctrl 0 -10' 'wheel 2' 'png @OUT@.1.png' 'shot @OUT@.w.png' 'view' \
-   'button 5 3' 'button 10 2' 'button 12 3' 'button 15 1' 'view' \
+   'button 5 3' 'button 13 2' 'button 15 3' 'button 18 1' 'view' \
    'menu Display/Set View' 'png @OUT@.2.png' 'view' \
-   'button 8 2' 'menu Display/Recentre' 'png @OUT@.3.png' 'view' \
+   'button 11 2' 'menu Display/Recentre' 'png @OUT@.3.png' 'view' \
    'resize 700 500' 'wait' 'wait' 'button 2 3' 'png @OUT@.4.png' 'view' \
    'quit 0' > move.txt
 one move
@@ -220,11 +223,11 @@ pictures cpk 1 000000
 # they are shown, a turn about the bond, the torsion angle and the
 # file saved as MoGLi's own maths made them (gl/tor.*)
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'button 1 3' 'button 9 2' 'view' 'quit 0' > where.txt
+   'button 1 3' 'button 12 2' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
 at() { awk -v j="$1" '$1 == "VIEW:" && $2 == j {print $7, $8}' where.out; }
 printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-   'button 1 3' 'button 9 2' 'menu Modify/Torsion' \
+   'button 1 3' 'button 12 2' 'menu Modify/Torsion' \
    "click $(at 0)" "click $(at 1)" "click $(at 2)" "click $(at 3)" 'view' \
    'button 7 4' 'status' 'button 3 3' 'drag left 20 10' 'button 6 2' 'status' \
    'png @OUT@.0.png' 'view' 'menu Modify/Torsion' \
@@ -243,7 +246,7 @@ cmp -s tor.pdb "$GOLD/tor.pdb" || fail "torsion: the file saved differs"
 printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
 printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' \
-   'menu Modify/Move Group' "click $(at 14)" 'button 9 5' 'button 11 3' \
+   'menu Modify/Move Group' "click $(at 14)" 'button 12 5' 'button 14 3' \
    'button 1 4' 'drag right 40 -60' 'wheel -2' 'png @OUT@.0.png' 'view' \
    'menu Modify/Move Group' 'button 3 6' 'png @OUT@.1.png' 'view' \
    'file @OUT@.pdb' 'menu File/Export As/PDB File' 'quit 0' > group.txt
@@ -325,7 +328,7 @@ printf '%s\n' 'file two.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" \
    'choice 0 1' 'dialog ok' 'menu Render/Surface' 'menu Modify/Move Group' \
    'choice 0 1' 'dialog ok' 'menu Render/Surface' \
-   'menu Modify/Move Group' "click $(at 14)" 'button 9 5' \
+   'menu Modify/Move Group' "click $(at 14)" 'button 12 5' \
    'png @OUT@.0.png' 'menu Modify/Move Group' 'png @OUT@.1.png' \
    'quit 0' > sgroup.txt
 one sgroup
@@ -335,6 +338,81 @@ grep -q '^MESSAGE: Finish Move Group or Torsion first' sgroup.out ||
    fail "Surface: made $(grep -c '^SURFACE:' sgroup.out) times, not twice"
 [ "$(differ sgroup.0.png sgroup.1.png)" -gt 300 ] ||
    fail "Surface: shown during Move Group"
+
+# ---- Render > Surface's All atoms box: on tri-alanine shown as CA
+# atoms alone (Render > Atom Selection), the surface around those 3
+# atoms; ticked, around all 15; N, CA, C atoms then, the same surface
+# kept (moved, not made again: no SURFACE:); unticked, their 9; All
+# atoms, 15; Set Style's Atoms CA backbone, 3; ticked, 15
+cat > ala3.pdb <<'EOF'
+ATOM      1  N   ALA A   1      -1.200   0.500   0.000  1.00  0.00           N
+ATOM      2  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C
+ATOM      3  C   ALA A   1       1.200   0.600   0.000  1.00  0.00           C
+ATOM      4  O   ALA A   1       1.300   1.800   0.000  1.00  0.00           O
+ATOM      5  CB  ALA A   1       0.000  -1.500   0.300  1.00  0.00           C
+ATOM      6  N   ALA A   2       2.400  -0.500  -0.000  1.00  0.00           N
+ATOM      7  CA  ALA A   2       3.600  -0.000  -0.000  1.00  0.00           C
+ATOM      8  C   ALA A   2       4.800  -0.600  -0.000  1.00  0.00           C
+ATOM      9  O   ALA A   2       4.900  -1.800  -0.000  1.00  0.00           O
+ATOM     10  CB  ALA A   2       3.600   1.500  -0.300  1.00  0.00           C
+ATOM     11  N   ALA A   3       6.000   0.500   0.000  1.00  0.00           N
+ATOM     12  CA  ALA A   3       7.200   0.000   0.000  1.00  0.00           C
+ATOM     13  C   ALA A   3       8.400   0.600   0.000  1.00  0.00           C
+ATOM     14  O   ALA A   3       8.500   1.800   0.000  1.00  0.00           O
+ATOM     15  CB  ALA A   3       7.200  -1.500   0.300  1.00  0.00           C
+END
+EOF
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Atom Selection/CA atoms' \
+   'choice 0 1' 'dialog ok' 'menu Render/Surface' \
+   'choice 0 1' 'toggle 0 1' 'dialog ok' 'menu Render/Surface' \
+   'menu Render/Atom Selection/N, CA, C atoms' \
+   'choice 0 1' 'toggle 0 0' 'dialog ok' 'menu Render/Surface' \
+   'menu Render/Atom Selection/All atoms' \
+   'entry 10 A' 'entry 12 4' 'dialog ok' 'menu Render/Set Style' \
+   'choice 0 1' 'toggle 0 1' 'dialog ok' 'menu Render/Surface' \
+   'quit 0' > allatoms.txt
+one allatoms
+[ "$(sed -n 's/^SURFACE: van der Waals, probe 1.40, \([0-9]*\) atoms.*/\1/p' \
+     allatoms.out | tr '\n' ' ')" = "3 15 9 15 3 15 " ] ||
+   fail "Surface's All atoms: $(grep '^SURFACE:' allatoms.out | tr '\n' '|')"
+
+# ---- The panel's Slab (buttons 8 -, 9 O, 10 +; slab.c), on butane in
+# Ball and Stick, zoomed out: + greyed out at first; - held clips the front and back (less drawn), and + then
+# active; moved along Z (Translate's Z+, button 16), another part is
+# seen; moved back (Z-, button 15); - held long, down to 0.5A each way, where - is greyed out and
+# least is drawn; + held long, the whole molecule again (as at first)
+# and + greyed out; O, after -, the same at once. A Surface cut away
+# in front of the slab. Then the panel no taller than before Slab (526
+# pixels)
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Render/Display As/Ball and Stick' 'wheel 6' 'button 1 4' \
+   'png @OUT@.0.png' 'sensitive' \
+   'button 8 12' 'png @OUT@.1.png' 'sensitive' \
+   'button 16 2' 'png @OUT@.2.png' 'button 15 2' \
+   'button 8 200' 'png @OUT@.3.png' 'sensitive' \
+   'button 10 400' 'png @OUT@.4.png' 'sensitive' \
+   'button 8 4' 'button 9 1' 'png @OUT@.5.png' 'sensitive' \
+   'button 8 4' 'choice 0 1' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
+   'png @OUT@.6.png' 'button 9 1' 'png @OUT@.7.png' 'quit 0' > slab.txt
+one slab
+for k in 0 1 2 3 4 5 6 7; do pictures slab $k 000000; done
+[ "$(grep '^SENSITIVE:' slab.out | cut -d' ' -f10-12 | tr '\n' '/')" = \
+  "1 1 0/1 1 1/0 1 1/1 1 0/1 1 0/" ] ||
+   fail "Slab: greyed $(grep '^SENSITIVE:' slab.out | cut -d' ' -f10-12 | tr '\n' '/')"
+bg() { count "slab.$1.png" 000000; }
+[ "$(bg 1)" -gt $(($(bg 0) + 300)) ] && [ "$(bg 3)" -gt "$(bg 1)" ] ||
+   fail "Slab: not clipped ($(bg 0), $(bg 1), $(bg 3) background)"
+[ "$(differ slab.1.png slab.2.png)" -gt 300 ] ||
+   fail "Slab: moved along Z, the same part seen"
+[ "$(differ slab.0.png slab.4.png)" = 0 ] &&
+[ "$(differ slab.0.png slab.5.png)" = 0 ] ||
+   fail "Slab: + to the end, or O, not the whole molecule"
+[ "$(differ slab.6.png slab.7.png)" -gt 300 ] ||
+   fail "Slab: the surface not cut away"
+height=$(sed -n 's/^MoGLi panel: \([0-9]*\) pixels high$/\1/p' slab.out)
+[ -n "$height" ] && [ "$height" -le 526 ] ||
+   fail "Slab: the panel ${height:-?} pixels high, over 526"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
 echo "OpenGL display: as MoGLi's own maths, and drawn"

@@ -23,8 +23,8 @@ top-level directory (src/build is the build directory):
 MoGLi with GTK3: bin/mogli
 ----------------------
 bin/mogli is MoGLi as a Linux desktop program: one GTK3 window with a menu
-bar, the molecule display, and a panel of buttons (Rotate, Translate,
-Zoom) where the Amiga had its control window; GTK dialogs for the
+bar, the molecule display, and a panel of buttons (Rotate, Torsion,
+Slab, Translate, Zoom) where the Amiga had its control window; GTK dialogs for the
 requesters, the GTK file chooser for files, message dialogs for MoGLi's
 messages, and a status bar ("Click on an atom") when MoGLi waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel), and needs libepoxy
@@ -293,7 +293,39 @@ panel's and status bar's colour).
     ShowTorAngle(), which also still writes it in the display). (main.c's LxTorsion();
     rou3.c's Z buttons and rou1.c's Torsion; ctest
     mog_gtk.) A script's panel buttons are numbered: Rotate 0-5,
-    Torsion 6-7, Translate 8-13, Zoom 14-15.
+    Torsion 6-7, Slab 8-10, Translate 11-16, Zoom 17-18 (Translate
+    and Zoom were 8-15 before Slab).
+  - The panel has a Slab section, after Torsion: three buttons in a
+    row, - , O and +, which clip the display in depth around its
+    centre: only the atoms and bonds within the slab (the view's z,
+    from -depth to +depth; 0 at the display's centre) are drawn;
+    spheres and bonds cut by its front show flat faces there, a little
+    darker. Render > Surface's surface is cut away in front of the
+    slab but kept behind it, so the atoms in a thin slab are seen
+    against the inside of the surface behind them (drawn darker than
+    its outside); clipped at the back too, a closed surface left only
+    a thin ring where it crossed the slab, with nothing behind the
+    atoms. At first it is
+    infinitely deep (nothing clipped) and + is greyed out. Held, -
+    makes it 0.9 times as deep each frame, from the molecule's own
+    depth (its furthest atom's sphere from the centre), so atoms at
+    the front and back go; at 0.5A each way - is greyed out. + makes
+    it deeper, until it holds the whole molecule, when it is
+    infinitely deep again (+ greyed out); O makes it so at once. The
+    slab stays with the display: moving the molecule along Z
+    (Translate's Z buttons) moves it through the slab, and turning it
+    shows another slice. Atoms outside the slab are not labelled or
+    picked (LX_UNSEEN(), mog.h). The PNG of File > Plot (drawn by
+    OpenGL) is clipped; PostScript, PDF and HPGL are not. To make room
+    for Slab, the panel's buttons are less tall (padding 4 pixels
+    above, 3 below, no minimum height; Slab's row 2 pixels at the
+    sides: gtk/mog_gtk.c's panelStyle()), so that the panel is no
+    taller or wider than before (523 pixels with Adwaita, it was 526;
+    MOG_GTK_DEBUG=1 says). (src/mogli/slab.c; the shaders in
+    gtk/mog_gl.c, lx_gl_slab(); LxPanelColumns(), mog_gtk.c. ctest
+    mog_gl: the greying, clipping, Z moving another part into the
+    slab, + and O as at first, a Surface cut away, and the panel's
+    height.)
   - The window can be resized: it opens 800 x 600 (menus, display,
     panel and status bar), or with the drawing area (ScrWidth x
     ScrHeight) DISPLAY's size from mog.def (its width less
@@ -525,7 +557,16 @@ panel's and status bar's colour).
     radius (1.4A, water, at first; 0.1 to 10A; greyed out for Van der
     Waals); and a Transparency slider, 0% (opaque) to 100% (not seen),
     50% at first, through which the atoms, as Display As and Set Style
-    draw them, are seen. Only the surface's nearest layer is seen
+    draw them, are seen; and a check box, "All atoms when CA or
+    backbone atoms alone are shown" (off at first): ticked, while Atom
+    Selection or Set Style's Atoms shows only CA, "N, CA, C" or "N,
+    CA, C, O" atoms, the surface is still the whole molecule's, so a
+    CA trace or backbone can be seen inside the full surface (Atom
+    Selection's full molecule is put in the view the atoms shown have:
+    LxSelFullView(), atomsel.c). An atom not shown takes its own
+    colour, or, if its residue's shown atom (its CA) has been coloured
+    since (Colour By, Set Colours, while only those atoms are shown),
+    that one's. Only the surface's nearest layer is seen
     through (it is drawn twice: its depths, then its colours where
     nearest, blended), so its far side does not cloud the atoms. Each
     part is the colour of the atom nearest it (its van der Waals
@@ -560,7 +601,10 @@ panel's and status bar's colour).
     than its solvent accessible one; the pictures opaque, 100% (as none)
     and 50%; made once, through transparency changes and a turn; a
     probe radius that is not a number refused; none switched on during
-    Move Group, and one already on hidden then and made again after.)
+    Move Group, and one already on hidden then and made again after;
+    All atoms: tri-alanine's CA atoms alone, 3 atoms' surface, ticked
+    15, kept for N, CA, C, unticked their 9; Set Style's CA 3, ticked
+    15.)
   - Render > Atom Selection: four ticks, one at a time, All atoms (the
     default), CA atoms, "N, CA, C atoms" and "N, CA, C, O atoms": the
     molecule as Convert's own selections make it (its -c, -b and -m),

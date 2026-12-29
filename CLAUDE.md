@@ -1,6 +1,8 @@
 C source code should be split into functions which, as a general rule, should each have an individual purpose and be no longer than 65 lines in length.
 Note that this is not a strict rule and should not be used at the expense of simple readable code.
 
+Code should compile cleanly with -O3 -Wall -pedantic. In general, it should also compile cleanly with -ansi, but -std=c99 is allowed if it makes the code cleaner and simpler to read.
+
 Code should be formatted such that lines are no longer than 73 characters wide.
 
 Indentation should use 3 spaces with curly brackets on their own lines.

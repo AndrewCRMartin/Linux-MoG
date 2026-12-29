@@ -432,6 +432,38 @@ static void Leave(void)
    if(fit_disp) fit_disp = (COOR *)realloc(fit_disp, NAtom * sizeof(COOR));
 }
 
+/************************************************************************/
+/*>int LxSelFullView(ENTRY **full, int *nFull, const int **map,
+                     REAL rot[3][3], REAL shift[3])
+   ------------------------------------------------------------
+*//**
+
+   \param[out]    full     The whole molecule (its atoms where they
+                           were when the reduced version was chosen)
+   \param[out]    nFull    Its atoms
+   \param[out]    map      Each shown atom's index in full[]
+   \param[out]    rot      The turn and ...
+   \param[out]    shift    ... shift that put full[]'s atoms where the
+                           shown ones are now (rot x + shift)
+   eturn                 TRUE if a reduced version is shown (else
+                           nothing is set)
+
+   The whole molecule, in the view the reduced version shown has now
+   (ViewChange()): Render > Surface's all-atom surface (surface.c).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxSelFullView(ENTRY **full, int *nFull, const int **map,
+                  REAL rot[3][3], REAL shift[3])
+{
+   if(!Active || Full == NULL) return(FALSE);
+   *full  = Full;
+   *nFull = NFull;
+   *map   = Map[Active];
+   ViewChange(rot, shift);
+   return(TRUE);
+}
+
 /*************************************************************************/
 void lx_sel_load_start(int addcoords)
 {

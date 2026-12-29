@@ -181,7 +181,7 @@ quit 0
 EOF
 MOG_GTK_SCRIPT=torsion.txt \
    timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
-# (buttons 5-8: Z+ of Rotate, the two Torsion buttons, X- of Translate)
+# (buttons 5-8: Z+ of Rotate, the two Torsion buttons, Slab's -)
 [ "$(grep '^SENSITIVE:' torsion.out | cut -d' ' -f7-10 | tr '\n' '/')" = \
   "1 0 0 1/1 1 1 1/1 0 0 1/" ] ||
    fail "Torsion buttons not greyed only outside Torsion mode: $(grep '^SENSITIVE:' torsion.out | tr '\n' '/')"
@@ -316,7 +316,7 @@ rm -f lf.txt lfa.png lfb.png
 # a second time moves it no further
 for v in a b; do
    { echo "file butane.mog"; echo "menu File/Open/MoG File"
-     [ $v = b ] && { echo "button 8 4"; echo "button 11 3"; echo "button 13 3"; }
+     [ $v = b ] && { echo "button 11 4"; echo "button 14 3"; echo "button 16 3"; }
      echo "menu Display/Recentre"; echo "png r$v.png"
      echo "menu Display/Recentre"; echo "quit 0"; } > r.txt
    MOG_GTK_SCRIPT=r.txt \

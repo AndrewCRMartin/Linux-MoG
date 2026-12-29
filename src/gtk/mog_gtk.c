@@ -1524,6 +1524,37 @@ void lx_set_drag(void (*drag_fn)(int mode, double dx, double dy, int end))
 }
 
 /************************************************************************/
+/*>static void panelStyle(GtkWidget *box)
+   --------------------------------------
+*//**
+
+   \param[in]     box      The control panel
+
+   Its buttons less tall than the theme's (less padding above and
+   below, no minimum height), so that Rotate, Torsion, Slab, Translate
+   and Zoom fit in the room the panel had before Slab (526 pixels high
+   with Adwaita; 523 now: MOG_GTK_DEBUG says); a row of three
+   (LxPanelColumns(), Slab's) with less at the sides, so that the
+   panel is no wider than it was.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void panelStyle(GtkWidget *box)
+{
+   static const char *css =
+      "#mogli-panel button { min-height: 0; padding: 4px 9px 3px; }\n"
+      "#mogli-panel .mogli-three button { padding: 4px 2px 3px; }\n";
+   GtkCssProvider *provider = gtk_css_provider_new();
+
+   gtk_widget_set_name(box, "mogli-panel");
+   gtk_css_provider_load_from_data(provider, css, -1, NULL);
+   gtk_style_context_add_provider_for_screen(
+      gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+   g_object_unref(provider);
+}
+
+/************************************************************************/
 /*>static void needOpenGL(void)
    ----------------------------
 *//**
@@ -1599,6 +1630,7 @@ void lx_open_display(const char *title, int width, int height,
    gtk_box_pack_start(GTK_BOX(hbox), area, TRUE, TRUE, 0);
 
    panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+   panelStyle(panel);
    gtk_widget_set_margin_start(panel, 8);
    gtk_widget_set_margin_end(panel, 8);
    gtk_widget_set_margin_top(panel, 8);
@@ -1716,6 +1748,24 @@ static void on_button_clicked(GtkButton *b, gpointer gadget)
 static struct Gadget *panel_gadgets[32];
 static GtkWidget     *panel_buttons[32];
 static int            npanel = 0;
+/* LxPanelColumns(): the next section's buttons a row (29.12.26)       */
+static int            sPanelColumns = 2,
+                      sNextColumns  = 2;
+
+/************************************************************************/
+/*>void LxPanelColumns(int columns)
+   --------------------------------
+*//**
+
+   \param[in]     columns  How many buttons a row the next section of
+                           the panel has (2 as usual)
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxPanelColumns(int columns)
+{
+   sNextColumns = (columns > 0) ? columns : 2;
+}
 
 void lx_panel_button(const char *section, struct Gadget *gadget,
                      const char *icon, const char *label,
@@ -1741,6 +1791,11 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
       gtk_box_pack_start(GTK_BOX(panel), panel_grid, FALSE, FALSE, 0);
       panel_section = section;
       panel_row = panel_col = 0;
+      sPanelColumns = sNextColumns;
+      sNextColumns  = 2;
+      if(sPanelColumns > 2)          /* narrower buttons: panelStyle() */
+         gtk_style_context_add_class(
+            gtk_widget_get_style_context(panel_grid), "mogli-three");
    }
    b = gtk_button_new();
    box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
@@ -1760,7 +1815,7 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
                     NULL);
    if(n < (int)G_N_ELEMENTS(panel_buttons)) panel_buttons[n] = b;
    gtk_grid_attach(GTK_GRID(panel_grid), b, panel_col, panel_row, 1, 1);
-   if(++panel_col == 2) { panel_col = 0; panel_row++; }
+   if(++panel_col == sPanelColumns) { panel_col = 0; panel_row++; }
 }
 
 /* A panel button active (on) or greyed out (off) */
@@ -2193,6 +2248,12 @@ void lx_show(void)
    gtk_widget_show_all(win);
    pump();
    if(testSize) gtk_widget_set_size_request(area, 200, 150);
+   if(g_getenv("MOG_GTK_DEBUG"))      /* the panel's buttons' room     */
+   {
+      int panelHeight;
+      gtk_widget_get_preferred_height(panel, NULL, &panelHeight);
+      fprintf(stderr, "MoGLi panel: %d pixels high\n", panelHeight);
+   }
    script_go();
 }
 

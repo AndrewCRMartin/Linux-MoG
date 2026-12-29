@@ -71,6 +71,7 @@ static const unsigned int      *sSurfTri      = NULL;
 static int                      sSurfN        = 0,
                                 sSurfNTri     = 0,
                                 sSurfUploaded = 0;
+static float              sSlab         = 0.0f;  /* lx_gl_slab()       */
 static float              sSurfOpacity  = 1.0f,
                           sSurfH        = 1.0f;
 
@@ -191,10 +192,14 @@ static const char *vs_src =
    rectangle's, the surface's normal turning across it (side, on the
    screen; y down). Each lit from the upper left and in front
    (diffuse, with some ambient, and a highlight), at the depth of its
-   surface there
-   27.12.26 Cylinders (By: CLAUDE) */
+   surface there. With a slab (lx_gl_slab()), none outside it: a
+   sphere or cylinder cut by its front shows a flat face there
+   27.12.26 Cylinders (By: CLAUDE)
+   29.12.26 The slab (By: CLAUDE)
+*/
 static const char *fs_src =
    "#version 150\n"
+   "uniform float slab;\n"
    "in vec3 c;\n"
    "in vec2 uv;\n"
    "in float vz;\n"
@@ -214,16 +219,26 @@ static const char *fs_src =
    "         z = vz;\n"
    "      }\n"
    "      else n = vec3(uv.x, -uv.y, sqrt(1.0 - r2));\n"
+   "      float zs = z + n.z * rad;\n"
    "      vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
    "      float d  = max(dot(n, l), 0.0);\n"
    "      float sp = pow(max(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
    "                         0.0), 40.0);\n"
    "      colour = vec4(c * (0.25 + 0.75 * d) + vec3(0.4 * sp), 1.0);\n"
-   "      gl_FragDepth = 0.5 - (z + n.z * rad) /\n"
-   "                           (2.0 * " LX_GL_DEPTH ");\n"
+   "      if(slab > 0.0)\n"
+   "      {\n"
+   "         if(zs < -slab || z - n.z * rad > slab) discard;\n"
+   "         if(zs > slab)\n"
+   "         {\n"
+   "            zs     = slab;\n"
+   "            colour = vec4(c * 0.7, 1.0);\n"
+   "         }\n"
+   "      }\n"
+   "      gl_FragDepth = 0.5 - zs / (2.0 * " LX_GL_DEPTH ");\n"
    "   }\n"
    "   else\n"
    "   {\n"
+   "      if(slab > 0.0 && abs(vz) > slab) discard;\n"
    "      colour = vec4(c, 1.0);\n"
    "      gl_FragDepth = gl_FragCoord.z;\n"
    "   }\n"
@@ -246,6 +261,7 @@ static const char *svs_src =
    "in vec3 dim;\n"
    "out vec3 c;\n"
    "out vec3 n;\n"
+   "out float sz;\n"
    "void main()\n"
    "{\n"
    "   vec4  v = view * vec4(pos, 1.0);\n"
@@ -257,31 +273,42 @@ static const char *svs_src =
    "      c = mix(col, dim, cuenear > cuefar ?\n"
    "              clamp((cuenear - z) / (cuenear - cuefar), 0.0, 1.0)\n"
    "              : 0.0);\n"
-   "   n = mat3(view) * normal;\n"
+   "   n  = mat3(view) * normal;\n"
+   "   sz = z;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0,\n"
    "                      -z / " LX_GL_DEPTH ", 1.0);\n"
    "}\n";
 
-/* Render > Surface: lit as the spheres are, from either side, its
-   opacity alpha
+/* Render > Surface: lit as the spheres are, from either side (its
+   inside darker), its opacity alpha; none in front of the slab
+   (lx_gl_slab()), but all behind it, so that a slab shows the inside
+   of the surface behind the atoms in it, cut away
    29.12.26 Original (By: CLAUDE)
 */
 static const char *sfs_src =
    "#version 150\n"
-   "uniform float alpha;\n"
+   "uniform float alpha, slab;\n"
    "in vec3 c;\n"
    "in vec3 n;\n"
+   "in float sz;\n"
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
+   "   if(slab > 0.0 && sz > slab) discard;\n"
    "   vec3  nn = normalize(n);\n"
-   "   if(nn.z < 0.0) nn = -nn;\n"
+   "   float inside = 1.0;\n"
+   "   if(nn.z < 0.0)\n"
+   "   {\n"
+   "      nn = -nn;\n"
+   "      inside = 0.7;\n"
+   "   }\n"
    "   vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
    "   float d  = max(dot(nn, l), 0.0);\n"
    "   float sp = pow(max(dot(nn, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
    "                      0.0), 40.0);\n"
-   "   colour = vec4(c * (0.25 + 0.75 * d) + vec3(0.4 * sp), alpha);\n"
+   "   colour = vec4(inside * (c * (0.25 + 0.75 * d) + vec3(0.4 * sp)),\n"
+   "                 alpha);\n"
    "}\n";
 
 /* The overlay: a texture over the whole display, row 0 at the top */
@@ -467,6 +494,7 @@ static void surfaceUniforms(int lw, int lh)
    glUniform2f(glGetUniformLocation(sp, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(sp, "size"), (float)lw, (float)lh);
    glUniform1f(glGetUniformLocation(sp, "alpha"), sSurfOpacity);
+   glUniform1f(glGetUniformLocation(sp, "slab"),  sSlab);
 }
 
 /************************************************************************/
@@ -551,6 +579,7 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform1f(glGetUniformLocation(prog, "cuefar"),  sCueFar);
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
+   glUniform1f(glGetUniformLocation(prog, "slab"), sSlab);
    /* nearer over further (spheres where they meet, bonds inside them) */
    glEnable(GL_DEPTH_TEST);
    glDepthFunc(GL_LEQUAL);
@@ -837,4 +866,22 @@ void lx_gl_surface(const LxGLSurfaceVertex *v, int n,
    sSurfN        = (v && tri) ? n : 0;
    sSurfNTri     = (v && tri) ? nTri : 0;
    sSurfUploaded = 0;
+}
+
+/************************************************************************/
+/*>void lx_gl_slab(double depth)
+   -----------------------------
+*//**
+
+   \param[in]     depth    The panel's Slab: only what is within depth
+                           A of the display's centre (the view's z,
+                           -depth to depth) is drawn; 0, everything
+
+   For the next draw (mog_gtk.h).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void lx_gl_slab(double depth)
+{
+   sSlab = (depth > 0.0) ? (float)depth : 0.0f;
 }

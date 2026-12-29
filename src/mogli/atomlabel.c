@@ -109,7 +109,7 @@ void LxDisplayLabels(struct RastPort *r)
    SetAPen(r, labelpen);
    for(j = 0; j < NAtom; j++)
    {
-      if(!mol[j].label || LX_HIDE(j)) continue;
+      if(!mol[j].label || LX_UNSEEN(j)) continue; /* or slabbed        */
       LxAtomLabel(j, string, sizeof(string));
       LxGLProject(j, &x, &y);
       Move(r, x + 3, y - 3);

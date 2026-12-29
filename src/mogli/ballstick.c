@@ -66,6 +66,7 @@
                       LxAtomStyle()); Display As sets every atom's
                       (LxClearStyles())
 -  V1.6.0    29.12.26 LxVdwRadius(), for Render > Surface too
+-  V1.7.0    29.12.26 LxNameRadius(), by an atom's name alone
 
 *************************************************************************/
 /* Includes
@@ -153,12 +154,33 @@ double LxBondRadius(void)
    else 1.5A. CPK's spheres and Render > Surface (surface.c) use it.
 
 -  29.12.26 Original (from LxBallRadius())   By: CLAUDE
+-  29.12.26 LxNameRadius()'s
 */
 double LxVdwRadius(int j)
 {
-   char *p;
+   return(LxNameRadius(mol[j].atnam));
+}
 
-   for(p = mol[j].atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
+/************************************************************************/
+/*>double LxNameRadius(const char *atnam)
+   --------------------------------------
+*//**
+
+   \param[in]     atnam    An atom's name
+   
+eturn                 Its van der Waals radius (A)
+
+   LxVdwRadius()'s radius from the atom's name alone, for an atom not
+   in mol[] (Render > Surface's, of the whole molecule while a reduced
+   Atom Selection is shown).
+
+-  29.12.26 Original (from LxVdwRadius())   By: CLAUDE
+*/
+double LxNameRadius(const char *atnam)
+{
+   const char *p;
+
+   for(p = atnam; *p == ' ' || isdigit((unsigned char)*p); p++);
    switch(toupper((unsigned char)*p))
    {
    case 'C':
