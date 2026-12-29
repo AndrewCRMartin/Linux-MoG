@@ -169,6 +169,15 @@ or one of Lua's own.
 Each macro runs in a Lua of its own: nothing is kept from one to the
 next.
 
+## Stopping a macro
+
+Press Escape in MoGLi's window to stop the macro that is running (a
+command file or a Lua macro, one that loops for ever too). It stops at
+once, part way through an `ANIM` command if it is in one, leaving the
+view where it has got to; nothing after that is done. The status bar
+says "Macro stopped (Escape)" until you next press a mouse button; it
+is not an error.
+
 ## Adding a command (for developers)
 
 The commands are in `src/mogli/keywords.c`: `makeKeywords()` makes

@@ -850,6 +850,43 @@ alike 2 4 || fail "ANIMROTATE and the like: not as ROTATE and the like"
 grep -q '^MESSAGE: Error in command file parameter$' mv.out &&
    grep -qx 'the axis must be X, Y or Z -> OK' mv.out ||
    fail "ANIMROTATE: a bad axis not refused"
+# Escape stops a macro (LxMacroStopped(), mog_gtk.c): a command file of
+# long ANIMROTATEs, a Lua loop of them, a Lua loop of nothing and a
+# long ANIMSLAB, each stopped half a second in (all four in well
+# under 10 seconds, where each would take a minute or more): nothing
+# after the stop is done (no LUA: line, no ROTATE), no error shown,
+# MACRO: stopped and the status bar say so; the slab left where it
+# got to (- and + both on); Escape after it does as before; the status
+# bar's message there until a mouse button is pressed (on a panel
+# button: then empty)
+printf 'ANIMROTATE y 3600\nANIMROTATE x 3600\nROTATE z 90\n' > long.def
+printf 'for i = 1, 100 do mog.animrotate("y", 360) end\n' > long.lua
+printf 'print("LUA: not stopped")\n' >> long.lua
+printf 'local n = 0\nwhile true do n = n + 1 end\n' > spin.lua
+printf 'ANIMSLAB 0.5\n' > lslab.def
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' 'view' \
+   'file long.def' 'menu Macros/Run' 'wait 500' 'key Escape' \
+   'wait 200' 'status' 'view' 'press 0' 'status' \
+   'file long.lua' 'menu Macros/Run' 'wait 500' 'key Escape' 'wait 200' \
+   'file spin.lua' 'menu Macros/Run' 'wait 500' 'key Escape' 'wait 200' \
+   'file lslab.def' 'menu Macros/Run' 'wait 100' 'key Escape' \
+   'wait 200' 'sensitive' 'key Escape' 'quit 0' > esc_macro.txt
+t0=$(date +%s%N)
+prun esc_macro.txt > esc_macro.out
+t1=$(date +%s%N)
+[ "$(grep -c '^MACRO: stopped$' esc_macro.out)" = 4 ] &&
+   grep -qx 'STATUS: Macro stopped (Escape)' esc_macro.out ||
+   fail "Escape: macros not stopped: $(grep '^MACRO\|^STATUS' esc_macro.out | tr '\n' '|')"
+[ "$(grep '^STATUS:' esc_macro.out | tr '\n' '|')" = \
+  "STATUS: Macro stopped (Escape)|STATUS: |" ] ||
+   fail "Escape: the stop message: $(grep '^STATUS:' esc_macro.out | tr '\n' '|')"
+grep -q '^LUA: not stopped\|^MESSAGE:' esc_macro.out &&
+   fail "Escape: a stopped macro went on, or an error was shown"
+[ $(( (t1 - t0) / 1000000 )) -lt 10000 ] ||
+   fail "Escape: macros stopped late: $(( (t1 - t0) / 1000000 )) ms"
+[ "$(grep '^SENSITIVE:' esc_macro.out | cut -d' ' -f10,12)" = "1 1" ] ||
+   fail "Escape: ANIMSLAB not left part way"
+rm -f long.def long.lua spin.lua lslab.def esc_macro.txt esc_macro.out
 rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
    axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.def \
    slab1.lua slab2.def slab3.def mv.txt mv.out

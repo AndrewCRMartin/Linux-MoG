@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.1.0
+   \version    V1.1.1
    \date       28.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -71,6 +71,7 @@
                       By: CLAUDE
 -  V1.1.0    29.12.26 ANIMROTATE, ANIMTRANSLATE and ANIMZOOM say how
                       far, not how long; SLAB and ANIMSLAB
+-  V1.1.1    29.12.26 Escape stops a macro file (Interpret())
 
 *************************************************************************/
 /* Includes
@@ -890,17 +891,19 @@ const char *LxKeywordError(void)
                            at start-up: errors are not shown
    \return                 0
 
-   Does the file's commands, a line each.
+   Does the file's commands, a line each; for a macro, until Escape
+   stops it (LxMacroStopped(), mog_gtk.c).
 
 -  19.05.92 Original (UserSource.c)   By: ACRM
 -  28.12.26 Each command by LxRunKeyword()   By: CLAUDE
+-  29.12.26 Escape stops a macro   By: CLAUDE
 */
 int Interpret(struct FileHandle *fh, int setup)
 {
    char buffer[LARGEBUFF];
    int  key;
 
-   while(mygets(fh, buffer, LARGEBUFF - 1) > 0)
+   while(!LxMacroStopped() && mygets(fh, buffer, LARGEBUFF - 1) > 0)
    {
       TERMINATE(buffer);
       key = parse(buffer, NCOMM, keywords, floatparam, strparam);

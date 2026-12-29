@@ -643,11 +643,13 @@ void LxKeyZoom(double factor)
    Move Group mode) turned, moved or zoomed so far, a step a frame at
    the animation's speed (LxFrameWait()), drawn as it goes: equal
    steps, as many as it takes for none to be larger than the panel's
-   (rotstep, transstep, magstep), at most LX_ANIM_FRAMES.
+   (rotstep, transstep, magstep), at most LX_ANIM_FRAMES. Escape stops
+   it (a macro's: LxMacroStopped()), where it has got to.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 How far (amount), not how long: frame by frame at the
             animation's speed, not by holding a panel button
+-  29.12.26 Escape stops it
 */
 void LxKeyAnimate(int kind, int axis, double amount)
 {
@@ -669,7 +671,7 @@ void LxKeyAnimate(int kind, int axis, double amount)
    if(frames < 1)              frames = 1;
    if(frames > LX_ANIM_FRAMES) frames = LX_ANIM_FRAMES;
    step = total / frames;
-   for(frame = 0; frame < frames; frame++)
+   for(frame = 0; frame < frames && !LxMacroStopped(); frame++)
    {
       if(kind == 'r')      LxKeyRotate(axis, step);
       else if(kind == 't') LxKeyTranslate(axis, step);

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       luamacro.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       28.12.26
    \brief      Lua macros: the keywords of .def files as Lua functions
 
@@ -73,6 +73,7 @@
 -  V1.1.0    28.12.26 No PEN, LINK or 3DLOOK (keywords.c); a keyword of
                       no parameters takes true or false; a keyword's
                       error is a Lua error   By: CLAUDE
+-  V1.2.0    29.12.26 Escape stops a macro (stopHook())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -92,11 +93,15 @@
 */
 #define LX_LUA_TABLE "mog"          /* the functions' table            */
 #define LX_LUA_NAME  32             /* a function's name               */
+#define LX_LUA_EVERY 10000          /* instructions between Escape
+                                       checks (stopHook())             */
+#define LX_LUA_STOP  "stopped (Escape)"  /* stopHook()'s error         */
 
 /************************************************************************/
 /* Prototypes
 */
 static void lowerName(const char *name, char *lower, int size);
+static void stopHook(lua_State *lua, lua_Debug *debug);
 static int  keywordFailed(lua_State *lua, const char *name);
 static int  getOnOff(lua_State *lua, const char *name, int given);
 static int  callKeyword(lua_State *lua);
@@ -184,6 +189,7 @@ static int getOnOff(lua_State *lua, const char *name, int given)
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 true or false; a keyword's error a Lua error   By: CLAUDE
+-  29.12.26 Escape meanwhile stops the macro   By: CLAUDE
 */
 static int callKeyword(lua_State *lua)
 {
@@ -218,6 +224,7 @@ static int callKeyword(lua_State *lua)
    }
    if(!LxRunKeyword(key, on, FALSE, FALSE))
       return(keywordFailed(lua, name));
+   stopHook(lua, NULL);                 /* Escape meanwhile: stop      */
    return(0);
 }
 
@@ -235,6 +242,7 @@ static int callKeyword(lua_State *lua)
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 Its error a Lua error   By: CLAUDE
+-  29.12.26 Escape meanwhile stops the macro   By: CLAUDE
 */
 static int callCommand(lua_State *lua)
 {
@@ -249,6 +257,7 @@ static int callCommand(lua_State *lua)
    if(!LxRunKeyword(parse(line, NCOMM, keywords, floatparam, strparam),
                     TRUE, FALSE, FALSE))
       return(keywordFailed(lua, "command"));
+   stopHook(lua, NULL);                 /* Escape meanwhile: stop      */
    return(0);
 }
 
@@ -300,6 +309,27 @@ static void addFunctions(lua_State *lua)
 }
 
 /************************************************************************/
+/*>static void stopHook(lua_State *lua, lua_Debug *debug)
+   ------------------------------------------------------
+*//**
+
+   \param[in,out] lua      The macro's Lua
+   \param[in]     debug    Unused
+
+   Every LX_LUA_EVERY instructions (lua_sethook()), and after each
+   keyword's function (callKeyword(), callCommand()): if Escape has
+   been pressed (LxMacroStopped()), a Lua error (LX_LUA_STOP) ends the
+   macro.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void stopHook(lua_State *lua, lua_Debug *debug)
+{
+   (void)debug;
+   if(LxMacroStopped()) luaL_error(lua, LX_LUA_STOP);
+}
+
+/************************************************************************/
 /*>int LxRunLua(const char *file)
    ------------------------------
 *//**
@@ -308,10 +338,12 @@ static void addFunctions(lua_State *lua)
    \return                 TRUE if it ran without an error
 
    Runs it, with Lua's standard libraries and the table mog, in a Lua
-   of its own; an error in it is shown, and ends it. The display is
-   then drawn again.
+   of its own; an error in it is shown, and ends it; Escape stops it
+   (stopHook(): not shown as an error). The display is then drawn
+   again.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 Escape stops it
 */
 int LxRunLua(const char *file)
 {
@@ -328,9 +360,10 @@ int LxRunLua(const char *file)
    addKeywords(lua);
    addFunctions(lua);
    lua_setglobal(lua, LX_LUA_TABLE);
+   lua_sethook(lua, stopHook, LUA_MASKCOUNT, LX_LUA_EVERY);
    done = (luaL_loadfile(lua, file) == LUA_OK &&
            lua_pcall(lua, 0, 0, 0) == LUA_OK);
-   if(!done)
+   if(!done && !LxMacroStopped())
       ReqMessage2(NULL, "Error in Lua macro:",
                   lua_isstring(lua, -1) ? lua_tostring(lua, -1)
                                         : "(no message)", FALSE);

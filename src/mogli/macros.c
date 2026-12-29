@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.4.0
+   \version    V0.5.0
    \date       28.12.26
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
@@ -72,6 +72,7 @@
                       .lua; the menu's macros without the extension
                       By: CLAUDE
 -  V0.4.0    28.12.26 Lua macros run (luamacro.c)   By: CLAUDE
+-  V0.5.0    29.12.26 Escape stops a macro   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -688,14 +689,17 @@ static void macroActivated(LxDialog *dialog, int row, void *data)
 
    Runs it: its commands, as a colour file's are read; then the
    display is drawn again. A Lua macro (.lua) is run by LxRunLua().
+   Escape stops it (LxMacroStart() ... LxMacroEnd(), mog_gtk.c): the
+   status bar then says so, until a mouse button is pressed.
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 Only macros' files; not yet Lua   By: CLAUDE
 -  28.12.26 Lua macros   By: CLAUDE
+-  29.12.26 Escape stops it   By: CLAUDE
 */
 static void runMacroFile(const char *file, const char *name)
 {
-   struct FileHandle *fh;
+   struct FileHandle *fh = NULL;
    char              *lower;
    int                lua;
 
@@ -703,12 +707,8 @@ static void runMacroFile(const char *file, const char *name)
    lower = g_ascii_strdown(name, -1);
    lua   = g_str_has_suffix(lower, ".lua");
    g_free(lower);
-   if(lua)
-   {
-      LxRunLua(file);
-      return;
-   }
-   if((fh = (struct FileHandle *)Open((char *)file, MODE_OLDFILE))
+   if(!lua &&
+      (fh = (struct FileHandle *)Open((char *)file, MODE_OLDFILE))
       == NULL)
    {
       ReqMessage2(NULL, "Unable to open the macro", file, FALSE);
@@ -716,9 +716,26 @@ static void runMacroFile(const char *file, const char *name)
    }
    if(g_getenv("MOG_GTK_DEBUG"))
       fprintf(stderr, "MoGLi macro: %s\n", file);
-   Interpret(fh, 0);
-   Close((BPTR)fh);
-   RefreshDisplay(0);
+   LxMacroStart();
+   if(lua)
+   {
+      LxRunLua(file);
+   }
+   else
+   {
+      Interpret(fh, 0);
+      Close((BPTR)fh);
+      RefreshDisplay(0);
+   }
+   if(LxMacroEnd())
+   {
+      LxStatusUntilPress("Macro stopped (Escape)");
+      if(getenv("MOG_GTK_SCRIPT"))
+      {
+         printf("MACRO: stopped\n");
+         fflush(stdout);
+      }
+   }
 }
 
 /************************************************************************/

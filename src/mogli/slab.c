@@ -286,7 +286,8 @@ int LxSlabGadget(void *gadget)
    (the molecule's depth, if none) to the one wanted (the molecule's
    depth, then none, for none) in equal steps of depth, a frame each
    at the animation's speed (LxFrameWait()), none of them more than -
-   or + makes it (LX_SLAB_STEP), drawn as it goes. The buttons are
+   or + makes it (LX_SLAB_STEP), drawn as it goes; Escape stops it (a
+   macro's: LxMacroStopped()), where it has got to. The buttons are
    greyed as the slab then is. With no molecule, it is set at once.
 
 -  29.12.26 Original   By: CLAUDE
@@ -312,6 +313,11 @@ void LxKeySlab(double depth, int animate)
          LxSlabButtons();
          Display(0);
          LxFrameWait();
+         if(LxMacroStopped())                /* where it has got to    */
+         {
+            EndDisplay();
+            return;
+         }
       }
    }
    sSlab = want;

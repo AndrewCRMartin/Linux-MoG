@@ -72,6 +72,8 @@ static void pump(void)
 /* The test script (MOG_GTK_SCRIPT; see "Test script" at the end) */
 static int    scripted = 0;           /* a script is running            */
 static int    hold_count = 0;         /* frames a scripted button holds */
+static int    sMacroRunning = 0,  /* LxMacroStart() to LxMacroEnd()    */
+              sMacroStopped = 0;  /* Escape pressed meanwhile          */
 static char  *pend_file = NULL;       /* the next file chooser's answer */
 static GQueue pend_answers = G_QUEUE_INIT;  /* next messages' answers  */
 static GQueue pend_dialogs = G_QUEUE_INIT;  /* next dialogs' answers   */
@@ -1260,10 +1262,12 @@ static gboolean on_delete(GtkWidget *w, GdkEvent *e, gpointer data)
 
    The Escape key in MoGLi's window (or a script's "key Escape"): if
    lx_wait_click() is waiting for a click on an atom, it stops waiting,
-   cancelled; else, unless MoGLi is busy, the function LxOnEscape()
-   gave is called.
+   cancelled; else, while a macro runs, it is to stop
+   (LxMacroStopped()); else, unless MoGLi is busy, the function
+   LxOnEscape() gave is called.
 
 -  27.12.26 Original   By: CLAUDE
+-  29.12.26 Stops a macro
 */
 static gboolean escapePressed(GtkAccelGroup *group, GObject *object,
                               guint key, GdkModifierType mods,
@@ -1276,6 +1280,10 @@ static gboolean escapePressed(GtkAccelGroup *group, GObject *object,
       sClickCancelled = TRUE;
       waiting         = 0;
    }
+   else if(sMacroRunning)
+   {
+      sMacroStopped = TRUE;
+   }
    else if(sOnEscape && !busy)
    {
       busy++;
@@ -1283,6 +1291,62 @@ static gboolean escapePressed(GtkAccelGroup *group, GObject *object,
       busy--;
    }
    return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxMacroStart(void)
+   -----------------------
+*//**
+
+   A macro starts (macros.c): Escape stops it, until LxMacroEnd().
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxMacroStart(void)
+{
+   sMacroRunning = TRUE;
+   sMacroStopped = FALSE;
+}
+
+/************************************************************************/
+/*>int LxMacroEnd(void)
+   --------------------
+*//**
+
+   \return                 TRUE if Escape stopped it
+
+   The macro has ended (or stopped): Escape does as before again.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxMacroEnd(void)
+{
+   int stopped = sMacroStopped;
+
+   sMacroRunning = sMacroStopped = FALSE;
+   return(stopped);
+}
+
+/************************************************************************/
+/*>int LxMacroStopped(void)
+   ------------------------
+*//**
+
+   \return                 TRUE if a macro is running and Escape has
+                           been pressed since it started (it is to
+                           stop)
+
+   The window's events are handled first (pump()), so that a key
+   pressed meanwhile is seen. With no macro running, FALSE (and
+   nothing handled).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxMacroStopped(void)
+{
+   if(!sMacroRunning) return(FALSE);
+   if(!sMacroStopped) pump();
+   return(sMacroStopped);
 }
 
 /************************************************************************/
@@ -2539,6 +2603,7 @@ int lx_wait_click(int *x, int *y)
 }
 
 static char *status_text = NULL;      /* what the status bar says */
+static int   sStatusToPress = FALSE;  /* LxStatusUntilPress()'s on     */
 static void status(const char *text)
 {
    g_free(status_text);
@@ -2550,7 +2615,74 @@ static void status(const char *text)
 
 void lx_status(const char *text)
 {
+   sStatusToPress = FALSE;
    status(text);
+}
+
+/************************************************************************/
+/*>static void mousePressed(void)
+   ------------------------------
+*//**
+
+   A mouse button pressed anywhere in MoGLi (eventFilter(), or a test
+   script's click or press): LxStatusUntilPress()'s message goes.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void mousePressed(void)
+{
+   if(sStatusToPress)
+   {
+      sStatusToPress = FALSE;
+      status(NULL);
+   }
+}
+
+/************************************************************************/
+/*>static void eventFilter(GdkEvent *event, gpointer data)
+   -------------------------------------------------------
+*//**
+
+   \param[in]     event    An event, from GDK
+   \param[in]     data     Unused
+
+   Every event goes through here (gdk_event_handler_set(),
+   LxStatusUntilPress()) to GTK, so that a mouse button pressed
+   anywhere (the display, the panel, the menus, a dialog) is seen
+   (mousePressed()) whichever widget takes it.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void eventFilter(GdkEvent *event, gpointer data)
+{
+   (void)data;
+   if(event->type == GDK_BUTTON_PRESS) mousePressed();
+   gtk_main_do_event(event);
+}
+
+/************************************************************************/
+/*>void LxStatusUntilPress(const char *text)
+   -----------------------------------------
+*//**
+
+   \param[in]     text     A message for the status bar
+
+   Shows it until a mouse button is next pressed (or the status bar is
+   set again): "Macro stopped (Escape)" (macros.c).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxStatusUntilPress(const char *text)
+{
+   static int filtering = FALSE;
+
+   if(!filtering)
+   {
+      gdk_event_handler_set(eventFilter, NULL, NULL);
+      filtering = TRUE;
+   }
+   status(text);
+   sStatusToPress = TRUE;
 }
 
 void lx_pointer(int n)
@@ -5213,7 +5345,9 @@ int lx_image_save(const char *file)
  *   wait MS                pause
  *   close                  close the window (as its close button)
  *   key ACCEL              press a key, as gtk_accelerator_parse() names
- *                          it ("<Control>q"): the menus' shortcuts
+ *                          it ("<Control>q"): the menus' shortcuts;
+ *                          "key Escape" (and the waits before it) also
+ *                          while a macro runs, which it stops
  *   quit [CODE]            exit at once
  * Lines starting with # are comments. */
 static GQueue script = G_QUEUE_INIT;
@@ -5363,6 +5497,7 @@ static void script_command(char *line)
       if(!strcmp(cmd, "press"))
       {
          int k;
+         mousePressed();                 /* as eventFilter() sees it   */
          for(k = 0; k < 2; k++)                 /* press, then release */
          {
             e = gdk_event_new(k ? GDK_BUTTON_RELEASE : GDK_BUTTON_PRESS);
@@ -5421,6 +5556,7 @@ static void script_command(char *line)
    else if(!strcmp(cmd, "click"))
    {
       /* pressed and let go without moving, as by the mouse */
+      mousePressed();                    /* as eventFilter() sees it   */
       drag.button = 1; drag.dragging = 0;
       drag.x0 = a; drag.y0 = b;
       drag_release();
@@ -5500,7 +5636,11 @@ static gboolean script_step(gpointer data)
    char *line;
    int   ms = 10;
    (void)data;
-   if((script_running || busy) && !waiting) return(G_SOURCE_CONTINUE);
+   line = g_queue_peek_head(&script);    /* a key (after a wait) ...   */
+   if((script_running || busy) && !waiting &&
+      !(sMacroRunning && line && (!strncmp(line, "key ", 4) ||
+                                  !strncmp(line, "wait", 4))))
+      return(G_SOURCE_CONTINUE);   /* ... reaches a running macro      */
    if(!(line = g_queue_pop_head(&script)))
    {
       if(!script_running) exit(0);     /* the end: as "quit 0" */

@@ -235,6 +235,17 @@ panel's and status bar's colour).
       is a Lua function with nothing more to do; Lua functions of other
       kinds go in luamacro.c's addFunctions(). The ctest mog_gtk checks
       every keyword keywords.c makes has its function.
+    - Escape stops a running macro, a command file or Lua (an endless
+      loop too): it is checked between a file's lines, after each Lua
+      keyword function and every 10,000 Lua instructions (a hook), and
+      on each frame of the ANIM commands, which stop where they have
+      got to. Nothing after is done; no error is shown; the status bar
+      says "Macro stopped (Escape)" until a mouse button is next
+      pressed anywhere in MoGLi (LxStatusUntilPress(): every event
+      passes its filter). (LxMacroStart(), LxMacroEnd(),
+      LxMacroStopped(): src/gtk/mog_gtk.c; macros.c's runMacroFile();
+      luamacro.c's stopHook(). A test script's "key Escape", and the
+      waits before it, run while a macro does. ctest mog_gtk.)
   - The keywords (of the preferences file, mog.def, colour files and
     macros; docs/macros.md) are in src/mogli/keywords.c (made for
     parse() with MAKEKEY(), as before; sActions[] says what each does),

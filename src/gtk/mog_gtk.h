@@ -141,8 +141,17 @@ int              lx_wait_click(int *x, int *y);
 /* What the Escape key does when no click is waited for (NULL: nothing)
 */
 void             LxOnEscape(void (*fn)(void));
+/* A macro running (macros.c): from LxMacroStart() to LxMacroEnd()
+   (TRUE if stopped), Escape stops it: LxMacroStopped() TRUE, once it
+   has been pressed (29.12.26 By: CLAUDE) */
+void             LxMacroStart(void);
+int              LxMacroEnd(void);
+int              LxMacroStopped(void);
 /* The status bar's text (NULL: none) */
 void             lx_status(const char *text);
+/* A status bar message until a mouse button is next pressed
+   (29.12.26 By: CLAUDE) */
+void             LxStatusUntilPress(const char *text);
 /* The OpenGL display (mog_gl.c), which draws the molecule; the
  * rastport calls draw only what goes over it (labels, text). The
  * scene: GL_LINES, each vertex the atom a (its h, MoGLi's ENTRY h), or,
