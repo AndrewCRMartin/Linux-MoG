@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.0.0
+   \version    V1.1.0
    \date       28.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -39,7 +39,7 @@
    Interpret(); its User(), UserInit() and UserCleanup(), for code of
    the user's own linked into MoG, are no more), without the Amiga's
    PEN, LINK, 3DLOOK, HAM, EHB and NOLACE; with ROTATE, TRANSLATE,
-   ZOOM, ANIMROTATE, ANIMTRANSLATE and ANIMZOOM.
+   ZOOM, ANIMROTATE, ANIMTRANSLATE, ANIMZOOM, SLAB and ANIMSLAB.
 
    SetupParser() makes keywords[], for parse(), with MAKEKEY(), as the
    Amiga's did; sActions[] says what each does. Each Lua macro's
@@ -69,6 +69,8 @@
 -  V1.0.0    28.12.26 Original, from UserSource.c's SetupParser() and
                       Interpret() (V1.07, 20.05.92, By: ACRM)
                       By: CLAUDE
+-  V1.1.0    29.12.26 ANIMROTATE, ANIMTRANSLATE and ANIMZOOM say how
+                      far, not how long; SLAB and ANIMSLAB
 
 *************************************************************************/
 /* Includes
@@ -100,7 +102,7 @@ enum
    KW_NODISPOSE, KW_RENUMBER, KW_NORENUMBER, KW_MAXBOND, KW_DIMMING,
    KW_DIMSTYLE, KW_BALLRADIUS, KW_STICKRADIUS, KW_ANIMSPEED, KW_ROTATE,
    KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
-   KW_COUNT
+   KW_SLAB, KW_ANIMSLAB, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
@@ -133,6 +135,7 @@ static int doCPK(int key, int on, int setup);
 static int doCPKColours(int key, int on, int setup);
 static int doMove(int key, int on, int setup);
 static int doAnimate(int key, int on, int setup);
+static int doSlab(int key, int on, int setup);
 
 /************************************************************************/
 /* Globals
@@ -187,7 +190,9 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_ZOOM]          = { KW_ON_ONLY,    doMove       },
    [KW_ANIMROTATE]    = { KW_ON_ONLY,    doAnimate    },
    [KW_ANIMTRANSLATE] = { KW_ON_ONLY,    doAnimate    },
-   [KW_ANIMZOOM]      = { KW_ON_ONLY,    doAnimate    }
+   [KW_ANIMZOOM]      = { KW_ON_ONLY,    doAnimate    },
+   [KW_SLAB]          = { KW_ON_ONLY,    doSlab       },
+   [KW_ANIMSLAB]      = { KW_ON_ONLY,    doSlab       }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -628,21 +633,23 @@ static int doMove(int key, int on, int setup)
    ------------------------------------------------
 *//**
 
-   \param[in]     key      ANIMROTATE or ANIMTRANSLATE (axis, seconds)
-                           or ANIMZOOM (IN or OUT, seconds)
+   \param[in]     key      ANIMROTATE (axis, degrees), ANIMTRANSLATE
+                           (axis, Angstroms) or ANIMZOOM (IN or OUT,
+                           how many times bigger or smaller)
    \param[in]     on       Unused
    \param[in]     setup    Unused (with no molecule, nothing moves)
    \return                 FALSE if a parameter is not right
 
-   As the panel's button held for so many seconds: + for a positive
-   time, - for a negative one (ANIMZOOM: IN magnifies, OUT reduces, a
-   negative time the other way).
+   As ROTATE, TRANSLATE and ZOOM, but frame by frame at the
+   animation's speed (LxKeyAnimate(), main.c): ANIMZOOM IN 2 ends
+   twice as big, OUT 2 half the size.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 How far, not how long (seconds)
 */
 static int doAnimate(int key, int on, int setup)
 {
-   double seconds;
+   double amount;
    int    axis = 0;
 
    (void)on; (void)setup;
@@ -656,10 +663,45 @@ static int doAnimate(int key, int on, int setup)
    {
       return(keywordError("the axis must be X, Y or Z"));
    }
-   if(!numberOf(strparam[1], &seconds))
-      return(keywordError("the time must be a number (seconds)"));
-   LxKeyAnimate(key == KW_ANIMROTATE    ? 'r' :
-                key == KW_ANIMTRANSLATE ? 't' : 'z', axis, seconds);
+   if(!numberOf(strparam[1], &amount))
+      return(keywordError(key == KW_ANIMROTATE
+                          ? "the angle must be a number" :
+                          key == KW_ANIMTRANSLATE
+                          ? "the step must be a number"
+                          : "the scale must be a number"));
+   if(key == KW_ANIMZOOM)
+   {
+      if(amount <= 0.0)
+         return(keywordError("the scale must be above 0"));
+      LxKeyAnimate('z', 0, axis == 'i' ? amount : 1.0 / amount);
+      return(TRUE);
+   }
+   LxKeyAnimate(key == KW_ANIMROTATE ? 'r' : 't', axis, amount);
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doSlab(int key, int on, int setup)
+   ---------------------------------------------
+*//**
+
+   \param[in]     key      SLAB or ANIMSLAB (the depth: A each way
+                           from the display's centre; 0 for none)
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 FALSE if the depth is negative
+
+   The panel's Slab: SLAB at once, ANIMSLAB frame by frame at the
+   animation's speed (LxKeySlab(), slab.c).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static int doSlab(int key, int on, int setup)
+{
+   (void)on; (void)setup;
+   if(floatparam[0] < 0.0)
+      return(keywordError("the depth must be 0 (none) or more"));
+   LxKeySlab(floatparam[0], key == KW_ANIMSLAB);
    return(TRUE);
 }
 
@@ -701,6 +743,7 @@ int SetupParser(void)
 -  20.05.92 Original (UserSource.c's SetupParser())   By: ACRM
 -  28.12.26 KW_ numbers; no PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
             ROTATE ... ANIMZOOM   By: CLAUDE
+-  29.12.26 SLAB and ANIMSLAB
 */
 static void makeKeywords(void)
 {
@@ -757,6 +800,8 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_ANIMROTATE],    "ANIMROTATE",     STRING,2);
    MAKEKEY(keywords[KW_ANIMTRANSLATE], "ANIMTRANSLATE",  STRING,2);
    MAKEKEY(keywords[KW_ANIMZOOM],      "ANIMZOOM",       STRING,2);
+   MAKEKEY(keywords[KW_SLAB],          "SLAB",           NUMBER,1);
+   MAKEKEY(keywords[KW_ANIMSLAB],      "ANIMSLAB",       NUMBER,1);
 }
 
 /************************************************************************/

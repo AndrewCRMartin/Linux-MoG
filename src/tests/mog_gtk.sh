@@ -700,7 +700,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 48 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 50 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -749,7 +749,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 48" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 50" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -774,16 +774,23 @@ grep -q '^num.lua:1: bad argument #1 to .rotstep. (number expected' \
    fail "Lua: errors"
 
 # ROTATE (axis, degrees), TRANSLATE (axis, Angstroms) and ZOOM (percent)
-# at once, from a file and from Lua: undone, the view is as it was.
-# ANIMROTATE, ANIMTRANSLATE (axis, seconds) and ANIMZOOM (IN or OUT,
-# seconds): the panel's button held so long (a negative time: the
-# other way); a bad axis is an error in a parameter
+# at once, from a file; ANIMROTATE, ANIMTRANSLATE (axis, the same) and
+# ANIMZOOM (IN or OUT, how many times bigger or smaller), frame by
+# frame at the animation's speed, from Lua: undoing them, the view is
+# as it was; done from a file, as the ones at once left it; the frames
+# take their time (90 degrees by ROTSTEP's 15, 2A by 1, 2 times by
+# 1.1 a frame: 16 frames each way, at 10 a second); a bad axis is an
+# error in a parameter. SLAB (A each way; 0.3 made 0.5, the least: -
+# greyed out), SLAB 2 (- and + both on) and ANIMSLAB 0 (none: +
+# greyed out): the Slab buttons (8 and 10)
 printf 'ROTATE y 90\nTRANSLATE X 2\nZOOM 100\n' > mv.def
-printf 'mog.zoom(-50)\nmog.translate("x", -2)\nmog.rotate("Y", -90)\n' \
-   > back.lua
-printf 'mog.animrotate("x", 0.5)\nmog.animrotate("x", -0.5)\n' > anim.lua
-printf 'mog.animtranslate("Y", 0.5)\nmog.animzoom("in", 0.5)\n' >> anim.lua
-printf 'ANIMZOOM OUT 0.5\nANIMROTATE q 1\n' > anim.def
+printf 'mog.animzoom("out", 2)\nmog.animtranslate("x", -2)\n' > back.lua
+printf 'mog.animrotate("Y", -90)\n' >> back.lua
+printf 'ANIMROTATE y 90\nANIMTRANSLATE X 2\nANIMZOOM IN 2\n' > anim.def
+printf 'ANIMROTATE q 1\n' >> anim.def
+printf 'mog.slab(0.3)\n' > slab1.lua
+printf 'SLAB 2\n' > slab2.def
+printf 'ANIMSLAB 0\n' > slab3.def
 cat > mv.txt << 'EOF'
 file mol.mog
 menu File/Open/MoG File
@@ -795,11 +802,18 @@ view
 file back.lua
 menu Macros/Run
 view
-file anim.lua
-menu Macros/Run
-view
 file anim.def
 menu Macros/Run
+view
+file slab1.lua
+menu Macros/Run
+sensitive
+file slab2.def
+menu Macros/Run
+sensitive
+file slab3.def
+menu Macros/Run
+sensitive
 quit 0
 EOF
 t0=$(date +%s%N)
@@ -807,8 +821,18 @@ prun mv.txt > mv.out
 t1=$(date +%s%N)
 views() { awk -v n="$2" '/^VIEW: OpenGL/{k++} k==n && /^VIEW: [0-9]/' \
           "$1"; }
-[ -n "$(views mv.out 1)" ] && [ "$(views mv.out 1)" = "$(views mv.out 3)" ] ||
-   fail "ROTATE, TRANSLATE, ZOOM: not undone"
+# two views alike: each atom's x, y, z and scale within 0.002, its
+# place on the display within a pixel (the ANIM commands' steps add up
+# to the whole but for rounding)
+alike() {
+   paste -d' ' <(views mv.out "$1") <(views mv.out "$2") | awk '
+      function off(a, b, e) { return (a - b > e || b - a > e) }
+      off($3, $11, 0.002) || off($4, $12, 0.002) ||
+      off($5, $13, 0.002) || off($6, $14, 0.002) ||
+      off($7, $15, 1) || off($8, $16, 1) { bad++ }
+      END { exit(bad || NR == 0) }'
+}
+alike 1 3 || fail "ROTATE, TRANSLATE, ZOOM: not undone"
 # ROTATE Y 90 then TRANSLATE X 2: x, y, z to 2 - z, y, x; ZOOM 100:
 # the scale (Angstroms a pixel) halved
 paste -d' ' <(views mv.out 1) <(views mv.out 2) | awk '
@@ -817,16 +841,18 @@ paste -d' ' <(views mv.out 1) <(views mv.out 2) | awk '
    off($14, $6 / 2) { bad++ }
    END { exit(bad || NR != 18) }' ||
    fail "ROTATE, TRANSLATE, ZOOM: not as given"
-[ "$(views mv.out 3)" != "$(views mv.out 4)" ] ||
-   fail "ANIMROTATE and the like: nothing moved"
+alike 2 4 || fail "ANIMROTATE and the like: not as ROTATE and the like"
 [ $(( (t1 - t0) / 1000000 )) -ge 2500 ] ||
    fail "ANIMROTATE and the like: $(( (t1 - t0) / 1000000 )) ms"
+[ "$(grep '^SENSITIVE:' mv.out | cut -d' ' -f10,12 | tr '\n' '/')" = \
+  "0 1/1 1/1 0/" ] ||
+   fail "SLAB, ANIMSLAB: $(grep '^SENSITIVE:' mv.out | tr '\n' '/')"
 grep -q '^MESSAGE: Error in command file parameter$' mv.out &&
    grep -qx 'the axis must be X, Y or Z -> OK' mv.out ||
    fail "ANIMROTATE: a bad axis not refused"
 rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
-   axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.lua \
-   anim.def mv.txt mv.out
+   axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.def \
+   slab1.lua slab2.def slab3.def mv.txt mv.out
 
 # Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
 # EHB are Amiga screen modes), and a Run button that takes the settings

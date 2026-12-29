@@ -50,14 +50,24 @@ molecule they do nothing.
 | `ROTATE axis degrees` | `mog.rotate("y", 30)` | Turn at once by so many degrees |
 | `TRANSLATE axis step` | `mog.translate("x", 1.5)` | Move at once by so many Angstroms |
 | `ZOOM percent` | `mog.zoom(10)` | Zoom at once: so many percent bigger (`-10`: smaller) |
-| `ANIMROTATE axis seconds` | `mog.animrotate("y", 2)` | As the axis's Rotate button held down so long |
-| `ANIMTRANSLATE axis seconds` | `mog.animtranslate("x", 1)` | As the axis's Translate button held down so long |
-| `ANIMZOOM IN\|OUT seconds` | `mog.animzoom("in", 1)` | As Zoom's `+` (`IN`) or `-` (`OUT`) held down so long |
+| `ANIMROTATE axis degrees` | `mog.animrotate("y", 90)` | Turn by so many degrees, frame by frame |
+| `ANIMTRANSLATE axis step` | `mog.animtranslate("x", 5)` | Move by so many Angstroms, frame by frame |
+| `ANIMZOOM IN\|OUT scale` | `mog.animzoom("in", 2)` | Zoom, frame by frame, until so many times bigger (`IN`) or smaller (`OUT`) |
+| `SLAB depth` | `mog.slab(5)` | Clip at once to a slab so many Angstroms either side of the display's centre (`0`: none) |
+| `ANIMSLAB depth` | `mog.animslab(5)` | The same, frame by frame |
 
-For the `ANIM` commands a negative time means the other way: the axis's
-`-` button, or `OUT` for `IN`. They are drawn as they go, at the
-animation's speed (`ANIMSPEED`), and move by the steps (`ROTSTEP`,
-`TRANSSTEP`, `MAGSTEP`) each frame.
+`ROTATE`, `TRANSLATE`, `ZOOM` and `SLAB` change the view in one step.
+The `ANIM` commands make the same change, drawn as it goes, a step each
+frame at the animation's speed (`ANIMSPEED`): equal steps, each no
+larger than the panel's buttons make (`ROTSTEP`, `TRANSSTEP`,
+`MAGSTEP`; for `ANIMSLAB`, as the Slab buttons' `-` and `+`, 0.9 times
+as deep a frame). So `ANIMROTATE Y 90` with a `ROTSTEP` of 15 turns in
+6 frames, at 10 frames a second taking 0.6 seconds, and ends where
+`ROTATE Y 90` would. A negative angle or step goes the other way.
+`ANIMZOOM IN 2` ends twice as big, `ANIMZOOM OUT 2` half the size. A
+slab is no thinner than 0.5 Angstroms; `ANIMSLAB` from no slab starts
+from the molecule's own depth, and `ANIMSLAB 0` goes out to it, then
+to none.
 
 ### The view
 
@@ -135,7 +145,7 @@ parameters as its arguments:
 mog.chain("H", "#FF8000")
 mog.depthcue(true)
 for i = 1, 3 do
-   mog.animrotate("y", 1.5)
+   mog.animrotate("y", 120)
 end
 mog.rotate("x", 90)
 mog.zoom(20)

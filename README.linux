@@ -222,7 +222,7 @@ panel's and status bar's colour).
          mog.depthcue(false)                 NODEPTHCUE
          mog.atom("CA", "#FF0000")           ATOM CA #FF0000
          mog.rotate("y", 30)                 ROTATE Y 30
-         mog.animrotate("y", 2)              ANIMROTATE Y 2
+         mog.animrotate("y", 90)             ANIMROTATE Y 90
          mog.command("ZONE A10 A20 #00FF00") a line as in a .def file
       docs/macros.md lists them all. The arguments are checked (how
       many, numbers for a keyword of numbers, true or false); an
@@ -246,11 +246,20 @@ panel's and status bar's colour).
       ROTATE axis degrees, TRANSLATE axis Angstroms and ZOOM percent
     (negative: smaller) turn, move or zoom the molecule (the group, in
     Move Group mode) at once; the axis is X, Y or Z, in either case.
-      ANIMROTATE axis seconds, ANIMTRANSLATE axis seconds and ANIMZOOM
-    IN|OUT seconds are as the panel's button held down so long, drawn
-    at the animation's speed (a negative time: the other way, the -
-    button). (main.c's LxKeyRotate() ... LxKeyAnimate();
-    LxControlHold(): src/gtk/mog_gtk.c; ctest mog_gtk.)
+      ANIMROTATE axis degrees, ANIMTRANSLATE axis Angstroms and
+    ANIMZOOM IN|OUT scale make the same change frame by frame, drawn
+    as it goes at the animation's speed (ANIMSPEED): equal steps, each
+    no larger than the panel's (ROTSTEP, TRANSSTEP, MAGSTEP), ending
+    where ROTATE, TRANSLATE or ZOOM would (ANIMZOOM IN 2 twice as big,
+    OUT 2 half the size; a negative angle or step the other way). They
+    said how long the button was held (seconds) before 29.12.26.
+      SLAB depth and ANIMSLAB depth set the panel's Slab (A each way
+    from the display's centre, at least 0.5; 0 for none), at once or
+    frame by frame as - and + do (0.9 times as deep a frame; from or
+    to none by way of the molecule's own depth), the Slab buttons
+    greyed as the slab then is. (main.c's LxKeyRotate() ...
+    LxKeyAnimate(); slab.c's LxKeySlab(); LxFrameWait():
+    src/gtk/mog_gtk.c; ctest mog_gtk.)
     (src/mogli/macros.c; LxMenuBarAdd(), LxShortcut(),
     LxDialogCheckList(), LxDialogAction(): src/gtk/mog_gtk.c; ctest
     mog_gtk. A script ticks a row with "check ROW 1", double-clicks it

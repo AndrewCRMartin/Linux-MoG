@@ -42,7 +42,7 @@
       mog.depthcue(false)               NODEPTHCUE
       mog.atom("CA", "#FF0000")         ATOM CA #FF0000
       mog.rotate("y", 30)               ROTATE Y 30
-      mog.animrotate("y", 2)            ANIMROTATE Y 2
+      mog.animrotate("y", 90)           ANIMROTATE Y 90
 
    A keyword with no parameters takes true or false: on or off (its
    pair, as NODEPTHCUE for DEPTHCUE; an error for one with no off).

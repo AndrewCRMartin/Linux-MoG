@@ -45,13 +45,13 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 48        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 50        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
                            ANIMSPEED, COLOUR, ROTATE, TRANSLATE,
-                           ZOOM, ANIMROTATE, ANIMTRANSLATE and
-                           ANIMZOOM */
+                           ZOOM, ANIMROTATE, ANIMTRANSLATE,
+                           ANIMZOOM, SLAB and ANIMSLAB */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -219,7 +219,7 @@ int  LxRunLua(const char *file);  /* a Lua macro (luamacro.c)            */
 void LxKeyRotate(int axis, double degrees);
 void LxKeyTranslate(int axis, double step);
 void LxKeyZoom(double factor);
-void LxKeyAnimate(int kind, int axis, double seconds);
+void LxKeyAnimate(int kind, int axis, double amount);
 void LxPreferences(void);
 extern int gDrawColour;
 extern int gDefaultDisplayWidth, gDefaultDisplayHeight;
@@ -287,6 +287,7 @@ void   LxSlabPanel(void);
 void   LxSlabButtons(void);
 int    LxSlabGadget(void *gadget);
 double LxSlabDepth(void);
+void   LxKeySlab(double depth, int animate);  /* SLAB, ANIMSLAB        */
 int    LxSlabbed(int j);
 double LxGLDepth(int j);
 /* Linux: Render > Surface (src/mogli/surface.c; 29.12.26 By: CLAUDE):

@@ -72,7 +72,6 @@ static void pump(void)
 /* The test script (MOG_GTK_SCRIPT; see "Test script" at the end) */
 static int    scripted = 0;           /* a script is running            */
 static int    hold_count = 0;         /* frames a scripted button holds */
-static double sHoldUntil = 0.0;       /* LxControlHold(): when it ends   */
 static char  *pend_file = NULL;       /* the next file chooser's answer */
 static GQueue pend_answers = G_QUEUE_INIT;  /* next messages' answers  */
 static GQueue pend_dialogs = G_QUEUE_INIT;  /* next dialogs' answers   */
@@ -2483,23 +2482,23 @@ static void frame_wait(void)
 #undef next
 
 /************************************************************************/
-/*>void LxControlHold(double seconds)
-   ----------------------------------
+/*>void LxFrameWait(void)
+   ----------------------
 *//**
 
-   \param[in]     seconds  How long a control button is to be held
-                           (0: no more)
+   For ANIMROTATE and the like (main.c's LxKeyAnimate(), slab.c's
+   LxKeySlab()), after each frame drawn: until the next frame is due
+   (the animation's speed, as a held panel button's), the window kept
+   alive meanwhile.
 
-   For ANIMROTATE and the like (main.c's LxKeyAnimate()): the next
-   panel button pressed (by its gadget) is held for so long, whatever
-   the mouse does.
-
--  28.12.26 Original   By: CLAUDE
+-  28.12.26 Original (LxControlHold())   By: CLAUDE
+-  29.12.26 LxFrameWait(), in place of LxControlHold(): the ANIM
+            keywords say how far, not how long
 */
-void LxControlHold(double seconds)
+void LxFrameWait(void)
 {
-   sHoldUntil = (seconds > 0.0) ? lx_seconds() + seconds : 0.0;
-   held       = (seconds > 0.0);
+   frame_wait();
+   pump();
 }
 
 void *lx_control_poll(void)
@@ -2507,15 +2506,7 @@ void *lx_control_poll(void)
    GdkDevice *dev;
    frame_wait();
    pump();
-   if(sHoldUntil > 0.0)                       /* LxControlHold()     */
-   {
-      if(lx_seconds() >= sHoldUntil)
-      {
-         held       = 0;
-         sHoldUntil = 0.0;
-      }
-   }
-   else if(hold_count > 0)                    /* a scripted press */
+   if(hold_count > 0)                         /* a scripted press */
    {
       if(--hold_count == 0) held = 0;
    }

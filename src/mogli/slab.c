@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       slab.c
 
-   \version    V1.0.0
+   \version    V1.1.0
    \date       29.12.26
    \brief      The control panel's Slab buttons: clipping in depth
 
@@ -54,19 +54,24 @@
    until it holds the whole molecule, where it is none again; O makes
    it none at once.
 
+   The keywords SLAB depth (at once) and ANIMSLAB depth (frame by frame
+   at the animation's speed, as - or + held would, until it is so deep)
+   set it too (LxKeySlab(); keywords.c): depth 0 for none.
+
 **************************************************************************
 
    Usage:
    ======
    LxSlabPanel() adds the buttons to the panel (main.c), LxSlabGadget()
    handles them; LxSlabDepth() gives the slab to the display
-   (LxGLDraw(), glview.c).
+   (LxGLDraw(), glview.c); LxKeySlab() does SLAB and ANIMSLAB.
 
 **************************************************************************
 
    Revision History:
    =================
 -  V1.0.0    29.12.26 Original   By: CLAUDE
+-  V1.1.0    29.12.26 SLAB and ANIMSLAB (LxKeySlab())
 
 *************************************************************************/
 /* Includes
@@ -83,6 +88,7 @@
 #define LX_SLAB_NONE   0.0           /* no slab: infinitely deep       */
 #define LX_SLAB_MIN    0.5           /* the thinnest (A each way)      */
 #define LX_SLAB_STEP   0.9           /* -'s change a frame (+'s 1/it)  */
+#define LX_SLAB_FRAMES 1000          /* ANIMSLAB's most frames         */
 
 /************************************************************************/
 /* Globals
@@ -263,6 +269,58 @@ int LxSlabGadget(void *gadget)
       return(FALSE);
    }
    return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxKeySlab(double depth, int animate)
+   -----------------------------------------
+*//**
+
+   \param[in]     depth    The slab wanted: A each way from the
+                           display's centre (no less than
+                           LX_SLAB_MIN); 0 (or less) for none
+   \param[in]     animate  FALSE: at once (SLAB); TRUE: frame by frame
+                           (ANIMSLAB)
+
+   SLAB and ANIMSLAB (keywords.c). ANIMSLAB goes from the slab there is
+   (the molecule's depth, if none) to the one wanted (the molecule's
+   depth, then none, for none) in equal steps of depth, a frame each
+   at the animation's speed (LxFrameWait()), none of them more than -
+   or + makes it (LX_SLAB_STEP), drawn as it goes. The buttons are
+   greyed as the slab then is. With no molecule, it is set at once.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxKeySlab(double depth, int animate)
+{
+   double want = (depth <= 0.0) ? LX_SLAB_NONE :
+                 (depth < LX_SLAB_MIN) ? LX_SLAB_MIN : depth,
+          from, to, factor;
+   int    frames, frame;
+
+   if(animate && NAtom > 0)
+   {
+      from   = (sSlab == LX_SLAB_NONE) ? molDepth() : sSlab;
+      to     = (want  == LX_SLAB_NONE) ? molDepth() : want;
+      frames = (int)ceil(fabs(log(to / from)) /
+                         -log(LX_SLAB_STEP) - 1.0e-9);
+      if(frames > LX_SLAB_FRAMES) frames = LX_SLAB_FRAMES;
+      factor = (frames > 0) ? pow(to / from, 1.0 / frames) : 1.0;
+      for(frame = 1; frame <= frames; frame++)
+      {
+         sSlab = from * pow(factor, (double)frame);
+         LxSlabButtons();
+         Display(0);
+         LxFrameWait();
+      }
+   }
+   sSlab = want;
+   LxSlabButtons();
+   if(animate && NAtom > 0)
+   {
+      Display(0);
+      EndDisplay();
+   }
 }
 
 /************************************************************************/

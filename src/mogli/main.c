@@ -480,6 +480,7 @@ static void LxPick(int x, int y)
    pixel. The buttons' step sizes are kept. +z is towards the viewer. */
 #define LX_DEG_PIXEL  0.5
 #define LX_ZOOM_PIXEL 0.01
+#define LX_ANIM_FRAMES 10000  /* LxKeyAnimate()'s most (29.12.26)      */
 static void LxRotate(int axis, double deg)
 {
    REAL ss = sinxrot, cs = cosxrot,
@@ -626,41 +627,57 @@ void LxKeyZoom(double factor)
 }
 
 /************************************************************************/
-/*>void LxKeyAnimate(int kind, int axis, double seconds)
-   -----------------------------------------------------
+/*>void LxKeyAnimate(int kind, int axis, double amount)
+   ----------------------------------------------------
 *//**
 
    \param[in]     kind     'r' (ANIMROTATE), 't' (ANIMTRANSLATE) or
                            'z' (ANIMZOOM)
-   \param[in]     axis     'x', 'y' or 'z'; for 'z', 'i' (IN) or 'o'
-                           (OUT)
-   \param[in]     seconds  How long; negative: the other way (the -
-                           button, or OUT for IN)
+   \param[in]     axis     'x', 'y' or 'z' (not for 'z')
+   \param[in]     amount   How far: degrees ('r'; + as the axis's +
+                           button turns), Angstroms ('t'), or how many
+                           times bigger at the end ('z'; 0.5: half
+                           the size)
 
-   As the panel's button held down for so long (keywords.c), drawn as
-   it goes, at the animation's speed.
+   ANIMROTATE and the like (keywords.c): the molecule (the group, in
+   Move Group mode) turned, moved or zoomed so far, a step a frame at
+   the animation's speed (LxFrameWait()), drawn as it goes: equal
+   steps, as many as it takes for none to be larger than the panel's
+   (rotstep, transstep, magstep), at most LX_ANIM_FRAMES.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 How far (amount), not how long: frame by frame at the
+            animation's speed, not by holding a panel button
 */
-void LxKeyAnimate(int kind, int axis, double seconds)
+void LxKeyAnimate(int kind, int axis, double amount)
 {
-   static struct Gadget *const rot[3][2] =
-      { { &XRot1Gadget, &XRot2Gadget }, { &YRot1Gadget, &YRot2Gadget },
-        { &ZRot1Gadget, &ZRot2Gadget } };
-   static struct Gadget *const trans[3][2] =
-      { { &XTrans1Gadget, &XTrans2Gadget },
-        { &YTrans1Gadget, &YTrans2Gadget },
-        { &ZTrans1Gadget, &ZTrans2Gadget } };
-   int back = (seconds < 0.0);
+   double total = amount, size, step;
+   int    frames, frame;
 
-   if(!NAtom || seconds == 0.0) return;
-   if(kind == 'z') back = (axis == 'o') != back;
-   LxControlHold(fabs(seconds));
+   if(!NAtom || (kind == 'z' ? amount <= 0.0 : amount == 0.0)) return;
    if(kind == 'z')
-      LxGadget(back ? (void *)&ReduceGadget : (void *)&MagnifyGadget);
+   {
+      total = log(amount);
+      size  = fabs(log(magstep));
+   }
    else
-      LxGadget((kind == 'r' ? rot : trans)[axis - 'x'][back]);
-   LxControlHold(0.0);
+   {
+      size  = (kind == 'r') ? rotstep : transstep;
+   }
+   if(size <= 1.0e-6) size = 1.0e-6;
+   frames = (int)ceil(fabs(total) / size - 1.0e-9);
+   if(frames < 1)              frames = 1;
+   if(frames > LX_ANIM_FRAMES) frames = LX_ANIM_FRAMES;
+   step = total / frames;
+   for(frame = 0; frame < frames; frame++)
+   {
+      if(kind == 'r')      LxKeyRotate(axis, step);
+      else if(kind == 't') LxKeyTranslate(axis, step);
+      else                 LxKeyZoom(exp(step));
+      Display(0);
+      LxFrameWait();
+   }
+   EndDisplay();
 }
 
 static void LxQuit(void)
