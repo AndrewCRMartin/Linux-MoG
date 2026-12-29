@@ -700,6 +700,11 @@ panel's and status bar's colour).
     are not drawn, labelled, picked or plotted, nor their bonds drawn,
     in the same way (LX_HIDE() covers both; ctest companions_gtk: with
     one water of each name added, the picture is the protein's alone).
+  - A click on an atom (none of Calculate's measurements ticked, nor a
+    command waiting for atoms) labels it, as on the Amiga; a second
+    click on a labelled atom now takes its label off (29.12.26; with
+    Calculate > Coordinates ticked, the coordinates are given both
+    times). (PickAtom(), src/mogli/rou2a.c; ctest mog_gtk.)
   - Calculate > Distance, Angle and Torsion are ticks, one at a time
     (choosing one unticks the others), and stay on until chosen again.
     While one is ticked, clicks in the display pick its atoms (2, 3 or

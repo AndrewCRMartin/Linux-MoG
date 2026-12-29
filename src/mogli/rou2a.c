@@ -719,6 +719,8 @@ DisplayLabels(void)
    29.12.26 Linux: the coordinates a result (LxResult(): the status bar
             or Display > Popout Results' window), with the atom's label
             By: CLAUDE
+   29.12.26 Linux: a click on an atom already labelled removes its
+            label (the coordinates still given)   By: CLAUDE
 */
 PickAtom(int mousex,
          int mousey)
@@ -734,8 +736,8 @@ PickAtom(int mousex,
          (mol[j].dispy > mousey-6) &&
          (mol[j].dispy < mousey+6))
       {  /* We've found an atom, so display its label */
-         mol[j].label = 1;
-         RefreshDisplay(0);
+         mol[j].label = !mol[j].label;   /* Linux: clicked again, off  */
+         RefreshDisplay(!mol[j].label);  /* erased first if it is off  */
 
          if(showcoords)
          {  /* Linux: the coordinates a result, with the atom's label  */

@@ -1920,6 +1920,23 @@ res() { grep '^RESULTS: \(open\|closed\)' pop.out | sed -n "${1}p"; }
    fail "Popout Results: not 1000 lines kept"
 rm -f pop.txt pop.out
 
+# A click on an atom labels it; a second click on it takes the label
+# off (the picture as before), in Calculate > Coordinates mode too (the
+# coordinates given both times)
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'png lb0.png' 'click 114 31' 'png lb1.png' 'click 114 31' \
+   'png lb2.png' 'menu Calculate/Coordinates' 'click 114 31' \
+   'png lb3.png' 'click 114 31' 'png lb4.png' 'quit 0' > lb.txt
+prun lb.txt > lb.out || fail "label toggle run"
+[ "$(diff lb0.png lb1.png)" -gt 20 ] &&
+   [ "$(diff lb0.png lb2.png)" -le 20 ] &&
+   [ "$(diff lb1.png lb3.png)" -le 20 ] &&
+   [ "$(diff lb0.png lb4.png)" -le 20 ] ||
+   fail "a second click does not take the label off"
+[ "$(grep -c '^RESULT: status: Bu 1-C1 Coordinates: ' lb.out)" = 2 ] ||
+   fail "label toggle: the coordinates not given both times"
+rm -f lb.txt lb.out lb0.png lb1.png lb2.png lb3.png lb4.png
+
 # The Escape key cancels picking atoms: Calculate's Torsion (a tick:
 # the atoms picked so far dropped, the tick off), and those that wait
 # for their atoms (Modify > Torsion, Make Bond, Centre on atom, Change
