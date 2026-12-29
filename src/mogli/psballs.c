@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.3.0
-   \date       27.12.26
+   \version    V1.4.0
+   \date       29.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -43,12 +43,13 @@
    is a cross), with the CA traces' links as bonds.
 
    Each sphere is a radial shading (PostScript's shfill, LanguageLevel
-   3), lit from the upper left as on the display: from a highlight to
-   its colour to a dark rim. In the PDF plot and PostScript > Colour
-   they are in the screen's colours (darker if behind, with depth
-   cueing), as are Ball and Stick's bonds; on PostScript's white paper
-   each sphere is outlined in black too, so that light ones (white
-   carbons) show, and a near-white bond is black. PostScript > Black &
+   3), lit as on the display (Render > Spacefill Style: lighting.c):
+   from a highlight towards the light to its colour to a dark rim. In
+   the PDF plot and PostScript > Colour they are in the screen's
+   colours (darker if behind, with depth cueing), as are Ball and
+   Stick's bonds; on PostScript's white paper each sphere is outlined
+   in black too, so that light ones (white carbons) show, and a
+   near-white bond is black. PostScript > Black &
    White's are white shaded to grey, outlined in black, their bonds
    black.
    With no depth buffer on paper, the spheres and bond halves are
@@ -75,6 +76,8 @@
                       Wireframe atoms among the others (their bonds
                       from their centres, a cross if unbonded), and the
                       CA traces' links
+-  V1.4.0    29.12.26 The spheres lit by Render > Spacefill Style's
+                      settings   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -237,30 +240,43 @@ int LxNearWhite(const double c[3])
 -  27.12.26 In colour for PostScript too (was white to grey)
 -  27.12.26 style for paper: grey again for Black & White
 -  27.12.26 LxCueDepth(): Gradual dimming too
+-  29.12.26 Render > Spacefill Style's lighting
 */
 static void psSphere(int j, double ppa, int style)
 {
    char   buf[1024];
    double x, y, r = LxBallRadius(j) * ppa,
           c[3],
-          hi[3], lo[3];
-   int    k;
+          hi[3], lo[3],
+          light[3], shine, dark;
+   int    k, shininess, ambient, lr, ud;
 
    if(style == LX_PLOT_MONO)
       c[0] = c[1] = c[2] = 1.0;
    else
       rgb(LxCueDepth(LxBallColour(j), mol[j].z), c);
+   /* Spacefill Style's lighting (lighting.c): the highlight's
+      whiteness by the shininess, the rim's darkness by the ambient
+      light, the highlight towards the light (0.6, 0.25 and up and to
+      the left at first, as before 29.12.26)
+   */
+   LxGetLighting(&shininess, &ambient, &lr, &ud);
+   LxLightDirection(light);
+   shine = 0.012 * shininess;
+   if(shine > 1.0) shine = 1.0;
+   dark  = ambient / 100.0 + ((style == LX_PLOT_MONO) ? 0.2 : 0.0);
+   if(dark > 1.0) dark = 1.0;
    for(k = 0; k < 3; k++)
    {
-      hi[k] = 0.4 * c[k] + 0.6;
-      lo[k] = (style == LX_PLOT_MONO) ? 0.45 * c[k] : 0.25 * c[k];
+      hi[k] = c[k] + shine * (1.0 - c[k]);
+      lo[k] = dark * c[k];
    }
    atomPoints(j, &x, &y);
 
    snprintf(buf, sizeof(buf),
             "gsave %.6g %.6g translate %.6g dup scale\n"
             "<< /ShadingType 3 /ColorSpace /DeviceRGB "
-            "/Coords [-0.35 0.35 0 0 0 1]\n"
+            "/Coords [%.4g %.4g 0 0 0 1]\n"
             "   /Function << /FunctionType 3 /Domain [0 1] "
             "/Bounds [0.3] /Encode [0 1 0 1]\n"
             "      /Functions [<< /FunctionType 2 /Domain [0 1] "
@@ -268,7 +284,8 @@ static void psSphere(int j, double ppa, int style)
             "                  << /FunctionType 2 /Domain [0 1] "
             "/N 1 /C0 [%.6g %.6g %.6g] /C1 [%.6g %.6g %.6g] >>] >>\n"
             ">> shfill\n",
-            x, y, r, hi[0], hi[1], hi[2], c[0], c[1], c[2],
+            x, y, r, 1.04 * light[0], 0.83 * light[1],
+            hi[0], hi[1], hi[2], c[0], c[1], c[2],
             c[0], c[1], c[2], lo[0], lo[1], lo[2]);
    myputs(PSFile, buf);
    if(style != LX_PLOT_SCREEN)       /* outlined, on white paper      */

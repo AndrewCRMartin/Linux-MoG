@@ -264,8 +264,8 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # macros (luamacro.c),
 # Display > Recentre
 # (recentre.c), Render > Set Style (setstyle.c), Render > Surface
-# (surface.c), the panel's Slab (slab.c) and the view with OpenGL
-# (glview.c).
+# (surface.c), the panel's Slab (slab.c), Render > Spacefill Style
+# (lighting.c) and the view with OpenGL (glview.c).
 # ---------------------------------------------------------------------
 add_executable(mogli
     ${MOG_SRC_DIR}/main.c
@@ -293,6 +293,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/psballs.c
     ${MOG_SRC_DIR}/surface.c
     ${MOG_SRC_DIR}/slab.c
+    ${MOG_SRC_DIR}/lighting.c
     ${MOG_SRC_DIR}/glview.c)
 target_include_directories(mogli PRIVATE ${MOG_SRC_DIR})
 # Lua macros (luamacro.c)

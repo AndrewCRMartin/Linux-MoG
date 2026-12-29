@@ -576,6 +576,24 @@ panel's and status bar's colour).
     CPK, a CA backbone, a residue type, an atom type with a wildcard,
     the order of the rows, Atom Selection, Reset, Display As and the
     messages for a chain with no atoms and a zone in two chains.)
+  - Render > Spacefill Style (after Set Style): a requester for how
+    OpenGL lights the spheres of Display As CPK (Spacefill) and Ball
+    and Stick, and with them the bonds and Render > Surface: Shininess
+    (0 to 100%: matt to a bright, small highlight; 50), Ambient light
+    (0 to 100%: how bright the side away from the light is; 25) and
+    the direct light's position (degrees right, negative left, and up,
+    negative down, each -90 to 90; -22 and 25: from the upper left, as
+    before). OK or Apply redraws the display; Cancel puts the lighting
+    back as it was when the requester was opened, even after Apply;
+    Reset sets the sliders to those defaults. The commands SHININESS,
+    AMBIENTLIGHT and LIGHTPOSITION (mog.shininess() and the like in
+    Lua) set them too, and File > Preferences keeps them (its Spacefill
+    rows, one Reset for all four). The PostScript and PDF plots'
+    spheres follow them as their radial shading can: the highlight's
+    whiteness, the rim's darkness and the highlight towards the light.
+    (src/mogli/lighting.c; the shaders' uniforms, lx_gl_lighting(),
+    src/gtk/mog_gl.c; psballs.c; ctest mog_gtk.) Sliders below zero
+    now show and give their value (it was rounded towards zero).
   - Render > Surface (after Set Style): a requester choosing a surface
     around the atoms shown (not hidden by Atom Selection, Hydrogens,
     Waters or Set Style): None, Van der Waals (the atoms' spheres, of

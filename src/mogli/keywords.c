@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       28.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -39,8 +39,8 @@
    Interpret(); its User(), UserInit() and UserCleanup(), for code of
    the user's own linked into MoG, are no more), without the Amiga's
    PEN, LINK, 3DLOOK, HAM, EHB and NOLACE; with ROTATE, TRANSLATE,
-   ZOOM, ANIMROTATE, ANIMTRANSLATE, ANIMZOOM, SLAB, ANIMSLAB and
-   RESETVIEW.
+   ZOOM, ANIMROTATE, ANIMTRANSLATE, ANIMZOOM, SLAB, ANIMSLAB,
+   RESETVIEW, SHININESS, AMBIENTLIGHT and LIGHTPOSITION.
 
    SetupParser() makes keywords[], for parse(), with MAKEKEY(), as the
    Amiga's did; sActions[] says what each does. Each Lua macro's
@@ -74,6 +74,7 @@
                       far, not how long; SLAB and ANIMSLAB
 -  V1.1.1    29.12.26 Escape stops a macro file (Interpret())
 -  V1.2.0    29.12.26 RESETVIEW
+-  V1.3.0    29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 
 *************************************************************************/
 /* Includes
@@ -105,7 +106,8 @@ enum
    KW_NODISPOSE, KW_RENUMBER, KW_NORENUMBER, KW_MAXBOND, KW_DIMMING,
    KW_DIMSTYLE, KW_BALLRADIUS, KW_STICKRADIUS, KW_ANIMSPEED, KW_ROTATE,
    KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
-   KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_COUNT
+   KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
+   KW_LIGHTPOSITION, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
@@ -140,6 +142,7 @@ static int doMove(int key, int on, int setup);
 static int doAnimate(int key, int on, int setup);
 static int doSlab(int key, int on, int setup);
 static int doResetView(int key, int on, int setup);
+static int doLighting(int key, int on, int setup);
 
 /************************************************************************/
 /* Globals
@@ -197,7 +200,10 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_ANIMZOOM]      = { KW_ON_ONLY,    doAnimate    },
    [KW_SLAB]          = { KW_ON_ONLY,    doSlab       },
    [KW_ANIMSLAB]      = { KW_ON_ONLY,    doSlab       },
-   [KW_RESETVIEW]     = { KW_ON_ONLY,    doResetView  }
+   [KW_RESETVIEW]     = { KW_ON_ONLY,    doResetView  },
+   [KW_SHININESS]     = { KW_ON_ONLY,    doLighting   },
+   [KW_AMBIENTLIGHT]  = { KW_ON_ONLY,    doLighting   },
+   [KW_LIGHTPOSITION] = { KW_ON_ONLY,    doLighting   }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -734,6 +740,45 @@ static int doResetView(int key, int on, int setup)
 }
 
 /************************************************************************/
+/*>static int doLighting(int key, int on, int setup)
+   -------------------------------------------------
+*//**
+
+   \param[in]     key      SHININESS (%), AMBIENTLIGHT (%) or
+                           LIGHTPOSITION (degrees right, then up)
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 FALSE if a value is out of its range
+
+   Render > Spacefill Style's settings (LxSetLighting(), lighting.c):
+   the percentages 0 to 100, the angles -90 to 90.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static int doLighting(int key, int on, int setup)
+{
+   int shine, ambient, lr, ud;
+
+   (void)on; (void)setup;
+   LxGetLighting(&shine, &ambient, &lr, &ud);
+   if(key == KW_LIGHTPOSITION)
+   {
+      if(fabs(floatparam[0]) > LX_LIGHT_MAX ||
+         fabs(floatparam[1]) > LX_LIGHT_MAX)
+         return(keywordError("each angle must be -90 to 90"));
+      LxSetLighting(shine, ambient, floatparam[0], floatparam[1]);
+      return(TRUE);
+   }
+   if(floatparam[0] < 0.0 || floatparam[0] > 100.0)
+      return(keywordError("the percentage must be 0 to 100"));
+   if(key == KW_SHININESS)
+      LxSetLighting(floatparam[0], ambient, lr, ud);
+   else
+      LxSetLighting(shine, floatparam[0], lr, ud);
+   return(TRUE);
+}
+
+/************************************************************************/
 /*>int SetupParser(void)
    ---------------------
 *//**
@@ -773,6 +818,7 @@ int SetupParser(void)
             ROTATE ... ANIMZOOM   By: CLAUDE
 -  29.12.26 SLAB and ANIMSLAB
 -  29.12.26 RESETVIEW
+-  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 */
 static void makeKeywords(void)
 {
@@ -832,6 +878,9 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_SLAB],          "SLAB",           NUMBER,1);
    MAKEKEY(keywords[KW_ANIMSLAB],      "ANIMSLAB",       NUMBER,1);
    MAKEKEY(keywords[KW_RESETVIEW],     "RESETVIEW",      NUMBER,0);
+   MAKEKEY(keywords[KW_SHININESS],     "SHININESS",      NUMBER,1);
+   MAKEKEY(keywords[KW_AMBIENTLIGHT],  "AMBIENTLIGHT",   NUMBER,1);
+   MAKEKEY(keywords[KW_LIGHTPOSITION], "LIGHTPOSITION",  NUMBER,2);
 }
 
 /************************************************************************/

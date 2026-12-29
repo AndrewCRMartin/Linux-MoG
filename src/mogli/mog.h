@@ -45,14 +45,15 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 51        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 54        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
                            ANIMSPEED, COLOUR, ROTATE, TRANSLATE,
                            ZOOM, ANIMROTATE, ANIMTRANSLATE,
-                           ANIMZOOM, SLAB, ANIMSLAB and
-                           RESETVIEW */
+                           ANIMZOOM, SLAB, ANIMSLAB,
+                           RESETVIEW, SHININESS, AMBIENTLIGHT and
+                           LIGHTPOSITION */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -240,6 +241,21 @@ int  LxAtomTypeColour(int j);
 */
 #define LX_ATOMTYPE (-1)
 void LxRecentre(void);         /* Display > Recentre (recentre.c)        */
+/* Render > Spacefill Style (lighting.c; 29.12.26 By: CLAUDE): the
+   spheres', bonds' and surface's lighting: shininess and ambient light
+   (%), the direct light's direction (degrees right and up, at most
+   LX_LIGHT_MAX each way)
+*/
+#define LX_SHININESS_DEFAULT 50
+#define LX_AMBIENT_DEFAULT   25
+#define LX_LIGHT_LR_DEFAULT  (-22)
+#define LX_LIGHT_UD_DEFAULT  25
+#define LX_LIGHT_MAX         90
+void LxSpacefillStyle(void);
+void LxSetLighting(double shine, double ambient, double lr, double ud);
+void LxGetLighting(int *shine, int *ambient, int *lr, int *ud);
+void LxLightDirection(double light[3]);
+void LxLightingApply(void);
 void LxResetView(void);        /* Display > Reset View (recentre.c)    */
 int  LxResetViewKey(void);     /* RESETVIEW (recentre.c)               */
 void LxInitialView(void);      /* the view as read (rou2a.c)           */

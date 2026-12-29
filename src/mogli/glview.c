@@ -456,6 +456,7 @@ int LxGLDraw(struct RastPort *ras_p)
    glCueRange();                 /* Gradual dimming               */
    LxSurfaceScene();             /* Render > Surface (29.12.26)        */
    lx_gl_slab(LxSlabDepth());    /* the panel's Slab (29.12.26)        */
+   LxLightingApply();            /* Spacefill Style (29.12.26)         */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);

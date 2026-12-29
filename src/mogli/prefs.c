@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.1.0
-   \date       28.12.26
+   \version    V1.2.0
+   \date       29.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -50,6 +50,8 @@
                    or STEP
       ROTSTEP, TRANSSTEP, MAGSTEP   the steps (degrees, units, x)
       BALLRADIUS, STICKRADIUS       Ball and Stick's radii (A)
+      SHININESS, AMBIENTLIGHT, LIGHTPOSITION
+                   Render > Spacefill Style's lighting (lighting.c)
 
    The requester shows these defaults: hard-coded (main.c and
    others), then as the file sets them. A Reset button gives back a
@@ -74,6 +76,8 @@
 -  V1.1.0    28.12.26 Depth cueing on at the start; the colours'
                       defaults black, green and white, not pens
                       By: CLAUDE
+-  V1.2.0    29.12.26 Spacefill: shininess, ambient light and the
+                      light's position   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -120,7 +124,9 @@ typedef struct
           back, draw, label,         /* colours                        */
           family, style, size,       /* the labels' font               */
           depthcue, dimming, gradual,
-          ball, stick;               /* hundredths of an A             */
+          ball, stick,               /* hundredths of an A             */
+          shine, ambient,            /* Spacefill Style's (%)          */
+          lightLR, lightUD;          /* its light (degrees)            */
    double rot, trans, mag;
 }  LXPREFS;
 
@@ -142,7 +148,8 @@ static const char *const sKeywords[] =
    "ANIMSPEED", "DISPLAY", "BACKCOLOUR", "COLOUR", "LABELPEN",
    "LABELFONT", "LABELSIZE", "DEPTHCUE", "NODEPTHCUE", "DIMMING",
    "DIMSTYLE", "ROTSTEP",
-   "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", NULL
+   "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", "SHININESS",
+   "AMBIENTLIGHT", "LIGHTPOSITION", NULL
 };
 #define LX_PREFS_HEAD1 "! MoGLi preferences (File > Preferences); " \
                        "as mog.def"
@@ -166,6 +173,8 @@ static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
                            char *height);
 static void addLabelRows(LxDialog *d, LXPREFS *prefs);
 static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER]);
+static void addSpacefillRows(LxDialog *d, LXPREFS *prefs);
+static void resetLighting(LxDialog *d, void *data);
 static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
                       const char *width, const char *height);
 static void applyColours(const LXPREFS *now, const LXPREFS *old);
@@ -183,6 +192,7 @@ static int  prefsDialog(LXPREFS *prefs);
                            are known only when the display is open)
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 Spacefill Style's lighting
 */
 static void currentPrefs(LXPREFS *prefs)
 {
@@ -202,6 +212,8 @@ static void currentPrefs(LXPREFS *prefs)
    prefs->rot     = rotstep;
    prefs->trans   = transstep;
    prefs->mag     = magstep;
+   LxGetLighting(&prefs->shine, &prefs->ambient, &prefs->lightLR,
+                 &prefs->lightUD);
 }
 
 /************************************************************************/
@@ -279,6 +291,7 @@ static int ourLine(const char *line)
    Writes the heading and a line for each of sKeywords.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 */
 static void writePrefs(FILE *fp, const LXPREFS *prefs)
 {
@@ -300,6 +313,9 @@ static void writePrefs(FILE *fp, const LXPREFS *prefs)
    fprintf(fp, "MAGSTEP     %g\n", prefs->mag);
    fprintf(fp, "BALLRADIUS  %.2f\n", LX_UNCENTI(prefs->ball));
    fprintf(fp, "STICKRADIUS %.2f\n", LX_UNCENTI(prefs->stick));
+   fprintf(fp, "SHININESS   %d\n", prefs->shine);
+   fprintf(fp, "AMBIENTLIGHT %d\n", prefs->ambient);
+   fprintf(fp, "LIGHTPOSITION %d %d\n", prefs->lightLR, prefs->lightUD);
 }
 
 /************************************************************************/
@@ -584,6 +600,65 @@ static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER])
 }
 
 /************************************************************************/
+/*>static void resetLighting(LxDialog *d, void *data)
+   --------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     The Spacefill heading's first slider's
+                           entry number (an int)
+
+   The Spacefill rows' Reset: shininess 50%, ambient light 25%, the
+   light 22 degrees left and 25 up.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void resetLighting(LxDialog *d, void *data)
+{
+   static const int values[4] = {LX_SHININESS_DEFAULT,
+                                 LX_AMBIENT_DEFAULT,
+                                 LX_LIGHT_LR_DEFAULT,
+                                 LX_LIGHT_UD_DEFAULT};
+   char text[LX_NUMBER];
+   int  entry = GPOINTER_TO_INT(data), i;
+
+   for(i = 0; i < 4; i++)
+   {
+      sprintf(text, "%d", values[i]);
+      LxDialogSet(d, entry + i, text);
+   }
+}
+
+/************************************************************************/
+/*>static void addSpacefillRows(LxDialog *d, LXPREFS *prefs)
+   ---------------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
+
+   The Spacefill heading's rows (Render > Spacefill Style's):
+   Shininess, Ambient light and the light's Right and Up (entries 15
+   to 18), a Reset for them all on the last.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void addSpacefillRows(LxDialog *d, LXPREFS *prefs)
+{
+   int first;
+
+   lx_dialog_heading(d, "Spacefill");
+   first = lx_dialog_scale(d, "Shininess:", &prefs->shine, 0, 100,
+                           "%");
+   lx_dialog_scale(d, "Ambient light:", &prefs->ambient, 0, 100, "%");
+   lx_dialog_scale(d, "Light right (- left):", &prefs->lightLR,
+                   -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
+   lx_dialog_scale(d, "Light up (- down):", &prefs->lightUD,
+                   -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
+   LxDialogResetButton(d, resetLighting, GINT_TO_POINTER(first));
+}
+
+/************************************************************************/
 /*>static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
                          const char *width, const char *height)
    ---------------------------------------------------------------
@@ -671,6 +746,7 @@ static void applyColours(const LXPREFS *now, const LXPREFS *old)
    are), and the display is redrawn.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 Spacefill Style's lighting
 */
 static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 {
@@ -706,6 +782,10 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
       LxSizesChanged();
    if(now->width != old->width || now->height != old->height)
       LxSetDisplaySize(now->width, now->height);
+   if(now->shine   != old->shine   || now->ambient != old->ambient ||
+      now->lightLR != old->lightLR || now->lightUD != old->lightUD)
+      LxSetLighting(now->shine, now->ambient, now->lightLR,
+                    now->lightUD);
    RefreshDisplay(TRUE);
 }
 
@@ -720,9 +800,10 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 
    The requester: Animation's Speed (entry 0), then the Display,
    Labels, Depth cueing (On at the start, toggle 0; Dimming, entry
-   11; Gradual dimming, toggle 1) and Steps headings' rows.
+   11; Gradual dimming, toggle 1), Steps and Spacefill headings' rows.
 
 -  28.12.26 Original   By: CLAUDE
+-  29.12.26 Spacefill
 */
 static int prefsDialog(LXPREFS *prefs)
 {
@@ -750,6 +831,7 @@ static int prefsDialog(LXPREFS *prefs)
    lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0, 100, "%");
    lx_dialog_toggle(d, "Gradual dimming", &prefs->gradual, -1, -1);
    addStepRows(d, steps);
+   addSpacefillRows(d, prefs);
    sChanged = FALSE;
    LxDialogOnChange(d, prefsChanged, NULL);
    saved = (lx_dialog_run(d, "_OK", NULL) == LX_OK && sChanged);

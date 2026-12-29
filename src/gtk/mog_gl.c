@@ -72,6 +72,14 @@ static int                      sSurfN        = 0,
                                 sSurfNTri     = 0,
                                 sSurfUploaded = 0;
 static float              sSlab         = 0.0f;  /* lx_gl_slab()       */
+/* lx_gl_lighting(): the ambient light's share, the highlight's
+   strength and exponent, the direct light's direction (29.12.26)
+*/
+static float               sAmbient      = 0.25f,
+                           sShine        = 0.4f,
+                           sSpExp        = 40.0f,
+                           sLight[3]     = {-0.3363f, 0.4204f, 0.8408f};
+static void setLighting(GLuint shaders);
 static float              sSurfOpacity  = 1.0f,
                           sSurfH        = 1.0f;
 
@@ -193,13 +201,17 @@ static const char *vs_src =
    screen; y down). Each lit from the upper left and in front
    (diffuse, with some ambient, and a highlight), at the depth of its
    surface there. With a slab (lx_gl_slab()), none outside it: a
-   sphere or cylinder cut by its front shows a flat face there
+   sphere or cylinder cut by its front shows a flat face there. The
+   light: lx_gl_lighting()'s (Render > Spacefill Style)
    27.12.26 Cylinders (By: CLAUDE)
    29.12.26 The slab (By: CLAUDE)
+   29.12.26 The lighting a uniform's (By: CLAUDE)
 */
 static const char *fs_src =
    "#version 150\n"
    "uniform float slab;\n"
+   "uniform vec3  light;\n"
+   "uniform float ambient, shine, spexp;\n"
    "in vec3 c;\n"
    "in vec2 uv;\n"
    "in float vz;\n"
@@ -220,11 +232,12 @@ static const char *fs_src =
    "      }\n"
    "      else n = vec3(uv.x, -uv.y, sqrt(1.0 - r2));\n"
    "      float zs = z + n.z * rad;\n"
-   "      vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
-   "      float d  = max(dot(n, l), 0.0);\n"
-   "      float sp = pow(max(dot(n, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
-   "                         0.0), 40.0);\n"
-   "      colour = vec4(c * (0.25 + 0.75 * d) + vec3(0.4 * sp), 1.0);\n"
+   "      float d  = max(dot(n, light), 0.0);\n"
+   "      float sp = pow(max(dot(n, normalize(light +\n"
+   "                                          vec3(0.0, 0.0, 1.0))),\n"
+   "                         0.0), spexp);\n"
+   "      colour = vec4(c * (ambient + (1.0 - ambient) * d) +\n"
+   "                    vec3(shine * sp), 1.0);\n"
    "      if(slab > 0.0)\n"
    "      {\n"
    "         if(zs < -slab || z - n.z * rad > slab) discard;\n"
@@ -285,10 +298,13 @@ static const char *svs_src =
    (lx_gl_slab()), but all behind it, so that a slab shows the inside
    of the surface behind the atoms in it, cut away
    29.12.26 Original (By: CLAUDE)
+   29.12.26 The lighting a uniform's (By: CLAUDE)
 */
 static const char *sfs_src =
    "#version 150\n"
    "uniform float alpha, slab;\n"
+   "uniform vec3  light;\n"
+   "uniform float ambient, shine, spexp;\n"
    "in vec3 c;\n"
    "in vec3 n;\n"
    "in float sz;\n"
@@ -303,12 +319,12 @@ static const char *sfs_src =
    "      nn = -nn;\n"
    "      inside = 0.7;\n"
    "   }\n"
-   "   vec3  l  = normalize(vec3(-0.4, 0.5, 1.0));\n"
-   "   float d  = max(dot(nn, l), 0.0);\n"
-   "   float sp = pow(max(dot(nn, normalize(l + vec3(0.0, 0.0, 1.0))),\n"
-   "                      0.0), 40.0);\n"
-   "   colour = vec4(inside * (c * (0.25 + 0.75 * d) + vec3(0.4 * sp)),\n"
-   "                 alpha);\n"
+   "   float d  = max(dot(nn, light), 0.0);\n"
+   "   float sp = pow(max(dot(nn, normalize(light +\n"
+   "                                        vec3(0.0, 0.0, 1.0))),\n"
+   "                      0.0), spexp);\n"
+   "   colour = vec4(inside * (c * (ambient + (1.0 - ambient) * d) +\n"
+   "                           vec3(shine * sp)), alpha);\n"
    "}\n";
 
 /* The overlay: a texture over the whole display, row 0 at the top */
@@ -495,6 +511,7 @@ static void surfaceUniforms(int lw, int lh)
    glUniform2f(glGetUniformLocation(sp, "size"), (float)lw, (float)lh);
    glUniform1f(glGetUniformLocation(sp, "alpha"), sSurfOpacity);
    glUniform1f(glGetUniformLocation(sp, "slab"),  sSlab);
+   setLighting(sp);
 }
 
 /************************************************************************/
@@ -580,6 +597,7 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
    glUniform1f(glGetUniformLocation(prog, "slab"), sSlab);
+   setLighting(prog);
    /* nearer over further (spheres where they meet, bonds inside them) */
    glEnable(GL_DEPTH_TEST);
    glDepthFunc(GL_LEQUAL);
@@ -866,6 +884,58 @@ void lx_gl_surface(const LxGLSurfaceVertex *v, int n,
    sSurfN        = (v && tri) ? n : 0;
    sSurfNTri     = (v && tri) ? nTri : 0;
    sSurfUploaded = 0;
+}
+
+/************************************************************************/
+/*>void lx_gl_lighting(double ambient, double shine, double exponent,
+                       const double light[3])
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     ambient  The ambient light's share of a colour (0 to
+                           1)
+   \param[in]     shine    The highlight's strength (0: none)
+   \param[in]     exponent Its sharpness (larger: smaller)
+   \param[in]     light    The direct light's direction, towards it
+                           (x right, y up, z towards the viewer)
+
+   For the next draw (mog_gtk.h; Render > Spacefill Style, lighting.c).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void lx_gl_lighting(double ambient, double shine, double exponent,
+                    const double light[3])
+{
+   double length = sqrt(light[0] * light[0] + light[1] * light[1] +
+                        light[2] * light[2]);
+   int    i;
+
+   sAmbient = (float)ambient;
+   sShine   = (float)shine;
+   sSpExp   = (float)(exponent > 1.0 ? exponent : 1.0);
+   for(i = 0; i < 3 && length > 0.0; i++)
+      sLight[i] = (float)(light[i] / length);
+}
+
+/************************************************************************/
+/*>static void setLighting(GLuint shaders)
+   ---------------------------------------
+*//**
+
+   \param[in]     shaders  The spheres' and bonds' or the surface's
+                           shaders, in use
+
+   Their lighting's uniforms, lx_gl_lighting()'s.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void setLighting(GLuint shaders)
+{
+   glUniform3f(glGetUniformLocation(shaders, "light"),
+               sLight[0], sLight[1], sLight[2]);
+   glUniform1f(glGetUniformLocation(shaders, "ambient"), sAmbient);
+   glUniform1f(glGetUniformLocation(shaders, "shine"),   sShine);
+   glUniform1f(glGetUniformLocation(shaders, "spexp"),   sSpExp);
 }
 
 /************************************************************************/

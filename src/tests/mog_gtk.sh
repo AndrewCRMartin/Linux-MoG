@@ -368,6 +368,48 @@ rvview() { awk -v n="$1" '/^VIEW: OpenGL/{k++} k==n && /^VIEW: [0-9]/' \
    fail "Reset View in Move Group: $(grep 'Reset View\|Move Group or' rv.out)"
 rm -f rv.lua rv.def rv.txt rv.out rv0.png rv1.png
 
+# Render > Spacefill Style: CPK's spheres lit otherwise by its sliders
+# (shininess, ambient light, the light's position) and by SHININESS,
+# AMBIENTLIGHT and LIGHTPOSITION; Cancel after Apply puts it back as
+# it was; Reset gives the defaults; mog.shininess() and the like back to
+# the defaults give the first picture again; a value out of range is
+# an error
+printf 'SHININESS 0\nAMBIENTLIGHT 60\nLIGHTPOSITION 45 -30\n' > sf.def
+printf 'mog.shininess(50)\nmog.ambientlight(25)\n' > sf.lua
+printf 'mog.lightposition(-22, 25)\n' >> sf.lua
+printf 'LIGHTPOSITION 100 0\nSHININESS 101\n' > sfbad.def
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Render/Display As/CPK' 'png sf0.png' 'entry 0 100' \
+   'entry 2 60' 'dialog ok' 'menu Render/Spacefill Style' 'png sf1.png' \
+   'entry 0 0' 'entry 1 90' 'dialog apply' 'dialog cancel' \
+   'menu Render/Spacefill Style' 'png sf5.png' \
+   'file sf.def' 'menu Macros/Run' 'png sf2.png' 'action Reset' \
+   'dialog ok' 'menu Render/Spacefill Style' 'png sf6.png' 'file sf.lua' \
+   'menu Macros/Run' 'png sf3.png' 'file sfbad.def' 'menu Macros/Run' \
+   'png sf4.png' 'quit 0' > sf.txt
+MOG_GTK_SCRIPT=sf.txt timeout 60 "$PROG" > sf.out 2>&1 ||
+   fail "Spacefill Style run"
+grep -qx 'DIALOG: Spacefill Style -> OK' sf.out ||
+   fail "Spacefill Style: no requester"
+[ "$(diff sf0.png sf1.png)" -gt 1000 ] ||
+   fail "Spacefill Style: the requester changed nothing"
+grep -qx 'DIALOG: Spacefill Style -> Apply' sf.out &&
+   grep -qx 'DIALOG: Spacefill Style -> Cancel' sf.out &&
+   [ "$(diff sf1.png sf5.png)" -le 20 ] ||
+   fail "Spacefill Style: Cancel after Apply not as before ($(diff sf1.png sf5.png) pixels)"
+[ "$(diff sf0.png sf6.png)" -le 20 ] ||
+   fail "Spacefill Style: Reset not the defaults ($(diff sf0.png sf6.png) pixels)"
+[ "$(diff sf0.png sf2.png)" -gt 1000 ] &&
+   [ "$(diff sf1.png sf2.png)" -gt 1000 ] ||
+   fail "SHININESS, AMBIENTLIGHT, LIGHTPOSITION: nothing changed"
+[ "$(diff sf0.png sf3.png)" -le 20 ] ||
+   fail "mog.shininess() and the like: not the defaults' picture"
+grep -qx 'each angle must be -90 to 90 -> OK' sf.out &&
+   [ "$(diff sf0.png sf4.png)" -le 20 ] ||
+   fail "LIGHTPOSITION 100 0: not an error ($(grep -A1 MESSAGE sf.out))"
+rm -f sf.def sf.lua sfbad.def sf.txt sf.out sf0.png sf1.png sf2.png \
+   sf3.png sf4.png sf5.png sf6.png
+
 # File > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50
 prun() {
@@ -508,7 +550,8 @@ ppref pf/a pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' &&
 printf '%s\n' 'entry 0 20' 'entry 1 40' 'entry 2 10' 'entry 3 500' \
    'entry 4 400' 'entry 5 #102030' 'entry 6 #FF8000' 'entry 7 #FFFF00' \
    'entry 8 1' 'entry 9 3' 'entry 10 12' 'entry 11 50' 'toggle 1 1' \
-   'entry 12 5' 'entry 13 2' 'entry 14 1.5' 'dialog ok' \
+   'entry 12 5' 'entry 13 2' 'entry 14 1.5' 'entry 15 70' \
+   'entry 16 40' 'entry 17 30' 'entry 18 -45' 'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
    fail "Preferences: changed, not Save"
@@ -530,6 +573,9 @@ TRANSSTEP   2
 MAGSTEP     1.5
 BALLRADIUS  0.40
 STICKRADIUS 0.10
+SHININESS   70
+AMBIENTLIGHT 40
+LIGHTPOSITION 30 -45
 EOS
 cmp -s pf/b pf/want || fail "Preferences: not saved as given"
 # Read at the start: the same again is no change (OK); one change
@@ -552,10 +598,10 @@ grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
    fail "Preferences: COLOUR not used ($3)"
 # Resets: the hard-coded defaults (the display's, what makes the window
 # 800 x 600 on this screen: MoGLi's debug line says; black, green and
-# white)
+# white; Spacefill's 50%, 25%, 22 degrees left and 25 up)
 printf '%s\n' 'reset 0' 'reset 1' 'reset 2' 'reset 3' 'reset 4' \
-   'reset 5' 'reset 6' 'reset 7' 'dialog ok' 'menu File/Preferences' \
-   'quit 0' > pf.txt
+   'reset 5' 'reset 6' 'reset 7' 'reset 8' 'dialog ok' \
+   'menu File/Preferences' 'quit 0' > pf.txt
 MOG_GTK_DEBUG=1 ppref pf/c pf.txt > pf/out
 size=$(sed -n 's/^MoGLi window: work area.*: display \([0-9]*\) x \([0-9]*\)$/\1 \2/p' \
        pf/out | head -1)
@@ -566,7 +612,8 @@ printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
    'COLOUR      #00FF00' 'LABELPEN    #FFFFFF' 'LABELFONT   Courier' \
    'LABELSIZE   8' 'NODEPTHCUE' 'DIMMING     50' 'DIMSTYLE    GRADUAL' \
    'ROTSTEP     15' 'TRANSSTEP   1' 'MAGSTEP     1.1' \
-   'BALLRADIUS  0.40' 'STICKRADIUS 0.10' | cmp -s - pf/c ||
+   'BALLRADIUS  0.40' 'STICKRADIUS 0.10' 'SHININESS   50' \
+   'AMBIENTLIGHT 25' 'LIGHTPOSITION -22 25' | cmp -s - pf/c ||
    fail "Preferences: the Resets"
 # Save: those changed take effect now (the display's size, background,
 # and the atoms and bonds in the drawing colour)
@@ -733,7 +780,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 51 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 54 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -782,7 +829,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 51" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 54" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -1225,15 +1272,16 @@ mv zone0.mog zone.mog
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
-# colour, then Display As, Set Style, Surface, Atom Selection and
-# Waters (Label Colour is Display > Labels > Style; Background Colour
-# is Display)
+# colour, then Display As, Set Style, Spacefill Style, Surface, Atom
+# Selection and Waters (Label Colour is Display > Labels > Style;
+# Background Colour is Display)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
    'Display As/Ball and Stick' \
-   'Display As/CPK' 'Display As/Wireframe' 'Set Style' 'Surface' \
+   'Display As/CPK' 'Display As/Wireframe' 'Set Style' \
+   'Spacefill Style' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \

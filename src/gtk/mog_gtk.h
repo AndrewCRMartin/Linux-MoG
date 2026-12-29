@@ -206,6 +206,14 @@ void             lx_gl_surface(const LxGLSurfaceVertex *v, int n,
    surface behind its front (cut away); 0: no slab, all drawn
 */
 void             lx_gl_slab(double depth);
+/* Render > Spacefill Style (src/mogli/lighting.c; 29.12.26 By: CLAUDE):
+   the light of the spheres, bonds and surface: the ambient light's
+   share of a colour (0 to 1), the highlight's strength and its
+   exponent, and the direct light's direction (towards it: x right, y
+   up, z towards the viewer)
+*/
+void             lx_gl_lighting(double ambient, double shine,
+                                double exponent, const double light[3]);
 /* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoGLi prints its
  * view coordinates */
 void             lx_set_view_report(void (*fn)(void));

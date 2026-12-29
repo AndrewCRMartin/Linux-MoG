@@ -3652,7 +3652,7 @@ static void scale_value(GtkRange *r, gpointer l)
    int         places = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(l),
                                                           "places"));
    char *t = g_strdup_printf("%.*f%s%s", places,
-                             (int)(gtk_range_get_value(r) + 0.5) /
+                             floor(gtk_range_get_value(r) + 0.5) /
                                 pow(10.0, places),
                              unit && *unit != ' ' ? " " : "",
                              unit ? unit : "");
@@ -4046,7 +4046,8 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          *f->value = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(f->w));
          break;
       case F_SCALE:
-         *f->value = (int)(gtk_range_get_value(GTK_RANGE(f->w)) + 0.5);
+         *f->value = (int)floor(gtk_range_get_value(GTK_RANGE(f->w))
+                                + 0.5);          /* negative: 29.12.26 */
          break;
       case F_COLOUR:
          {
@@ -4918,8 +4919,8 @@ static int fieldDiffers(Field *field)
                     GTK_TOGGLE_BUTTON(field->w)) != !*field->value;
       break;
    case F_SCALE:
-      differs = (int)(gtk_range_get_value(GTK_RANGE(field->w)) + 0.5)
-                != *field->value;
+      differs = (int)floor(gtk_range_get_value(GTK_RANGE(field->w))
+                           + 0.5) != *field->value;
       break;
    case F_COLOUR:
       gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(field->w), &rgba);

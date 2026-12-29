@@ -80,6 +80,9 @@ to none.
 | `SHOWCOORDS` | `mog.showcoords(true)` | Calculate > Coordinates on (or off) |
 | `BALLRADIUS radius` | `mog.ballradius(0.4)` | Balls' radius (Angstroms) |
 | `STICKRADIUS radius` | `mog.stickradius(0.15)` | Sticks' radius (Angstroms) |
+| `SHININESS percent` | `mog.shininess(70)` | Render > Spacefill Style's shininess: 0 (matt) to 100 (a bright, small highlight); 50 at first |
+| `AMBIENTLIGHT percent` | `mog.ambientlight(40)` | Its ambient light: how bright the side away from the light is, 0 to 100; 25 at first |
+| `LIGHTPOSITION right up` | `mog.lightposition(-22, 25)` | Its direct light's position: degrees to the right (negative: left) and up (negative: down), each -90 to 90; -22 and 25 at first |
 | `MAXBOND length` | `mog.maxbond(4.0)` | The longest distance at which atoms are bonded (Angstroms) |
 | `RENUMBER` / `NORENUMBER` | `mog.renumber(true)` / `(false)` | Number an added fragment's residues after the molecule's, or not |
 | `ROTSTEP degrees` | `mog.rotstep(5)` | The Rotate buttons' step |
