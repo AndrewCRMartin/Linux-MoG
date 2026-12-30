@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V1.5.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      Render > Set Style: a style and atom selection for
                atom types, residue types, zones and chains
@@ -35,18 +35,24 @@
    Description:
    ============
    Render > Set Style is a requester laid out as Render > Set Colours
-   is: rows for an atom type (with a trailing * as a wildcard), a
-   residue type, a zone (Res1 to Res2, residue specifications as Set
-   Colours' Zone takes them: colzone.c) and a chain. Each row has, in
-   place of a colour, a Style (Wireframe, Ball and Stick or CPK; the
-   Zone and Chain rows Cartoon too, 31.12.26: cartoon.c) and
-   the Atoms to show (all, no waters, no hydrogens, a CA backbone, or
-   N, CA, C, or N, CA, C, O), either of which may be left Unchanged.
-   Apply gives the atoms of each row filled in their style and
-   selection: the chain first, then the zone, the residue type and the
-   atom type, as Set Colours does, so each may change part of the one
-   before. Reset gives every atom Display As's style and shows them all
-   again.
+   is: Or or And (how its rows are combined), then rows for a chain, a
+   zone (Res1-Res2, residue specifications as Set Colours' Zone takes
+   them: colzone.c; one residue is a zone of itself), a residue type
+   and an atom type (with a trailing * as a wildcard). Each field may
+   be a comma-separated list ("N, CA, C", "L24-L30, L89-L97A"): any of
+   its items (or). Each row has, in place of a colour, a Style
+   (Wireframe, Ball and Stick or CPK; the Chain and Zone rows Cartoon
+   and Worms too: cartoon.c) and, but for the Atom row, the Atoms to
+   show (all, no waters, no hydrogens, a CA backbone, or N, CA, C, or
+   N, CA, C, O), either of which may be left Unchanged. With Or, Apply
+   gives the atoms of each row filled in its style and selection: the
+   chain first, then the zone, the residue type and the atom type, as
+   Set Colours does, so each may change part of the one before. With
+   And, the atoms in every row filled in are given the top row's
+   (Chain's); the other rows' Style and Atoms are greyed out. A zone
+   that is not good (not residues, or Res1 and Res2 in different
+   chains) is an error, and nothing is done. Reset gives every atom
+   Display As's style and shows them all again.
 
    An atom's style is its own (ENTRY's style) or, if it has none,
    Display As's (gDisplayAs); Display As takes every atom's own away
@@ -60,12 +66,12 @@
 
    Usage:
    ======
-   A script's entries (MOG_GTK_SCRIPT): Atom 0, its Style 1 and Atoms 2;
-   Type 3, 4, 5; Zone 6 and 7, 8, 9; Chain 10, 11, 12. A Style or Atoms
-   is set by its item's number: Style 0 Unchanged, 1 Wireframe, 2 Ball
-   and Stick, 3 CPK, 4 Cartoon (Zone and Chain); Atoms 0 Unchanged,
-   1 All, 2 No waters, 3 No hydrogens, 4 CA backbone, 5 N, CA, C, 6 N,
-   CA, C, O.
+   A script's entries (MOG_GTK_SCRIPT): Chain 0, its Style 1 and
+   Atoms 2; Zone 3, 4, 5; Type 6, 7, 8; Atom 9 and its Style 10; choice
+   0 Or (0) or And (1). A Style or Atoms is set by its item's number:
+   Style 0 Unchanged, 1 Wireframe, 2 Ball and Stick, 3 CPK, 4 Cartoon
+   and 5 Worms (Chain and Zone); Atoms 0 Unchanged, 1 All, 2 No
+   waters, 3 No hydrogens, 4 CA backbone, 5 N, CA, C, 6 N, CA, C, O.
 
 **************************************************************************
 
@@ -81,11 +87,16 @@
                       By: CLAUDE
 -  V1.4.0    31.12.26 Cancel undoes Apply and Reset   By: CLAUDE
 -  V1.5.0    31.12.26 Worms (Zone and Chain)   By: CLAUDE
+-  V1.6.0    31.12.26 Rows Chain, Zone, Type, Atom; one Res1-Res2
+                      field; lists in each field; Or and And; a zone's
+                      chains checked; no Atoms in the Atom row
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
 */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 
@@ -96,10 +107,17 @@
 /************************************************************************/
 /* Defines and macros
 */
-#define LX_TRACE_MAX   4.2      /* A: most from one CA to the next */
-#define LX_TRACE_LOOK  200      /* atoms to look on for the next CA*/
-#define LX_STYLE_ROWS  4        /* Atom, Type, Zone, Chain         */
-#define LX_STYLE_BUFF  8        /* each text field's room          */
+#define LX_TRACE_MAX   4.2      /* A: most from one CA to the next     */
+#define LX_TRACE_LOOK  200      /* atoms to look on for the next CA    */
+#define LX_STYLE_ROWS  4        /* Chain, Zone, Type, Atom             */
+#define LX_STYLE_BUFF  128      /* each text field's room              */
+#define LX_STYLE_ITEMS 32       /* the most items in a field's list    */
+#define LX_ROW_CHAIN   0        /* the rows, top to bottom             */
+#define LX_ROW_ZONE    1
+#define LX_ROW_TYPE    2
+#define LX_ROW_ATOM    3
+#define LX_COMBINE_OR  0        /* each row's atoms styled             */
+#define LX_COMBINE_AND 1        /* the atoms in every row filled in    */
 
 /************************************************************************/
 /* Globals
@@ -112,20 +130,37 @@ typedef struct
        sel;
 }  LXSTYLESPEC;
 
-/* The requester's text fields, kept from one Apply to the next only
-   if not applied, and its rows' choices, kept from one Set Style to
-   the next */
-static char sAtomType[LX_STYLE_BUFF],
-            sResType[LX_STYLE_BUFF],
-            sRes1[LX_STYLE_BUFF],
-            sRes2[LX_STYLE_BUFF],
-            sChain[LX_STYLE_BUFF];
+/* The requester's text fields (LX_ROW_CHAIN ...), kept from one Apply
+   to the next only if not applied; its rows' choices and Or or And,
+   kept from one Set Style to the next */
+static char        sText[LX_STYLE_ROWS][LX_STYLE_BUFF];
 static LXSTYLESPEC sRows[LX_STYLE_ROWS];
+static int         sCombine = LX_COMBINE_OR;
 
 /************************************************************************/
 /* Prototypes
 */
 int RefreshDisplay(int flag);
+/* bioplib (src/bioplib/ParseRes.c; BOOL is a short) */
+short blParseResSpec(char *spec, char *chain, int *resnum, char *insert);
+
+static int  isNamed(int j, const char *const *names);
+static int  selHides(int j, int sel);
+static void resetStyles(void);
+static void styleAtom(int j, void *data);
+static void upperCase(const char *in, char *out, int size);
+static int  splitList(const char *text,
+                      char items[LX_STYLE_ITEMS][LX_STYLE_BUFF]);
+static int  splitZone(const char *item, char *res1, char *res2);
+static const char *zoneError(const char *item);
+static int  zonesGood(void);
+static void markAtom(int j, void *data);
+static void markName(const char *typed, int row, unsigned char *hit);
+static void markChain(const char *typed, unsigned char *hit);
+static int  markRow(int row, unsigned char *hit);
+static int  applyStyles(void);
+static void combineChanged(LxDialog *d, void *data);
+static LxDialog *styleDialog(void);
 
 /************************************************************************/
 /*>int LxRawStyle(int j)
@@ -437,31 +472,189 @@ static void upperCase(const char *in, char *out, int size)
 }
 
 /************************************************************************/
-/*>static void styleByName(const char *typed, int residue,
-                           LXSTYLESPEC *spec)
-   -------------------------------------------------------
+/*>static int splitList(const char *text,
+                        char items[LX_STYLE_ITEMS][LX_STYLE_BUFF])
+   ---------------------------------------------------------------
 *//**
 
-   \param[in]     typed    An atom type or residue type, as typed
-   \param[in]     residue  TRUE: a residue type, its first 3 letters
-                           compared (as SetResColour() does); FALSE: an
-                           atom type, all of it, or up to a * (as
-                           SetAtomColour() does)
-   \param[in]     spec     The row's choices
+   \param[in]     text     A row's text field: a comma-separated list
+                           ("N,CA,C", "Lys, Arg")
+   \param[out]    items    Each item, without spaces around it
+   \return                 How many (empty items left out; at most
+                           LX_STYLE_ITEMS)
 
-   Set Style's Atom and Type rows: each atom of that type styled.
-
--  27.12.26 Original   By: CLAUDE
+-  31.12.26 Original   By: CLAUDE
 */
-static void styleByName(const char *typed, int residue,
-                        LXSTYLESPEC *spec)
+static int splitList(const char *text,
+                     char items[LX_STYLE_ITEMS][LX_STYLE_BUFF])
+{
+   const char *from = text, *comma;
+   int         n = 0;
+   size_t      len;
+
+   while(n < LX_STYLE_ITEMS)
+   {
+      comma = strchr(from, ',');
+      len   = comma ? (size_t)(comma - from) : strlen(from);
+      if(len >= LX_STYLE_BUFF) len = LX_STYLE_BUFF - 1;
+      memcpy(items[n], from, len);
+      items[n][len] = '\0';
+      LxChainName(items[n], items[n], LX_STYLE_BUFF); /* trimmed       */
+      if(items[n][0]) n++;
+      if(!comma) break;
+      from = comma + 1;
+   }
+   return(n);
+}
+
+/************************************************************************/
+/*>static int splitZone(const char *item, char *res1, char *res2)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in]     item     A zone, as typed: "L24-L30", or one residue
+                           ("L24", the same as "L24-L24")
+   \param[out]    res1     Its first residue
+   \param[out]    res2     Its last
+   \return                 FALSE if either is empty
+
+   The '-' between them is the first after a digit, or after an
+   insertion code following a digit ("L24A-L30"), so that a residue
+   number may be negative ("L-3-L5").
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int splitZone(const char *item, char *res1, char *res2)
+{
+   const char *dash = NULL;
+   int         k;
+
+   for(k = 1; item[k] && !dash; k++)
+   {
+      if(item[k] != '-') continue;
+      if(isdigit((unsigned char)item[k - 1]) ||
+         (k > 1 && isalpha((unsigned char)item[k - 1]) &&
+          isdigit((unsigned char)item[k - 2])))
+         dash = item + k;
+   }
+   if(!dash)
+   {
+      LxChainName(item, res1, LX_STYLE_BUFF);
+      strcpy(res2, res1);
+   }
+   else
+   {
+      snprintf(res1, LX_STYLE_BUFF, "%.*s", (int)(dash - item), item);
+      LxChainName(res1, res1, LX_STYLE_BUFF);
+      LxChainName(dash + 1, res2, LX_STYLE_BUFF);
+   }
+   return(res1[0] && res2[0]);
+}
+
+/************************************************************************/
+/*>static int zoneError(const char *item)
+   --------------------------------------
+*//**
+
+   \param[in]     item     A zone, as typed
+   \return                 NULL if it is good, else what is wrong:
+                           Res1 or Res2 not a residue specification,
+                           or their chains not the same (none in both
+                           is the same)
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static const char *zoneError(const char *item)
+{
+   char res[2][LX_STYLE_BUFF], chain[2][LX_STYLE_BUFF],
+        insert[2][LX_STYLE_BUFF];
+   int  number, k;
+
+   if(!splitZone(item, res[0], res[1]))
+      return("is not Res1-Res2");
+   for(k = 0; k < 2; k++)
+   {
+      chain[k][0] = '\0';
+      if(!strpbrk(res[k], "0123456789") ||           /* "Q": no number */
+         !blParseResSpec(res[k], chain[k], &number, insert[k]))
+         return("is not a residue (24, L24, 1.24, L24B)");
+   }
+   if(strcmp(chain[0], chain[1]))
+      return("has Res1 and Res2 in different chains");
+   return(NULL);
+}
+
+/************************************************************************/
+/*>static int zonesGood(void)
+   --------------------------
+*//**
+
+   \return                 TRUE if every zone in the Zone row is good
+                           (zoneError()); else FALSE, and an error
+                           requester saying which is not
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int zonesGood(void)
+{
+   char        items[LX_STYLE_ITEMS][LX_STYLE_BUFF], msg[160];
+   const char *error;
+   int         n, i;
+
+   n = splitList(sText[LX_ROW_ZONE], items);
+   for(i = 0; i < n; i++)
+   {
+      if((error = zoneError(items[i])) != NULL)
+      {
+         snprintf(msg, sizeof(msg), "Zone %.60s %.60s", items[i],
+                  error);
+         ReqMessage(DWindow, msg, 0);
+         return(FALSE);
+      }
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static void markAtom(int j, void *data)
+   ---------------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \param[in,out] data     The row's marks (unsigned char[NAtom])
+
+   For LxZoneForEach(): atom j is in a zone.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void markAtom(int j, void *data)
+{
+   ((unsigned char *)data)[j] = 1;
+}
+
+/************************************************************************/
+/*>static void markName(const char *typed, int row, unsigned char *hit)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     typed    An item of the Atom or Type row
+   \param[in]     row      LX_ROW_ATOM: an atom type, all of it, or up
+                           to a * (as SetAtomColour() does);
+                           LX_ROW_TYPE: a residue type, its first 3
+                           letters (as SetResColour() does)
+   \param[in,out] hit      Each atom of that type marked
+
+-  27.12.26 Original (styleByName())   By: CLAUDE
+-  31.12.26 Marks, not styles
+*/
+static void markName(const char *typed, int row, unsigned char *hit)
 {
    char  name[LX_STYLE_BUFF],
         *star;
    int   len, j;
 
    upperCase(typed, name, (int)sizeof(name));
-   if(residue)
+   if(row == LX_ROW_TYPE)
    {
       len = 3;
    }
@@ -469,100 +662,168 @@ static void styleByName(const char *typed, int residue,
    {
       len = ((star = strchr(name, '*')) != NULL) ? (int)(star - name)
                                                  : 4;
-      if(len == 0) return;                 /* "*": none, as before   */
+      if(len == 0) return;                /* "*": none, as before      */
    }
    for(j = 0; j < NAtom; j++)
    {
-      if(!strncmp(residue ? mol[j].resnam : mol[j].atnam, name,
-                  (size_t)len))
-         styleAtom(j, spec);
+      if(!strncmp(row == LX_ROW_TYPE ? mol[j].resnam : mol[j].atnam,
+                  name, (size_t)len))
+         hit[j] = 1;
    }
 }
 
 /************************************************************************/
-/*>static int styleChain(const char *typed, LXSTYLESPEC *spec)
-   -----------------------------------------------------------
+/*>static void markChain(const char *typed, unsigned char *hit)
+   ------------------------------------------------------------
 *//**
 
-   \param[in]     typed    A chain's name, as typed
-   \param[in]     spec     The row's choices
-   \return                 FALSE, and a message, if it has no atoms
+   \param[in]     typed    An item of the Chain row
+   \param[in,out] hit      Each atom of the chain marked
 
-   Set Style's Chain row: each atom of the chain styled.
+   A message if the chain has no atoms.
 
--  27.12.26 Original   By: CLAUDE
+-  27.12.26 Original (styleChain())   By: CLAUDE
+-  31.12.26 Marks, not styles
 */
-static int styleChain(const char *typed, LXSTYLESPEC *spec)
+static void markChain(const char *typed, unsigned char *hit)
 {
    char name[LX_STYLE_BUFF],
-        msg[64];
+        msg[LX_STYLE_BUFF];
    int  j, n = 0;
 
    LxChainName(typed, name, (int)sizeof(name));
    for(j = 0; j < NAtom; j++)
    {
       if(strcmp(mol[j].chain, name)) continue;
-      styleAtom(j, spec);
+      hit[j] = 1;
       n++;
    }
    if(n == 0)
    {
-      snprintf(msg, sizeof(msg), "Chain: no atoms in chain %.40s",
+      snprintf(msg, sizeof(msg), "Chain: no atoms in chain %.60s",
                name);
       ReqMessage(DWindow, msg, 0);
    }
-   return(n > 0);
 }
 
 /************************************************************************/
-/*>static void styleZone(LXSTYLESPEC *spec)
-   ----------------------------------------
+/*>static int markRow(int row, unsigned char *hit)
+   -----------------------------------------------
 *//**
 
-   \param[in]     spec     The Zone row's choices
+   \param[in]     row      LX_ROW_CHAIN ... LX_ROW_ATOM
+   \param[out]    hit      Each atom marked 1 if it is one of the row's
+                           items (any of them: they are or'ed), else 0
+   \return                 FALSE if the row is empty
 
-   Set Style's Zone row: each atom from Res1 to Res2 styled, or a
-   message if they are not residues or are in different chains.
-
--  27.12.26 Original   By: CLAUDE
+-  31.12.26 Original   By: CLAUDE
 */
-static void styleZone(LXSTYLESPEC *spec)
+static int markRow(int row, unsigned char *hit)
 {
-   switch(LxZoneForEach(sRes1, sRes2, styleAtom, spec))
+   char items[LX_STYLE_ITEMS][LX_STYLE_BUFF],
+        res1[LX_STYLE_BUFF], res2[LX_STYLE_BUFF];
+   int  n, i;
+
+   memset(hit, 0, (size_t)NAtom);
+   if((n = splitList(sText[row], items)) == 0) return(FALSE);
+   for(i = 0; i < n; i++)
    {
-   case 1:
-      ReqMessage(DWindow, "Zone: not a residue (24, L24, 1.24, L24B)",
-                 0);
-      break;
-   case 2:
-      ReqMessage(DWindow, "Zone: Res1 and Res2 are in different chains",
-                 0);
-      break;
+      switch(row)
+      {
+      case LX_ROW_CHAIN:
+         markChain(items[i], hit);
+         break;
+      case LX_ROW_ZONE:                    /* good: zonesGood()        */
+         splitZone(items[i], res1, res2);
+         LxZoneForEach(res1, res2, markAtom, hit);
+         break;
+      default:
+         markName(items[i], row, hit);
+         break;
+      }
    }
+   return(TRUE);
 }
 
 /************************************************************************/
-/*>static void applyStyles(void)
-   -----------------------------
+/*>static int applyStyles(void)
+   ----------------------------
 *//**
 
-   Set Style's Apply: each row filled in, the widest first (chain,
+   \return                 FALSE (nothing done) if a zone is not good:
+                           an error requester (zonesGood())
+
+   Set Style's Apply. Or: each row filled in, the widest first (chain,
    zone, residue type, atom type), so each may change part of the one
-   before; then the text fields emptied.
+   before, its atoms given its Style and Atoms. And: the atoms in
+   every row filled in given the top row's (Chain's). Then the text
+   fields emptied.
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 Lists in each row; Or or And
 */
-static void applyStyles(void)
+static int applyStyles(void)
 {
-   if(strlen(sChain))
-      styleChain(sChain, &sRows[3]);
-   if(strlen(sRes1) && strlen(sRes2))
-      styleZone(&sRows[2]);
-   if(strlen(sResType))
-      styleByName(sResType, TRUE, &sRows[1]);
-   if(strlen(sAtomType))
-      styleByName(sAtomType, FALSE, &sRows[0]);
-   sAtomType[0] = sResType[0] = sRes1[0] = sRes2[0] = sChain[0] = '\0';
+   unsigned char *hit[LX_STYLE_ROWS];
+   int            filled[LX_STYLE_ROWS], row, j, all;
+
+   if(!zonesGood()) return(FALSE);
+   for(row = 0; row < LX_STYLE_ROWS; row++)
+   {
+      if((hit[row] = (unsigned char *)malloc((size_t)NAtom + 1)) == NULL)
+      {
+         while(row--) free(hit[row]);
+         return(TRUE);
+      }
+      filled[row] = markRow(row, hit[row]);
+   }
+   for(j = 0; j < NAtom; j++)
+   {
+      if(sCombine == LX_COMBINE_AND)
+      {
+         for(all = FALSE, row = 0; row < LX_STYLE_ROWS; row++)
+         {
+            if(!filled[row]) continue;
+            if(!(all = hit[row][j])) break;
+         }
+         if(all) styleAtom(j, &sRows[LX_ROW_CHAIN]);
+      }
+      else
+      {
+         for(row = 0; row < LX_STYLE_ROWS; row++)
+            if(filled[row] && hit[row][j]) styleAtom(j, &sRows[row]);
+      }
+   }
+   for(row = 0; row < LX_STYLE_ROWS; row++)
+   {
+      free(hit[row]);
+      sText[row][0] = '\0';
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static void combineChanged(LxDialog *d, void *data)
+   ---------------------------------------------------
+*//**
+
+   \param[in,out] d        Set Style's requester
+   \param[in]     data     Unused
+
+   Or and And: with And, the Style and Atoms of every row but the top
+   (Chain's) greyed out (the top row's are used).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void combineChanged(LxDialog *d, void *data)
+{
+   static const int lists[] = {4, 5, 7, 8, 10};
+   int              on = (LxDialogChoiceValue(d, 0) != LX_COMBINE_AND),
+                    i;
+
+   (void)data;
+   for(i = 0; i < (int)(sizeof(lists) / sizeof(lists[0])); i++)
+      LxDialogEntriesSensitive(d, lists[i], lists[i], on);
 }
 
 /************************************************************************/
@@ -572,12 +833,15 @@ static void applyStyles(void)
 
    \return                 Set Style's requester
 
-   Its rows, as Set Colours' are laid out, each with a Style and Atoms
-   list in place of a colour; and its Reset and Apply buttons.
+   Or and And (how the rows are combined), then its rows (Chain, Zone,
+   Type, Atom) laid out as Set Colours' are, each with a Style and
+   Atoms list (the Atom row a Style alone) in place of a colour; and
+   its Reset and Apply buttons.
 
 -  27.12.26 Original   By: CLAUDE
 -  31.12.26 Cartoon in the Zone and Chain rows
 -  31.12.26 Worms in them too
+-  31.12.26 Chain first; one zone field; lists; Or and And
 */
 static LxDialog *styleDialog(void)
 {
@@ -593,42 +857,41 @@ static LxDialog *styleDialog(void)
                      *const *const items[2] = {styles, atoms},
                      *const *const wider[2] = {cartoon, atoms},
                      *const lists[2]    = {"Style", "Atoms"},
-                     *const atNames[1]  = {"Atom Type"},
-                     *const tyNames[1]  = {"Residue Type"},
-                     *const zoNames[2]  = {"Res1", "Res2"},
-                     *const chNames[1]  = {"Chain"};
-   static const int size1[1] = {LX_STYLE_BUFF},
-                    size2[2] = {LX_STYLE_BUFF, LX_STYLE_BUFF};
-   void     *atom[1]  = {sAtomType},
-            *type[1]  = {sResType},
-            *zone[2]  = {sRes1, sRes2},
-            *chain[1] = {sChain};
+                     *const combine[2]  = {"Or", "And"},
+                     *const names[LX_STYLE_ROWS][1] =
+                        {{"Chain"}, {"Res1-Res2"}, {"Residue Type"},
+                         {"Atom Type"}},
+                     *const labels[LX_STYLE_ROWS] =
+                        {"Chain:", "Zone:", "Type:", "Atom:"};
+   static const int size[1]    = {LX_STYLE_BUFF},
+                    values[2]  = {LX_COMBINE_OR, LX_COMBINE_AND};
+   void     *buf[1];
    int      *v[LX_STYLE_ROWS][2];
    LxDialog *d;
    int       r;
 
-   for(r = 0; r < LX_STYLE_ROWS; r++)
-   {
-      v[r][0] = &sRows[r].style;
-      v[r][1] = &sRows[r].sel;
-   }
    d = lx_dialog_new("Set Style",
                      "Enter the data and choose the style and atoms "
                      "shown, then click \xe2\x80\x98" "Apply"
                      "\xe2\x80\x99 to make the changes, or "
                      "\xe2\x80\x98" "OK" "\xe2\x80\x99 to make them "
                      "and close (\xe2\x80\x98" "Cancel" "\xe2\x80\x99 "
-                     "closes without making them).");
-   LxDialogEntriesChoices(d, "Atom:", 1, atom, size1, atNames, 2, lists,
-                          items, v[0]);
-   LxDialogEntriesChoices(d, "Type:", 1, type, size1, tyNames, 2, lists,
-                          items, v[1]);
-   LxDialogEntriesChoices(d, "Zone:", 2, zone, size2, zoNames, 2, lists,
-                          wider, v[2]);
-   LxDialogEntriesChoices(d, "Chain:", 1, chain, size1, chNames, 2,
-                          lists, wider, v[3]);
+                     "closes without making them). Each field may "
+                     "be a list (N, CA, C); Or styles each row's "
+                     "atoms, And the atoms in all of them.");
+   lx_dialog_choice(d, "Rows:", &sCombine, 2, combine, values);
+   for(r = 0; r < LX_STYLE_ROWS; r++)
+   {
+      v[r][0] = &sRows[r].style;
+      v[r][1] = &sRows[r].sel;
+      buf[0]  = sText[r];
+      LxDialogEntriesChoices(d, labels[r], 1, buf, size, names[r],
+                             r == LX_ROW_ATOM ? 1 : 2, lists,
+                             r <= LX_ROW_ZONE ? wider : items, v[r]);
+   }
    lx_dialog_button(d, "_Reset", LX_USER);
    lx_dialog_button(d, "_Apply", LX_APPLY);
+   LxDialogOnChange(d, combineChanged, NULL);
    return(d);
 }
 
@@ -638,23 +901,29 @@ static LxDialog *styleDialog(void)
 *//**
 
    Render > Set Style: its requester, until OK or Cancel. Apply (and
-   OK) styles what its rows give, Reset gives every atom Display As's
+   OK) styles what its rows give (a zone that is not good is an error,
+   and the requester stays open), Reset gives every atom Display As's
    style and shows them all; the display redrawn after each. Cancel
-   puts the atoms' styles, and the rows' choices, back as they were
-   when it was opened, though Apply or Reset has been pressed.
+   puts the atoms' styles, the rows' choices and Or or And back as
+   they were when it was opened, though Apply or Reset has been
+   pressed.
 
 -  27.12.26 Original   By: CLAUDE
 -  31.12.26 Cancel undoes Apply and Reset
+-  31.12.26 A zone not good keeps the requester open
 */
 void LxSetStyle(void)
 {
    LXSTYLESPEC rows[LX_STYLE_ROWS];
    ENTRY      *saved = LxAtomsSave();     /* for Cancel                */
    LxDialog   *d;
-   int         r;
+   int         r, row,
+               combine = sCombine;
 
    memcpy(rows, sRows, sizeof(rows));
-   sAtomType[0] = sResType[0] = sRes1[0] = sRes2[0] = sChain[0] = '\0';
+   for(row = 0; row < LX_STYLE_ROWS; row++)
+      sText[row][0] = '\0';
+   sRows[LX_ROW_ATOM].sel = 0;             /* no Atoms in the Atom row */
    d = styleDialog();
    while((r = lx_dialog_run(d, "_OK", NULL)) != LX_CANCEL)
    {
@@ -664,7 +933,7 @@ void LxSetStyle(void)
       }
       else
       {
-         applyStyles();
+         if(!applyStyles()) continue;      /* an error: open again     */
          lx_dialog_reload(d);
       }
       RefreshDisplay(TRUE);
@@ -675,6 +944,7 @@ void LxSetStyle(void)
    {
       LxAtomsRestore(saved, LX_SAVE_STYLES);
       memcpy(sRows, rows, sizeof(rows));
+      sCombine = combine;
       RefreshDisplay(TRUE);
    }
    else

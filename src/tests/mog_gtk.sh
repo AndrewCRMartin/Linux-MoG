@@ -463,7 +463,7 @@ rm -f sf.def sf.lua sfbad.def sf.txt sf.out sf0.png sf1.png sf2.png \
 # back what the requester changed, as it was when it was opened (the
 # picture as before); Apply then OK keeps it (31.12.26): Render > Set
 # Colours (butane's carbons red, entries 0-1), Render > Set
-# Style (its carbons CPK, entries 0-1), Display > Labels >
+# Style (its carbons CPK, entries 9-10), Display > Labels >
 # Style (the labels' colour, entry 0, and size, entry 3) and Render >
 # Surface (Connolly's, choice 0 3)
 cancelled() {          # cancelled NAME MENU SETTING...: Apply, Cancel
@@ -484,7 +484,7 @@ cancelled() {          # cancelled NAME MENU SETTING...: Apply, Cancel
       "${name}_cancel.png"
 }
 cancelled cc 'Render/Set Colours' 'entry 0 C*' 'entry 1 #FF0000'
-cancelled cs 'Render/Set Style' 'entry 0 C*' 'entry 1 3'
+cancelled cs 'Render/Set Style' 'entry 9 C*' 'entry 10 3'
 cancelled cl 'Display/Labels/Style' 'entry 0 #FF0000' 'entry 3 20'
 cancelled cu 'Render/Surface' 'choice 0 3'
 
@@ -2195,7 +2195,7 @@ modify=$(grep -c '^MENU: Modify/' ct.out)
       ct.out)" = 2 ] ||
    fail "Cartoon: the Modify menu greyed out wrongly"
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
-   'entry 6 1' 'entry 7 46' 'entry 8 4' 'dialog ok' \
+   'entry 3 1-46' 'entry 4 4' 'dialog ok' \
    'menu Render/Set Style' 'png cts.png' 'quit 0' > cts.txt
 prun cts.txt > cts.out || fail "Set Style Cartoon run"
 [ "$(diff ctc.png cts.png)" -le 20 ] ||
@@ -2207,10 +2207,10 @@ prun cts.txt > cts.out || fail "Set Style Cartoon run"
 # side by side are both drawn
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Render/Display As/Worms' 'png ctm.png' 'menus' \
-   'entry 6 1' 'entry 7 46' 'entry 8 2' 'dialog ok' \
-   'menu Render/Set Style' 'entry 6 1' 'entry 7 46' 'entry 8 5' \
+   'entry 3 1-46' 'entry 4 2' 'dialog ok' \
+   'menu Render/Set Style' 'entry 3 1-46' 'entry 4 5' \
    'dialog ok' 'menu Render/Set Style' 'png ctn.png' \
-   'entry 6 1' 'entry 7 20' 'entry 8 4' 'dialog ok' \
+   'entry 3 1-20' 'entry 4 4' 'dialog ok' \
    'menu Render/Set Style' 'png ctx.png' 'quit 0' > ctm.txt
 prun ctm.txt > ctm.out || fail "Worms run"
 [ "$(diff ctw.png ctm.png)" -gt 100 ] &&
@@ -2789,10 +2789,12 @@ EOS
 # residue type, a zone and a chain, on a 13-residue peptide (residues
 # 7-19, no chain). Counted in the PostScript > Colour plot (a shfill
 # for each sphere, a "lineto stroke" for each bond half it draws) and
-# the HPGL plot (a PD for each line, 4 for the frame). Entries: Atom
-# 0-2, Type 3-5, Zone 6-9, Chain 10-12, each row's Style (1 Wireframe,
-# 2 Ball and Stick, 3 CPK) and Atoms (1 All, 2 No waters, 3 No
-# hydrogens, 4 CA backbone, 5 N, CA, C, 6 N, CA, C, O) last
+# the HPGL plot (a PD for each line, 4 for the frame). Entries: Chain
+# 0-2, Zone 3-5 (Res1-Res2), Type 6-8, Atom 9-10 (no Atoms), each
+# row's Style (1 Wireframe, 2 Ball and Stick, 3 CPK) and Atoms (1 All,
+# 2 No waters, 3 No hydrogens, 4 CA backbone, 5 N, CA, C, 6 N, CA, C,
+# O) last; choice 0 Or (0) or And (1) (31.12.26: the rows were Atom,
+# Type, Zone with Res1 and Res2, Chain)
 cp "$(dirname "$SAMPLE")/../Examples/test.mog" pep.mog
 stylerun() {
    printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' "$@" \
@@ -2804,50 +2806,83 @@ stylerun() {
 }
 grep -qx 'MENU: Render/Set Style' out.txt || fail "no Render > Set Style"
 # Zone 7-9 (20 atoms) CPK, the rest Wireframe
-r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog ok' \
+r=$(stylerun 'entry 3 7-9' 'entry 4 3' 'dialog ok' \
              'menu Render/Set Style')
 [ "${r%% *}" = 20 ] || fail "Set Style zone CPK: $r"
 # The whole peptide a CA backbone in Ball and Stick: 13 CAs, 12 links
 # in halves; in Wireframe, 12 lines in the HPGL plot
-r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 2' 'entry 9 4' \
+r=$(stylerun 'entry 3 7-19' 'entry 4 2' 'entry 5 4' \
              'dialog ok' 'menu Render/Set Style')
 [ "$r" = "13 24 16" ] || fail "Set Style CA backbone: $r"
-r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 1' 'entry 9 4' \
+r=$(stylerun 'entry 3 7-19' 'entry 4 1' 'entry 5 4' \
              'dialog ok' 'menu Render/Set Style')
 [ "${r##* }" = 16 ] || fail "Set Style CA backbone, HPGL: $r"
 # ... kept by Render > Atom Selection's CA atoms
-r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 2' 'entry 9 4' \
+r=$(stylerun 'entry 3 7-19' 'entry 4 2' 'entry 5 4' \
              'dialog ok' 'menu Render/Set Style' \
              'menu Render/Atom Selection/CA atoms')
 [ "${r%% *}" = 13 ] || fail "Set Style, then Atom Selection: $r"
 # Type ARG (2 residues) Ball and Stick, N, CA, C only: 6 spheres
-r=$(stylerun 'entry 3 arg' 'entry 4 2' 'entry 5 5' 'dialog ok' \
+r=$(stylerun 'entry 6 arg' 'entry 7 2' 'entry 8 5' 'dialog ok' \
              'menu Render/Set Style')
 [ "${r%% *}" = 6 ] || fail "Set Style residue type: $r"
 # Atom C* (a wildcard; 65 atoms) Ball and Stick
-r=$(stylerun 'entry 0 C*' 'entry 1 2' 'dialog ok' \
+r=$(stylerun 'entry 9 C*' 'entry 10 2' 'dialog ok' \
              'menu Render/Set Style')
 [ "${r%% *}" = 65 ] || fail "Set Style atom type: $r"
 # Zone, then Type, then Atom: zone 7-19 CPK (103 atoms), Type ARG
 # Wireframe (22 atoms), Atom CA Ball and Stick (13): 103 - 22 + 2
-r=$(stylerun 'entry 6 7' 'entry 7 19' 'entry 8 3' 'entry 3 ARG' \
-             'entry 4 1' 'entry 0 CA' 'entry 1 2' 'dialog ok' \
+r=$(stylerun 'entry 3 7-19' 'entry 4 3' 'entry 6 ARG' \
+             'entry 7 1' 'entry 9 CA' 'entry 10 2' 'dialog ok' \
              'menu Render/Set Style')
 [ "${r%% *}" = 83 ] || fail "Set Style, Zone then Type then Atom: $r"
 # Reset, and Display As, take the styles away
-r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog apply' \
+r=$(stylerun 'entry 3 7-9' 'entry 4 3' 'dialog apply' \
              'dialog 10' 'dialog ok' 'menu Render/Set Style')
 [ "${r%% *}" = 0 ] || fail "Set Style Reset: $r"
-r=$(stylerun 'entry 6 7' 'entry 7 9' 'entry 8 3' 'dialog ok' \
+r=$(stylerun 'entry 3 7-9' 'entry 4 3' 'dialog ok' \
              'menu Render/Set Style' 'menu Render/Display As/Wireframe')
 [ "${r%% *}" = 0 ] || fail "Set Style, then Display As: $r"
-# A chain with no atoms, a zone in two chains: messages
-stylerun 'entry 10 X' 'entry 11 3' 'entry 6 L24' 'entry 7 H25' \
-         'entry 8 3' 'dialog ok' 'menu Render/Set Style' > /dev/null
+# A chain with no atoms: a message
+stylerun 'entry 0 X' 'entry 1 3' 'dialog ok' 'menu Render/Set Style' \
+   > /dev/null
 grep -q '^MESSAGE: Chain: no atoms in chain X' st.out ||
    fail "Set Style: no message for chain X"
-grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' st.out ||
-   fail "Set Style: no message for zone L24-H25"
+# A zone in two chains (L24-H25), or with a chain in Res1 alone
+# (L24-25), or not a residue: an error, nothing styled, the requester
+# open again (cancelled: no spheres)
+for z in 'L24-H25' 'L24-25' '7-9, Q'; do
+   r=$(stylerun "entry 3 $z" 'entry 4 3' 'dialog ok' 'dialog cancel' \
+                'menu Render/Set Style')
+   [ "$(grep -c '^DIALOG: Set Style' st.out)" = 2 ] &&
+      grep -q "^MESSAGE: Zone ${z##*, } " st.out && [ "${r%% *}" = 0 ] ||
+      fail "Set Style: zone $z not an error: $r $(grep 'MESSAGE\|DIALOG' st.out)"
+   [ "$z" != L24-H25 ] ||
+      grep -q '^MESSAGE: Zone L24-H25 has Res1 and Res2 in different chains' \
+      st.out || fail "Set Style: zone L24-H25's message"
+done
+# Lists (31.12.26): zones 7-9, 12 (one residue: 12-12) CPK: 20 + 8
+# atoms; atom types N, CA,C (39) and residue types Arg, lys (ARG's 22;
+# no LYS) Ball and Stick
+r=$(stylerun 'entry 3 7-9, 12' 'entry 4 3' 'dialog ok' \
+             'menu Render/Set Style')
+[ "${r%% *}" = 28 ] || fail "Set Style zone list: $r"
+r=$(stylerun 'entry 9 N, CA,C' 'entry 10 2' 'dialog ok' \
+             'menu Render/Set Style')
+[ "${r%% *}" = 39 ] || fail "Set Style atom list: $r"
+r=$(stylerun 'entry 6 Arg, lys' 'entry 7 2' 'dialog ok' \
+             'menu Render/Set Style')
+[ "${r%% *}" = 22 ] || fail "Set Style residue type list: $r"
+# And (choice 0 1): zone 7-19 and type ARG and atom CA: 2 atoms, in
+# the top row's (Chain's) style CPK; Zone's own style not used. Or
+# (the same rows, each its own style): the zone CPK, ARG's CA too
+r=$(stylerun 'choice 0 1' 'entry 1 3' 'entry 3 7-19' 'entry 4 2' \
+             'entry 6 ARG' 'entry 9 CA' 'dialog ok' \
+             'menu Render/Set Style')
+[ "${r%% *}" = 2 ] || fail "Set Style And: $r"
+r=$(stylerun 'entry 1 3' 'entry 3 7-19' 'entry 4 3' 'entry 6 ARG' \
+             'entry 9 CA' 'dialog ok' 'menu Render/Set Style')
+[ "${r%% *}" = 103 ] || fail "Set Style Or: $r"
 # Calculate > Coordinates, Distance, Angle and Torsion: one tick at a
 # time (Coordinates unticks a measurement, a measurement Coordinates)
 printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' \

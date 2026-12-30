@@ -4118,9 +4118,12 @@ void lx_dialog_entries(LxDialog *d, const char *label, int n,
 
    The start of a row of lx_dialog_entries_colour() or
    LxDialogEntriesChoices(): its label, then (name, field) up to twice,
-   in columns 1-4, so that such rows line up.
+   in columns 1-4, so that such rows line up. A single field of more
+   than 24 characters (a list: Set Style's) is wider, across columns
+   2-4.
 
 -  27.12.26 Original (lx_dialog_entries_colour()'s)   By: CLAUDE
+-  31.12.26 A single long field across columns 2-4
 */
 static void rowEntries(LxDialog *d, const char *label, int n,
                        void *const *bufs, const int *sizes,
@@ -4148,6 +4151,13 @@ static void rowEntries(LxDialog *d, const char *label, int n,
          gtk_widget_set_halign(w, GTK_ALIGN_END);
          gtk_widget_set_margin_start(w, i ? 4 : 0);
          gtk_grid_attach(GTK_GRID(d->grid), w, 1 + 2 * i, d->row, 1, 1);
+      }
+      if(n == 1 && sizes[i] > 24)           /* a list: wider, 31.12.26 */
+      {
+         w = new_entry(d, bufs[i], sizes[i], 22);
+         gtk_widget_set_halign(w, GTK_ALIGN_FILL);
+         gtk_grid_attach(GTK_GRID(d->grid), w, 2, d->row, 3, 1);
+         continue;
       }
       w = new_entry(d, bufs[i], sizes[i], sizes[i] > 2 ? 8 : 3);
       gtk_widget_set_halign(w, GTK_ALIGN_START);

@@ -667,18 +667,29 @@ panel's and status bar's colour).
     click on each picking its CA, taken away by a right click and a
     drag. The scripts' rclick X Y right-clicks; DOTS: gives the dots.)
   - Render > Set Style (after Display As): a requester laid out as
-    Render > Set Colours is, with rows for an atom type (a trailing *
-    a wildcard, as Set Colours' Atom has it), a residue type, a zone
-    (Res1 to Res2, residue specifications as Set Colours' Zone takes
-    them) and a chain. In place of a colour, each row has a Style
-    (Wireframe, Ball and Stick or CPK; Cartoon too for the Zone and
-    Chain rows, 31.12.26) and the Atoms shown (All, No
-    waters, No hydrogens, CA backbone, "N, CA, C" or "N, CA, C, O"),
-    either of which may be left Unchanged (as each is at first; the
-    choices are kept from one Set Style to the next). Apply (and OK)
-    gives each row's atoms its choices, the chain first, then the
-    zone, the residue type and the atom type, as Set Colours does, so
-    each may change part of the one before; Reset gives every atom
+    Render > Set Colours is: Or or And (Or at first; how the rows are
+    combined), then rows for a chain, a zone (Res1-Res2 in one field,
+    residue specifications as Set Colours' Zone takes them; one
+    residue, "L24", is the zone L24-L24), a residue type and an atom
+    type (a trailing * a wildcard, as Set Colours' Atom has it), in
+    that order (31.12.26; Atom, Type, Zone with a field each for Res1
+    and Res2, then Chain, before). Each field may be a comma-separated
+    list, spaces optional ("N,CA,C", "Lys, Arg", "L24-L24, L89-L97A"):
+    any of its items. In place of a colour, each row has a Style
+    (Wireframe, Ball and Stick or CPK; Cartoon and Worms too for the
+    Chain and Zone rows) and, but for the Atom row, the Atoms shown
+    (All, No waters, No hydrogens, CA backbone, "N, CA, C" or "N, CA,
+    C, O"), either of which may be left Unchanged (as each is at
+    first; the choices are kept from one Set Style to the next). With
+    Or, Apply (and OK) gives each row's atoms its choices, the chain
+    first, then the zone, the residue type and the atom type, as Set
+    Colours does, so each may change part of the one before. With
+    And, the atoms in every row filled in (in all of them) are given
+    the top row's (Chain's) Style and Atoms; the other rows' are
+    greyed out. Each zone's Res1 and Res2 must be of the same chain
+    (each zone of a list may be of its own), and residues: else an
+    error requester says which zone is not, nothing is done, and the
+    requester stays open. Reset gives every atom
     Display As's style and shows them all again. An atom's style is
     then its own, else Display As's; Display As gives the whole
     molecule its style again, but leaves what is shown. An atom its
@@ -700,8 +711,12 @@ panel's and status bar's colour).
     read by colzone.c's LxZoneForEach() and LxChainName(). ctest
     mog_gtk: spheres, bond halves and HPGL lines counted for a zone in
     CPK, a CA backbone, a residue type, an atom type with a wildcard,
-    the order of the rows, Atom Selection, Reset, Display As and the
-    messages for a chain with no atoms and a zone in two chains.)
+    the order of the rows, Atom Selection, Reset, Display As, lists of
+    zones (one a single residue), atom types and residue types, And
+    and Or, the message for a chain with no atoms and the errors for a
+    zone in two chains, with a chain in Res1 alone, and not a residue.
+    A script's entries: Chain 0-2, Zone 3-5, Type 6-8, Atom 9-10;
+    choice 0 Or or And.)
   - Render > Settings (after Set Style; Render > Spacefill Style until
     29.12.26): a requester for the ball and stick sizes (Ball, and the
     Sticks of Ball and Stick, Wireframe and a CA backbone, as above) and

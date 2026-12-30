@@ -371,7 +371,7 @@ printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Render/Atom Selection/N, CA, C atoms' \
    'choice 0 1' 'toggle 0 0' 'dialog ok' 'menu Render/Surface' \
    'menu Render/Atom Selection/All atoms' \
-   'entry 10 A' 'entry 12 4' 'dialog ok' 'menu Render/Set Style' \
+   'entry 0 A' 'entry 2 4' 'dialog ok' 'menu Render/Set Style' \
    'choice 0 1' 'toggle 0 1' 'dialog ok' 'menu Render/Surface' \
    'quit 0' > allatoms.txt
 one allatoms
