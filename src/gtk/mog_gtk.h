@@ -262,8 +262,14 @@ typedef struct LxDialog LxDialog;
 #define LX_MAXACTION 8     /* LxDialogAction() buttons in a dialog    */
 #define LX_USER   10       /* lx_dialog_button ids: LX_USER and up */
 LxDialog        *lx_dialog_new(const char *title, const char *text);
-/* The rows after it in a new column, to the right (29.12.26)         */
-void             LxDialogColumn(LxDialog *d);
+/* The rows after it in a new tab (29.12.26)                          */
+void             LxDialogTab(LxDialog *d, const char *label);
+/* A button at the bottom left, as LxDialogAction()'s (29.12.26)      */
+int              LxDialogFootAction(LxDialog *d, const char *label,
+                                    void (*fn)(LxDialog *d, void *data),
+                                    void *data);
+/* Ticks or clears a check box, as the user would (29.12.26)          */
+void             LxDialogSetToggle(LxDialog *d, int toggle, int on);
 /* A requester or popup opens where the last of its title was closed  */
 void             LxRememberPlace(void *window);   /* a GtkWidget       */
 void             lx_dialog_heading(LxDialog *d, const char *text);
@@ -400,6 +406,8 @@ int              LxAnimSpeed(void);
 void             LxSetAnimSpeed(int fps);
 /* The display made width x height now, the window resized around it */
 void             LxSetDisplaySize(int width, int height);
+/* The display's size as it is shown now (29.12.26)                   */
+void             LxDisplaySize(int *width, int *height);
 /* A GTK-only item in menu number menu, before the item labelled before
  * (NULL: at the end); the Amiga menus' item numbers stay as they were.
  * With fn NULL, the item has a sub-menu, which lx_submenu_add() fills */

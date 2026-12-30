@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       29.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -85,6 +85,9 @@
 -  V1.3.0    29.12.26 Three stick sizes (Ball and Stick's,
                       Wireframe's and a CA backbone's), a Reset for
                       the sizes; balls up to 1A   By: CLAUDE
+-  V1.4.0    29.12.26 Five tabs (Display, Depth cueing, Animation,
+                      Labels, Render) in place of the two columns;
+                      Current, the settings in use   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -138,7 +141,8 @@ typedef struct
 /* The requester's entries' numbers (a script's), as it adds them      */
 typedef struct
 {
-   int width, back, draw, label, family, size, rot, trans, mag;
+   int width, back, draw, label, family, size, rot, trans, mag,
+       dimming, anim, shine, ball;
 }  LXPREFENTRIES;
 
 static LXPREFS       sPrefs;         /* the defaults (the file's)      */
@@ -170,6 +174,7 @@ static int  ourLine(const char *line);
 static void writePrefs(FILE *fp, const LXPREFS *prefs);
 static int  savePrefs(const LXPREFS *prefs);
 static void setColourText(LxDialog *d, int entry, int colour);
+static void setNumber(LxDialog *d, int entry, int number);
 static void resetDisplay(LxDialog *d, void *data);
 static void resetSizes(LxDialog *d, void *data);
 static void addSizeRows(LxDialog *d, LXPREFS *prefs);
@@ -177,11 +182,14 @@ static void resetColour(LxDialog *d, void *data);
 static void resetFont(LxDialog *d, void *data);
 static void resetStep(LxDialog *d, void *data);
 static void prefsChanged(LxDialog *d, void *data);
-static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
-                           char *height);
-static void addLabelRows(LxDialog *d, LXPREFS *prefs);
-static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER]);
-static void addSpacefillRows(LxDialog *d, LXPREFS *prefs);
+static void addDisplayTab(LxDialog *d, LXPREFS *prefs, char *width,
+                          char *height);
+static void addLabelTab(LxDialog *d, LXPREFS *prefs);
+static void addAnimationTab(LxDialog *d, LXPREFS *prefs,
+                            char steps[3][LX_NUMBER]);
+static void addDepthTab(LxDialog *d, LXPREFS *prefs);
+static void addRenderTab(LxDialog *d, LXPREFS *prefs);
+static void currentFill(LxDialog *d, void *data);
 static void resetLighting(LxDialog *d, void *data);
 static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
                       const char *width, const char *height);
@@ -406,6 +414,26 @@ static void setColourText(LxDialog *d, int entry, int colour)
 }
 
 /************************************************************************/
+/*>static void setNumber(LxDialog *d, int entry, int number)
+   ---------------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     entry    One of its entries: a slider or drop-down
+                           list
+   \param[in]     number   Its value (a list's item number)
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void setNumber(LxDialog *d, int entry, int number)
+{
+   char text[LX_NUMBER];
+
+   sprintf(text, "%d", number);
+   LxDialogSet(d, entry, text);
+}
+
+/************************************************************************/
 /*>static void resetDisplay(LxDialog *d, void *data)
    -------------------------------------------------
 *//**
@@ -552,23 +580,24 @@ static void resetSizes(LxDialog *d, void *data)
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   Ball size and the Stick sizes (Ball and Stick's, Wireframe's and a
-   CA backbone's), as Render > Settings has them, in hundredths of an
+   Ball radius and the stick radii (Ball and Stick's, Wireframe's and
+   a CA trace's), as Render > Settings has them, in hundredths of an
    A; a Reset for them all (resetSizes()) on the last.
 
 -  29.12.26 Original (from addDisplayRows())   By: CLAUDE
+-  29.12.26 For the Render tab: radii
 */
 static void addSizeRows(LxDialog *d, LXPREFS *prefs)
 {
    static const char *const stick[LX_NSTICK] =
-      {"Stick (ball and stick):", "Stick (wireframe):",
-       "Stick (CA backbone):"};
+      {"Stick radius:", "Wireframe radius:", "CA-trace radius:"};
    int first, i;
 
-   first = LxDialogScalePlaces(d, "Ball size:", &prefs->ball,
+   first = LxDialogScalePlaces(d, "Ball radius:", &prefs->ball,
                                LX_CENTI(LX_BALL_RADIUS_MIN),
                                LX_CENTI(LX_BALL_RADIUS_MAX), 2,
                                "\xc3\x85");
+   sEntry.ball = first;
    for(i = 0; i < LX_NSTICK; i++)
       LxDialogScalePlaces(d, stick[i], &prefs->stick[i], 0,
                           LX_CENTI(LX_BOND_RADIUS_MAX), 2,
@@ -577,9 +606,9 @@ static void addSizeRows(LxDialog *d, LXPREFS *prefs)
 }
 
 /************************************************************************/
-/*>static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
-                              char *height)
-   --------------------------------------------------------------------
+/*>static void addDisplayTab(LxDialog *d, LXPREFS *prefs, char *width,
+                             char *height)
+   -------------------------------------------------------------------
 *//**
 
    \param[in,out] d        The requester
@@ -587,22 +616,21 @@ static void addSizeRows(LxDialog *d, LXPREFS *prefs)
    \param[in,out] width    The display's width's text
    \param[in,out] height   Its height's
 
-   The Display heading's rows: Ball size and the three Stick sizes
-   (entries 1 to 4, a Reset for them all), Size (5 and 6), Background
-   (7) and Drawing colour (8).
+   The Display tab: Size (entries 0 and 1), Background (2) and Drawing
+   colour (3), each with a Reset.
 
--  28.12.26 Original   By: CLAUDE
+-  28.12.26 Original (addDisplayRows())   By: CLAUDE
 -  29.12.26 Three stick sizes (addSizeRows())
+-  29.12.26 A tab; the sizes to the Render tab
 */
-static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
-                           char *height)
+static void addDisplayTab(LxDialog *d, LXPREFS *prefs, char *width,
+                          char *height)
 {
    static const int         sizes[2] = {6, 6};
    static const char *const names[2] = {"X", "Y"};
    void *const              bufs[2]  = {width, height};
 
-   lx_dialog_heading(d, "Display");
-   addSizeRows(d, prefs);
+   LxDialogTab(d, "Display");
    sEntry.width = LxDialogEntryCount(d);
    lx_dialog_entries(d, "Size:", 2, bufs, sizes, names);
    LxDialogResetButton(d, resetDisplay, NULL);
@@ -613,19 +641,20 @@ static void addDisplayRows(LxDialog *d, LXPREFS *prefs, char *width,
 }
 
 /************************************************************************/
-/*>static void addLabelRows(LxDialog *d, LXPREFS *prefs)
-   -----------------------------------------------------
+/*>static void addLabelTab(LxDialog *d, LXPREFS *prefs)
+   ----------------------------------------------------
 *//**
 
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   The Labels heading's rows: Colour (entry 9), Font and its Style
-   (10 and 11; their Reset the Size's too) and Size (12).
+   The Labels tab: Colour (entry 9), Font and its Style (10 and 11;
+   their Reset the Size's too) and Size (12).
 
--  28.12.26 Original   By: CLAUDE
+-  28.12.26 Original (addLabelRows())   By: CLAUDE
+-  29.12.26 A tab
 */
-static void addLabelRows(LxDialog *d, LXPREFS *prefs)
+static void addLabelTab(LxDialog *d, LXPREFS *prefs)
 {
    static const char *const names[2] = {"", "Style"};
    const char *const *const items[2] = {LxLabelFamilies(),
@@ -633,7 +662,7 @@ static void addLabelRows(LxDialog *d, LXPREFS *prefs)
    int *const               values[2] = {&prefs->family,
                                          &prefs->style};
 
-   lx_dialog_heading(d, "Labels");
+   LxDialogTab(d, "Labels");
    sEntry.label = LxDialogColour(d, "Colour:", &prefs->label);
    LxDialogResetButton(d, resetColour, GINT_TO_POINTER(sEntry.label));
    sEntry.family = LxDialogEntryCount(d);
@@ -645,31 +674,59 @@ static void addLabelRows(LxDialog *d, LXPREFS *prefs)
 }
 
 /************************************************************************/
-/*>static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER])
-   --------------------------------------------------------------
+/*>static void addAnimationTab(LxDialog *d, LXPREFS *prefs,
+                               char steps[3][LX_NUMBER])
+   ---------------------------------------------------------
 *//**
 
    \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
    \param[in,out] steps    The rotation, translation and zoom steps'
                            texts
 
-   The Steps heading's rows: Rotate, Translate and Magnify (entries
-   14 to 16), each with a Reset.
+   The Animation tab: Speed (entry 5), and the Rotate, Translate and
+   Zoom steps (6 to 8), each step with a Reset.
 
--  28.12.26 Original   By: CLAUDE
+-  28.12.26 Original (addStepRows())   By: CLAUDE
+-  29.12.26 A tab, with the speed
 */
-static void addStepRows(LxDialog *d, char steps[3][LX_NUMBER])
+static void addAnimationTab(LxDialog *d, LXPREFS *prefs,
+                            char steps[3][LX_NUMBER])
 {
-   lx_dialog_heading(d, "Steps");
-   sEntry.rot = lx_dialog_entry(d, "Rotate:", steps[0], LX_NUMBER,
+   LxDialogTab(d, "Animation");
+   sEntry.anim = lx_dialog_scale(d, "Speed:", &prefs->anim,
+                                 LX_FPS_MIN, LX_FPS_MAX, "fps");
+   sEntry.rot = lx_dialog_entry(d, "Rotate step:", steps[0], LX_NUMBER,
                                 "degrees");
    LxDialogResetButton(d, resetStep, GINT_TO_POINTER(sEntry.rot));
-   sEntry.trans = lx_dialog_entry(d, "Translate:", steps[1], LX_NUMBER,
-                                  "units");
+   sEntry.trans = lx_dialog_entry(d, "Translate step:", steps[1],
+                                  LX_NUMBER, "units");
    LxDialogResetButton(d, resetStep, GINT_TO_POINTER(sEntry.trans));
-   sEntry.mag = lx_dialog_entry(d, "Magnify:", steps[2], LX_NUMBER,
+   sEntry.mag = lx_dialog_entry(d, "Zoom step:", steps[2], LX_NUMBER,
                                 "\xc3\x97");
    LxDialogResetButton(d, resetStep, GINT_TO_POINTER(sEntry.mag));
+}
+
+/************************************************************************/
+/*>static void addDepthTab(LxDialog *d, LXPREFS *prefs)
+   ----------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
+
+   The Depth cueing tab: On at the start (toggle 0), Gradual dimming
+   (toggle 1) and Dimming (entry 4).
+
+-  29.12.26 Original (from prefsDialog())   By: CLAUDE
+*/
+static void addDepthTab(LxDialog *d, LXPREFS *prefs)
+{
+   LxDialogTab(d, "Depth cueing");
+   lx_dialog_toggle(d, "On at the start", &prefs->depthcue, -1, -1);
+   lx_dialog_toggle(d, "Gradual dimming", &prefs->gradual, -1, -1);
+   sEntry.dimming = lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0,
+                                    100, "%");
 }
 
 /************************************************************************/
@@ -703,32 +760,36 @@ static void resetLighting(LxDialog *d, void *data)
 }
 
 /************************************************************************/
-/*>static void addSpacefillRows(LxDialog *d, LXPREFS *prefs)
-   ---------------------------------------------------------
+/*>static void addRenderTab(LxDialog *d, LXPREFS *prefs)
+   -----------------------------------------------------
 *//**
 
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   The Spacefill heading's rows (Render > Settings' lighting):
-   Shininess, Ambient light and the light's Right and Up (entries 17
-   to 20), a Reset for them all on the last.
+   The Render tab (Render > Settings'): Spacefill shininess, Ambient
+   light and the light's Right and Up (entries 13 to 16), a Reset for
+   them all on the last; then the Ball radius and stick radii (17 to
+   20; addSizeRows()).
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (addSpacefillRows())   By: CLAUDE
+-  29.12.26 A tab, with the sizes
 */
-static void addSpacefillRows(LxDialog *d, LXPREFS *prefs)
+static void addRenderTab(LxDialog *d, LXPREFS *prefs)
 {
    int first;
 
-   lx_dialog_heading(d, "Spacefill");
-   first = lx_dialog_scale(d, "Shininess:", &prefs->shine, 0, 100,
-                           "%");
+   LxDialogTab(d, "Render");
+   first = lx_dialog_scale(d, "Spacefill shininess:", &prefs->shine, 0,
+                           100, "%");
+   sEntry.shine = first;
    lx_dialog_scale(d, "Ambient light:", &prefs->ambient, 0, 100, "%");
    lx_dialog_scale(d, "Light right (- left):", &prefs->lightLR,
                    -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
    lx_dialog_scale(d, "Light up (- down):", &prefs->lightUD,
                    -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
    LxDialogResetButton(d, resetLighting, GINT_TO_POINTER(first));
+   addSizeRows(d, prefs);
 }
 
 /************************************************************************/
@@ -868,6 +929,61 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 }
 
 /************************************************************************/
+/*>static void currentFill(LxDialog *d, void *data)
+   ------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     Unused
+
+   Its Current button: every field shows the setting in use now (as
+   the other menus and commands have made it; the display's size as
+   it is), to be saved with Save.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void currentFill(LxDialog *d, void *data)
+{
+   LXPREFS now;
+   char    text[LX_NUMBER];
+   int     width, height, i;
+
+   (void)data;
+   currentPrefs(&now);
+   LxDisplaySize(&width, &height);
+   if(width <= 0 || height <= 0)            /* none: as MoGLi has it   */
+   {
+      width  = ScrWidth;
+      height = ScrHeight;
+   }
+   setNumber(d, sEntry.width, width);
+   setNumber(d, sEntry.width + 1, height);
+   setColourText(d, sEntry.back, LxColour(now.back));
+   setColourText(d, sEntry.draw, LxColour(now.draw));
+   setColourText(d, sEntry.label, LxColour(now.label));
+   LxDialogSetToggle(d, 0, now.depthcue);
+   LxDialogSetToggle(d, 1, now.gradual);
+   setNumber(d, sEntry.dimming, now.dimming);
+   setNumber(d, sEntry.anim, now.anim);
+   sprintf(text, "%g", now.rot);
+   LxDialogSet(d, sEntry.rot, text);
+   sprintf(text, "%g", now.trans);
+   LxDialogSet(d, sEntry.trans, text);
+   sprintf(text, "%g", now.mag);
+   LxDialogSet(d, sEntry.mag, text);
+   setNumber(d, sEntry.family, now.family);
+   setNumber(d, sEntry.family + 1, now.style);
+   setNumber(d, sEntry.size, now.size);
+   setNumber(d, sEntry.shine, now.shine);
+   setNumber(d, sEntry.shine + 1, now.ambient);
+   setNumber(d, sEntry.shine + 2, now.lightLR);
+   setNumber(d, sEntry.shine + 3, now.lightUD);
+   setNumber(d, sEntry.ball, now.ball);
+   for(i = 0; i < LX_NSTICK; i++)
+      setNumber(d, sEntry.ball + 1 + i, now.stick[i]);
+}
+
+/************************************************************************/
 /*>static int prefsDialog(LXPREFS *prefs)
    --------------------------------------
 *//**
@@ -876,15 +992,16 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
                            pressed
    \return                 TRUE if Save was (anything changed)
 
-   The requester: Animation's Speed (entry 0), then the Display and
-   Labels headings' rows; in a second column, to the right, Depth
-   cueing (On at the start, toggle 0; Dimming, entry 13; Gradual
-   dimming, toggle 1), Steps and Spacefill headings' rows.
+   The requester: five tabs, Display, Depth cueing, Animation, Labels
+   and Render (entries 0-3, 4, 5-8, 9-12 and 13-20; toggles 0 and 1 in
+   Depth cueing), with OK and Cancel under them and Current
+   (currentFill()) at the bottom left.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill
 -  29.12.26 Two columns
 -  29.12.26 Three stick sizes
+-  29.12.26 Five tabs; Current
 */
 static int prefsDialog(LXPREFS *prefs)
 {
@@ -900,20 +1017,15 @@ static int prefsDialog(LXPREFS *prefs)
    sprintf(steps[2], "%g", prefs->mag);
    text = g_strdup_printf("The defaults MoGLi starts with, kept in\n"
                           "%s.\nSave keeps them, and makes those "
-                          "changed take effect now.", file);
+                          "changed take effect now. Current shows the "
+                          "settings in use now.", file);
    d = lx_dialog_new("MoGLi Preferences", text);
-   lx_dialog_heading(d, "Animation");
-   lx_dialog_scale(d, "Speed:", &prefs->anim, LX_FPS_MIN, LX_FPS_MAX,
-                   "fps");
-   addDisplayRows(d, prefs, width, height);
-   addLabelRows(d, prefs);
-   LxDialogColumn(d);
-   lx_dialog_heading(d, "Depth cueing");
-   lx_dialog_toggle(d, "On at the start", &prefs->depthcue, -1, -1);
-   lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0, 100, "%");
-   lx_dialog_toggle(d, "Gradual dimming", &prefs->gradual, -1, -1);
-   addStepRows(d, steps);
-   addSpacefillRows(d, prefs);
+   addDisplayTab(d, prefs, width, height);
+   addDepthTab(d, prefs);
+   addAnimationTab(d, prefs, steps);
+   addLabelTab(d, prefs);
+   addRenderTab(d, prefs);
+   LxDialogFootAction(d, "Current", currentFill, NULL);
    sChanged = FALSE;
    LxDialogOnChange(d, prefsChanged, NULL);
    saved = (lx_dialog_run(d, "_OK", NULL) == LX_OK && sChanged);

@@ -143,29 +143,32 @@ panel's and status bar's colour).
     companions_gtk; scripts press a shortcut with "key <Control>q".)
   - File > Preferences (GTK only, before Quit; it is not in the Amiga
     menus, so their item numbers are unchanged) sets the defaults MoGLi
-    starts with, in two columns (29.12.26, so that it fits the screen:
-    Animation, Display and Labels at the left; Depth cueing, Steps and
-    Spacefill at the right):
+    starts with, in five tabs (29.12.26; two columns before, and one
+    before that, too tall for the screen), with OK and Cancel under
+    them:
+      Display       Size, the display's X and Y in pixels (at first
+                    what makes the whole window 800 x 600, on that
+                    screen); Background and Drawing colour (the colour
+                    atoms and bonds are drawn in at first)
+      Depth cueing  On at the start, Gradual dimming and Dimming (%)
       Animation     Speed: frames a second while a panel button is held
-                    (2-50, 10 at first)
-      Display       Ball size, and the Stick sizes of Ball and Stick,
-                    Wireframe and a CA backbone, as Render > Settings
-                    offers them (one Reset for the four); Size, the display's
-                    X and Y in pixels (at first what makes the whole
-                    window 800 x 600, on that screen); Background and
-                    Drawing colour (the colour atoms and bonds are drawn
-                    in at first)
+                    (2-50, 10 at first); the Rotate (degrees),
+                    Translate (units) and Zoom (x) steps
       Labels        Colour, Font and Style, and Size, as Display >
                     Labels > Style offers them
-      Depth cueing  On at the start, Dimming (%) and Gradual dimming
-      Steps         Rotate (degrees), Translate (units) and Magnify (x)
-      Spacefill     Shininess, Ambient light and the light's position,
-                    as Render > Settings offers them
-    The sizes, Size, the three colours, the Font (with its Size) and
-    each step have a Reset button, which gives back the hard-coded
-    default: balls 0.30A and sticks 0, 800 x 600's display, a black background, green drawing and white labels
-    (#000000, #00FF00 and #FFFFFF, not pens), Courier Regular 8 points,
-    and 15, 1 and 1.1. While anything
+      Render        Spacefill shininess, Ambient light and the light's
+                    position (one Reset for the four), and the Ball,
+                    Stick, Wireframe and CA-trace radii (one Reset for
+                    the four), as Render > Settings offers them
+    Size, the three colours, the Font (with its Size), each step, the
+    lighting and the radii have a Reset button, which gives back the
+    hard-coded default: 800 x 600's display, a black background, green
+    drawing and white labels (#000000, #00FF00 and #FFFFFF, not pens),
+    Courier Regular 8 points, 15, 1 and 1.1, 50%, 25%, -22 and 25
+    degrees, balls 0.30A and sticks 0. Current, at the bottom left,
+    fills every field with the setting in use now, as the other menus
+    and commands have made it (the display's size as it is). While
+    anything
     shows other than it did, OK is labelled Save: Save writes them all
     to the preferences file and makes those changed take effect now
     (the window is resized; a new drawing colour recolours the atoms

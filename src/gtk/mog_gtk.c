@@ -82,6 +82,8 @@ static GQueue pend_choices = G_QUEUE_INIT;  /* "n k" for next dialog     */
 /* "n v" for the next dialog's check boxes (script toggle) */
 static GQueue sPendToggles = G_QUEUE_INIT;
 static GQueue sPendResets  = G_QUEUE_INIT;  /* "reset N": N's button  */
+static int    sPendTab     = -1;   /* "tab N": the next dialog's tab N in
+                                      front, for its shot (29.12.26)  */
 static GQueue sPendActions = G_QUEUE_INIT;  /* check, activate, press */
 static char  *shot_dir = NULL;        /* "shots": save dialogs here   */
 static void script_start(const char *file);
@@ -2227,6 +2229,30 @@ void LxSetDisplaySize(int width, int height)
    pump();
 }
 
+/************************************************************************/
+/*>void LxDisplaySize(int *width, int *height)
+   -------------------------------------------
+*//**
+
+   \param[out]    width    The display's width now (pixels)
+   \param[out]    height   Its height
+
+   As it is shown (its allocation), even before its resize has reached
+   MoGLi (LxResized()); 0 x 0 if there is no display.
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxDisplaySize(int *width, int *height)
+{
+   GtkAllocation now;
+
+   *width = *height = 0;
+   if(!area) return;
+   gtk_widget_get_allocation(area, &now);
+   *width  = now.width;
+   *height = now.height;
+}
+
 /* The display at most *w x *h, made smaller if the window (menus, the
    display, the panel, the status bar) would not fit on the screen's
    work area. Call when the panel is complete, before lx_show(). */
@@ -3356,7 +3382,10 @@ typedef struct {
 
 struct LxDialog {
    GtkWidget  *dlg, *grid, *text;
-   GtkWidget  *columns;            /* the grids' box (29.12.26)        */
+   GtkWidget  *box;                /* the fields' box (29.12.26)       */
+   GtkWidget  *notebook;           /* LxDialogTab()'s tabs             */
+   GtkWidget  *foot[LX_MAXACTION]; /* LxDialogFootAction()'s buttons   */
+   int         nfoot;
    int         row;
    int         wide;               /* columns after the labels' (2; 6
                                       with lx_dialog_entries_colour()) */
@@ -3396,6 +3425,7 @@ struct LxDialog {
 static void pressReset(LxDialog *d, int reset);
 static void scriptAction(LxDialog *d, char *item);
 static void fieldChanged(GtkWidget *widget, gpointer data);
+static void placeFoot(LxDialog *d);
 
 LxDialog *lx_dialog_new(const char *title, const char *text)
 {
@@ -3420,36 +3450,41 @@ LxDialog *lx_dialog_new(const char *title, const char *text)
       d->text = l;
    }
    d->wide = 2;
-   /* the grids, side by side: LxDialogColumn() adds one (29.12.26)    */
-   d->columns = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24);
-   gtk_box_set_homogeneous(GTK_BOX(d->columns), TRUE);
-   gtk_box_pack_start(GTK_BOX(box), d->columns, FALSE, FALSE, 0);
+   d->box  = box;                       /* LxDialogTab()'s (29.12.26)  */
    d->grid = gtk_grid_new();
    gtk_grid_set_row_spacing(GTK_GRID(d->grid), 6);
    gtk_grid_set_column_spacing(GTK_GRID(d->grid), 8);
-   gtk_box_pack_start(GTK_BOX(d->columns), d->grid, TRUE, TRUE, 0);
+   gtk_box_pack_start(GTK_BOX(box), d->grid, FALSE, FALSE, 0);
    return(d);
 }
 
 /************************************************************************/
-/*>void LxDialogColumn(LxDialog *d)
-   --------------------------------
+/*>void LxDialogTab(LxDialog *d, const char *label)
+   ------------------------------------------------
 *//**
 
    \param[in,out] d        A dialog
+   \param[in]     label    A tab's label
 
-   The rows added after this go in a new column, to the right of the
-   last, from the top. The columns are of the same width. Fields keep
-   being numbered on from those before.
+   The rows added after this go in a new tab (a notebook's page, the
+   first made with the notebook, under the fields before it), from the
+   top. Fields keep being numbered on from those before.
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (LxDialogColumn()'s place)   By: CLAUDE
 */
-void LxDialogColumn(LxDialog *d)
+void LxDialogTab(LxDialog *d, const char *label)
 {
+   if(!d->notebook)
+   {
+      d->notebook = gtk_notebook_new();
+      gtk_box_pack_start(GTK_BOX(d->box), d->notebook, FALSE, FALSE, 0);
+   }
    d->grid = gtk_grid_new();
    gtk_grid_set_row_spacing(GTK_GRID(d->grid), 6);
    gtk_grid_set_column_spacing(GTK_GRID(d->grid), 8);
-   gtk_box_pack_start(GTK_BOX(d->columns), d->grid, TRUE, TRUE, 0);
+   g_object_set(d->grid, "margin", 12, NULL);
+   gtk_notebook_append_page(GTK_NOTEBOOK(d->notebook), d->grid,
+                            gtk_label_new(label));
    d->row       = 0;
    d->wide      = 2;
    d->actionBox = NULL;
@@ -4023,6 +4058,13 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
       char *e;
       script_until_answer();
       lx_dialog_reload(d);
+      if(sPendTab >= 0 && d->notebook)   /* tab N: in front            */
+      {
+         gtk_widget_show_all(d->notebook);
+         gtk_notebook_set_current_page(GTK_NOTEBOOK(d->notebook),
+                                       sPendTab);
+      }
+      sPendTab = -1;
       if(shot_dir)
       {
          char *f = g_strdup_printf("%s/%s.png", shot_dir,
@@ -4038,6 +4080,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
             if(ok_label)
                gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label, 0);
             buttons_margin(d);
+            placeFoot(d);                                  /* 29.12.26 */
             gtk_widget_show_all(d->dlg);
             lx_dialog_reload(d);
          }
@@ -4129,6 +4172,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
       gtk_dialog_set_default_response(GTK_DIALOG(d->dlg),
                                       apply_label ? LX_APPLY : k);
       buttons_margin(d);
+      placeFoot(d);                                        /* 29.12.26 */
       lx_dialog_reload(d);
       gtk_widget_show_all(d->dlg);
       lx_dialog_reload(d);                   /* greys after show_all */
@@ -4719,6 +4763,75 @@ int LxDialogAction(LxDialog *d, const char *label,
 }
 
 /************************************************************************/
+/*>int LxDialogFootAction(LxDialog *d, const char *label,
+                          void (*fn)(LxDialog *d, void *data),
+                          void *data)
+   -----------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     label    The button's label
+   \param[in]     fn       Called when it is pressed (the dialog stays)
+   \param[in]     data     For fn
+   \return                 Its number, as LxDialogAction()'s; -1 if
+                           there are too many
+
+   As LxDialogAction(), but a button at the bottom left, in the row of
+   OK and Cancel (placeFoot()). A script presses it with "action
+   LABEL".
+
+-  29.12.26 Original   By: CLAUDE
+*/
+int LxDialogFootAction(LxDialog *d, const char *label,
+                       void (*fn)(LxDialog *d, void *data), void *data)
+{
+   GtkWidget *button;
+
+   if(d->naction >= LX_MAXACTION) return(-1);
+   button = gtk_button_new_with_label(label);
+   g_object_set_data(G_OBJECT(button), "lx-action",
+                     GINT_TO_POINTER(d->naction));
+   g_signal_connect(button, "clicked", G_CALLBACK(actionClicked), d);
+   d->foot[d->nfoot++]       = button;
+   d->action[d->naction]     = button;
+   d->actionFn[d->naction]   = fn;
+   d->actionData[d->naction] = data;
+   return(d->naction++);
+}
+
+/************************************************************************/
+/*>static void placeFoot(LxDialog *d)
+   ----------------------------------
+*//**
+
+   \param[in,out] d        A dialog, its OK or Cancel button added
+
+   Puts LxDialogFootAction()'s buttons in the row of the dialog's own,
+   at its left (the button box's secondary children).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+static void placeFoot(LxDialog *d)
+{
+   GtkWidget *button, *row;
+   int        i;
+
+   button = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg),
+                                               GTK_RESPONSE_CANCEL);
+   if(!button)
+      button = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg), 0);
+   if(!button || !(row = gtk_widget_get_parent(button))) return;
+   for(i = 0; i < d->nfoot; i++)
+   {
+      if(gtk_widget_get_parent(d->foot[i])) continue;
+      gtk_container_add(GTK_CONTAINER(row), d->foot[i]);
+      if(GTK_IS_BUTTON_BOX(row))
+         gtk_button_box_set_child_secondary(GTK_BUTTON_BOX(row),
+                                            d->foot[i], TRUE);
+   }
+}
+
+/************************************************************************/
 /*>void LxDialogActionSensitive(LxDialog *d, int action, int on)
    -------------------------------------------------------------
 *//**
@@ -5245,6 +5358,28 @@ int LxDialogToggleActive(LxDialog *d, int toggle)
 
    return(field &&
           gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(field->w)));
+}
+
+/************************************************************************/
+/*>void LxDialogSetToggle(LxDialog *d, int toggle, int on)
+   -------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     toggle   Which check box (from 0, as a script's
+                           toggle numbers them)
+   \param[in]     on       TRUE to tick it, FALSE to clear it
+
+   As if the user had (LxDialogOnChange()'s function is called).
+
+-  29.12.26 Original   By: CLAUDE
+*/
+void LxDialogSetToggle(LxDialog *d, int toggle, int on)
+{
+   Field *field = nthField(d, F_TOGGLE, toggle);
+
+   if(field)
+      gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(field->w), on);
 }
 
 /************************************************************************/
@@ -5802,6 +5937,8 @@ static void script_command(char *line)
       g_queue_push_tail(&sPendToggles, g_strdup(arg));
    else if(!strcmp(cmd, "reset"))
       g_queue_push_tail(&sPendResets, GINT_TO_POINTER(atoi(arg) + 1));
+   else if(!strcmp(cmd, "tab"))                   /* tab N (29.12.26)  */
+      sPendTab = atoi(arg);
    else if(!strcmp(cmd, "check"))                 /* check ROW 0|1     */
       g_queue_push_tail(&sPendActions, g_strdup_printf("c %s", arg));
    else if(!strcmp(cmd, "action"))                /* action LABEL      */
