@@ -794,12 +794,19 @@ panel's and status bar's colour).
     (as Display > Labels > All residues does, on its CA). At the top,
     Motif Search: as each letter is typed, every run of residues
     matching what is typed (any case) is highlighted (S, then SA,
-    SAS ...); Label labels them all. (src/mogli/sequence.c,
+    SAS ...); Label labels them all; Colour... (31.12.26) colours
+    them all, every atom of each residue and its bonds (as Render >
+    Set Colours' Zone does), in a colour chosen from the colour
+    chooser (which starts at the colour last chosen, yellow at
+    first). A right click on a highlighted residue pops up a menu,
+    Label and Colour..., for the match it is in alone (where matches
+    overlap, as SS's do in SSS, the first). (src/mogli/sequence.c,
     src/gtk/mog_seq.c; the menu's ticks, LxSubmenuAddTick(),
     mog_gtk.c. Script commands: "sequence" lists the rows, their
     ticks and what is highlighted; "motif TEXT", "seqclick ROW I",
-    "seqtip ROW I", "seqlabel", "seqpng FILE", "close sequence".
-    ctest mog_gtk.)
+    "seqtip ROW I", "seqlabel", "seqcolour", "seqmenu ROW I
+    label|colour" (SEQMENU: the match's row and first residue, or
+    none), "seqpng FILE", "close sequence". ctest mog_gtk.)
   - The Escape key cancels picking atoms. With Calculate > Distance,
     Angle or Torsion ticked, it drops the atoms picked so far and
     unticks it. While MoGLi waits for atoms to be clicked (Modify >

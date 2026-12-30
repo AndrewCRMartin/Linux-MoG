@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       sequence.c
 
-   \version    V1.0.0
-   \date       30.12.26
+   \version    V1.1.0
+   \date       31.12.26
    \brief      Display > Window > Sequence: the protein chains shown
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -41,7 +41,8 @@
    a new row starts where the chain changes. A residue's tooltip is
    its label ("HIS L215A"); labelling one puts its residue label (as
    Display > Labels > All residues does) on its CA, or its first atom
-   shown if it has none.
+   shown if it has none. Colouring one colours all its atoms and their
+   bonds, as Render > Set Colours' Zone does.
 
 **************************************************************************
 
@@ -56,6 +57,8 @@
    Revision History:
    =================
 -  V1.0.0    30.12.26 Original   By: CLAUDE
+-  V1.1.0    31.12.26 Residues coloured (Colour, and a match's own)
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -76,15 +79,15 @@
 /************************************************************************/
 /* Globals
 */
-/* A row as it is built: its residues' codes, numbers, insertion codes
-   and the atom each is labelled on
+/* A row as it is built: its residues' codes, numbers, insertion codes,
+   the atom each is labelled on and its first and last atoms
 */
 typedef struct
 {
    char  name[LX_SEQ_NAME],
          chain;
    char *code, *insert;
-   int  *resnum, *atom;
+   int  *resnum, *atom, *first, *last;
    int   nres, maxres;
 }  SEQCHAIN;
 
@@ -111,10 +114,13 @@ static int       sameResidue(int a, int b);
 static int       isCA(int j);
 static int       residueAtom(int first, int last);
 static SEQCHAIN *chainFor(int j);
-static void      addResidue(SEQCHAIN *chain, char code, int j, int atom);
+static void      addResidue(SEQCHAIN *chain, char code, int first,
+                            int last, int atom);
 static void      buildChains(void);
 static void      seqTip(int row, int res, char *text, int size);
 static void      seqLabel(const int *rows, const int *residues, int n);
+static void      seqColour(const int *rows, const int *residues, int n,
+                           int colour);
 static void      seqClosed(void);
 
 /************************************************************************/
@@ -136,6 +142,8 @@ static void freeChains(void)
       free(sChains[i].insert);
       free(sChains[i].resnum);
       free(sChains[i].atom);
+      free(sChains[i].first);
+      free(sChains[i].last);
    }
    sNChains = 0;
 }
@@ -268,22 +276,28 @@ static SEQCHAIN *chainFor(int j)
 }
 
 /************************************************************************/
-/*>static void addResidue(SEQCHAIN *chain, char code, int j, int atom)
-   -------------------------------------------------------------------
+/*>static void addResidue(SEQCHAIN *chain, char code, int first,
+                           int last, int atom)
+   -------------------------------------------------------------
 *//**
 
    \param[in,out] chain    A row
    \param[in]     code     The residue's 1-letter code
-   \param[in]     j        One of its atoms (index into mol[])
+   \param[in]     first    Its first atom (index into mol[])
+   \param[in]     last     Its last
    \param[in]     atom     The atom it is labelled on
 
-   The residue at the end of the row (its code, number and insertion
-   code; the row's letters kept a string).
+   The residue at the end of the row (its code, number, insertion
+   code and atoms; the row's letters kept a string).
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 Its first and last atoms
 */
-static void addResidue(SEQCHAIN *chain, char code, int j, int atom)
+static void addResidue(SEQCHAIN *chain, char code, int first, int last,
+                       int atom)
 {
+   int j = first;
+
    if(chain->nres + 1 >= chain->maxres)
    {
       size_t size;
@@ -294,7 +308,11 @@ static void addResidue(SEQCHAIN *chain, char code, int j, int atom)
       chain->insert = (char *)realloc(chain->insert, size);
       chain->resnum = (int *)realloc(chain->resnum, size * sizeof(int));
       chain->atom   = (int *)realloc(chain->atom, size * sizeof(int));
+      chain->first  = (int *)realloc(chain->first, size * sizeof(int));
+      chain->last   = (int *)realloc(chain->last, size * sizeof(int));
    }
+   chain->first[chain->nres]  = first;
+   chain->last[chain->nres]   = last;
    chain->code[chain->nres]   = code;
    chain->insert[chain->nres] = (mol[j].insert[0] && mol[j].insert[0]
                                  != ' ') ? mol[j].insert[0] : ' ';
@@ -326,7 +344,7 @@ static void buildChains(void)
           last++);
       if((code = oneLetter(mol[first].resnam)) == '\0') continue;
       if((atom = residueAtom(first, last)) < 0) continue;
-      addResidue(chainFor(first), code, first, atom);
+      addResidue(chainFor(first), code, first, last, atom);
    }
 }
 
@@ -388,6 +406,47 @@ static void seqLabel(const int *rows, const int *residues, int n)
 }
 
 /************************************************************************/
+/*>static void seqColour(const int *rows, const int *residues, int n,
+                         int colour)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     rows     Rows (indices into sChains)
+   \param[in]     residues A residue in each
+   \param[in]     n        How many
+   \param[in]     colour   A colour (LX_RGB | 0xRRGGBB)
+
+   Each residue's atoms, and their bonds, coloured (as Render > Set
+   Colours' Zone colours them), then drawn again.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void seqColour(const int *rows, const int *residues, int n,
+                      int colour)
+{
+   int i, j, k, coloured = FALSE;
+
+   for(i = 0; i < n; i++)
+   {
+      const SEQCHAIN *chain;
+
+      if(rows[i] < 0 || rows[i] >= sNChains || residues[i] < 0 ||
+         residues[i] >= sChains[rows[i]].nres)
+         continue;
+      chain = &sChains[rows[i]];
+      for(j = chain->first[residues[i]]; j <= chain->last[residues[i]];
+          j++)
+      {
+         mol[j].atcol = colour;
+         for(k = 0; k < MAXLINK && mol[j].link[k]; k++)
+            mol[j].colour[k] = colour;
+      }
+      coloured = TRUE;
+   }
+   if(coloured) RefreshDisplay(0);
+}
+
+/************************************************************************/
 /*>static void seqClosed(void)
    ---------------------------
 *//**
@@ -411,10 +470,12 @@ static void seqClosed(void)
    front), with the protein chains shown, and the item ticked.
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 Residues coloured (seqColour())
 */
 void LxSequenceWindow(void)
 {
-   static const LXSEQCALLS sCalls = {seqTip, seqLabel, seqClosed};
+   static const LXSEQCALLS sCalls = {seqTip, seqLabel, seqColour,
+                                     seqClosed};
 
    LxMenuTickFor(LxSequenceWindow, TRUE);
    LxSeqOpen(&sCalls);

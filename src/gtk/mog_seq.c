@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_seq.c
 
-   \version    V1.0.0
-   \date       30.12.26
+   \version    V1.1.0
+   \date       31.12.26
    \brief      Display > Window > Sequence's window
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -42,7 +42,10 @@
    when they do not fit. A residue's tooltip is its label; a click on
    it labels it in the display. At the top, Motif Search: the residues
    of each run matching what is typed (any case) are highlighted as it
-   is typed, and Label labels them all.
+   is typed, Label labels them all and Colour colours them all (a
+   colour chosen from the colour chooser). A right click on a residue
+   highlighted offers Label and Colour for the match it is in alone
+   (the first, where matches overlap).
 
    It knows nothing of MoGLi's atoms: MoGLi gives it the rows
    (LxSeqSet()) and says, by row and residue index, what a tooltip
@@ -61,6 +64,8 @@
    Revision History:
    =================
 -  V1.0.0    30.12.26 Original   By: CLAUDE
+-  V1.1.0    31.12.26 Colour, and a match's own Label and Colour by a
+                      right click   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -83,13 +88,14 @@
 /************************************************************************/
 /* Globals
 */
-/* A row, as LxSeqSet() was given it, and which residues the motif
-   matches (lit)
+/* A row, as LxSeqSet() was given it, which residues the motif
+   matches (lit) and, for each, where the first match it is in starts
+   (start; -1: none)
 */
 typedef struct
 {
    char  *name, *code, *insert;
-   int   *resnum;
+   int   *resnum, *start;
    guint8 *lit;
    int    nres;
 }  SEQROW;
@@ -98,10 +104,16 @@ static GtkWidget  *sSeqWin    = NULL,     /* the window                */
                   *sSeqArea   = NULL,     /* the rows' drawing area    */
                   *sSeqScroll = NULL,     /* its scrolled window       */
                   *sSeqEntry  = NULL,     /* Motif Search              */
-                  *sSeqLabel  = NULL;     /* Label                     */
+                  *sSeqLabel  = NULL,     /* Label                     */
+                  *sSeqColour = NULL,     /* Colour                    */
+                  *sSeqMenu   = NULL;     /* a match's popup menu      */
 static LXSEQCALLS  sSeqCalls;
 static SEQROW     *sSeqRows   = NULL;
-static int         sSeqNRows  = 0;
+static int         sSeqNRows  = 0,
+                   sMotifLength = 0,      /* the motif's letters       */
+                   sMotifColour = LX_RGB | 0xFFFF00, /* Colour's last  */
+                   sMenuRow   = -1,       /* the popup menu's match:   */
+                   sMenuStart = -1;       /* its row and first residue */
 /* The layout (seqMeasure()): a letter's cell width, the numbers' and
    letters' heights, a row's height and the names' column's width
 */
@@ -135,7 +147,17 @@ static gboolean seqPress(GtkWidget *widget, GdkEventButton *event,
                          gpointer data);
 static void     labelResidue(int row, int res);
 static void     motifChanged(GtkEditable *editable, gpointer data);
+static int      collectLit(int **rows, int **residues);
 static void     labelClicked(GtkButton *button, gpointer data);
+static int      chooseColour(void);
+static void     colourResidues(const int *rows, const int *residues,
+                               int n);
+static void     colourClicked(GtkButton *button, gpointer data);
+static int      matchFor(int row, int res);
+static void     matchResidues(int **rows, int **residues);
+static void     matchLabel(GtkMenuItem *item, gpointer data);
+static void     matchColour(GtkMenuItem *item, gpointer data);
+static GtkWidget *matchMenu(void);
 static void     scrolled(GtkAdjustment *adjustment, gpointer data);
 static void     forgetWindow(void);
 static gboolean seqClosed(GtkWidget *widget, GdkEvent *event,
@@ -145,6 +167,7 @@ static void     seqPump(void);
 static void     scriptReport(void);
 static void     scriptPicture(const char *file);
 static int      scriptResidue(const char *arg, int *row, int *res);
+static void     scriptMenu(const char *arg);
 
 /************************************************************************/
 /*>static void freeRows(void)
@@ -165,6 +188,7 @@ static void freeRows(void)
       g_free(sSeqRows[i].code);
       g_free(sSeqRows[i].insert);
       g_free(sSeqRows[i].resnum);
+      g_free(sSeqRows[i].start);
       g_free(sSeqRows[i].lit);
    }
    g_free(sSeqRows);
@@ -242,9 +266,11 @@ static void seqSize(void)
 *//**
 
    Each row's residues lit where a run of them matches the motif typed
-   (any case); none lit if nothing is typed.
+   (any case), each with where the first match it is in starts; none
+   lit if nothing is typed.
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 Where each match starts, and the motif's length
 */
 static void findMotif(void)
 {
@@ -252,11 +278,13 @@ static void findMotif(void)
                        ? gtk_entry_get_text(GTK_ENTRY(sSeqEntry)) : "";
    int         length = (int)strlen(motif), i, start, k;
 
+   sMotifLength = length;
    for(i = 0; i < sSeqNRows; i++)
    {
       SEQROW *row = &sSeqRows[i];
 
       memset(row->lit, 0, (size_t)(row->nres > 0 ? row->nres : 1));
+      for(k = 0; k < row->nres; k++) row->start[k] = -1;
       if(length == 0) continue;
       for(start = 0; start + length <= row->nres; start++)
       {
@@ -266,7 +294,10 @@ static void findMotif(void)
                g_ascii_toupper(motif[k]))
                break;
          }
-         if(k == length) memset(row->lit + start, 1, (size_t)length);
+         if(k < length) continue;
+         memset(row->lit + start, 1, (size_t)length);
+         for(k = start; k < start + length; k++)
+            if(row->start[k] < 0) row->start[k] = start;
       }
    }
 }
@@ -538,9 +569,12 @@ static void labelResidue(int row, int res)
    \param[in]     data     Unused
    \return                 TRUE if it was on a residue
 
-   A left click on a residue labels it in the display.
+   A left click on a residue labels it in the display; a right click
+   on one highlighted pops up the menu of the match it is in (Label,
+   Colour).
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 A right click: the match's menu
 */
 static gboolean seqPress(GtkWidget *widget, GdkEventButton *event,
                          gpointer data)
@@ -548,12 +582,24 @@ static gboolean seqPress(GtkWidget *widget, GdkEventButton *event,
    int row, res;
 
    (void)widget; (void)data;
-   if(event->button != 1 || event->type != GDK_BUTTON_PRESS ||
+   if(event->type != GDK_BUTTON_PRESS ||
       !seqHit(event->x, event->y, &row, &res))
    {
       return(FALSE);
    }
-   labelResidue(row, res);
+   if(event->button == 1)
+   {
+      labelResidue(row, res);
+   }
+   else if(event->button == 3)
+   {
+      if(!matchFor(row, res)) return(FALSE);
+      gtk_menu_popup_at_pointer(GTK_MENU(sSeqMenu), (GdkEvent *)event);
+   }
+   else
+   {
+      return(FALSE);
+   }
    return(TRUE);
 }
 
@@ -577,6 +623,40 @@ static void motifChanged(GtkEditable *editable, gpointer data)
 }
 
 /************************************************************************/
+/*>static int collectLit(int **rows, int **residues)
+   -------------------------------------------------
+*//**
+
+   \param[out]    rows     Each residue lit's row (g_free() it)
+   \param[out]    residues Its index in the row (g_free() it)
+   \return                 How many residues are lit
+
+   The residues lit, listed (MoGLi may give the window its rows again
+   while they are labelled or coloured).
+
+-  30.12.26 Original (labelClicked()'s)   By: CLAUDE
+-  31.12.26 Taken out of labelClicked() for colourClicked() too
+*/
+static int collectLit(int **rows, int **residues)
+{
+   int n = 0, total = 1, i, k;
+
+   for(i = 0; i < sSeqNRows; i++) total += sSeqRows[i].nres;
+   *rows     = g_new(int, total);
+   *residues = g_new(int, total);
+   for(i = 0; i < sSeqNRows; i++)
+   {
+      for(k = 0; k < sSeqRows[i].nres; k++)
+      {
+         if(!sSeqRows[i].lit[k]) continue;
+         (*rows)[n]       = i;
+         (*residues)[n++] = k;
+      }
+   }
+   return(n);
+}
+
+/************************************************************************/
 /*>static void labelClicked(GtkButton *button, gpointer data)
    ----------------------------------------------------------
 *//**
@@ -585,32 +665,212 @@ static void motifChanged(GtkEditable *editable, gpointer data)
    \param[in]     data     Unused
 
    Every residue lit labelled in the display, at once (LXSEQCALLS'
-   label(): MoGLi may give the window its rows again meanwhile, so
-   they are listed first); not while MoGLi is busy (LxBusy()).
+   label()); not while MoGLi is busy (LxBusy()).
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 By collectLit()
 */
 static void labelClicked(GtkButton *button, gpointer data)
 {
-   int *rows, *residues, n = 0, total = 0, i, k;
+   int *rows, *residues, n;
 
    (void)button; (void)data;
-   for(i = 0; i < sSeqNRows; i++) total += sSeqRows[i].nres;
-   if(!sSeqCalls.label || total == 0 || LxBusy()) return;
-   rows     = g_new(int, total);
-   residues = g_new(int, total);
-   for(i = 0; i < sSeqNRows; i++)
-   {
-      for(k = 0; k < sSeqRows[i].nres; k++)
-      {
-         if(!sSeqRows[i].lit[k]) continue;
-         rows[n]       = i;
-         residues[n++] = k;
-      }
-   }
+   if(!sSeqCalls.label || LxBusy()) return;
+   n = collectLit(&rows, &residues);
    if(n > 0) sSeqCalls.label(rows, residues, n);
    g_free(rows);
    g_free(residues);
+}
+
+/************************************************************************/
+/*>static int chooseColour(void)
+   -----------------------------
+*//**
+
+   \return                 TRUE if a colour was chosen (sMotifColour),
+                           FALSE if the chooser was cancelled
+
+   The colour chooser, "Motif Colour", starting at the colour last
+   chosen (yellow at first).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int chooseColour(void)
+{
+   int colour = sMotifColour;
+
+   if(!lx_choose_colour("Motif Colour", &colour)) return(FALSE);
+   sMotifColour = colour;
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static void colourResidues(const int *rows, const int *residues,
+                              int n)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     rows     Residues' rows
+   \param[in]     residues Their indices in the rows
+   \param[in]     n        How many
+
+   A colour chosen (chooseColour()), the residues coloured in it in
+   the display (LXSEQCALLS' colour()); nothing while MoGLi is busy
+   (LxBusy()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void colourResidues(const int *rows, const int *residues, int n)
+{
+   if(!sSeqCalls.colour || n <= 0 || LxBusy()) return;
+   if(chooseColour()) sSeqCalls.colour(rows, residues, n, sMotifColour);
+}
+
+/************************************************************************/
+/*>static void colourClicked(GtkButton *button, gpointer data)
+   -----------------------------------------------------------
+*//**
+
+   \param[in]     button   Colour (unused)
+   \param[in]     data     Unused
+
+   Every residue lit coloured in a colour chosen.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void colourClicked(GtkButton *button, gpointer data)
+{
+   int *rows, *residues, n;
+
+   (void)button; (void)data;
+   n = collectLit(&rows, &residues);
+   colourResidues(rows, residues, n);
+   g_free(rows);
+   g_free(residues);
+}
+
+/************************************************************************/
+/*>static int matchFor(int row, int res)
+   -------------------------------------
+*//**
+
+   \param[in]     row      A row (index into sSeqRows)
+   \param[in]     res      A residue in it
+   \return                 TRUE if the residue is lit
+
+   The popup menu's match (sMenuRow, sMenuStart): the first that the
+   residue is in.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int matchFor(int row, int res)
+{
+   if(row < 0 || row >= sSeqNRows || res < 0 ||
+      res >= sSeqRows[row].nres || sSeqRows[row].start[res] < 0)
+   {
+      return(FALSE);
+   }
+   sMenuRow   = row;
+   sMenuStart = sSeqRows[row].start[res];
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static void matchResidues(int **rows, int **residues)
+   -----------------------------------------------------
+*//**
+
+   \param[out]    rows     The popup menu's match's residues' row,
+                           sMotifLength of them (g_free() it)
+   \param[out]    residues Their indices in it (g_free() it)
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void matchResidues(int **rows, int **residues)
+{
+   int k;
+
+   *rows     = g_new(int, sMotifLength > 0 ? sMotifLength : 1);
+   *residues = g_new(int, sMotifLength > 0 ? sMotifLength : 1);
+   for(k = 0; k < sMotifLength; k++)
+   {
+      (*rows)[k]     = sMenuRow;
+      (*residues)[k] = sMenuStart + k;
+   }
+}
+
+/************************************************************************/
+/*>static void matchLabel(GtkMenuItem *item, gpointer data)
+   --------------------------------------------------------
+*//**
+
+   \param[in]     item     The popup menu's Label (unused)
+   \param[in]     data     Unused
+
+   The match's residues labelled in the display; not while MoGLi is
+   busy (LxBusy()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void matchLabel(GtkMenuItem *item, gpointer data)
+{
+   int *rows, *residues;
+
+   (void)item; (void)data;
+   if(sMenuRow < 0 || !sSeqCalls.label || LxBusy()) return;
+   matchResidues(&rows, &residues);
+   sSeqCalls.label(rows, residues, sMotifLength);
+   g_free(rows);
+   g_free(residues);
+}
+
+/************************************************************************/
+/*>static void matchColour(GtkMenuItem *item, gpointer data)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     item     The popup menu's Colour (unused)
+   \param[in]     data     Unused
+
+   The match's residues coloured in a colour chosen.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void matchColour(GtkMenuItem *item, gpointer data)
+{
+   int *rows, *residues;
+
+   (void)item; (void)data;
+   if(sMenuRow < 0) return;
+   matchResidues(&rows, &residues);
+   colourResidues(rows, residues, sMotifLength);
+   g_free(rows);
+   g_free(residues);
+}
+
+/************************************************************************/
+/*>static GtkWidget *matchMenu(void)
+   ---------------------------------
+*//**
+
+   \return                 The popup menu of a match (a right click on
+                           a residue highlighted): Label, Colour...
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static GtkWidget *matchMenu(void)
+{
+   GtkWidget *menu   = gtk_menu_new(),
+             *label  = gtk_menu_item_new_with_label("Label"),
+             *colour =
+                gtk_menu_item_new_with_label("Colour\xe2\x80\xa6");
+
+   g_signal_connect(label, "activate", G_CALLBACK(matchLabel), NULL);
+   g_signal_connect(colour, "activate", G_CALLBACK(matchColour), NULL);
+   gtk_menu_shell_append(GTK_MENU_SHELL(menu), label);
+   gtk_menu_shell_append(GTK_MENU_SHELL(menu), colour);
+   gtk_widget_show_all(menu);
+   return(menu);
 }
 
 /************************************************************************/
@@ -644,6 +904,8 @@ static void scrolled(GtkAdjustment *adjustment, gpointer data)
 static void forgetWindow(void)
 {
    sSeqWin = sSeqArea = sSeqScroll = sSeqEntry = sSeqLabel = NULL;
+   sSeqColour = sSeqMenu = NULL;
+   sMenuRow   = sMenuStart = -1;
    freeRows();
 }
 
@@ -678,9 +940,11 @@ static gboolean seqClosed(GtkWidget *widget, GdkEvent *event,
 *//**
 
    \return                 The bar at the top: "Motif Search:", its
-                           box (sSeqEntry) and Label (sSeqLabel)
+                           box (sSeqEntry), Label (sSeqLabel) and
+                           Colour (sSeqColour)
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 Colour
 */
 static GtkWidget *motifBar(void)
 {
@@ -702,6 +966,12 @@ static GtkWidget *motifBar(void)
    g_signal_connect(sSeqLabel, "clicked", G_CALLBACK(labelClicked),
                     NULL);
    gtk_box_pack_start(GTK_BOX(bar), sSeqLabel, FALSE, FALSE, 0);
+   sSeqColour = gtk_button_new_with_label("Colour\xe2\x80\xa6");
+   gtk_widget_set_tooltip_text(sSeqColour, "Colour the residues "
+                               "highlighted in the display");
+   g_signal_connect(sSeqColour, "clicked", G_CALLBACK(colourClicked),
+                    NULL);
+   gtk_box_pack_start(GTK_BOX(bar), sSeqColour, FALSE, FALSE, 0);
    return(bar);
 }
 
@@ -711,8 +981,8 @@ static GtkWidget *motifBar(void)
 *//**
 
    \param[in]     calls    What a residue's tooltip says, how residues
-                           are labelled and what to do when the window
-                           is closed
+                           are labelled and coloured and what to do
+                           when the window is closed
 
    The window opened, with no rows yet (LxSeqSet()), as big as the
    results window opens (LxResultsInitialSize()), resizable, and put
@@ -720,6 +990,7 @@ static GtkWidget *motifBar(void)
    open already.
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 A match's popup menu
 */
 void LxSeqOpen(const LXSEQCALLS *calls)
 {
@@ -755,6 +1026,8 @@ void LxSeqOpen(const LXSEQCALLS *calls)
    g_signal_connect(sSeqArea, "query-tooltip", G_CALLBACK(seqTip), NULL);
    g_signal_connect(sSeqArea, "button-press-event", G_CALLBACK(seqPress),
                     NULL);
+   sSeqMenu = matchMenu();
+   gtk_menu_attach_to_widget(GTK_MENU(sSeqMenu), sSeqArea, NULL);
    gtk_container_add(GTK_CONTAINER(sSeqScroll), sSeqArea);
    gtk_box_pack_start(GTK_BOX(box), sSeqScroll, TRUE, TRUE, 0);
    gtk_container_add(GTK_CONTAINER(sSeqWin), box);
@@ -828,6 +1101,7 @@ void LxSeqSet(const LXSEQROW *rows, int nrow)
                                      (gsize)(n > 0 ? n : 1) *
                                      sizeof(int));
       sSeqRows[i].lit    = g_malloc0((gsize)(n > 0 ? n : 1));
+      sSeqRows[i].start  = g_new(int, n > 0 ? n : 1);
    }
    seqMeasure();
    findMotif();
@@ -966,6 +1240,39 @@ static int scriptResidue(const char *arg, int *row, int *res)
 }
 
 /************************************************************************/
+/*>static void scriptMenu(const char *arg)
+   ---------------------------------------
+*//**
+
+   \param[in]     arg      "ROW RES label" or "ROW RES colour": a
+                           residue and the item chosen
+
+   A test script's "seqmenu": a right click on the residue, then its
+   menu's Label or Colour; SEQMENU: none if it is not highlighted
+   (no menu), else SEQMENU: and the match's row and first residue.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void scriptMenu(const char *arg)
+{
+   char item[16];
+   int  row, res;
+
+   item[0] = '\0';
+   if(sscanf(arg, "%d %d %15s", &row, &res, item) < 2 ||
+      !matchFor(row, res))
+   {
+      printf("SEQMENU: none\n");
+      fflush(stdout);
+      return;
+   }
+   printf("SEQMENU: %d %d\n", sMenuRow, sMenuStart);
+   fflush(stdout);
+   if(!strcmp(item, "label"))       matchLabel(NULL, NULL);
+   else if(!strcmp(item, "colour")) matchColour(NULL, NULL);
+}
+
+/************************************************************************/
 /*>int LxSeqScript(const char *cmd, const char *arg)
    -------------------------------------------------
 *//**
@@ -977,10 +1284,13 @@ static int scriptResidue(const char *arg, int *row, int *res)
    sequence (scriptReport()); motif TEXT (typed into Motif Search, in
    place of what is there; nothing: emptied); seqclick ROW RES (a click
    on residue RES of row ROW, from 0); seqtip ROW RES (SEQTIP: its
-   tooltip); seqlabel (Label pressed); seqpng FILE (scriptPicture());
+   tooltip); seqlabel (Label pressed); seqcolour (Colour pressed: the
+   colour chooser answered as lx_choose_colour() says); seqmenu ROW
+   RES label|colour (scriptMenu()); seqpng FILE (scriptPicture());
    close sequence (its close button).
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 seqcolour, seqmenu
 */
 int LxSeqScript(const char *cmd, const char *arg)
 {
@@ -1008,6 +1318,11 @@ int LxSeqScript(const char *cmd, const char *arg)
    {
       if(sSeqLabel) gtk_button_clicked(GTK_BUTTON(sSeqLabel));
    }
+   else if(!strcmp(cmd, "seqcolour"))
+   {
+      if(sSeqColour) gtk_button_clicked(GTK_BUTTON(sSeqColour));
+   }
+   else if(!strcmp(cmd, "seqmenu"))                 scriptMenu(arg);
    else if(!strcmp(cmd, "seqpng"))                  scriptPicture(arg);
    else if(!strcmp(cmd, "close") && !strcmp(arg, "sequence"))
    {

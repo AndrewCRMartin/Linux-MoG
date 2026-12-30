@@ -2005,6 +2005,36 @@ sq 'SEQUENCE: open' 1 | grep -q '^SEQUENCE: open [0-9]* 100 hscroll 1 vscroll 1$
   "MENU: Display/Window/Sequence [x]|MENU: Display/Window/Sequence [ ]|MENU: Display/Window/Sequence [ ]|" ] &&
    [ "$(grep -c '^SEQUENCE: closed' seq.out)" = 2 ] ||
    fail "Sequence window: ticks or closing: $(grep '^MENU: Display/Window/Sequence\|^SEQUENCE: [oc]' seq.out | tr '\n' '|')"
+# The sequence window's Colour (31.12.26): the residues highlighted
+# (CD: B99 and B100) in the colour chosen; a right click on a residue
+# highlighted (SAS) offers Label and Colour for that match alone (the
+# match from residue 4 coloured: residues 4-6); none on one that is not
+# (residue 3, G). Run CPK (a stand-in) gives the atoms' colours
+mkdir -p seqcpk
+printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > seqcpk/cpk
+chmod +x seqcpk/cpk
+printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file seq.def' 'menu Macros/Run' 'menu Display/Window/Sequence' \
+   'motif SAS' 'png sc0.png' 'seqmenu 0 1 label' 'png sc1.png' \
+   'seqmenu 0 3' 'entry 0 #FF0000' 'seqmenu 0 5 colour' 'motif cd' \
+   'entry 0 #0000FF' 'seqcolour' 'menu Space Fill/Run CPK' \
+   'quit 0' > seqc.txt
+AMIGA_ASSIGN_MOG=$PWD/seqcpk prun seqc.txt > seqc.out ||
+   fail "Sequence window: Colour run"
+want=$(for k in $(seq 127); do
+          case $k in 5|6|7) printf 'FF0000 ';; 122|123) printf '0000FF ';;
+                     *) printf '00FF00 ';; esac; done)
+got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
+         seqcpk/got.cpk 2>/dev/null)
+[ "$got" = "$want" ] ||
+   fail "Sequence window: Colour: $got"
+[ "$(grep '^SEQMENU:' seqc.out | tr '\n' '|')" = \
+  "SEQMENU: 0 0|SEQMENU: none|SEQMENU: 0 4|" ] &&
+   [ "$(grep -c '^DIALOG: Motif Colour -> OK' seqc.out)" = 2 ] ||
+   fail "Sequence window: a match's menu: $(grep '^SEQMENU:\|^DIALOG:' seqc.out | tr '\n' '|')"
+[ "$(diff sc0.png sc1.png)" -gt 50 ] ||
+   fail "Sequence window: a match's Label: $(diff sc0.png sc1.png) pixels"
+rm -rf seqcpk seqc.txt seqc.out sc0.png sc1.png
 rm -f seq.pdb seq.def seq.txt seq.out sq0.png sq1.png sq2.png
 rm -f pop.txt pop.out
 

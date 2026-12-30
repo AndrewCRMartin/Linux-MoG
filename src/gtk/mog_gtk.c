@@ -6330,8 +6330,8 @@ int lx_image_save(const char *file)
  *                          MoGLi's window's width, then RESULTS: and
  *                          each line
  *   close results          close the results window (its close button)
- *   sequence, motif, seqclick, seqtip, seqlabel, seqpng, close sequence:
- *                          the sequence window's (mog_seq.c's
+ *   sequence, motif, seqclick, seqtip, seqlabel, seqcolour, seqmenu,
+ *   seqpng, close sequence the sequence window's (mog_seq.c's
  *                          LxSeqScript())
  *   key ACCEL              press a key, as gtk_accelerator_parse() names
  *                          it ("<Control>q"): the menus' shortcuts;

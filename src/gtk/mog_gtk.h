@@ -170,9 +170,11 @@ void             LxResultsInitialSize(int *width, int *height);
 /* Display > Window > Sequence's window (mog_seq.c; 30.12.26 By:
    CLAUDE): each protein chain shown a row of 1-letter codes, with its
    name at the left and ticks over residue numbers ending 0; a motif
-   search, whose matches are highlighted, and Label. MoGLi gives the
-   rows (LxSeqSet(), copied) and says what a residue's tooltip is and
-   how residues are labelled (LXSEQCALLS: by row and residue index)
+   search, whose matches are highlighted, Label and Colour (and a
+   match's own, by a right click: 31.12.26). MoGLi gives the rows
+   (LxSeqSet(), copied) and says what a residue's tooltip is and how
+   residues are labelled and coloured (LXSEQCALLS: by row and residue
+   index)
 */
 typedef struct
 {
@@ -186,6 +188,8 @@ typedef struct
 {
    void (*tip)(int row, int res, char *text, int size);
    void (*label)(const int *rows, const int *residues, int n);
+   void (*colour)(const int *rows, const int *residues, int n,
+                  int colour);    /* LX_RGB | 0xRRGGBB (31.12.26)      */
    void (*closed)(void);          /* the window closed (not by close)  */
 }  LXSEQCALLS;
 int              LxBusy(void);     /* inside an operation (30.12.26)   */
