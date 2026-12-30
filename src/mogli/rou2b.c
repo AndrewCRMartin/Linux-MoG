@@ -1387,6 +1387,7 @@ ShowTorAngle(struct RastPort *ras_p)
    19.05.92 ANSIed
    28.12.26 Add Fragment greyed too (now in Modify)   By: CLAUDE
    29.12.26 Display > Reset View too   By: CLAUDE
+   31.12.26 Display > Orientate too   By: CLAUDE
 */
 GroupMenusOff(int flag)
 {
@@ -1404,6 +1405,7 @@ GroupMenusOff(int flag)
    OffMenu(DWindow,MenuNumSetView);
    OffMenu(DWindow,MenuNumAddFrag);
    LxMenuPathSensitive("Display/Reset View", FALSE);       /* 29.12.26 */
+   LxMenuPathSensitive("Display/Orientate", FALSE);        /* 31.12.26 */
    
    /* Items depending on flag */
    switch(flag)
@@ -1430,6 +1432,7 @@ GroupMenusOff(int flag)
    19.05.92 ANSIed
    28.12.26 Add Fragment too (now in Modify)   By: CLAUDE
    29.12.26 Display > Reset View too   By: CLAUDE
+   31.12.26 Display > Orientate too   By: CLAUDE
    31.12.26 Move Group and Torsion as LxModifyMenus() says   By: CLAUDE
 */
 GroupMenusOn(int flag)
@@ -1448,6 +1451,7 @@ GroupMenusOn(int flag)
    OnMenu(DWindow,MenuNumSetView);
    OnMenu(DWindow,MenuNumAddFrag);
    LxMenuPathSensitive("Display/Reset View", TRUE);        /* 29.12.26 */
+   LxMenuPathSensitive("Display/Orientate", TRUE);         /* 31.12.26 */
    
    /* Items depending on flag */
    switch(flag)

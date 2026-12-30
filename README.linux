@@ -521,6 +521,21 @@ panel's and status bar's colour).
     error in those modes. (LxResetView(), src/mogli/recentre.c;
     DoInitialScaling() keeps the first view for LxInitialView(),
     rou2a.c; ctest mog_gtk.)
+  - Display > Orientate, after Reset View (31.12.26): the molecule
+    turned to the amino acids' CAs' principal axes (the eigenvectors
+    of their coordinates' covariance matrix, by Jacobi rotations).
+    The one with the largest eigenvalue (their longest direction) is
+    along the screen's Y axis, the N-terminus (the first CA) towards
+    the top; the second is along X, the C-terminus (the last CA)
+    towards the right; the third along Z (a turn, never a mirror
+    image). The CAs' centre is put at the centre of the display and of
+    rotation, so the view is the same whatever it was before; the zoom
+    is kept. Fewer than 3 CAs is a message. Greyed out in Move Group
+    and Torsion modes, as Reset View is. A script sees ORIENTATE: Y
+    x y z X x y z (the axes, in the true coordinates). (LxOrientate(),
+    src/mogli/orientate.c; ctest mog_gtk: crambin's CAs' covariance
+    diagonal, largest along Y, then X, the N-terminus above the
+    centre, the same after a turn and a move.)
   - The bonds (Wireframe and Ball and Stick) are cylinders, each half
     in its atom's colour (or its group's), darker if behind with depth
     cueing. Their radius is 0A at first, which draws them a pixel

@@ -290,6 +290,7 @@ void LxGetLighting(int *shine, int *ambient, int *lr, int *ud);
 void LxLightDirection(double light[3]);
 void LxLightingApply(void);
 void LxResetView(void);        /* Display > Reset View (recentre.c)    */
+void LxOrientate(void);        /* Display > Orientate (orientate.c)    */
 int  LxResetViewKey(void);     /* RESETVIEW (recentre.c)               */
 void LxInitialView(void);      /* the view as read (rou2a.c)           */
 /* Render > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and

@@ -332,9 +332,9 @@ grep '^RECENTRE: ' rb.out | tail -1 | grep -qx 'RECENTRE: -\?0.000 -\?0.000 -\?0
    fail "Recentre: not the same picture after a move ($(diff ra.png rb.png) pixels)"
 printf 'menus\nquit 0\n' > r.txt
 MOG_GTK_SCRIPT=r.txt \
-   timeout 60 "$PROG" 2>&1 | grep -A3 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
-   grep -q 'MENU: Display/Recentre MENU: Display/Reset View MENU: Display/Set View' ||
-   fail "no Display/Recentre and Reset View after Centre on atom"
+   timeout 60 "$PROG" 2>&1 | grep -A4 '^MENU: Display/Centre on atom$' | tr '\n' ' ' |
+   grep -q 'MENU: Display/Recentre MENU: Display/Reset View MENU: Display/Orientate MENU: Display/Set View' ||
+   fail "no Display/Recentre, Reset View and Orientate after Centre on atom"
 rm -f r.txt ra.out rb.out ra.png rb.png
 
 # Display > Reset View: turned, moved, zoomed and recentred, then
@@ -367,6 +367,55 @@ rvview() { awk -v n="$1" '/^VIEW: OpenGL/{k++} k==n && /^VIEW: [0-9]/' \
    grep -q '^not while in Move Group or Torsion mode' rv.out ||
    fail "Reset View in Move Group: $(grep 'Reset View\|Move Group or' rv.out)"
 rm -f rv.lua rv.def rv.txt rv.out rv0.png rv1.png
+
+# Display > Orientate (31.12.26): crambin's CAs' longest principal axis
+# along Y (their view coordinates' covariance diagonal, Y's the
+# largest, then X's), the N-terminus (the first CA) above their
+# centre, the C-terminus to its right, the centre at the display's;
+# the same view after a turn and a move; butane (no CAs) a message;
+# greyed out in Move Group mode
+cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" orc.pdb
+printf '%s\n' 'file orc.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Display/Orientate' 'view' 'png or0.png' 'drag left 40 25' \
+   'button 4 3' 'menu Display/Orientate' 'png or1.png' \
+   'menu Modify/Move Group' 'click 135 79' 'menus' 'quit 0' > or.txt
+MOG_GTK_SCRIPT=or.txt timeout 60 "$PROG" > or.out 2>&1 ||
+   fail "Orientate run"
+awk '/^ATOM/ { k++ } /^ATOM/ && substr($0, 13, 4) == " CA " {
+        print k - 1 }' orc.pdb |
+   awk 'NR == FNR { ca[$1] = 1; next }
+        /^VIEW: OpenGL/ { m++ }
+        m == 1 && /^VIEW: [0-9]/ && ca[$2] && !seen[$2]++ {
+           n++; x[n] = $3; y[n] = $4; z[n] = $5 }
+        END {
+           for(i = 1; i <= n; i++) { cx += x[i]; cy += y[i]; cz += z[i] }
+           cx /= n; cy /= n; cz /= n
+           for(i = 1; i <= n; i++)
+           {
+              dx = x[i] - cx; dy = y[i] - cy; dz = z[i] - cz
+              xx += dx * dx; yy += dy * dy; zz += dz * dz
+              xy += dx * dy; xz += dx * dz; yz += dy * dz
+           }
+           off = (xy < 0 ? -xy : xy) + (xz < 0 ? -xz : xz)
+           off += (yz < 0 ? -yz : yz)
+           ok = n == 46 && off < 0.01 * yy && yy > xx && xx > zz
+           ok = ok && y[1] > cy && x[n] > cx && cx * cx + cy * cy < 0.01
+           print ok ? "ok" : sprintf("n %d x %g y %g z %g off %g " \
+                 "centre %g %g first %g last %g", n, xx, yy, zz, off,
+                 cx, cy, y[1], x[n])
+        }' - or.out > or.res
+[ "$(cat or.res)" = ok ] || fail "Orientate: $(cat or.res)"
+[ "$(grep -c '^ORIENTATE: Y' or.out)" = 2 ] &&
+   [ "$(diff or0.png or1.png)" -le 20 ] ||
+   fail "Orientate: not the same after a turn and move ($(diff or0.png or1.png) pixels)"
+grep -qx 'MENU: Display/Orientate (off)' or.out ||
+   fail "Orientate: not greyed out in Move Group"
+printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Display/Orientate' 'quit 0' > or.txt
+MOG_GTK_SCRIPT=or.txt timeout 60 "$PROG" 2>&1 |
+   grep -q "^MESSAGE: Orientate needs 3 or more amino acids' CAs" ||
+   fail "Orientate: no message without CAs"
+rm -f orc.pdb or.txt or.out or.res or0.png or1.png
 
 # Render > Settings: CPK's spheres lit otherwise by its sliders 4-7
 # (shininess, ambient light, the light's position) and by SHININESS,

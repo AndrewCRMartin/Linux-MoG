@@ -1018,6 +1018,11 @@ OpenDisplay(void)
       after Recentre (recentre.c; 29.12.26 By: CLAUDE)
    */
    lx_menu_add(MENU_DISPLAY,"Set View","Reset View",LxResetView);
+   /* Display > Orientate: the CAs' longest principal axis along Y, the
+      N-terminus at the top, the next along X (orientate.c; 31.12.26
+      By: CLAUDE)
+   */
+   lx_menu_add(MENU_DISPLAY,"Set View","Orientate",LxOrientate);
    /* Display > Window > Results (Display > Popout Results before
       30.12.26): Calculate's results in a window of their own
       (mog_gtk.c's LxResult(); 29.12.26 By: CLAUDE); Display > Window >
