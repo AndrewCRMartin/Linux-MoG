@@ -502,10 +502,10 @@ rm -r xdg
 # Background, 3 Drawing colour; Depth cueing, toggles 0 On at the
 # start, 1 Gradual dimming, entry 4 Dimming; Animation, 5 Speed, 6-8
 # the Rotate, Translate and Zoom steps; Labels, 9 Colour, 10-11 Font
-# and Style, 12 Size; Render, 13-16 Spacefill (shininess, ambient
-# light, the light), 17 Ball radius, 18-20 the Stick, Wireframe and
-# CA-trace radii. Reset buttons 0 Size, 1-3 the colours, 4 the font,
-# 5-7 the steps, 8 Spacefill, 9 the radii. OK becomes Save when
+# and Style, 12 Size; Render, 13 Ball radius, 14-16 the Stick,
+# Wireframe and CA-trace radii, 17-20 Spacefill (shininess, ambient
+# light, the light). Reset buttons 0 Size, 1-3 the colours, 4 the
+# font, 5-7 the steps, 8 the radii, 9 Spacefill. OK becomes Save when
 # anything changes; Current (at the bottom left) shows the settings
 # in use
 ppref() {              # ppref FILE SCRIPT: a run with that preferences
@@ -551,12 +551,12 @@ mkdir -p pf
 printf 'dialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/a pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> OK' &&
    [ ! -e pf/a ] || fail "Preferences: unchanged, OK saved"
-printf '%s\n' 'entry 5 20' 'entry 17 90' 'entry 18 10' 'entry 19 5' \
-   'entry 20 30' 'entry 0 500' \
+printf '%s\n' 'entry 5 20' 'entry 13 90' 'entry 14 10' 'entry 15 5' \
+   'entry 16 30' 'entry 0 500' \
    'entry 1 400' 'entry 2 #102030' 'entry 3 #FF8000' 'entry 9 #FFFF00' \
    'entry 10 1' 'entry 11 3' 'entry 12 12' 'entry 4 50' 'toggle 1 1' \
-   'entry 6 5' 'entry 7 2' 'entry 8 1.5' 'entry 13 70' \
-   'entry 14 40' 'entry 15 30' 'entry 16 -45' 'dialog ok' \
+   'entry 6 5' 'entry 7 2' 'entry 8 1.5' 'entry 17 70' \
+   'entry 18 40' 'entry 19 30' 'entry 20 -45' 'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
    fail "Preferences: changed, not Save"
@@ -2068,8 +2068,8 @@ EOS
    fail "CPK: the spheres' radii"
 rm -f cpk4.mog cpk4.txt cpk4.png
 
-# File > Preferences' Ball radius and Stick radii (entries 17, 18 Ball
-# and Stick's, 19 Wireframe's, in hundredths of an A), and mog.def's
+# File > Preferences' Ball radius and Stick radii (entries 13, 14 Ball
+# and Stick's, 15 Wireframe's, in hundredths of an A), and mog.def's
 # BALLRADIUS and STICKRADIUS. One horizontal bond: Ball and Stick's
 # spheres 0.3A at first, its bond a pixel thick (Stick size 0); set to
 # 0.6A and 0.25A, measured in the picture (to within a pixel),
@@ -2082,9 +2082,9 @@ printf '%s\n' '    2' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
    > bs2.mog
 printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'png bsa.png' 'view' \
-   'entry 17 60' 'entry 18 25' 'dialog cancel' \
+   'entry 13 60' 'entry 14 25' 'dialog cancel' \
    'menu File/Preferences' 'png bsn.png' \
-   'entry 17 60' 'entry 18 25' 'entry 19 15' 'dialog ok' \
+   'entry 13 60' 'entry 14 25' 'entry 15 15' 'dialog ok' \
    'menu File/Preferences' \
    'png bsb.png' 'menu Render/Display As/Wireframe' 'png bsc.png' \
    'quit 0' > bs2.txt

@@ -3426,6 +3426,8 @@ static void pressReset(LxDialog *d, int reset);
 static void scriptAction(LxDialog *d, char *item);
 static void fieldChanged(GtkWidget *widget, gpointer data);
 static void placeFoot(LxDialog *d);
+static void tabsStyle(GtkWidget *notebook);
+static void toggle_greys(GtkToggleButton *b, gpointer data);
 
 LxDialog *lx_dialog_new(const char *title, const char *text)
 {
@@ -3459,6 +3461,99 @@ LxDialog *lx_dialog_new(const char *title, const char *text)
 }
 
 /************************************************************************/
+/*>static void tabsStyle(GtkWidget *notebook)
+   ------------------------------------------
+*//**
+
+   \param[in,out] notebook LxDialogTab()'s tabs
+
+   The tab chosen stands out: its title on a paler (white) background,
+   and bold.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static void tabsStyle(GtkWidget *notebook)
+{
+   static const char *css =
+      "notebook.mogli-tabs > header > tabs > tab:checked\n"
+      "   { background-color: #FFFFFF; background-image: none; }\n"
+      "notebook.mogli-tabs > header > tabs > tab:checked label\n"
+      "   { font-weight: bold; }\n";
+   static int      loaded = FALSE;
+   GtkCssProvider *provider;
+
+   gtk_style_context_add_class(gtk_widget_get_style_context(notebook),
+                               "mogli-tabs");
+   if(loaded) return;
+   loaded   = TRUE;
+   provider = gtk_css_provider_new();
+   gtk_css_provider_load_from_data(provider, css, -1, NULL);
+   gtk_style_context_add_provider_for_screen(
+      gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+   g_object_unref(provider);
+}
+
+/************************************************************************/
+/*>void LxDialogSeparator(LxDialog *d)
+   -----------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+
+   A horizontal line across it, under the rows before.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxDialogSeparator(LxDialog *d)
+{
+   GtkWidget *line = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
+
+   gtk_widget_set_margin_top(line, 6);
+   gtk_widget_set_margin_bottom(line, 2);
+   gtk_grid_attach(GTK_GRID(d->grid), line, 0, d->row++, d->wide + 2,
+                   1);
+}
+
+/************************************************************************/
+/*>void LxDialogToggles(LxDialog *d, int n, const char *const *labels,
+                        int *const *values)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     n        How many check boxes
+   \param[in]     labels   Their labels
+   \param[in,out] values   Each TRUE if ticked: set by OK (or Apply)
+
+   n check boxes side by side in one row, as lx_dialog_toggle()'s (a
+   script's toggles, in order; none greys anything out).
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxDialogToggles(LxDialog *d, int n, const char *const *labels,
+                     int *const *values)
+{
+   GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24),
+             *box;
+   Field     *field;
+   int        i;
+
+   for(i = 0; i < n; i++)
+   {
+      box   = gtk_check_button_new_with_label(labels[i]);
+      field = &d->f[d->nf++];
+      field->kind  = F_TOGGLE;
+      field->w     = box;
+      field->value = values[i];
+      field->from  = field->to = -1;
+      g_signal_connect(box, "toggled", G_CALLBACK(toggle_greys), d);
+      gtk_box_pack_start(GTK_BOX(row), box, FALSE, FALSE, 0);
+   }
+   gtk_grid_attach(GTK_GRID(d->grid), row, 1, d->row++, 2, 1);
+}
+
+/************************************************************************/
 /*>void LxDialogTab(LxDialog *d, const char *label)
    ------------------------------------------------
 *//**
@@ -3471,12 +3566,14 @@ LxDialog *lx_dialog_new(const char *title, const char *text)
    top. Fields keep being numbered on from those before.
 
 -  29.12.26 Original (LxDialogColumn()'s place)   By: CLAUDE
+-  30.12.26 The tab chosen paler, its title bold (tabsStyle())
 */
 void LxDialogTab(LxDialog *d, const char *label)
 {
    if(!d->notebook)
    {
       d->notebook = gtk_notebook_new();
+      tabsStyle(d->notebook);
       gtk_box_pack_start(GTK_BOX(d->box), d->notebook, FALSE, FALSE, 0);
    }
    d->grid = gtk_grid_new();

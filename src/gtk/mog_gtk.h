@@ -264,6 +264,11 @@ typedef struct LxDialog LxDialog;
 LxDialog        *lx_dialog_new(const char *title, const char *text);
 /* The rows after it in a new tab (29.12.26)                          */
 void             LxDialogTab(LxDialog *d, const char *label);
+/* A horizontal line across, and check boxes in one row (30.12.26)    */
+void             LxDialogSeparator(LxDialog *d);
+void             LxDialogToggles(LxDialog *d, int n,
+                                 const char *const *labels,
+                                 int *const *values);
 /* A button at the bottom left, as LxDialogAction()'s (29.12.26)      */
 int              LxDialogFootAction(LxDialog *d, const char *label,
                                     void (*fn)(LxDialog *d, void *data),

@@ -145,21 +145,23 @@ panel's and status bar's colour).
     menus, so their item numbers are unchanged) sets the defaults MoGLi
     starts with, in five tabs (29.12.26; two columns before, and one
     before that, too tall for the screen), with OK and Cancel under
-    them:
+    them (the tab chosen white, its title bold, 30.12.26):
       Display       Size, the display's X and Y in pixels (at first
                     what makes the whole window 800 x 600, on that
                     screen); Background and Drawing colour (the colour
                     atoms and bonds are drawn in at first)
-      Depth cueing  On at the start, Gradual dimming and Dimming (%)
+      Depth cueing  On at the start and Gradual dimming (side by side),
+                    and Dimming (%)
       Animation     Speed: frames a second while a panel button is held
                     (2-50, 10 at first); the Rotate (degrees),
                     Translate (units) and Zoom (x) steps
       Labels        Colour, Font and Style, and Size, as Display >
                     Labels > Style offers them
-      Render        Spacefill shininess, Ambient light and the light's
-                    position (one Reset for the four), and the Ball,
-                    Stick, Wireframe and CA-trace radii (one Reset for
-                    the four), as Render > Settings offers them
+      Render        Ball-and-stick's Ball and Stick radius,
+                    Wireframe's and CA trace's Radius (one Reset for
+                    the four); under a line, Spacefill's Shininess,
+                    Ambient light and the light's position (one Reset
+                    for the four), as Render > Settings offers them
     Size, the three colours, the Font (with its Size), each step, the
     lighting and the radii have a Reset button, which gives back the
     hard-coded default: 800 x 600's display, a black background, green

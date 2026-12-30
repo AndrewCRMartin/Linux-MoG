@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.4.0
+   \version    V1.4.1
    \date       29.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -88,6 +88,9 @@
 -  V1.4.0    29.12.26 Five tabs (Display, Depth cueing, Animation,
                       Labels, Render) in place of the two columns;
                       Current, the settings in use   By: CLAUDE
+-  V1.4.1    30.12.26 Depth cueing's check boxes in one row; Render's
+                      radii first, under headings, then Spacefill
+                      under a line   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -580,28 +583,36 @@ static void resetSizes(LxDialog *d, void *data)
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   Ball radius and the stick radii (Ball and Stick's, Wireframe's and
-   a CA trace's), as Render > Settings has them, in hundredths of an
-   A; a Reset for them all (resetSizes()) on the last.
+   Under headings: Ball-and-stick's Ball radius and Stick radius,
+   Wireframe's Radius and CA trace's Radius, as Render > Settings has
+   them, in hundredths of an A; a Reset for them all (resetSizes()) on
+   the last.
 
 -  29.12.26 Original (from addDisplayRows())   By: CLAUDE
 -  29.12.26 For the Render tab: radii
+-  30.12.26 Under headings
 */
 static void addSizeRows(LxDialog *d, LXPREFS *prefs)
 {
-   static const char *const stick[LX_NSTICK] =
-      {"Stick radius:", "Wireframe radius:", "CA-trace radius:"};
+   static const char *const heading[LX_NSTICK] =
+      {NULL, "Wireframe", "CA trace"};
+   static const char *const label[LX_NSTICK] =
+      {"Stick radius:", "Radius:", "Radius:"};
    int first, i;
 
+   lx_dialog_heading(d, "Ball-and-stick");
    first = LxDialogScalePlaces(d, "Ball radius:", &prefs->ball,
                                LX_CENTI(LX_BALL_RADIUS_MIN),
                                LX_CENTI(LX_BALL_RADIUS_MAX), 2,
                                "\xc3\x85");
    sEntry.ball = first;
    for(i = 0; i < LX_NSTICK; i++)
-      LxDialogScalePlaces(d, stick[i], &prefs->stick[i], 0,
+   {
+      if(heading[i]) lx_dialog_heading(d, heading[i]);
+      LxDialogScalePlaces(d, label[i], &prefs->stick[i], 0,
                           LX_CENTI(LX_BOND_RADIUS_MAX), 2,
                           "\xc3\x85");
+   }
    LxDialogResetButton(d, resetSizes, GINT_TO_POINTER(first));
 }
 
@@ -715,16 +726,21 @@ static void addAnimationTab(LxDialog *d, LXPREFS *prefs,
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   The Depth cueing tab: On at the start (toggle 0), Gradual dimming
-   (toggle 1) and Dimming (entry 4).
+   The Depth cueing tab: On at the start (toggle 0) and Gradual
+   dimming (toggle 1), side by side, and Dimming (entry 4).
 
 -  29.12.26 Original (from prefsDialog())   By: CLAUDE
+-  30.12.26 The check boxes in one row
 */
 static void addDepthTab(LxDialog *d, LXPREFS *prefs)
 {
+   static const char *const labels[2] = {"On at the start",
+                                         "Gradual dimming"};
+   int *const               values[2] = {&prefs->depthcue,
+                                         &prefs->gradual};
+
    LxDialogTab(d, "Depth cueing");
-   lx_dialog_toggle(d, "On at the start", &prefs->depthcue, -1, -1);
-   lx_dialog_toggle(d, "Gradual dimming", &prefs->gradual, -1, -1);
+   LxDialogToggles(d, 2, labels, values);
    sEntry.dimming = lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0,
                                     100, "%");
 }
@@ -767,21 +783,25 @@ static void resetLighting(LxDialog *d, void *data)
    \param[in,out] d        The requester
    \param[in,out] prefs    The defaults it shows
 
-   The Render tab (Render > Settings'): Spacefill shininess, Ambient
-   light and the light's Right and Up (entries 13 to 16), a Reset for
-   them all on the last; then the Ball radius and stick radii (17 to
-   20; addSizeRows()).
+   The Render tab (Render > Settings'): the Ball radius and stick radii
+   (entries 13 to 16; addSizeRows()); under a line, Spacefill's
+   Shininess, Ambient light and the light's Right and Up (17 to 20), a
+   Reset for them all on the last.
 
 -  29.12.26 Original (addSpacefillRows())   By: CLAUDE
 -  29.12.26 A tab, with the sizes
+-  30.12.26 The sizes first, the lighting under a line
 */
 static void addRenderTab(LxDialog *d, LXPREFS *prefs)
 {
    int first;
 
    LxDialogTab(d, "Render");
-   first = lx_dialog_scale(d, "Spacefill shininess:", &prefs->shine, 0,
-                           100, "%");
+   addSizeRows(d, prefs);
+   LxDialogSeparator(d);
+   lx_dialog_heading(d, "Spacefill");
+   first = lx_dialog_scale(d, "Shininess:", &prefs->shine, 0, 100,
+                           "%");
    sEntry.shine = first;
    lx_dialog_scale(d, "Ambient light:", &prefs->ambient, 0, 100, "%");
    lx_dialog_scale(d, "Light right (- left):", &prefs->lightLR,
@@ -789,7 +809,6 @@ static void addRenderTab(LxDialog *d, LXPREFS *prefs)
    lx_dialog_scale(d, "Light up (- down):", &prefs->lightUD,
                    -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
    LxDialogResetButton(d, resetLighting, GINT_TO_POINTER(first));
-   addSizeRows(d, prefs);
 }
 
 /************************************************************************/
