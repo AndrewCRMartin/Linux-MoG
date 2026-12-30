@@ -4,9 +4,10 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.8.0
-   \date       29.12.26
-   \brief      Render > Display As: Wireframe, Ball and Stick or CPK
+   \version    V1.9.0
+   \date       31.12.26
+   \brief      Render > Display As: Wireframe, Ball and Stick, CPK or
+               Cartoon
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
    \author     Prof. Andrew C. R. Martin
@@ -71,6 +72,8 @@
                       Stick's, Wireframe's and a CA backbone's;
                       LxStickRadius(), LxSetStickRadius()), not
                       gBondRadius   By: CLAUDE
+-  V1.9.0    31.12.26 Display As > Cartoon (LxCartoon(); cartoon.c)
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -294,6 +297,24 @@ void LxWireframe(void)
 {
    gDisplayAs = LX_WIREFRAME;
    LxClearStyles();                 /* the whole molecule */
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>void LxCartoon(void)
+   --------------------
+*//**
+
+   Render > Display As > Cartoon: the amino acids as a cartoon of
+   their secondary structure (cartoon.c), anything else as Wireframe,
+   from now on.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCartoon(void)
+{
+   gDisplayAs = LX_CARTOON;
+   LxClearStyles();                 /* the whole molecule              */
    RefreshDisplay(TRUE);
 }
 

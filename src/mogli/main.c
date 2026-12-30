@@ -1030,13 +1030,15 @@ OpenDisplay(void)
    /* Render > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       before Atom Selection (ballstick.c; Display before 28.12.26
-      By: CLAUDE) */
+      By: CLAUDE); Cartoon (the secondary structure: cartoon.c;
+      31.12.26 By: CLAUDE) */
    lx_menu_add(MENU_RENDER,"Atom Selection","Display As",NULL);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Ball and Stick",
                   LxBallAndStick);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"CPK",LxCPK);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Wireframe",
                   LxWireframe);
+   lx_submenu_add(MENU_RENDER,"Display As",NULL,"Cartoon",LxCartoon);
    /* Render > Set Style: a style and atoms shown for atom types,
       residue types, zones and chains, after Display As (setstyle.c;
       27.12.26, in Render 28.12.26 By: CLAUDE) */

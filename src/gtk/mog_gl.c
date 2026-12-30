@@ -79,6 +79,18 @@ static const unsigned int      *sSurfTri      = NULL;
 static int                      sSurfN        = 0,
                                 sSurfNTri     = 0,
                                 sSurfUploaded = 0;
+/* Render > Display As > Cartoon (lx_gl_cartoon()): drawn as the
+   surface is, opaque, by its program; its own buffers, vertices and
+   triangles (cartoon.c's), whether they are in the buffers, and the
+   atoms' h (31.12.26 By: CLAUDE)
+*/
+static GLuint                   sCartVao, sCartVbo, sCartEbo;
+static const LxGLSurfaceVertex *sCartVerts    = NULL;
+static const unsigned int      *sCartTri      = NULL;
+static int                      sCartN        = 0,
+                                sCartNTri     = 0,
+                                sCartUploaded = 0;
+static float                    sCartH        = 1.0f;
 static float              sSlab         = 0.0f;  /* lx_gl_slab()       */
 /* lx_gl_lighting(): the ambient light's share, the highlight's
    strength and exponent, the direct light's direction (29.12.26)
@@ -96,6 +108,10 @@ static GLuint pixelTexture(void);
 static void   readSceneDepth(void);
 static int    sceneSeen(int x, int y, float depth);
 static void   drawOverlay(void);
+static void   makeCartoonObjects(void);
+static void   meshUniforms(int lw, int lh, float h, float alpha,
+                           int both);
+static void   drawCartoon(int lw, int lh);
 static float              sSurfOpacity  = 1.0f,
                           sSurfH        = 1.0f;
 
@@ -312,13 +328,15 @@ static const char *svs_src =
 /* Render > Surface: lit as the spheres are, from either side (its
    inside darker), its opacity alpha; none in front of the slab
    (lx_gl_slab()), but all behind it, so that a slab shows the inside
-   of the surface behind the atoms in it, cut away
+   of the surface behind the atoms in it, cut away. The cartoon too
+   (both 1: none behind the slab either, as the atoms)
    29.12.26 Original (By: CLAUDE)
    29.12.26 The lighting a uniform's (By: CLAUDE)
+   31.12.26 both, for the cartoon (By: CLAUDE)
 */
 static const char *sfs_src =
    "#version 150\n"
-   "uniform float alpha, slab;\n"
+   "uniform float alpha, slab, both;\n"
    "uniform vec3  light;\n"
    "uniform float ambient, shine, spexp;\n"
    "in vec3 c;\n"
@@ -327,7 +345,8 @@ static const char *sfs_src =
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
-   "   if(slab > 0.0 && sz > slab) discard;\n"
+   "   if(slab > 0.0 && (sz > slab || (both > 0.5 && sz < -slab)))\n"
+   "      discard;\n"
    "   vec3  nn = normalize(n);\n"
    "   float inside = 1.0;\n"
    "   if(nn.z < 0.0)\n"
@@ -452,6 +471,32 @@ static void makeSurfaceObjects(void)
    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, sSurfEbo);
    glBindVertexArray(0);
    sSurfUploaded = 0;
+}
+
+/************************************************************************/
+/*>static void makeCartoonObjects(void)
+   ------------------------------------
+*//**
+
+   The cartoon's vertex array and buffers (for Render > Surface's
+   program), its vertices and triangles to be put in them again.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void makeCartoonObjects(void)
+{
+   glGenVertexArrays(1, &sCartVao);
+   glBindVertexArray(sCartVao);
+   glGenBuffers(1, &sCartVbo);
+   glBindBuffer(GL_ARRAY_BUFFER, sCartVbo);
+   surfAttrib("pos",    offsetof(LxGLSurfaceVertex, pos));
+   surfAttrib("normal", offsetof(LxGLSurfaceVertex, normal));
+   surfAttrib("col",    offsetof(LxGLSurfaceVertex, col));
+   surfAttrib("dim",    offsetof(LxGLSurfaceVertex, dim));
+   glGenBuffers(1, &sCartEbo);
+   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, sCartEbo);
+   glBindVertexArray(0);
+   sCartUploaded = 0;
 }
 
 /************************************************************************/
@@ -599,24 +644,30 @@ static void make_objects(void)
    otex = pixelTexture();
    glBindVertexArray(0);
    makeSurfaceObjects();
+   makeCartoonObjects();                                   /* 31.12.26 */
    uploaded = -1;
    ready = 1;
 }
 
 /************************************************************************/
-/*>static void surfaceUniforms(int lw, int lh)
-   -------------------------------------------
+/*>static void meshUniforms(int lw, int lh, float h, float alpha,
+                            int both)
+   --------------------------------------------------------------
 *//**
 
    \param[in]     lw       The display's width (logical pixels)
    \param[in]     lh       Its height
+   \param[in]     h        The atoms' h
+   \param[in]     alpha    The mesh's opacity
+   \param[in]     both     TRUE: cut at the slab's back too
 
    Render > Surface's program in use, with the view, depth cueing and
-   opacity as the scene's.
+   slab as the scene's: for the surface, or the cartoon.
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (surfaceUniforms())   By: CLAUDE
+-  31.12.26 h, alpha and both given: the cartoon too
 */
-static void surfaceUniforms(int lw, int lh)
+static void meshUniforms(int lw, int lh, float h, float alpha, int both)
 {
    GLuint sp = sSurfProg;
 
@@ -625,15 +676,16 @@ static void surfaceUniforms(int lw, int lh)
                       view);
    glUniform1f(glGetUniformLocation(sp, "zoom"),   zoom);
    glUniform1f(glGetUniformLocation(sp, "aspect"), aspect);
-   glUniform1f(glGetUniformLocation(sp, "h"),      sSurfH);
+   glUniform1f(glGetUniformLocation(sp, "h"),      h);
    glUniform1f(glGetUniformLocation(sp, "gradual"),
                sGradual ? 1.0f : 0.0f);
    glUniform1f(glGetUniformLocation(sp, "cuenear"), sCueNear);
    glUniform1f(glGetUniformLocation(sp, "cuefar"),  sCueFar);
    glUniform2f(glGetUniformLocation(sp, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(sp, "size"), (float)lw, (float)lh);
-   glUniform1f(glGetUniformLocation(sp, "alpha"), sSurfOpacity);
+   glUniform1f(glGetUniformLocation(sp, "alpha"), alpha);
    glUniform1f(glGetUniformLocation(sp, "slab"),  sSlab);
+   glUniform1f(glGetUniformLocation(sp, "both"),  both ? 1.0f : 0.0f);
    setLighting(sp);
 }
 
@@ -667,7 +719,7 @@ static void drawSurface(int lw, int lh)
                    sSurfTri, GL_STATIC_DRAW);
       sSurfUploaded = 1;
    }
-   surfaceUniforms(lw, lh);
+   meshUniforms(lw, lh, sSurfH, sSurfOpacity, FALSE);
    if(sSurfOpacity >= 1.0f)
    {
       glDrawElements(GL_TRIANGLES, sSurfNTri, GL_UNSIGNED_INT, NULL);
@@ -682,6 +734,38 @@ static void drawSurface(int lw, int lh)
    glDrawElements(GL_TRIANGLES, sSurfNTri, GL_UNSIGNED_INT, NULL);
    glDisable(GL_BLEND);
    glDepthMask(GL_TRUE);
+}
+
+/************************************************************************/
+/*>static void drawCartoon(int lw, int lh)
+   ---------------------------------------
+*//**
+
+   \param[in]     lw       The display's width (logical pixels)
+   \param[in]     lh       Its height
+
+   The cartoon (lx_gl_cartoon()), opaque, with the scene (the depth
+   test on), cut at both faces of the slab as the atoms are.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void drawCartoon(int lw, int lh)
+{
+   if(sCartNTri == 0) return;
+   glBindVertexArray(sCartVao);
+   if(!sCartUploaded)
+   {
+      glBindBuffer(GL_ARRAY_BUFFER, sCartVbo);
+      glBufferData(GL_ARRAY_BUFFER,
+                   (GLsizeiptr)(sCartN * sizeof(LxGLSurfaceVertex)),
+                   sCartVerts, GL_STATIC_DRAW);
+      glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                   (GLsizeiptr)(sCartNTri * sizeof(unsigned int)),
+                   sCartTri, GL_STATIC_DRAW);
+      sCartUploaded = 1;
+   }
+   meshUniforms(lw, lh, sCartH, 1.0f, TRUE);
+   glDrawElements(GL_TRIANGLES, sCartNTri, GL_UNSIGNED_INT, NULL);
 }
 
 /* ---------------------------------------------------------------- */
@@ -729,6 +813,7 @@ static void draw_scene(int w, int h, int lw, int lh)
    }
    if(nverts > sLines)
       glDrawArrays(GL_TRIANGLES, sLines, nverts - sLines);
+   drawCartoon(lw, lh);             /* Display As > Cartoon (31.12.26) */
    /* Render > Surface, over the rest; then MoGLi's own drawing, the
       labels of atoms not seen left out (30.12.26): the depths read
       before a surface seen through, which hides no atom */
@@ -795,6 +880,9 @@ static void on_unrealize(GtkWidget *w, gpointer data)
    glDeleteBuffers(1, &sSurfVbo);
    glDeleteBuffers(1, &sSurfEbo);
    glDeleteVertexArrays(1, &sSurfVao);
+   glDeleteBuffers(1, &sCartVbo);                          /* 31.12.26 */
+   glDeleteBuffers(1, &sCartEbo);
+   glDeleteVertexArrays(1, &sCartVao);
    ready = 0;
 }
 
@@ -999,6 +1087,38 @@ void lx_gl_surface(const LxGLSurfaceVertex *v, int n,
    sSurfN        = (v && tri) ? n : 0;
    sSurfNTri     = (v && tri) ? nTri : 0;
    sSurfUploaded = 0;
+}
+
+/************************************************************************/
+/*>void lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
+                      const unsigned int *tri, int nTri, int changed,
+                      double h)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     v        The cartoon's vertices (kept, not copied,
+                           until the next call)
+   \param[in]     n        How many
+   \param[in]     tri      Its triangles: 3 vertex numbers each (kept)
+   \param[in]     nTri     How many numbers (0: no cartoon)
+   \param[in]     changed  FALSE: v and tri are as last time
+   \param[in]     h        The atoms' h (MoGLi's ENTRY h)
+
+   The cartoon for the next draw (mog_gtk.h).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
+                   const unsigned int *tri, int nTri, int changed,
+                   double h)
+{
+   sCartH     = (h > 0.0) ? (float)h : 1.0f;
+   sCartVerts = v;
+   sCartTri   = tri;
+   if(!changed && n == sCartN && nTri == sCartNTri) return;
+   sCartN        = (v && tri) ? n : 0;
+   sCartNTri     = (v && tri) ? nTri : 0;
+   sCartUploaded = 0;
 }
 
 /************************************************************************/

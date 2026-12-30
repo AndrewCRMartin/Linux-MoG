@@ -199,6 +199,9 @@ add_library(bioplib STATIC
     ${BIOPLIB_DIR}/WritePDB.c
     ${BIOPLIB_DIR}/WrtCSSR.c
     ${BIOPLIB_DIR}/array2.c
+    ${BIOPLIB_DIR}/array3.c
+    ${BIOPLIB_DIR}/phi.c
+    ${BIOPLIB_DIR}/secstr.c
     ${BIOPLIB_DIR}/chindex.c
     ${BIOPLIB_DIR}/fsscanf.c
     ${BIOPLIB_DIR}/hash.c
@@ -283,6 +286,8 @@ add_executable(mogli
     ${MOG_SRC_DIR}/atomlabel.c
     ${MOG_SRC_DIR}/sequence.c
     ${MOG_SRC_DIR}/colourseq.c
+    ${MOG_SRC_DIR}/secstruc.c
+    ${MOG_SRC_DIR}/cartoon.c
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
     ${MOG_SRC_DIR}/labelstyle.c

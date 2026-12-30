@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       lighting.c
 
-   \version    V1.1.0
-   \date       29.12.26
+   \version    V1.2.0
+   \date       31.12.26
    \brief      Render > Spacefill Style: how the spheres are lit
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -49,7 +49,9 @@
 
    Render > Settings is their requester, with the ball and stick sizes
    (ballstick.c: Ball and Stick's balls; Ball and Stick's, Wireframe's
-   and a CA backbone's sticks). The commands SHININESS, AMBIENTLIGHT
+   and a CA backbone's sticks) and the cartoon's (cartoon.c: a helix's
+   radius, a strand's width and thickness, a coil's radius; 31.12.26),
+   after the lighting. The commands SHININESS, AMBIENTLIGHT
    and LIGHTPOSITION (keywords.c; Lua's mog.shininess() and the like)
    set them, and File > Preferences keeps them (prefs.c). The
    PostScript and PDF plots' spheres follow them as their shading can
@@ -70,6 +72,7 @@
 -  V1.0.1    29.12.26 The requester stays open on Apply   By: CLAUDE
 -  V1.1.0    29.12.26 Render > Settings (was Spacefill Style): the
                       ball and stick sizes too   By: CLAUDE
+-  V1.2.0    31.12.26 The cartoon's sizes   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -84,7 +87,7 @@
 /* Defines and macros
 */
 #define LX_RADIANS(d) ((d) * PI / 180.0)
-#define LX_NSETTINGS  8      /* Render > Settings' sliders             */
+#define LX_NSETTINGS  12     /* Render > Settings' sliders             */
 
 /************************************************************************/
 /* Globals
@@ -95,12 +98,15 @@ static int sShininess = LX_SHININESS_DEFAULT,   /* %                   */
            sLightUD   = LX_LIGHT_UD_DEFAULT;    /* degrees up          */
 
 /* Render > Settings' sliders: the ball's and sticks' sizes in
-   hundredths of an A, the lighting's
+   hundredths of an A, the lighting's, and the cartoon's sizes (a
+   helix's radius, a strand's width and thickness, a coil's radius;
+   hundredths of an A)
 */
 typedef struct
 {
    int ball, stick[LX_NSTICK],
-       shine, ambient, lr, ud;
+       shine, ambient, lr, ud,
+       helix, width, thick, coil;
 }  LXSETTINGS;
 
 /************************************************************************/
@@ -239,6 +245,10 @@ static void getSettings(LXSETTINGS *settings)
    settings->ambient = sAmbient;
    settings->lr      = sLightLR;
    settings->ud      = sLightUD;
+   settings->helix   = LX_CENTI(gHelixRadius);
+   settings->width   = LX_CENTI(gStrandWidth);
+   settings->thick   = LX_CENTI(gStrandThick);
+   settings->coil    = LX_CENTI(gCoilRadius);
 }
 
 /************************************************************************/
@@ -261,6 +271,10 @@ static void setSettings(const LXSETTINGS *settings)
       LxSetStickRadius(i, LX_UNCENTI(settings->stick[i]));
    LxSetLighting(settings->shine, settings->ambient, settings->lr,
                  settings->ud);
+   LxSetCartoonSizes(LX_UNCENTI(settings->helix),
+                     LX_UNCENTI(settings->width),
+                     LX_UNCENTI(settings->thick),
+                     LX_UNCENTI(settings->coil));
    RefreshDisplay(TRUE);
 }
 
@@ -274,10 +288,12 @@ static void setSettings(const LXSETTINGS *settings)
 
    Its Reset button: the sliders at the hard-coded defaults (balls
    0.30A, every stick 0, a pixel across; 50%, 25%, the light 22
-   degrees left and 25 up), to be used with OK or Apply.
+   degrees left and 25 up; the cartoon's 1.5A, 3A, 0.5A and 0.4A), to
+   be used with OK or Apply.
 
 -  29.12.26 Original (resetSpacefill())   By: CLAUDE
 -  29.12.26 The sizes too
+-  31.12.26 The cartoon's sizes
 */
 static void resetSettings(LxDialog *dialog, void *data)
 {
@@ -285,7 +301,9 @@ static void resetSettings(LxDialog *dialog, void *data)
       {LX_CENTI(LX_BALL_RADIUS), LX_CENTI(LX_BOND_RADIUS),
        LX_CENTI(LX_BOND_RADIUS), LX_CENTI(LX_BOND_RADIUS),
        LX_SHININESS_DEFAULT, LX_AMBIENT_DEFAULT, LX_LIGHT_LR_DEFAULT,
-       LX_LIGHT_UD_DEFAULT};
+       LX_LIGHT_UD_DEFAULT, LX_CENTI(LX_HELIX_RADIUS),
+       LX_CENTI(LX_STRAND_WIDTH), LX_CENTI(LX_STRAND_THICK),
+       LX_CENTI(LX_COIL_RADIUS)};
    char text[16];
    int  i;
 
@@ -307,13 +325,15 @@ static void resetSettings(LxDialog *dialog, void *data)
 
    Sliders 0 Ball size, 1-3 Stick size (Ball and Stick, Wireframe and
    a CA backbone; hundredths of an A), 4 Shininess, 5 Ambient light,
-   6-7 the direct light's Right and Up; a Reset button
-   (resetSettings()) under them.
+   6-7 the direct light's Right and Up, 8-11 the cartoon's Helix
+   radius, Strand width and thickness and Coil radius (hundredths of
+   an A); a Reset button (resetSettings()) under them.
 
 -  29.12.26 Original (spacefillDialog())   By: CLAUDE
 -  29.12.26 Reset
 -  29.12.26 Made, not run: it stays open on Apply
 -  29.12.26 The ball and stick sizes
+-  31.12.26 The cartoon's sizes
 */
 static LxDialog *settingsDialog(LXSETTINGS *settings)
 {
@@ -324,8 +344,8 @@ static LxDialog *settingsDialog(LXSETTINGS *settings)
    int       i;
 
    dialog = lx_dialog_new("Render Settings",
-                          "The spheres' and bonds' sizes, and how "
-                          "the spheres, bonds and surface are lit");
+                          "The spheres', bonds' and cartoon's sizes, "
+                          "and how they and the surface are lit");
    lx_dialog_heading(dialog, "Sizes");
    LxDialogScalePlaces(dialog, "Ball:", &settings->ball,
                        LX_CENTI(LX_BALL_RADIUS_MIN),
@@ -344,6 +364,19 @@ static LxDialog *settingsDialog(LXSETTINGS *settings)
                    -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
    lx_dialog_scale(dialog, "Up (- down):", &settings->ud,
                    -LX_LIGHT_MAX, LX_LIGHT_MAX, "\xc2\xb0");
+   lx_dialog_heading(dialog, "Cartoon");
+   LxDialogScalePlaces(dialog, "Helix radius:", &settings->helix,
+                       LX_CENTI(LX_HELIX_RADIUS_MIN),
+                       LX_CENTI(LX_HELIX_RADIUS_MAX), 2, "\xc3\x85");
+   LxDialogScalePlaces(dialog, "Strand width:", &settings->width,
+                       LX_CENTI(LX_STRAND_WIDTH_MIN),
+                       LX_CENTI(LX_STRAND_WIDTH_MAX), 2, "\xc3\x85");
+   LxDialogScalePlaces(dialog, "Strand thickness:", &settings->thick,
+                       LX_CENTI(LX_STRAND_THICK_MIN),
+                       LX_CENTI(LX_STRAND_THICK_MAX), 2, "\xc3\x85");
+   LxDialogScalePlaces(dialog, "Coil radius:", &settings->coil,
+                       LX_CENTI(LX_COIL_RADIUS_MIN),
+                       LX_CENTI(LX_COIL_RADIUS_MAX), 2, "\xc3\x85");
    LxDialogAction(dialog, "Reset", resetSettings, NULL);
    return(dialog);
 }

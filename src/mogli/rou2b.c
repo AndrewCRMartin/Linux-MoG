@@ -1430,6 +1430,7 @@ GroupMenusOff(int flag)
    19.05.92 ANSIed
    28.12.26 Add Fragment too (now in Modify)   By: CLAUDE
    29.12.26 Display > Reset View too   By: CLAUDE
+   31.12.26 Move Group and Torsion as LxModifyMenus() says   By: CLAUDE
 */
 GroupMenusOn(int flag)
 {
@@ -1461,6 +1462,10 @@ GroupMenusOn(int flag)
       break;
    }
 
+
+   /* Linux: greyed if any atom shown is CPK or Cartoon (31.12.26
+      By: CLAUDE) */
+   LxModifyMenus();
 
    return(0);
 }

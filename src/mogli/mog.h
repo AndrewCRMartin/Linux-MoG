@@ -90,9 +90,12 @@ typedef struct
                               a version 2 MoG file's last column      */
    int   style,            /* Linux: Render > Set Style: 0 as Display
                               As, else LX_WIREFRAME + 1, LX_BALLSTICK
-                              + 1 or LX_CPK + 1 (setstyle.c)          */
+                              + 1, LX_CPK + 1 or LX_CARTOON + 1
+                              (setstyle.c)                            */
          sel,              /* Set Style's Atoms: LX_SEL_ALL ...      */
-         hidden;           /* Not shown, by sel                      */
+         hidden,           /* Not shown, by sel                      */
+         ss;               /* Linux: its residue's secondary structure,
+                              LX_SS_COIL ... (dssp.c; 31.12.26)       */
 } ENTRY;
 /* Linux: Render > Atom Selection > Hydrogens and Render > Waters
    (src/mogli/atomsel.c). When off, hydrogens (an atom name starting H,
@@ -125,6 +128,11 @@ int LxIsWater(char *resnam);
 int  LxAtomStyle(int j);
 int  LxTraceNext(int j);
 int  LxAnyStyled(void);
+/* Linux: Move Group and Torsion only with every atom shown Wireframe
+   or Ball and Stick (setstyle.c; 31.12.26 By: CLAUDE): TRUE if they
+   may be used; those menu items greyed or not to suit */
+int  LxModifyAllowed(void);
+void LxModifyMenus(void);
 void LxClearStyles(void);
 void LxSetStyle(void);
 /* Linux: an atom's label with its chain and insertion code, if it has
@@ -288,10 +296,50 @@ extern double gBallRadius;
 #define LX_WIREFRAME   0
 #define LX_BALLSTICK   1
 #define LX_CPK         2
+#define LX_CARTOON     3            /* Linux: 31.12.26 (cartoon.c)     */
 extern int gDisplayAs;
 void LxBallAndStick(void);
 void LxCPK(void);
 void LxWireframe(void);
+void LxCartoon(void);
+/* Linux: Render > Display As > Cartoon and Set Style's Cartoon
+   (src/mogli/cartoon.c; 31.12.26 By: CLAUDE). Each residue's secondary
+   structure, found by DSSP as a molecule is read (dssp.c): coil, helix
+   (alpha and 3-10) or strand (a ladder or bridge). An atom's raw style
+   (its own, else Display As's); TRUE if it is drawn as part of the
+   cartoon (an amino acid's atom, Cartoon, not during Move Group or
+   Torsion); the cartoon for OpenGL, as the display is drawn; the
+   cartoon's sizes (A), each kept to its range
+*/
+#define LX_SS_COIL     0
+#define LX_SS_HELIX    1
+#define LX_SS_STRAND   2
+void   LxAssignSecondary(void);
+int    LxRawStyle(int j);
+int    LxIsCartoon(int j);
+int    LxCartoonHidden(int j);  /* in the cartoon, not its CA: not
+                                   labelled or picked (LX_UNSEEN())  */
+double LxCartoonExtent(int j);  /* how far the cartoon is in front of
+                                   its CA (its label in front)       */
+void   LxCartoonScene(void);
+#define LX_HELIX_RADIUS      1.5
+#define LX_HELIX_RADIUS_MIN  0.5
+#define LX_HELIX_RADIUS_MAX  3.0
+#define LX_STRAND_WIDTH      3.0
+#define LX_STRAND_WIDTH_MIN  1.0
+#define LX_STRAND_WIDTH_MAX  6.0
+#define LX_STRAND_THICK      0.5
+#define LX_STRAND_THICK_MIN  0.1
+#define LX_STRAND_THICK_MAX  1.5
+#define LX_COIL_RADIUS       0.4
+#define LX_COIL_RADIUS_MIN   0.1
+#define LX_COIL_RADIUS_MAX   1.0
+extern double gHelixRadius,
+              gStrandWidth,
+              gStrandThick,
+              gCoilRadius;
+void   LxSetCartoonSizes(double helix, double width, double thick,
+                         double coil);
 /* The PostScript and PDF plots' styles: the screen's colours on its
    background (PDF), on white paper (PostScript > Colour), or black
    and white (PostScript > Black & White)
@@ -315,11 +363,12 @@ double LxNameRadius(const char *atnam);  /* the same, by its name  */
    button pressed (TRUE if Slab's); the slab (A each way from the
    display's centre, 0 for none); TRUE if atom j is outside it as it
    is shown now; and an atom's depth as it is shown now (glview.c).
-   LX_UNSEEN(): hidden (LX_HIDE()) or outside the slab: not labelled
-   or picked. LX_MINUS: a minus sign, for the panel's buttons
+   LX_UNSEEN(): hidden (LX_HIDE()), outside the slab, or in the cartoon
+   but not its CA (31.12.26): not labelled or picked. LX_MINUS: a
+   minus sign, for the panel's buttons
 */
 #define LX_MINUS "\xe2\x88\x92"
-#define LX_UNSEEN(j) (LX_HIDE(j) || LxSlabbed(j))
+#define LX_UNSEEN(j) (LX_HIDE(j) || LxSlabbed(j) || LxCartoonHidden(j))
 /* Linux: a result's text (Calculate > Distance and the like: LxResult(),
    mog_gtk.c; 29.12.26 By: CLAUDE) */
 #define LX_RESULT_LEN 512

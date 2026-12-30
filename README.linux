@@ -51,7 +51,7 @@ panel's and status bar's colour).
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Screen To
     Back is renamed: it minimises the window ("Minimise Window").
   - Menus rearranged: the Colour menu is called Render, and has
-    Display As (Wireframe, Ball and Stick, CPK), Set Style, Surface,
+    Display As (Wireframe, Ball and Stick, CPK, Cartoon), Set Style, Surface,
     Atom Selection and Waters, moved there from Display. File > Save and
     Save As are called Export and Export As. Label Colour is Display >
     Labels > Style (below), and Render > Background Colour is Display
@@ -584,12 +584,57 @@ panel's and status bar's colour).
     without them; ctest mog_gtk: CPK's radii, measured in the picture,
     and the plots: rendered by Ghostscript, shaded, Colour and PDF in
     colour, Black & White in greys, CPK's bigger.)
+  - Render > Display As > Cartoon (31.12.26): the amino acids as a
+    cartoon of their secondary structure. Each residue's is worked out
+    as a molecule is read, as pdbsecstr does it: BiopLib's
+    blCalcSecStrucPDB() (src/bioplib/secstr.c, Kabsch and Sander's
+    DSSP method, with angle.h, phi.c, array3.c and secstr.h from
+    BiopLib), run on each chain's amino acids in turn, from the file's
+    coordinates, and simplified to helix (H, h: alpha; G, g: 3-10),
+    strand (E, e: a ladder; B: a bridge) and coil (anything else, pi
+    helices too). A run of 3-10 helix alone (G and g, no H or h) stays
+    a helix only with coil on either side (not a strand, nor the
+    chain's end); else it is coil. A run of 3 or more helix residues
+    is a cylinder (radius 1.5A at first) down the middle of the helix,
+    along its axis (a line fitted to points 2.3A inside each CA), from
+    level with its first CA to level with its last: straight, unless
+    the axis bends by more than 20 degrees (7 residues or more), when
+    it follows one curve fitted to the axis. A run of 3 or more strand residues is an arrow (3A wide,
+    0.5A thick at first) from its first CA to its last, its wide face
+    in each residue's CA-C-O plane, turning smoothly between them; the
+    head starts a residue from the end, half as wide again. The rest
+    (and shorter runs) is a coil tube (radius 0.4A) through every CA,
+    from the last CA of one element to the first of the next (a
+    centripetal Catmull-Rom spline: no loops or overshoot); at a helix
+    it meets the middle of the end disc, square to it. The
+    cartoon has its residues' colours, blended along it, is lit, depth
+    cued and slabbed as the atoms are, and turns with them. A cartoon
+    residue's atoms are not drawn; its CA can still be picked and
+    labelled (the label in front of the cartoon), the others not.
+    Atoms that are not of an amino acid (waters, ligands) are drawn as
+    Wireframe. Set Style's Zone and Chain rows have Cartoon too (Style
+    4), and Render > Settings has the Cartoon's sizes (Helix radius,
+    Strand width and thickness, Coil radius; entries 8 to 11, in
+    hundredths of an A). Modify > Move Group and Torsion are greyed out
+    (and refuse, with a message) while any atom shown is CPK or Cartoon:
+    they are for Wireframe and Ball and Stick alone. The sequence
+    window's report for the scripts gives each chain's assignments
+    (SEQSS: H, E or -). File > Plot's PNG has the cartoon; PostScript,
+    PDF and HPGL draw its residues as Wireframe. Not saved in MoG files
+    or mog.def. (src/mogli/secstruc.c, cartoon.c; drawn by
+    src/gtk/mog_gl.c's lx_gl_cartoon() with Render > Surface's
+    shaders. ctest mog_gtk: crambin's assignments as pdbsecstr's (its
+    3-10 helix by a bridge coil), the
+    cartoon drawn, the helix radius, Set Style's zone as Display As,
+    Move Group and Torsion greyed out with Cartoon and CPK, not with
+    Ball and Stick.)
   - Render > Set Style (after Display As): a requester laid out as
     Render > Set Colours is, with rows for an atom type (a trailing *
     a wildcard, as Set Colours' Atom has it), a residue type, a zone
     (Res1 to Res2, residue specifications as Set Colours' Zone takes
     them) and a chain. In place of a colour, each row has a Style
-    (Wireframe, Ball and Stick or CPK) and the Atoms shown (All, No
+    (Wireframe, Ball and Stick or CPK; Cartoon too for the Zone and
+    Chain rows, 31.12.26) and the Atoms shown (All, No
     waters, No hydrogens, CA backbone, "N, CA, C" or "N, CA, C, O"),
     either of which may be left Unchanged (as each is at first; the
     choices are kept from one Set Style to the next). Apply (and OK)

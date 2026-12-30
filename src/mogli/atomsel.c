@@ -143,6 +143,7 @@ static void MenuState(void)
                      s == 0 || (Allowed && NVar[s] > 0));
    }
    for(i=0; i<NMod; i++) lx_menu_enable(ModNum[i], Active == 0);
+   LxModifyMenus();      /* Move Group, Torsion: not CPK... (31.12.26) */
 }
 
 /*************************************************************************/
@@ -373,6 +374,7 @@ static int Enter(int s)
       v[i].dispy = f->dispy;
       v[i].label = f->label;
       v[i].atcol = f->atcol;
+      v[i].ss    = f->ss;  /* DSSP's, from all the atoms (31.12.26)    */
       v[i].style  = f->style;           /* Render > Set Style */
       v[i].sel    = f->sel;
       v[i].hidden = f->hidden;

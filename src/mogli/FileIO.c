@@ -285,6 +285,10 @@ ReadCoord(struct FileHandle *fp,
       
       if(DoGroups) MakeGroups();
 
+      /* Linux: each residue's secondary structure, by DSSP, for
+         Display As > Cartoon (dssp.c; 31.12.26 By: CLAUDE) */
+      LxAssignSecondary();
+
       /* Linux: make the versions with fewer atoms (Atom Selection) */
       lx_sel_load_end();
       ClearPointerV2(DWindow);

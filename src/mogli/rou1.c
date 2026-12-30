@@ -1618,6 +1618,7 @@ int ExportStructure(int type, int ask)
    this atom.
    19.05.92 ANSIed
    08.12.92 Changed to use TOGGLE() macro
+   31.12.26 Not while any atom shown is CPK or Cartoon   By: CLAUDE
 */
 MoveAtoms(APTR object)
 {
@@ -1625,7 +1626,16 @@ MoveAtoms(APTR object)
    
    TOGGLE(DoGroups);
    
-   if(NAtom < 4)
+   /* Linux: only with every atom shown Wireframe or Ball and Stick
+      (the menu item is greyed out else; 31.12.26 By: CLAUDE) */
+   if(DoGroups && !LxModifyAllowed())
+   {
+      ReqMessage(DWindow,"Move Group needs every atom shown as \
+Wireframe or Ball and Stick.",0);
+      Uncheck(&MenuGroup);
+      DoGroups = FALSE;
+   }
+   else if(NAtom < 4)
    {
       ReqMessage(DWindow,"Too few atoms.",0);
       Uncheck(&MenuGroup);
@@ -1813,6 +1823,7 @@ CentreAtom(APTR object)
    Calls MakeTorsionGroup() to flag the mobile atoms.
    19.05.92 ANSIed
    08.12.92 Changed to use TOGGLE() macro
+   31.12.26 Not while any atom shown is CPK or Cartoon   By: CLAUDE
 */
 SetTor(APTR object)
 {
@@ -1823,7 +1834,15 @@ SetTor(APTR object)
    
    TOGGLE(DoTorsion);
    
-   if(NAtom<4)
+   /* Linux: as Move Group (31.12.26 By: CLAUDE) */
+   if(DoTorsion && !LxModifyAllowed())
+   {
+      ReqMessage(DWindow,"Torsion needs every atom shown as \
+Wireframe or Ball and Stick.",0);
+      DoTorsion = FALSE;
+      Uncheck(&MenuTorsion);
+   }
+   else if(NAtom<4)
    {
       ReqMessage(DWindow,"Too few atoms.",0);
       DoTorsion = FALSE;

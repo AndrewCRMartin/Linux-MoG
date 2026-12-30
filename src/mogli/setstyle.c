@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V1.0.0
-   \date       27.12.26
+   \version    V1.2.0
+   \date       31.12.26
    \brief      Render > Set Style: a style and atom selection for
                atom types, residue types, zones and chains
 
@@ -38,7 +38,8 @@
    is: rows for an atom type (with a trailing * as a wildcard), a
    residue type, a zone (Res1 to Res2, residue specifications as Set
    Colours' Zone takes them: colzone.c) and a chain. Each row has, in
-   place of a colour, a Style (Wireframe, Ball and Stick or CPK) and
+   place of a colour, a Style (Wireframe, Ball and Stick or CPK; the
+   Zone and Chain rows Cartoon too, 31.12.26: cartoon.c) and
    the Atoms to show (all, no waters, no hydrogens, a CA backbone, or
    N, CA, C, or N, CA, C, O), either of which may be left Unchanged.
    Apply gives the atoms of each row filled in their style and
@@ -62,14 +63,20 @@
    A script's entries (MOG_GTK_SCRIPT): Atom 0, its Style 1 and Atoms 2;
    Type 3, 4, 5; Zone 6 and 7, 8, 9; Chain 10, 11, 12. A Style or Atoms
    is set by its item's number: Style 0 Unchanged, 1 Wireframe, 2 Ball
-   and Stick, 3 CPK; Atoms 0 Unchanged, 1 All, 2 No waters, 3 No
-   hydrogens, 4 CA backbone, 5 N, CA, C, 6 N, CA, C, O.
+   and Stick, 3 CPK, 4 Cartoon (Zone and Chain); Atoms 0 Unchanged,
+   1 All, 2 No waters, 3 No hydrogens, 4 CA backbone, 5 N, CA, C, 6 N,
+   CA, C, O.
 
 **************************************************************************
 
    Revision History:
    =================
 -  V1.0.0    27.12.26 Original
+-  V1.1.0    31.12.26 Cartoon (Zone and Chain); LxRawStyle()
+                      By: CLAUDE
+-  V1.2.0    31.12.26 Move Group and Torsion greyed out while any atom
+                      shown is CPK or Cartoon (LxModifyAllowed(),
+                      LxModifyMenus())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -80,6 +87,7 @@
 
 #include "includes.h"
 #include "mog.h"
+#include "menudefs.h"
 
 /************************************************************************/
 /* Defines and macros
@@ -116,21 +124,46 @@ static LXSTYLESPEC sRows[LX_STYLE_ROWS];
 int RefreshDisplay(int flag);
 
 /************************************************************************/
+/*>int LxRawStyle(int j)
+   ---------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 Its style as set: LX_WIREFRAME,
+                           LX_BALLSTICK, LX_CPK or LX_CARTOON
+
+   Its own (Set Style), else Display As's.
+
+-  27.12.26 Original (LxAtomStyle())   By: CLAUDE
+-  31.12.26 LxRawStyle(): Cartoon too
+*/
+int LxRawStyle(int j)
+{
+   return(mol[j].style ? mol[j].style - 1 : gDisplayAs);
+}
+
+/************************************************************************/
 /*>int LxAtomStyle(int j)
    ----------------------
 *//**
 
    \param[in]     j        An atom (index into mol[])
-   \return                 Its style: LX_WIREFRAME, LX_BALLSTICK or
-                           LX_CPK
+   \return                 How it is drawn as an atom: LX_WIREFRAME,
+                           LX_BALLSTICK or LX_CPK
 
-   Its own (Set Style), else Display As's.
+   Its style (LxRawStyle()), Cartoon taken as Wireframe: an amino
+   acid's atoms are left out of the bonds and spheres where they are
+   in the cartoon (LxIsCartoon()); others (a ligand, a water), and all
+   during Move Group and Torsion, are drawn as Wireframe.
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 Cartoon as Wireframe
 */
 int LxAtomStyle(int j)
 {
-   return(mol[j].style ? mol[j].style - 1 : gDisplayAs);
+   int style = LxRawStyle(j);
+
+   return(style == LX_CARTOON ? LX_WIREFRAME : style);
 }
 
 /************************************************************************/
@@ -250,6 +283,55 @@ int LxAnyStyled(void)
          return(TRUE);
    }
    return(FALSE);
+}
+
+/************************************************************************/
+/*>int LxModifyAllowed(void)
+   -------------------------
+*//**
+
+   \return                 TRUE if Move Group and Torsion may be used:
+                           every atom shown is Wireframe or Ball and
+                           Stick
+
+   They are drawn only as bonds and balls: not CPK or a cartoon (a
+   surface is hidden while they are on: surface.c).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxModifyAllowed(void)
+{
+   int j, style;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      if(LX_HIDE(j)) continue;
+      style = LxRawStyle(j);
+      if(style == LX_CPK || style == LX_CARTOON) return(FALSE);
+   }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxModifyMenus(void)
+   ------------------------
+*//**
+
+   Modify > Move Group and Torsion greyed out if they may not be used
+   (LxModifyAllowed()), or while Render > Atom Selection shows fewer
+   atoms; else not. Left as they are during Move Group or Torsion
+   (GroupMenusOff() and GroupMenusOn() look after them then).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxModifyMenus(void)
+{
+   int on;
+
+   if(DoGroups || DoTorsion) return;
+   on = LxModifyAllowed() && !LxAtomSelReduced();
+   lx_menu_enable((unsigned)MenuNumMoveGroup, on);
+   lx_menu_enable((unsigned)MenuNumTorsion,   on);
 }
 
 /************************************************************************/
@@ -482,16 +564,21 @@ static void applyStyles(void)
    list in place of a colour; and its Reset and Apply buttons.
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 Cartoon in the Zone and Chain rows
 */
 static LxDialog *styleDialog(void)
 {
    static const char *const styles[] = {"Unchanged", "Wireframe",
                                         "Ball and Stick", "CPK", NULL},
+                     *const cartoon[] = {"Unchanged", "Wireframe",
+                                         "Ball and Stick", "CPK",
+                                         "Cartoon", NULL},
                      *const atoms[]  = {"Unchanged", "All",
                                         "No waters", "No hydrogens",
                                         "CA backbone", "N, CA, C",
                                         "N, CA, C, O", NULL},
                      *const *const items[2] = {styles, atoms},
+                     *const *const wider[2] = {cartoon, atoms},
                      *const lists[2]    = {"Style", "Atoms"},
                      *const atNames[1]  = {"Atom Type"},
                      *const tyNames[1]  = {"Residue Type"},
@@ -524,9 +611,9 @@ static LxDialog *styleDialog(void)
    LxDialogEntriesChoices(d, "Type:", 1, type, size1, tyNames, 2, lists,
                           items, v[1]);
    LxDialogEntriesChoices(d, "Zone:", 2, zone, size2, zoNames, 2, lists,
-                          items, v[2]);
+                          wider, v[2]);
    LxDialogEntriesChoices(d, "Chain:", 1, chain, size1, chNames, 2,
-                          lists, items, v[3]);
+                          lists, wider, v[3]);
    lx_dialog_button(d, "_Reset", LX_USER);
    lx_dialog_button(d, "_Apply", LX_APPLY);
    return(d);

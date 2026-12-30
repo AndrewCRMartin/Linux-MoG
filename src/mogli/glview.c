@@ -370,8 +370,8 @@ static void glBonds(void)
 
    for(j = 0; j < NAtom; j++)
    {
-      if(LX_HIDE(j)) continue;
-      if((i = LxTraceNext(j)) >= 0)
+      if(LX_HIDE(j) || LxIsCartoon(j)) continue;  /* cartoon: 31.12.26 */
+      if((i = LxTraceNext(j)) >= 0 && !LxIsCartoon(i))
       {
          bondHalf(j, i, TRUE);
          bondHalf(i, j, TRUE);
@@ -380,7 +380,7 @@ static void glBonds(void)
       for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
       {
          i = j + mol[j].link[k];
-         if(LX_HIDE(i)) continue;
+         if(LX_HIDE(i) || LxIsCartoon(i)) continue;
          bondHalf(j, i, FALSE);
          bondHalf(i, j, FALSE);
       }
@@ -414,7 +414,7 @@ static void glBalls(void)
 
    for(j = 0; j < NAtom; j++)
    {
-      if(LX_HIDE(j)) continue;
+      if(LX_HIDE(j) || LxIsCartoon(j)) continue;  /* cartoon: 31.12.26 */
       if((radius = atomSphere(j, &kind)) > 0.0)
          ballVertices(j, radius, kind);
    }
@@ -490,7 +490,8 @@ static double frontDepth(int j)
           front,
           slab   = LxSlabDepth();
 
-   front = LxGLDepth(j) + (radius > stick ? radius : stick);
+   front = LxGLDepth(j) + (radius > stick ? radius : stick) +
+           LxCartoonExtent(j);            /* on the cartoon (31.12.26) */
    if(slab > 0.0 && front > slab) front = slab;
    return(front);
 }
@@ -646,7 +647,7 @@ int LxGLDraw(struct RastPort *ras_p)
       c = groups ? LxGroupColour(mol[j].group) : mol[j].atcol;
       if(mol[j].unlinked)
       {
-         if(LX_HIDE(j)) continue;
+         if(LX_HIDE(j) || LxIsCartoon(j)) continue;        /* 31.12.26 */
          Vertex(j, j, 0, -2.0f * sCross, -2.0f * sCross, c);
          Vertex(j, j, 0,  2.0f * sCross,  2.0f * sCross, c);
          Vertex(j, j, 0, -2.0f * sCross,  2.0f * sCross, c);
@@ -657,10 +658,12 @@ int LxGLDraw(struct RastPort *ras_p)
    glBonds();                    /* cylinders                     */
    glBalls();                    /* Display As's spheres; joints  */
    glCueRange();                 /* Gradual dimming               */
+   LxCartoonScene();             /* Display As > Cartoon (31.12.26)    */
    LxSurfaceScene();             /* Render > Surface (29.12.26)        */
    lx_gl_slab(LxSlabDepth());    /* the panel's Slab (29.12.26)        */
    LxLightingApply();            /* Spacefill Style (29.12.26)         */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
+   LxModifyMenus();              /* Move Group, Torsion (31.12.26)     */
    lx_gl_view((const double (*)[4])LxView, LxZoom, HalfScrWidth,
               HalfScrHeight, Aspect);
    if(DoTorsion) ShowTorAngle(ras_p);

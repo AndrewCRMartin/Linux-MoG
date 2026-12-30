@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       sequence.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      Display > Window > Sequence: the protein chains shown
 
@@ -59,6 +59,8 @@
 -  V1.0.0    30.12.26 Original   By: CLAUDE
 -  V1.1.0    31.12.26 Residues coloured (Colour, and a match's own)
                       By: CLAUDE
+-  V1.2.0    31.12.26 Each residue's secondary structure, for the
+                      scripts (SEQSS)   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -86,7 +88,7 @@ typedef struct
 {
    char  name[LX_SEQ_NAME],
          chain;
-   char *code, *insert;
+   char *code, *insert, *ss;
    int  *resnum, *atom, *first, *last;
    int   nres, maxres;
 }  SEQCHAIN;
@@ -140,6 +142,7 @@ static void freeChains(void)
    {
       free(sChains[i].code);
       free(sChains[i].insert);
+      free(sChains[i].ss);
       free(sChains[i].resnum);
       free(sChains[i].atom);
       free(sChains[i].first);
@@ -306,6 +309,7 @@ static void addResidue(SEQCHAIN *chain, char code, int first, int last,
       size          = (size_t)chain->maxres;
       chain->code   = (char *)realloc(chain->code, size);
       chain->insert = (char *)realloc(chain->insert, size);
+      chain->ss     = (char *)realloc(chain->ss, size);
       chain->resnum = (int *)realloc(chain->resnum, size * sizeof(int));
       chain->atom   = (int *)realloc(chain->atom, size * sizeof(int));
       chain->first  = (int *)realloc(chain->first, size * sizeof(int));
@@ -317,9 +321,13 @@ static void addResidue(SEQCHAIN *chain, char code, int first, int last,
    chain->insert[chain->nres] = (mol[j].insert[0] && mol[j].insert[0]
                                  != ' ') ? mol[j].insert[0] : ' ';
    chain->resnum[chain->nres] = mol[j].resnum;
+   chain->ss[chain->nres]     = (mol[atom].ss == LX_SS_HELIX)  ? 'H' :
+                                (mol[atom].ss == LX_SS_STRAND) ? 'E' :
+                                                                 '-';
    chain->atom[chain->nres++] = atom;
    chain->code[chain->nres]   = '\0';
    chain->insert[chain->nres] = '\0';
+   chain->ss[chain->nres]     = '\0';
 }
 
 /************************************************************************/
@@ -524,6 +532,7 @@ void LxSequenceRefresh(void)
       rows[i].code   = sChains[i].code;
       rows[i].resnum = sChains[i].resnum;
       rows[i].insert = sChains[i].insert;
+      rows[i].ss     = sChains[i].ss;
    }
    LxSeqSet(rows, sNChains);
    free(rows);

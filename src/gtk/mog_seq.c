@@ -98,7 +98,7 @@
 */
 typedef struct
 {
-   char  *name, *code, *insert;
+   char  *name, *code, *insert, *ss;
    int   *resnum, *start;
    guint8 *lit;
    int    nres;
@@ -195,6 +195,7 @@ static void freeRows(void)
       g_free(sSeqRows[i].name);
       g_free(sSeqRows[i].code);
       g_free(sSeqRows[i].insert);
+      g_free(sSeqRows[i].ss);
       g_free(sSeqRows[i].resnum);
       g_free(sSeqRows[i].start);
       g_free(sSeqRows[i].lit);
@@ -1170,6 +1171,7 @@ void LxSeqSet(const LXSEQROW *rows, int nrow)
       sSeqRows[i].name   = g_strdup(rows[i].name);
       sSeqRows[i].code   = g_memdup2(rows[i].code, (gsize)n + 1);
       sSeqRows[i].insert = g_memdup2(rows[i].insert, (gsize)n + 1);
+      sSeqRows[i].ss     = rows[i].ss ? g_strdup(rows[i].ss) : NULL;
       sSeqRows[i].resnum = g_memdup2(rows[i].resnum,
                                      (gsize)(n > 0 ? n : 1) *
                                      sizeof(int));
@@ -1221,11 +1223,13 @@ static void seqPump(void)
    scroll bar is needed, else 0, and "rows" and how many rows the view
    has room for whole; then for each row SEQUENCE: its name and
    letters, SEQTICKS: its name and the numbers ticked (a tick without
-   a number, for an insertion code, in brackets: [82A]), and SEQLIT:
-   its name and a ^ under each residue lit (else .).
+   a number, for an insertion code, in brackets: [82A]), SEQLIT: its
+   name and a ^ under each residue lit (else .), and SEQSS: its name
+   and each residue's secondary structure (H helix, E strand, - coil).
 
 -  30.12.26 Original   By: CLAUDE
 -  31.12.26 rows; insertion codes' ticks
+-  31.12.26 SEQSS
 */
 static void scriptReport(void)
 {
@@ -1268,6 +1272,8 @@ static void scriptReport(void)
       for(k = 0; k < sSeqRows[i].nres; k++)
          putchar(sSeqRows[i].lit[k] ? '^' : '.');
       putchar('\n');
+      if(sSeqRows[i].ss)
+         printf("SEQSS: %s %s\n", sSeqRows[i].name, sSeqRows[i].ss);
    }
    fflush(stdout);
 }

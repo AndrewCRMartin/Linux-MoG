@@ -183,6 +183,8 @@ typedef struct
    const char *code;              /* their 1-letter codes              */
    const int  *resnum;            /* their residue numbers             */
    const char *insert;            /* insertion codes (' ': none)       */
+   const char *ss;                /* secondary structure: H, E or -,
+                                     for the scripts (31.12.26)       */
 }  LXSEQROW;
 typedef struct
 {
@@ -240,6 +242,13 @@ typedef struct
 void             lx_gl_surface(const LxGLSurfaceVertex *v, int n,
                                const unsigned int *tri, int nTri,
                                int changed, double opacity, double h);
+/* Render > Display As > Cartoon (src/mogli/cartoon.c; 31.12.26 By:
+   CLAUDE): its vertices and triangles, as the surface's, drawn opaque
+   with the scene, cut at both faces of the slab
+*/
+void             lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
+                               const unsigned int *tri, int nTri,
+                               int changed, double h);
 /* The panel's Slab (src/mogli/slab.c; 29.12.26 By: CLAUDE): only the
    atoms and bonds within depth A of the display's centre (view z from
    -depth to depth) drawn, those cut there showing flat faces, and the

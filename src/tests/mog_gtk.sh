@@ -1304,10 +1304,11 @@ mv zone0.mog zone.mog
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
-   'Colour By/Residue' 'Colour By/Atom Type' 'Read Colour File' \
+   'Colour By/Residue' 'Colour By/Atom Type' 'Colour By/Sequence' \
+   'Read Colour File' \
    'Display As/Ball and Stick' \
-   'Display As/CPK' 'Display As/Wireframe' 'Set Style' \
-   'Settings' 'Surface' \
+   'Display As/CPK' 'Display As/Wireframe' 'Display As/Cartoon' \
+   'Set Style' 'Settings' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \
@@ -2072,6 +2073,42 @@ got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6
    fail "Colour By Sequence: $got"
 rm -rf cseqcpk cseq.pdb cseq.txt cseq.out
 rm -f pop.txt pop.out
+
+# Render > Display As > Cartoon (31.12.26), on crambin: the secondary
+# structure as pdbsecstr gives it (BiopLib's blCalcSecStrucPDB(); H,
+# h, G, g helix, E, e, B strand; but 41-45, gGGGg, 3-10 alone next to
+# a bridge, B, coil), made as it is read (the sequence window's
+# SEQSS); the cartoon in place of the atoms, the same for Set
+# Style's Zone (all 46 residues) set to Cartoon (Style 4); a helix
+# radius from Render > Settings (entry 8, hundredths of an A) changes
+# it; Modify > Move Group and Torsion greyed out with a cartoon (and
+# CPK), not with Ball and Stick
+cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" crn.pdb
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Display/Window/Sequence' 'sequence' 'png ctw.png' \
+   'menu Render/Display As/Cartoon' 'png ctc.png' 'menus' \
+   'entry 8 300' 'dialog ok' 'menu Render/Settings' 'png cth.png' \
+   'menu Render/Display As/CPK' 'menus' \
+   'menu Render/Display As/Ball and Stick' 'menus' 'quit 0' > ct.txt
+prun ct.txt > ct.out || fail "Cartoon run"
+grep -qx 'SEQSS: - EEEE-HHHHHHHHHHHHH---HHHHHHHHHH-EEE----------E' \
+   ct.out || fail "Cartoon: secondary structure: $(grep SEQSS ct.out)"
+[ "$(diff ctw.png ctc.png)" -gt 100 ] || fail "Cartoon: not drawn"
+[ "$(diff ctc.png cth.png)" -gt 20 ] ||
+   fail "Cartoon: the helix radius did nothing"
+[ "$(grep -c '^MENU: Modify/\(Torsion\|Move Group\) \[ \] (off)$' \
+      ct.out)" = 4 ] &&
+   [ "$(grep -c '^MENU: Modify/\(Torsion\|Move Group\) \[ \]$' \
+      ct.out)" = 2 ] ||
+   fail "Cartoon: Move Group and Torsion greyed out wrongly"
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'entry 6 1' 'entry 7 46' 'entry 8 4' 'dialog ok' \
+   'menu Render/Set Style' 'png cts.png' 'quit 0' > cts.txt
+prun cts.txt > cts.out || fail "Set Style Cartoon run"
+[ "$(diff ctc.png cts.png)" -le 20 ] ||
+   fail "Set Style Cartoon differs from Display As Cartoon"
+rm -f crn.pdb ct.txt ct.out cts.txt cts.out ctw.png ctc.png cth.png \
+   cts.png
 
 # A click on an atom labels it; a second click on it takes the label
 # off (the picture as before), in Calculate > Coordinates mode too (the
