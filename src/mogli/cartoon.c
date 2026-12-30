@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       31.12.26
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
@@ -95,6 +95,7 @@
                       end discs; centripetal splines   By: CLAUDE
 -  V1.2.0    31.12.26 A right click's dots on a part's CAs
                       (LxCartoonRightClick())   By: CLAUDE
+-  V1.3.0    31.12.26 Worms: every residue as coil   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -482,7 +483,7 @@ static unsigned long atomSum(void)
       values[1] = mol[j].y;
       values[2] = mol[j].z;
       values[3] = mol[j].atcol;
-      values[4] = LxIsCartoon(j);
+      values[4] = LxIsCartoon(j) ? LxRawStyle(j) + 1 : 0;
       values[5] = LX_HIDE(j);
       for(k = 0; k < 6; k++)
          sum = (sum ^ (unsigned long)(long)floor(values[k] * 1000.0))
@@ -504,9 +505,12 @@ static unsigned long atomSum(void)
 
    \return                 How many residues the cartoon has (sRes):
                            each amino acid whose CA is shown and drawn
-                           as Cartoon, with its C and O if it has them
+                           as Cartoon or Worms (coil, whatever its
+                           secondary structure), with its C and O if
+                           it has them
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Worms
 */
 static int collect(void)
 {
@@ -534,7 +538,8 @@ static int collect(void)
       }
       if(res->ca < 0 || LX_HIDE(res->ca) || !LxIsCartoon(res->ca))
          continue;
-      res->ss = mol[res->ca].ss;
+      res->ss = (LxRawStyle(res->ca) == LX_WORMS) ? LX_SS_COIL
+                                                  : mol[res->ca].ss;
       colourOf(res->ca, res->col, res->dim);
       sNRes++;
    }
@@ -2024,14 +2029,17 @@ void LxCartoonDotsOff(void)
    \param[in]     j        An atom (index into mol[])
    \return                 TRUE if it is drawn as part of the cartoon
                            (not as an atom): an amino acid's, its style
-                           Cartoon (Move Group and Torsion are greyed
-                           out then: LxModifyAllowed())
+                           Cartoon or Worms (Move Group and Torsion
+                           are greyed out then: LxModifyAllowed())
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Worms
 */
 int LxIsCartoon(int j)
 {
-   if(LxRawStyle(j) != LX_CARTOON) return(FALSE);
+   int style = LxRawStyle(j);
+
+   if(style != LX_CARTOON && style != LX_WORMS) return(FALSE);
    return(LxIsAminoAcid(mol[j].resnam));
 }
 

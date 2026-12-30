@@ -307,19 +307,21 @@ extern double gBallRadius;
 #define LX_BALLSTICK   1
 #define LX_CPK         2
 #define LX_CARTOON     3            /* Linux: 31.12.26 (cartoon.c)     */
+#define LX_WORMS       4            /* Linux: the cartoon's coil alone */
 extern int gDisplayAs;
 void LxBallAndStick(void);
 void LxCPK(void);
 void LxWireframe(void);
 void LxCartoon(void);
+void LxWorms(void);
 /* Linux: Render > Display As > Cartoon and Set Style's Cartoon
    (src/mogli/cartoon.c; 31.12.26 By: CLAUDE). Each residue's secondary
    structure, found by DSSP as a molecule is read (dssp.c): coil, helix
    (alpha and 3-10) or strand (a ladder or bridge). An atom's raw style
    (its own, else Display As's); TRUE if it is drawn as part of the
-   cartoon (an amino acid's atom, Cartoon, not during Move Group or
-   Torsion); the cartoon for OpenGL, as the display is drawn; the
-   cartoon's sizes (A), each kept to its range
+   cartoon (an amino acid's atom, Cartoon or Worms: all of it coil,
+   not during Move Group or Torsion); the cartoon for OpenGL, as the
+   display is drawn; the cartoon's sizes (A), each kept to its range
 */
 #define LX_SS_COIL     0
 #define LX_SS_HELIX    1

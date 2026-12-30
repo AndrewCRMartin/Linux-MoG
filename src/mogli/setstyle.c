@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V1.4.0
+   \version    V1.5.0
    \date       31.12.26
    \brief      Render > Set Style: a style and atom selection for
                atom types, residue types, zones and chains
@@ -80,6 +80,7 @@
 -  V1.3.0    31.12.26 The whole Modify menu greyed out then
                       By: CLAUDE
 -  V1.4.0    31.12.26 Cancel undoes Apply and Reset   By: CLAUDE
+-  V1.5.0    31.12.26 Worms (Zone and Chain)   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -133,12 +134,14 @@ int RefreshDisplay(int flag);
 
    \param[in]     j        An atom (index into mol[])
    \return                 Its style as set: LX_WIREFRAME,
-                           LX_BALLSTICK, LX_CPK or LX_CARTOON
+                           LX_BALLSTICK, LX_CPK, LX_CARTOON or
+                           LX_WORMS
 
    Its own (Set Style), else Display As's.
 
 -  27.12.26 Original (LxAtomStyle())   By: CLAUDE
 -  31.12.26 LxRawStyle(): Cartoon too
+-  31.12.26 Worms
 */
 int LxRawStyle(int j)
 {
@@ -154,19 +157,21 @@ int LxRawStyle(int j)
    \return                 How it is drawn as an atom: LX_WIREFRAME,
                            LX_BALLSTICK or LX_CPK
 
-   Its style (LxRawStyle()), Cartoon taken as Wireframe: an amino
-   acid's atoms are left out of the bonds and spheres where they are
-   in the cartoon (LxIsCartoon()); others (a ligand, a water), and all
-   during Move Group and Torsion, are drawn as Wireframe.
+   Its style (LxRawStyle()), Cartoon and Worms taken as Wireframe: an
+   amino acid's atoms are left out of the bonds and spheres where they
+   are in the cartoon (LxIsCartoon()); others (a ligand, a water), and
+   all during Move Group and Torsion, are drawn as Wireframe.
 
 -  27.12.26 Original   By: CLAUDE
 -  31.12.26 Cartoon as Wireframe
+-  31.12.26 Worms too
 */
 int LxAtomStyle(int j)
 {
    int style = LxRawStyle(j);
 
-   return(style == LX_CARTOON ? LX_WIREFRAME : style);
+   return((style == LX_CARTOON || style == LX_WORMS) ? LX_WIREFRAME
+                                                      : style);
 }
 
 /************************************************************************/
@@ -309,7 +314,8 @@ int LxModifyAllowed(void)
    {
       if(LX_HIDE(j)) continue;
       style = LxRawStyle(j);
-      if(style == LX_CPK || style == LX_CARTOON) return(FALSE);
+      if(style == LX_CPK || style == LX_CARTOON || style == LX_WORMS)
+         return(FALSE);
    }
    return(TRUE);
 }
@@ -571,6 +577,7 @@ static void applyStyles(void)
 
 -  27.12.26 Original   By: CLAUDE
 -  31.12.26 Cartoon in the Zone and Chain rows
+-  31.12.26 Worms in them too
 */
 static LxDialog *styleDialog(void)
 {
@@ -578,7 +585,7 @@ static LxDialog *styleDialog(void)
                                         "Ball and Stick", "CPK", NULL},
                      *const cartoon[] = {"Unchanged", "Wireframe",
                                          "Ball and Stick", "CPK",
-                                         "Cartoon", NULL},
+                                         "Cartoon", "Worms", NULL},
                      *const atoms[]  = {"Unchanged", "All",
                                         "No waters", "No hydrogens",
                                         "CA backbone", "N, CA, C",

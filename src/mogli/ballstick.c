@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.9.0
+   \version    V1.10.0
    \date       31.12.26
    \brief      Render > Display As: Wireframe, Ball and Stick, CPK or
                Cartoon
@@ -74,6 +74,7 @@
                       gBondRadius   By: CLAUDE
 -  V1.9.0    31.12.26 Display As > Cartoon (LxCartoon(); cartoon.c)
                       By: CLAUDE
+-  V1.10.0   31.12.26 Display As > Worms (LxWorms())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -96,7 +97,8 @@
 /************************************************************************/
 /* Globals
 */
-/* Display As: LX_WIREFRAME, LX_BALLSTICK or LX_CPK */
+/* Display As: LX_WIREFRAME, LX_BALLSTICK, LX_CPK, LX_CARTOON or
+   LX_WORMS */
 int gDisplayAs = LX_WIREFRAME;
 
 /* The radius (A) of the bonds' cylinders: Ball and Stick's,
@@ -314,6 +316,24 @@ void LxWireframe(void)
 void LxCartoon(void)
 {
    gDisplayAs = LX_CARTOON;
+   LxClearStyles();                 /* the whole molecule              */
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>void LxWorms(void)
+   ------------------
+*//**
+
+   Render > Display As > Worms: the amino acids as the cartoon's coil
+   tube through every CA, whatever their secondary structure
+   (cartoon.c), anything else as Wireframe, from now on.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxWorms(void)
+{
+   gDisplayAs = LX_WORMS;
    LxClearStyles();                 /* the whole molecule              */
    RefreshDisplay(TRUE);
 }

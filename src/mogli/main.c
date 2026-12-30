@@ -1046,6 +1046,9 @@ OpenDisplay(void)
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Wireframe",
                   LxWireframe);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Cartoon",LxCartoon);
+   /* Display As > Worms: the cartoon's coil alone (31.12.26
+      By: CLAUDE) */
+   lx_submenu_add(MENU_RENDER,"Display As",NULL,"Worms",LxWorms);
    /* Render > Set Style: a style and atoms shown for atom types,
       residue types, zones and chains, after Display As (setstyle.c;
       27.12.26, in Render 28.12.26 By: CLAUDE) */

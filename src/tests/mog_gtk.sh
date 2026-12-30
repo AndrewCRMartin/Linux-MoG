@@ -1399,6 +1399,7 @@ rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
    'Read Colour File' \
    'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' 'Display As/Cartoon' \
+   'Display As/Worms' \
    'Set Style' 'Settings' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
@@ -2199,6 +2200,29 @@ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
 prun cts.txt > cts.out || fail "Set Style Cartoon run"
 [ "$(diff ctc.png cts.png)" -le 20 ] ||
    fail "Set Style Cartoon differs from Display As Cartoon"
+# Render > Display As > Worms (31.12.26): the cartoon's coil through
+# every CA, whatever the secondary structure (not the cartoon, not
+# the atoms); the Modify menu greyed out; Set Style's Zone (all 46
+# residues) set to Worms (Style 5) the same; Worms and Cartoon zones
+# side by side are both drawn
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Worms' 'png ctm.png' 'menus' \
+   'entry 6 1' 'entry 7 46' 'entry 8 2' 'dialog ok' \
+   'menu Render/Set Style' 'entry 6 1' 'entry 7 46' 'entry 8 5' \
+   'dialog ok' 'menu Render/Set Style' 'png ctn.png' \
+   'entry 6 1' 'entry 7 20' 'entry 8 4' 'dialog ok' \
+   'menu Render/Set Style' 'png ctx.png' 'quit 0' > ctm.txt
+prun ctm.txt > ctm.out || fail "Worms run"
+[ "$(diff ctw.png ctm.png)" -gt 100 ] &&
+   [ "$(diff ctc.png ctm.png)" -gt 100 ] ||
+   fail "Worms: as the atoms or the cartoon"
+[ "$(grep -c '^MENU: Modify/.* (off)$' ctm.out)" -gt 5 ] ||
+   fail "Worms: the Modify menu not greyed out"
+[ "$(diff ctm.png ctn.png)" -le 20 ] ||
+   fail "Set Style Worms differs from Display As Worms"
+[ "$(diff ctx.png ctm.png)" -gt 100 ] &&
+   [ "$(diff ctx.png ctc.png)" -gt 100 ] ||
+   fail "Worms and Cartoon zones: not both drawn"
 # A right click on the cartoon (31.12.26): on crambin's first helix
 # (residues 6-18; the mean of its CAs 9-13's pixels, from VIEW:) a dot
 # at each of its 13 CAs (DOTS:), a click on each picking that CA (as
@@ -2255,7 +2279,7 @@ MOG_GTK_DISPLAY=700x550 prun ctd.txt > ctd.out ||
 rm -f ctv.txt ctv.out ctd.txt ctd.out ctk.txt ctk.out ctd0.png ctd1.png \
    ctd2.png
 rm -f crn.pdb ct.txt ct.out cts.txt cts.out ctw.png ctc.png cth.png \
-   cts.png
+   cts.png ctm.txt ctm.out ctm.png ctn.png ctx.png
 
 # A click on an atom labels it; a second click on it takes the label
 # off (the picture as before), in Calculate > Coordinates mode too (the

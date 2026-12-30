@@ -650,6 +650,13 @@ panel's and status bar's colour).
     has a sphere under it, the one nearest the click is picked now (it
     was the first in the file; of two as near, still the first), so
     that each dot picks its own CA however close another is.
+    Render > Display As > Worms (31.12.26) is the cartoon's coil alone:
+    the same tube (Render > Settings' Coil radius) through every CA,
+    whatever the secondary structure; Set Style's Zone and Chain rows
+    have Worms too (Style 5), so Worms and Cartoon can be side by side.
+    Everything said of the cartoon above (the atoms not drawn, the CAs
+    picked, the Modify menu greyed out, the right click's dots) holds
+    for Worms.
     (src/mogli/secstruc.c, cartoon.c; drawn by src/gtk/mog_gl.c's
     lx_gl_cartoon() with Render > Surface's shaders. ctest mog_gtk:
     crambin's assignments as pdbsecstr's (its 3-10 helix by a bridge
