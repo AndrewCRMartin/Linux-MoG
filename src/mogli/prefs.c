@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.4.1
-   \date       29.12.26
+   \version    V1.5.0
+   \date       31.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -54,6 +54,8 @@
                                     bonds' radii (A)
       SHININESS, AMBIENTLIGHT, LIGHTPOSITION
                    Render > Settings' lighting (lighting.c)
+      HELIXRADIUS, STRANDWIDTH, STRANDTHICK, COILRADIUS
+                   the cartoon's sizes (A; cartoon.c)
 
    The requester shows these defaults: hard-coded (main.c and
    others), then as the file sets them. A Reset button gives back a
@@ -91,6 +93,8 @@
 -  V1.4.1    30.12.26 Depth cueing's check boxes in one row; Render's
                       radii first, under headings, then Spacefill
                       under a line   By: CLAUDE
+-  V1.5.0    31.12.26 A Cartoon tab: Render > Settings' cartoon sizes
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -122,6 +126,7 @@
 #define LX_FONT_DEFAULT  "Courier"
 #define LX_SIZE_DEFAULT  8           /* points                         */
 #define LX_NUMBER        16          /* a number's text                */
+#define LX_NCARTOON      4           /* the cartoon's sizes            */
 
 
 /************************************************************************/
@@ -137,7 +142,10 @@ typedef struct
           ball,                      /* hundredths of an A             */
           stick[LX_NSTICK],          /* the same: ballstick.c's three  */
           shine, ambient,            /* Render > Settings' (%)         */
-          lightLR, lightUD;          /* its light (degrees)            */
+          lightLR, lightUD,          /* its light (degrees)            */
+          cartoon[LX_NCARTOON];      /* hundredths of an A: a helix's
+                                        radius, a strand's width and
+                                        thickness, a coil's radius     */
    double rot, trans, mag;
 }  LXPREFS;
 
@@ -145,7 +153,7 @@ typedef struct
 typedef struct
 {
    int width, back, draw, label, family, size, rot, trans, mag,
-       dimming, anim, shine, ball;
+       dimming, anim, shine, ball, cartoon;
 }  LXPREFENTRIES;
 
 static LXPREFS       sPrefs;         /* the defaults (the file's)      */
@@ -162,6 +170,7 @@ static const char *const sKeywords[] =
    "DIMSTYLE", "ROTSTEP",
    "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", "SHININESS",
    "AMBIENTLIGHT", "LIGHTPOSITION", "WIRERADIUS", "BACKBONERADIUS",
+   "HELIXRADIUS", "STRANDWIDTH", "STRANDTHICK", "COILRADIUS",
    NULL
 };
 #define LX_PREFS_HEAD1 "! MoGLi preferences (File > Preferences); " \
@@ -192,6 +201,8 @@ static void addAnimationTab(LxDialog *d, LXPREFS *prefs,
                             char steps[3][LX_NUMBER]);
 static void addDepthTab(LxDialog *d, LXPREFS *prefs);
 static void addRenderTab(LxDialog *d, LXPREFS *prefs);
+static void resetCartoon(LxDialog *d, void *data);
+static void addCartoonTab(LxDialog *d, LXPREFS *prefs);
 static void currentFill(LxDialog *d, void *data);
 static void resetLighting(LxDialog *d, void *data);
 static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
@@ -213,6 +224,7 @@ static int  prefsDialog(LXPREFS *prefs);
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill Style's lighting
 -  29.12.26 Three stick sizes
+-  31.12.26 The cartoon's sizes
 */
 static void currentPrefs(LXPREFS *prefs)
 {
@@ -237,6 +249,10 @@ static void currentPrefs(LXPREFS *prefs)
    prefs->mag     = magstep;
    LxGetLighting(&prefs->shine, &prefs->ambient, &prefs->lightLR,
                  &prefs->lightUD);
+   prefs->cartoon[0] = LX_CENTI(gHelixRadius);
+   prefs->cartoon[1] = LX_CENTI(gStrandWidth);
+   prefs->cartoon[2] = LX_CENTI(gStrandThick);
+   prefs->cartoon[3] = LX_CENTI(gCoilRadius);
 }
 
 /************************************************************************/
@@ -316,6 +332,7 @@ static int ourLine(const char *line)
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 -  29.12.26 WIRERADIUS and BACKBONERADIUS
+-  31.12.26 HELIXRADIUS, STRANDWIDTH, STRANDTHICK and COILRADIUS
 */
 static void writePrefs(FILE *fp, const LXPREFS *prefs)
 {
@@ -345,6 +362,10 @@ static void writePrefs(FILE *fp, const LXPREFS *prefs)
    fprintf(fp, "SHININESS   %d\n", prefs->shine);
    fprintf(fp, "AMBIENTLIGHT %d\n", prefs->ambient);
    fprintf(fp, "LIGHTPOSITION %d %d\n", prefs->lightLR, prefs->lightUD);
+   fprintf(fp, "HELIXRADIUS %.2f\n", LX_UNCENTI(prefs->cartoon[0]));
+   fprintf(fp, "STRANDWIDTH %.2f\n", LX_UNCENTI(prefs->cartoon[1]));
+   fprintf(fp, "STRANDTHICK %.2f\n", LX_UNCENTI(prefs->cartoon[2]));
+   fprintf(fp, "COILRADIUS  %.2f\n", LX_UNCENTI(prefs->cartoon[3]));
 }
 
 /************************************************************************/
@@ -812,6 +833,70 @@ static void addRenderTab(LxDialog *d, LXPREFS *prefs)
 }
 
 /************************************************************************/
+/*>static void resetCartoon(LxDialog *d, void *data)
+   -------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in]     data     Unused
+
+   The Cartoon tab's Reset: a helix 1.5A, a strand 3A wide and 0.5A
+   thick, a coil 0.4A.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void resetCartoon(LxDialog *d, void *data)
+{
+   static const double values[LX_NCARTOON] = {LX_HELIX_RADIUS,
+                                              LX_STRAND_WIDTH,
+                                              LX_STRAND_THICK,
+                                              LX_COIL_RADIUS};
+   int i;
+
+   (void)data;
+   for(i = 0; i < LX_NCARTOON; i++)
+      setNumber(d, sEntry.cartoon + i, LX_CENTI(values[i]));
+}
+
+/************************************************************************/
+/*>static void addCartoonTab(LxDialog *d, LXPREFS *prefs)
+   ------------------------------------------------------
+*//**
+
+   \param[in,out] d        The requester
+   \param[in,out] prefs    The defaults it shows
+
+   The Cartoon tab (Render > Settings' Cartoon): Helix radius, Strand
+   width and thickness and Coil radius (entries 21 to 24, hundredths
+   of an A), a Reset for them all (resetCartoon()) on the last.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void addCartoonTab(LxDialog *d, LXPREFS *prefs)
+{
+   static const char *const label[LX_NCARTOON] =
+      {"Helix radius:", "Strand width:", "Strand thickness:",
+       "Coil radius:"};
+   static const double low[LX_NCARTOON] =
+      {LX_HELIX_RADIUS_MIN, LX_STRAND_WIDTH_MIN, LX_STRAND_THICK_MIN,
+       LX_COIL_RADIUS_MIN};
+   static const double high[LX_NCARTOON] =
+      {LX_HELIX_RADIUS_MAX, LX_STRAND_WIDTH_MAX, LX_STRAND_THICK_MAX,
+       LX_COIL_RADIUS_MAX};
+   int i, entry;
+
+   LxDialogTab(d, "Cartoon");
+   for(i = 0; i < LX_NCARTOON; i++)
+   {
+      entry = LxDialogScalePlaces(d, label[i], &prefs->cartoon[i],
+                                  LX_CENTI(low[i]), LX_CENTI(high[i]),
+                                  2, "\xc3\x85");
+      if(i == 0) sEntry.cartoon = entry;
+   }
+   LxDialogResetButton(d, resetCartoon, NULL);
+}
+
+/************************************************************************/
 /*>static void readSteps(LXPREFS *prefs, char steps[3][LX_NUMBER],
                          const char *width, const char *height)
    ---------------------------------------------------------------
@@ -901,6 +986,7 @@ static void applyColours(const LXPREFS *now, const LXPREFS *old)
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill Style's lighting
 -  29.12.26 Three stick sizes
+-  31.12.26 The cartoon's sizes
 */
 static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 {
@@ -944,6 +1030,11 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
       now->lightLR != old->lightLR || now->lightUD != old->lightUD)
       LxSetLighting(now->shine, now->ambient, now->lightLR,
                     now->lightUD);
+   if(memcmp(now->cartoon, old->cartoon, sizeof(now->cartoon)))
+      LxSetCartoonSizes(LX_UNCENTI(now->cartoon[0]),
+                        LX_UNCENTI(now->cartoon[1]),
+                        LX_UNCENTI(now->cartoon[2]),
+                        LX_UNCENTI(now->cartoon[3]));
    RefreshDisplay(TRUE);
 }
 
@@ -960,6 +1051,7 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
    it is), to be saved with Save.
 
 -  29.12.26 Original   By: CLAUDE
+-  31.12.26 The cartoon's sizes
 */
 static void currentFill(LxDialog *d, void *data)
 {
@@ -1000,6 +1092,8 @@ static void currentFill(LxDialog *d, void *data)
    setNumber(d, sEntry.ball, now.ball);
    for(i = 0; i < LX_NSTICK; i++)
       setNumber(d, sEntry.ball + 1 + i, now.stick[i]);
+   for(i = 0; i < LX_NCARTOON; i++)
+      setNumber(d, sEntry.cartoon + i, now.cartoon[i]);
 }
 
 /************************************************************************/
@@ -1011,16 +1105,17 @@ static void currentFill(LxDialog *d, void *data)
                            pressed
    \return                 TRUE if Save was (anything changed)
 
-   The requester: five tabs, Display, Depth cueing, Animation, Labels
-   and Render (entries 0-3, 4, 5-8, 9-12 and 13-20; toggles 0 and 1 in
-   Depth cueing), with OK and Cancel under them and Current
-   (currentFill()) at the bottom left.
+   The requester: six tabs, Display, Depth cueing, Animation, Labels,
+   Render and Cartoon (entries 0-3, 4, 5-8, 9-12, 13-20 and 21-24;
+   toggles 0 and 1 in Depth cueing), with OK and Cancel under them and
+   Current (currentFill()) at the bottom left.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill
 -  29.12.26 Two columns
 -  29.12.26 Three stick sizes
 -  29.12.26 Five tabs; Current
+-  31.12.26 Cartoon
 */
 static int prefsDialog(LXPREFS *prefs)
 {
@@ -1044,6 +1139,7 @@ static int prefsDialog(LXPREFS *prefs)
    addAnimationTab(d, prefs, steps);
    addLabelTab(d, prefs);
    addRenderTab(d, prefs);
+   addCartoonTab(d, prefs);
    LxDialogFootAction(d, "Current", currentFill, NULL);
    sChanged = FALSE;
    LxDialogOnChange(d, prefsChanged, NULL);

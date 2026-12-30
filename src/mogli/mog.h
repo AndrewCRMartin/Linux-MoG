@@ -45,7 +45,7 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 58        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 62        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
@@ -54,8 +54,10 @@
                            ANIMZOOM, SLAB, ANIMSLAB,
                            RESETVIEW, SHININESS, AMBIENTLIGHT,
                            LIGHTPOSITION, WIRERADIUS,
-                           BACKBONERADIUS, HIDELABELS and
-                           NOHIDELABELS */
+                           BACKBONERADIUS, HIDELABELS,
+                           NOHIDELABELS, HELIXRADIUS,
+                           STRANDWIDTH, STRANDTHICK and
+                           COILRADIUS */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 

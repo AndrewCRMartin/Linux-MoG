@@ -188,7 +188,8 @@ panel's and status bar's colour).
     (a PostScript name) and LABELSIZE, DEPTHCUE or NODEPTHCUE, DIMMING
     and DIMSTYLE GRADUAL or STEP, ROTSTEP, TRANSSTEP and MAGSTEP,
     BALLRADIUS, STICKRADIUS, WIRERADIUS and BACKBONERADIUS, SHININESS,
-    AMBIENTLIGHT and LIGHTPOSITION, keeping the file's other lines. ANIMSPEED and COLOUR
+    AMBIENTLIGHT and LIGHTPOSITION, HELIXRADIUS, STRANDWIDTH,
+    STRANDTHICK and COILRADIUS (its Cartoon tab, 31.12.26), keeping the file's other lines. ANIMSPEED and COLOUR
     are new commands, which mog.def and colour files may use too. The
     preferences file takes the place of S:mog.def, which is no longer
     read (28.12.26; ./mog.def still is). A
@@ -615,9 +616,13 @@ panel's and status bar's colour).
     Wireframe. Set Style's Zone and Chain rows have Cartoon too (Style
     4), and Render > Settings has the Cartoon's sizes (Helix radius,
     Strand width and thickness, Coil radius; entries 8 to 11, in
-    hundredths of an A). Modify > Move Group and Torsion are greyed out
-    (and refuse, with a message) while any atom shown is CPK or Cartoon:
-    they are for Wireframe and Ball and Stick alone. The sequence
+    hundredths of an A), as File > Preferences' Cartoon tab does
+    (entries 21 to 24: the commands HELIXRADIUS, STRANDWIDTH,
+    STRANDTHICK and COILRADIUS, in A). The whole Modify menu is greyed
+    out while any atom shown is CPK or Cartoon (Move Group and Torsion
+    refuse, with a message, if started then): it is for Wireframe and
+    Ball and Stick alone. A script's menus listing shows the items of a
+    greyed-out menu as (off). The sequence
     window's report for the scripts gives each chain's assignments
     (SEQSS: H, E or -). File > Plot's PNG has the cartoon; PostScript,
     PDF and HPGL draw its residues as Wireframe. Not saved in MoG files
@@ -635,7 +640,7 @@ panel's and status bar's colour).
     crambin's assignments as pdbsecstr's (its 3-10 helix by a bridge
     coil), the
     cartoon drawn, the helix radius, Set Style's zone as Display As,
-    Move Group and Torsion greyed out with Cartoon and CPK, not with
+    the Modify menu greyed out with Cartoon and CPK, not with
     Ball and Stick; a right click's dots on crambin's first helix, a
     click on each picking its CA, taken away by a right click and a
     drag. The scripts' rclick X Y right-clicks; DOTS: gives the dots.)

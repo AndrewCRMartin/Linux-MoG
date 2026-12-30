@@ -768,6 +768,7 @@ PickAtom(int mousex,
    27.12.26 Linux: -1, and *x, *y, *z unset, if the Escape key cancels
             it (By: CLAUDE)
    30.12.26 Linux: the atom seen there (LxGLPick())   By: CLAUDE
+   31.12.26 Modify after, as LxModifyMenus() says   By: CLAUDE
 */
 WaitAndFindAtom(REAL *x,
                 REAL *y,
@@ -812,6 +813,7 @@ WaitAndFindAtom(REAL *x,
    OnMenu(DWindow,MenuNumModify);
    OnMenu(DWindow,MenuNumRender);
    OnMenu(DWindow,MenuNumSpaceFill);
+   LxModifyMenus();     /* Modify: greyed with CPK, Cartoon (31.12.26) */
 
    return(j);
 }

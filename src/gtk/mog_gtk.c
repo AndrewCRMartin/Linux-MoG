@@ -6385,7 +6385,9 @@ static GtkWidget *find_item(GtkWidget *shell, const char *name)
    return(found);
 }
 
-static void print_menus(GtkWidget *shell, const char *prefix)
+/* The menus' items (MENU:); on FALSE: a menu above them greyed out,
+   as they are then too (31.12.26) */
+static void print_menus(GtkWidget *shell, const char *prefix, int on)
 {
    GList *l, *kids = gtk_container_get_children(GTK_CONTAINER(shell));
    for(l = kids; l; l = l->next)
@@ -6396,13 +6398,14 @@ static void print_menus(GtkWidget *shell, const char *prefix)
          GtkWidget  *sub  = gtk_menu_item_get_submenu(GTK_MENU_ITEM(l->data));
          const char *t    = gtk_menu_item_get_label(GTK_MENU_ITEM(l->data));
          char       *path = g_strconcat(prefix, prefix[0] ? "/" : "", t, NULL);
-         if(sub) print_menus(sub, path);
+         int         live = on && gtk_widget_is_sensitive(l->data);
+         if(sub) print_menus(sub, path, live);
          else    printf("MENU: %s%s%s\n", path,
                         GTK_IS_CHECK_MENU_ITEM(l->data) ?
                         (gtk_check_menu_item_get_active(
                             GTK_CHECK_MENU_ITEM(l->data)) ? " [x]" : " [ ]")
                         : "",
-                        gtk_widget_is_sensitive(l->data) ? "" : " (off)");
+                        live ? "" : " (off)");
          g_free(path);
       }
    g_list_free(kids);
@@ -6448,7 +6451,7 @@ static void script_command(char *line)
    }
    else if(!strcmp(cmd, "menus"))
    {
-      print_menus(menubar, "");
+      print_menus(menubar, "", TRUE);
       fflush(stdout);
    }
    else if(!strcmp(cmd, "file"))

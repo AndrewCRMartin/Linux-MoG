@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       31.12.26
    \brief      Render > Set Style: a style and atom selection for
                atom types, residue types, zones and chains
@@ -77,6 +77,8 @@
 -  V1.2.0    31.12.26 Move Group and Torsion greyed out while any atom
                       shown is CPK or Cartoon (LxModifyAllowed(),
                       LxModifyMenus())   By: CLAUDE
+-  V1.3.0    31.12.26 The whole Modify menu greyed out then
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -290,9 +292,8 @@ int LxAnyStyled(void)
    -------------------------
 *//**
 
-   \return                 TRUE if Move Group and Torsion may be used:
-                           every atom shown is Wireframe or Ball and
-                           Stick
+   \return                 TRUE if the Modify menu may be used: every
+                           atom shown is Wireframe or Ball and Stick
 
    They are drawn only as bonds and balls: not CPK or a cartoon (a
    surface is hidden while they are on: surface.c).
@@ -317,19 +318,23 @@ int LxModifyAllowed(void)
    ------------------------
 *//**
 
-   Modify > Move Group and Torsion greyed out if they may not be used
-   (LxModifyAllowed()), or while Render > Atom Selection shows fewer
-   atoms; else not. Left as they are during Move Group or Torsion
-   (GroupMenusOff() and GroupMenusOn() look after them then).
+   The whole Modify menu greyed out if it may not be used
+   (LxModifyAllowed()), else not; Move Group and Torsion greyed out
+   too while Render > Atom Selection shows fewer atoms. Left as they
+   are during Move Group or Torsion (GroupMenusOff() and GroupMenusOn()
+   look after them then).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 The whole menu
 */
 void LxModifyMenus(void)
 {
    int on;
 
    if(DoGroups || DoTorsion) return;
-   on = LxModifyAllowed() && !LxAtomSelReduced();
+   on = LxModifyAllowed();
+   lx_menu_enable((unsigned)MenuNumModify, on);
+   on = on && !LxAtomSelReduced();
    lx_menu_enable((unsigned)MenuNumMoveGroup, on);
    lx_menu_enable((unsigned)MenuNumTorsion,   on);
 }

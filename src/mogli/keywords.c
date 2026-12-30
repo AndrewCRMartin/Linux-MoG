@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.4.0
-   \date       28.12.26
+   \version    V1.6.0
+   \date       31.12.26
    \brief      The keywords of mog.def, colour and macro files
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -78,6 +78,8 @@
 -  V1.4.0    29.12.26 WIRERADIUS and BACKBONERADIUS; STICKRADIUS
                       Ball and Stick's bonds alone   By: CLAUDE
 -  V1.5.0    30.12.26 HIDELABELS and NOHIDELABELS   By: CLAUDE
+-  V1.6.0    31.12.26 HELIXRADIUS, STRANDWIDTH, STRANDTHICK and
+                      COILRADIUS: the cartoon's sizes   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -111,7 +113,8 @@ enum
    KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
    KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
    KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_HIDELABELS,
-   KW_NOHIDELABELS, KW_COUNT
+   KW_NOHIDELABELS, KW_HELIXRADIUS, KW_STRANDWIDTH, KW_STRANDTHICK,
+   KW_COILRADIUS, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
@@ -137,6 +140,7 @@ static int numberOf(const char *text, double *value);
 static int doPlot(int key, int on, int setup);
 static int doDisplay(int key, int on, int setup);
 static int doView(int key, int on, int setup);
+static int doCartoon(int key, int on, int setup);
 static int doSteps(int key, int on, int setup);
 static int doLabels(int key, int on, int setup);
 static int doColour(int key, int on, int setup);
@@ -211,7 +215,11 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_WIRERADIUS]    = { KW_ON_ONLY,    doView       },
    [KW_BACKBONERADIUS] = { KW_ON_ONLY,   doView       },
    [KW_HIDELABELS]    = { KW_NOHIDELABELS, doLabels   },
-   [KW_NOHIDELABELS]  = { KW_HIDELABELS, doLabels     }
+   [KW_NOHIDELABELS]  = { KW_HIDELABELS, doLabels     },
+   [KW_HELIXRADIUS]   = { KW_ON_ONLY,    doCartoon    },
+   [KW_STRANDWIDTH]   = { KW_ON_ONLY,    doCartoon    },
+   [KW_STRANDTHICK]   = { KW_ON_ONLY,    doCartoon    },
+   [KW_COILRADIUS]    = { KW_ON_ONLY,    doCartoon    }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -430,6 +438,42 @@ static int doView(int key, int on, int setup)
       LxSetAnimSpeed((int)(floatparam[0] + 0.5));
       break;
    }
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int doCartoon(int key, int on, int setup)
+   ------------------------------------------------
+*//**
+
+   \param[in]     key      HELIXRADIUS, STRANDWIDTH, STRANDTHICK or
+                           COILRADIUS
+   \param[in]     on       Unused
+   \param[in]     setup    TRUE at start-up: nothing is redrawn
+   \return                 TRUE
+
+   One of the cartoon's sizes (A; Render > Settings' Cartoon), the
+   others kept, each kept to its range (LxSetCartoonSizes()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int doCartoon(int key, int on, int setup)
+{
+   double helix = gHelixRadius,
+          width = gStrandWidth,
+          thick = gStrandThick,
+          coil  = gCoilRadius;
+
+   (void)on;
+   switch(key)
+   {
+   case KW_HELIXRADIUS: helix = floatparam[0]; break;
+   case KW_STRANDWIDTH: width = floatparam[0]; break;
+   case KW_STRANDTHICK: thick = floatparam[0]; break;
+   case KW_COILRADIUS:  coil  = floatparam[0]; break;
+   }
+   LxSetCartoonSizes(helix, width, thick, coil);
+   if(!setup) LxSizesChanged();
    return(TRUE);
 }
 
@@ -913,6 +957,10 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_BACKBONERADIUS],"BACKBONERADIUS", NUMBER,1);
    MAKEKEY(keywords[KW_HIDELABELS],    "HIDELABELS",     NUMBER,0);
    MAKEKEY(keywords[KW_NOHIDELABELS],  "NOHIDELABELS",   NUMBER,0);
+   MAKEKEY(keywords[KW_HELIXRADIUS],   "HELIXRADIUS",    NUMBER,1);
+   MAKEKEY(keywords[KW_STRANDWIDTH],   "STRANDWIDTH",    NUMBER,1);
+   MAKEKEY(keywords[KW_STRANDTHICK],   "STRANDTHICK",    NUMBER,1);
+   MAKEKEY(keywords[KW_COILRADIUS],    "COILRADIUS",     NUMBER,1);
 }
 
 /************************************************************************/

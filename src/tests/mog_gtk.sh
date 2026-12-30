@@ -504,8 +504,10 @@ rm -r xdg
 # the Rotate, Translate and Zoom steps; Labels, 9 Colour, 10-11 Font
 # and Style, 12 Size; Render, 13 Ball radius, 14-16 the Stick,
 # Wireframe and CA-trace radii, 17-20 Spacefill (shininess, ambient
-# light, the light). Reset buttons 0 Size, 1-3 the colours, 4 the
-# font, 5-7 the steps, 8 the radii, 9 Spacefill. OK becomes Save when
+# light, the light); Cartoon, 21-24 the helix radius, strand width
+# and thickness, coil radius. Reset buttons 0 Size, 1-3 the colours, 4
+# the font, 5-7 the steps, 8 the radii, 9 Spacefill, 10 Cartoon. OK
+# becomes Save when
 # anything changes; Current (at the bottom left) shows the settings
 # in use
 ppref() {              # ppref FILE SCRIPT: a run with that preferences
@@ -556,7 +558,8 @@ printf '%s\n' 'entry 5 20' 'entry 13 90' 'entry 14 10' 'entry 15 5' \
    'entry 1 400' 'entry 2 #102030' 'entry 3 #FF8000' 'entry 9 #FFFF00' \
    'entry 10 1' 'entry 11 3' 'entry 12 12' 'entry 4 50' 'toggle 1 1' \
    'entry 6 5' 'entry 7 2' 'entry 8 1.5' 'entry 17 70' \
-   'entry 18 40' 'entry 19 30' 'entry 20 -45' 'dialog ok' \
+   'entry 18 40' 'entry 19 30' 'entry 20 -45' 'entry 21 200' \
+   'entry 22 450' 'entry 23 80' 'entry 24 25' 'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
    fail "Preferences: changed, not Save"
@@ -583,6 +586,10 @@ BACKBONERADIUS 0.30
 SHININESS   70
 AMBIENTLIGHT 40
 LIGHTPOSITION 30 -45
+HELIXRADIUS 2.00
+STRANDWIDTH 4.50
+STRANDTHICK 0.80
+COILRADIUS  0.25
 EOS
 cmp -s pf/b pf/want || fail "Preferences: not saved as given"
 # Read at the start: the same again is no change (OK); one change
@@ -608,7 +615,8 @@ grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
 # white; balls 0.30A, sticks 0; Spacefill's 50%, 25%, 22 degrees left
 # and 25 up)
 printf '%s\n' 'reset 0' 'reset 1' 'reset 2' 'reset 3' 'reset 4' \
-   'reset 5' 'reset 6' 'reset 7' 'reset 8' 'reset 9' 'dialog ok' \
+   'reset 5' 'reset 6' 'reset 7' 'reset 8' 'reset 9' 'reset 10' \
+   'dialog ok' \
    'menu File/Preferences' 'quit 0' > pf.txt
 MOG_GTK_DEBUG=1 ppref pf/c pf.txt > pf/out
 size=$(sed -n 's/^MoGLi window: work area.*: display \([0-9]*\) x \([0-9]*\)$/\1 \2/p' \
@@ -622,7 +630,9 @@ printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
    'ROTSTEP     15' 'TRANSSTEP   1' 'MAGSTEP     1.1' \
    'BALLRADIUS  0.30' 'STICKRADIUS 0.00' 'WIRERADIUS  0.00' \
    'BACKBONERADIUS 0.00' 'SHININESS   50' \
-   'AMBIENTLIGHT 25' 'LIGHTPOSITION -22 25' | cmp -s - pf/c ||
+   'AMBIENTLIGHT 25' 'LIGHTPOSITION -22 25' 'HELIXRADIUS 1.50' \
+   'STRANDWIDTH 3.00' 'STRANDTHICK 0.50' 'COILRADIUS  0.40' |
+   cmp -s - pf/c ||
    fail "Preferences: the Resets"
 # Save: those changed take effect now (the display's size, background,
 # and the atoms and bonds in the drawing colour)
@@ -662,7 +672,8 @@ set -- $(pngcol pf/dir/s.png)
 # saved with Save
 printf '%s\n' 'ANIMSPEED 30' 'BACKCOLOUR #304050' 'ROTSTEP 7' \
    'DIMMING 60' 'DEPTHCUE' 'LABELSIZE 14' 'BALLRADIUS 0.5' \
-   'WIRERADIUS 0.2' 'SHININESS 80' > pf/cur.def
+   'WIRERADIUS 0.2' 'SHININESS 80' 'HELIXRADIUS 2.5' \
+   'COILRADIUS 0.6' > pf/cur.def
 printf '%s\n' 'file pf/cur.def' 'menu Macros/Run' 'action Current' \
    'dialog ok' 'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/g pf.txt > pf/out
@@ -672,7 +683,9 @@ grep -qx 'ACTION: Current' pf/out &&
    grep -qx 'BACKCOLOUR  #304050' pf/g && grep -qx 'ROTSTEP     7' pf/g &&
    grep -qx 'DIMMING     60' pf/g && grep -qx 'DEPTHCUE' pf/g &&
    grep -qx 'LABELSIZE   14' pf/g && grep -qx 'BALLRADIUS  0.50' pf/g &&
-   grep -qx 'WIRERADIUS  0.20' pf/g && grep -qx 'SHININESS   80' pf/g ||
+   grep -qx 'WIRERADIUS  0.20' pf/g && grep -qx 'SHININESS   80' pf/g &&
+   grep -qx 'HELIXRADIUS 2.50' pf/g && grep -qx 'COILRADIUS  0.60' pf/g &&
+   grep -qx 'STRANDWIDTH 3.00' pf/g ||
    fail "Preferences: Current: $(tr '\n' '|' < pf/g)"
 rm -r pf pf.txt
 
@@ -806,7 +819,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 58 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 62 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -855,7 +868,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 58" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 62" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -2081,8 +2094,8 @@ rm -f pop.txt pop.out
 # SEQSS); the cartoon in place of the atoms, the same for Set
 # Style's Zone (all 46 residues) set to Cartoon (Style 4); a helix
 # radius from Render > Settings (entry 8, hundredths of an A) changes
-# it; Modify > Move Group and Torsion greyed out with a cartoon (and
-# CPK), not with Ball and Stick
+# it; the whole Modify menu greyed out with a cartoon (and CPK), not
+# with Ball and Stick
 cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" crn.pdb
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Display/Window/Sequence' 'sequence' 'png ctw.png' \
@@ -2096,11 +2109,12 @@ grep -qx 'SEQSS: - EEEE-HHHHHHHHHHHHH---HHHHHHHHHH-EEE----------E' \
 [ "$(diff ctw.png ctc.png)" -gt 100 ] || fail "Cartoon: not drawn"
 [ "$(diff ctc.png cth.png)" -gt 20 ] ||
    fail "Cartoon: the helix radius did nothing"
-[ "$(grep -c '^MENU: Modify/\(Torsion\|Move Group\) \[ \] (off)$' \
-      ct.out)" = 4 ] &&
+modify=$(grep -c '^MENU: Modify/' ct.out)
+[ "$modify" -gt 15 ] &&
+   [ "$(grep -c '^MENU: Modify/.* (off)$' ct.out)" = $((modify / 3 * 2)) ] &&
    [ "$(grep -c '^MENU: Modify/\(Torsion\|Move Group\) \[ \]$' \
       ct.out)" = 2 ] ||
-   fail "Cartoon: Move Group and Torsion greyed out wrongly"
+   fail "Cartoon: the Modify menu greyed out wrongly"
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
    'entry 6 1' 'entry 7 46' 'entry 8 4' 'dialog ok' \
    'menu Render/Set Style' 'png cts.png' 'quit 0' > cts.txt
