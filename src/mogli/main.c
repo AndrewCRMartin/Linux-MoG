@@ -984,7 +984,10 @@ OpenDisplay(void)
    lx_menu_remove(MENU_RENDER,"Save Palette");
    lx_menu_remove(MENU_RENDER,"Load Palette");
    /* Render > Colour By > Chain: each chain a colour of its own; >
-      Residue: each amino acid by its type; > Atom Type: by element */
+      Residue: each amino acid by its type; > Atom Type: by element; >
+      Sequence: each chain blue to red, N- to C-terminus (colourseq.c;
+      31.12.26 By: CLAUDE)
+   */
    lx_menu_add(MENU_RENDER,"Read Colour File","Colour By",NULL);
    lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Chain",
                   LxColourByChain);
@@ -992,6 +995,8 @@ OpenDisplay(void)
                   LxColourByResidue);
    lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Atom Type",
                   LxColourByAtomType);
+   lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Sequence",
+                  LxColourBySequence);
    /* Display > Background Colour (Render's, and Set Colours'
       Background:, before 28.12.26 By: CLAUDE) */
    lx_menu_add(MENU_DISPLAY,"Depth Cue","Background Colour",

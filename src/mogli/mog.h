@@ -241,6 +241,10 @@ extern int gDefaultDisplayWidth, gDefaultDisplayHeight;
 void LxColourByChain(void);    /* Render > Colour By > Chain             */
 void LxColourByResidue(void);  /* Render > Colour By > Residue           */
 void LxColourByAtomType(void); /* Render > Colour By > Atom Type         */
+/* Linux: Render > Colour By > Sequence: each chain blue to red, N- to
+   C-terminus (colourseq.c; 31.12.26 By: CLAUDE)
+*/
+void LxColourBySequence(void);
 /* Wait for clicks on n atoms (1-4) into atoms[]: FALSE if the Escape
    key cancelled it, the labels then as they were (rou2a.c)
 */

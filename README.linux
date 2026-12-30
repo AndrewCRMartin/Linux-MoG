@@ -403,6 +403,13 @@ panel's and status bar's colour).
     #F6D32D, phosphorus magenta #FF00FF, anything else green #33D17A.
     (With no element column, a name such as CL or CU is taken as a
     carbon.) (LxColourByAtomType().)
+      Render > Colour By > Sequence (31.12.26) colours each chain's
+    amino acids (their atoms and bonds) by their place in it, in the
+    order read: blue #0000FF at the N-terminus, through cyan #00FFFF,
+    green #00FF00 (the middle) and yellow #FFFF00, to red #FF0000 at
+    the C-terminus (round the hue circle, 240 degrees to 0); a chain of
+    one residue is blue. Other residues (waters, ligands) stay as they
+    were. (LxColourBySequence(), src/mogli/colourseq.c.)
       Display > Background Colour and Display > Labels > Style's
     colour (the colour chooser) take the place of Set, Save and Load
     Palette, which are not in the menu.

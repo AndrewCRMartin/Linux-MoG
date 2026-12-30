@@ -2041,6 +2041,36 @@ got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6
    fail "Sequence window: a match's Label: $(diff sc0.png sc1.png) pixels"
 rm -rf seqcpk seqc.txt seqc.out sc0.png sc1.png
 rm -f seq.pdb seq.def seq.txt seq.out sq0.png sq1.png sq2.png
+
+# Render > Colour By > Sequence (31.12.26): each chain's amino acids
+# blue (N-terminus), cyan, green, yellow, red (C-terminus) by their
+# place in it, every atom of each (N and CA here); a water as it was
+# (green, as loaded); a chain of one residue blue. Run CPK (a stand-in)
+# gives the atoms' colours
+awk 'BEGIN {
+   n = 0;
+   for(i = 1; i <= 5; i++)
+      for(k = 1; k <= 2; k++)
+         printf("ATOM  %5d  %-3s ALA A%4d    %8.3f%8.3f%8.3f  1.00  0.00\n",
+                ++n, k == 1 ? "N" : "CA", i, i * 3.8 + k, 0, 0);
+   printf("HETATM%5d  O   HOH A 101    %8.3f%8.3f%8.3f  1.00  0.00\n",
+          ++n, 0, 10, 0);
+   printf("ATOM  %5d  CA  GLY B   1    %8.3f%8.3f%8.3f  1.00  0.00\n",
+          ++n, 0, 20, 0);
+   print "END" }' > cseq.pdb
+mkdir -p cseqcpk
+printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > cseqcpk/cpk
+chmod +x cseqcpk/cpk
+printf '%s\n' 'file cseq.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Colour By/Sequence' 'menu Space Fill/Run CPK' \
+   'quit 0' > cseq.txt
+AMIGA_ASSIGN_MOG=$PWD/cseqcpk prun cseq.txt > cseq.out ||
+   fail "Colour By Sequence run"
+got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
+         cseqcpk/got.cpk 2>/dev/null)
+[ "$got" = "0000FF 0000FF 00FFFF 00FFFF 00FF00 00FF00 FFFF00 FFFF00 FF0000 FF0000 00FF00 0000FF " ] ||
+   fail "Colour By Sequence: $got"
+rm -rf cseqcpk cseq.pdb cseq.txt cseq.out
 rm -f pop.txt pop.out
 
 # A click on an atom labels it; a second click on it takes the label

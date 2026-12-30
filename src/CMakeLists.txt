@@ -282,6 +282,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/pdfplot.c
     ${MOG_SRC_DIR}/atomlabel.c
     ${MOG_SRC_DIR}/sequence.c
+    ${MOG_SRC_DIR}/colourseq.c
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
     ${MOG_SRC_DIR}/labelstyle.c
