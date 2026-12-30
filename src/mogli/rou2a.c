@@ -694,6 +694,7 @@ ApplyMatrix(REAL matrix[3][3])
    30.12.26 Linux: each anchored to its atom: hidden whole if the atom
             is not seen (LxLabelAnchor(): a CPK residue's, if none of
             its atoms is)   By: CLAUDE
+   31.12.26 Linux: then the cartoon's dots, if any   By: CLAUDE
 */
 DisplayLabels(void)
 {
@@ -714,6 +715,7 @@ DisplayLabels(void)
       }
    }
    LxTextAnchor(0,0,-1.0);                    /* other text: no atom's */
+   LxCartoonDots(rp1);         /* Linux: the cartoon's dots (31.12.26) */
    return(0);
 }
 /***************************************************************************/

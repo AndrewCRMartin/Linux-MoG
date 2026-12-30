@@ -103,6 +103,7 @@ int LxGLRotate(int axis, REAL s, REAL c)
    m[i][i] = c; m[i][j] = -s;
    m[j][i] = s; m[j][j] = c;
    Turn(m);
+   LxCartoonDotsOff();             /* the cartoon's dots go (31.12.26) */
    return(TRUE);
 }
 
@@ -113,6 +114,7 @@ int LxGLTranslate(REAL x, REAL y, REAL z)
    LxView[1][3] += y;
    LxView[2][3] += z;
    LxPending = TRUE;
+   LxCartoonDotsOff();             /* the cartoon's dots go (31.12.26) */
    return(TRUE);
 }
 
@@ -121,6 +123,7 @@ int LxGLZoom(REAL f)
 {
    LxZoom *= f;
    LxPending = TRUE;
+   LxCartoonDotsOff();             /* the cartoon's dots go (31.12.26) */
    return(TRUE);
 }
 
@@ -184,6 +187,38 @@ void LxGLProject(int j, int *x, int *y)
    vx = tx; vy = ty; h /= LxZoom;
    *x = (int)(HalfScrWidth + vx / h);
    *y = (int)(HalfScrHeight - Aspect * (vy / h));
+}
+
+/************************************************************************/
+/*>void LxGLProjectPoint(const double pos[3], double h, double *x,
+                         double *y, double *z)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in]     pos      A point, as an atom's x, y, z are
+   \param[in]     h        The atoms' h
+   \param[out]    x        Its pixel as it is shown now, as
+                           LxGLProject()'s, not rounded
+   \param[out]    y
+   \param[out]    z        Its depth, as LxGLDepth()'s
+
+   For the cartoon's points (cartoon.c): where they are on the screen.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxGLProjectPoint(const double pos[3], double h, double *x,
+                      double *y, double *z)
+{
+   double tx = LxView[0][0] * pos[0] + LxView[0][1] * pos[1] +
+               LxView[0][2] * pos[2] + LxView[0][3],
+          ty = LxView[1][0] * pos[0] + LxView[1][1] * pos[1] +
+               LxView[1][2] * pos[2] + LxView[1][3];
+
+   h /= LxZoom;
+   *x = HalfScrWidth + tx / h;
+   *y = HalfScrHeight - Aspect * (ty / h);
+   *z = LxView[2][0] * pos[0] + LxView[2][1] * pos[1] +
+        LxView[2][2] * pos[2] + LxView[2][3];
 }
 
 /************************************************************************/
@@ -571,14 +606,19 @@ static double sphereHit(int j, int mousex, int mousey)
    outside the slab) whose sphere the click is on, or whose pixel is
    within 5 pixels of it, the nearest (the front of its sphere, or its
    surface at the click); so that an atom behind another's sphere
-   cannot be clicked. If the click is on no sphere, the first atom
-   within 5 pixels, as PickAtom() always found it.
+   cannot be clicked. If the click is on no sphere, the atom within 5
+   pixels whose pixel is nearest the click (of two as near, the first,
+   as PickAtom() found it), so that a click on one of the cartoon's
+   dots (cartoon.c) picks its CA however close another is.
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 With no sphere clicked, the nearest pixel's atom, not the
+            first within 5 pixels
 */
 int LxGLPick(int mousex, int mousey)
 {
-   int    j, x, y, best = -1, first = -1, onSphere = FALSE;
+   int    j, x, y, best = -1, near = -1, onSphere = FALSE, distance,
+          nearDistance = 0;
    double depth, bestDepth = LX_NO_HIT;
 
    for(j = 0; j < NAtom; j++)
@@ -592,8 +632,14 @@ int LxGLPick(int mousex, int mousey)
       else if(abs(x - mousex) < LX_PICK_NEAR &&
               abs(y - mousey) < LX_PICK_NEAR)
       {
-         depth = frontDepth(j);
-         if(first < 0) first = j;
+         depth    = frontDepth(j);
+         distance = (x - mousex) * (x - mousex) +
+                    (y - mousey) * (y - mousey);
+         if(near < 0 || distance < nearDistance)
+         {
+            near         = j;
+            nearDistance = distance;
+         }
       }
       else continue;
       if(best < 0 || depth > bestDepth)
@@ -602,7 +648,7 @@ int LxGLPick(int mousex, int mousey)
          bestDepth = depth;
       }
    }
-   return(onSphere ? best : first);
+   return(onSphere ? best : near);
 }
 
 /************************************************************************/

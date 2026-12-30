@@ -2107,6 +2107,61 @@ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
 prun cts.txt > cts.out || fail "Set Style Cartoon run"
 [ "$(diff ctc.png cts.png)" -le 20 ] ||
    fail "Set Style Cartoon differs from Display As Cartoon"
+# A right click on the cartoon (31.12.26): on crambin's first helix
+# (residues 6-18; the mean of its CAs 9-13's pixels, from VIEW:) a dot
+# at each of its 13 CAs (DOTS:), a click on each picking that CA (as
+# Calculate > Coordinates says), in a larger display; a right click
+# again takes them away (the picture as before), as does a drag
+helixAt() {   # a run's VIEW: output: the helix's CAs 9-13's middle
+   awk '/^ATOM/ { k++ } /^ATOM/ && substr($0, 13, 4) == " CA " &&
+        substr($0, 23, 4) + 0 >= 9 && substr($0, 23, 4) + 0 <= 13 {
+        print k - 1 }' crn.pdb |
+   awk 'NR == FNR { want[$1] = 1; next }
+        /^VIEW: [0-9]/ && want[$2] { x += $7; y += $8; n++ }
+        END { if(n) printf "%d %d", x / n, y / n }' - "$1"
+}
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Cartoon' 'view' 'quit 0' > ctv.txt
+MOG_GTK_DISPLAY=700x550 prun ctv.txt > ctv.out || fail "Cartoon view run"
+at=$(helixAt ctv.out)
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Cartoon' 'png ctd0.png' "rclick $at" \
+   'png ctd1.png' "rclick $at" 'png ctd2.png' "rclick $at" \
+   'drag left 30 0' 'quit 0' > ctd.txt
+MOG_GTK_DISPLAY=700x550 prun ctd.txt > ctd.out || fail "Cartoon dots run"
+dots=$(grep -m1 '^DOTS: [0-9]' ctd.out | sed 's/^DOTS://')
+[ "$(echo $dots | wc -w)" = 13 ] || fail "Cartoon dots: $dots"
+[ "$(grep -c '^DOTS: off$' ctd.out)" = 2 ] ||
+   fail "Cartoon dots not taken away by a right click and a drag"
+[ "$(diff ctd0.png ctd1.png)" -gt 20 ] || fail "Cartoon dots not drawn"
+[ "$(diff ctd0.png ctd2.png)" -le 20 ] || fail "Cartoon dots left"
+{ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+     'menu Render/Display As/Cartoon' 'menu Calculate/Coordinates' \
+     "rclick $at"
+  for d in $dots; do echo "click ${d%,*} ${d#*,}"; done
+  echo 'quit 0'; } > ctk.txt
+MOG_GTK_DISPLAY=700x550 prun ctk.txt > ctk.out ||
+   fail "Cartoon dot clicks"
+got=$(sed -n 's/^RESULT: status: [A-Z]* *\([0-9]*\)-CA Coord.*/\1/p' \
+         ctk.out | tr '\n' ' ')
+[ "$got" = "6 7 8 9 10 11 12 13 14 15 16 17 18 " ] ||
+   fail "Cartoon dots: clicks picked $got"
+# ... after a turn by the panel's button held for an even number of
+# frames (its last frame drawn to the display shown, so not drawn
+# again when the turn ends: the cartoon is made again for the click)
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Cartoon' 'button 0 6' 'view' 'quit 0' > ctv.txt
+MOG_GTK_DISPLAY=700x550 prun ctv.txt > ctv.out || fail "Cartoon turn run"
+at=$(helixAt ctv.out)
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Cartoon' 'button 0 6' "rclick $at" \
+   'quit 0' > ctd.txt
+MOG_GTK_DISPLAY=700x550 prun ctd.txt > ctd.out ||
+   fail "Cartoon dots after a turn run"
+[ "$(grep -m1 '^DOTS: [0-9]' ctd.out | wc -w)" = 14 ] ||
+   fail "Cartoon dots after a turn: $(grep DOTS ctd.out)"
+rm -f ctv.txt ctv.out ctd.txt ctd.out ctk.txt ctk.out ctd0.png ctd1.png \
+   ctd2.png
 rm -f crn.pdb ct.txt ct.out cts.txt cts.out ctw.png ctc.png cth.png \
    cts.png
 

@@ -322,6 +322,12 @@ int    LxCartoonHidden(int j);  /* in the cartoon, not its CA: not
 double LxCartoonExtent(int j);  /* how far the cartoon is in front of
                                    its CA (its label in front)       */
 void   LxCartoonScene(void);
+/* A right click on the cartoon: a dot at each CA of the helix, strand
+   or coil clicked (where a click labels it); a right click again, or
+   any turn, move or zoom, takes them away (cartoon.c; 31.12.26) */
+void   LxCartoonRightClick(int x, int y);
+void   LxCartoonDots(struct RastPort *rport);
+void   LxCartoonDotsOff(void);
 #define LX_HELIX_RADIUS      1.5
 #define LX_HELIX_RADIUS_MIN  0.5
 #define LX_HELIX_RADIUS_MAX  3.0
@@ -425,6 +431,8 @@ REAL LxGLScale(void);
 void LxGLBake(void);
 void LxGLCrossScale(double scale);
 void LxGLProject(int j, int *x, int *y);
+void LxGLProjectPoint(const double pos[3], double h, double *x,
+                      double *y, double *z);   /* 31.12.26: a point    */
 /* Linux: the radius of atom j's sphere as drawn (0 if none), the depth
    its label is drawn at (OpenGL's: its sphere's front) and the atom
    whose sphere, or pixel, is nearest at a click (-1 if none; 30.12.26

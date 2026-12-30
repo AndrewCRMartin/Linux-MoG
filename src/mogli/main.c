@@ -787,6 +787,8 @@ main(int argc, char **argv)
    lx_init();
    lx_set_handlers(LxMenu, LxGadget, LxPick, LxResized, LxQuit);
    LxOnEscape(measCancel);      /* Escape cancels a measurement */
+   /* A right click: the cartoon's dots (31.12.26)                     */
+   LxOnRightClick(LxCartoonRightClick);
    lx_set_drag(LxDrag);
 
    /* Setup the command parser */

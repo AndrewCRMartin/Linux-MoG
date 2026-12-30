@@ -621,13 +621,24 @@ panel's and status bar's colour).
     window's report for the scripts gives each chain's assignments
     (SEQSS: H, E or -). File > Plot's PNG has the cartoon; PostScript,
     PDF and HPGL draw its residues as Wireframe. Not saved in MoG files
-    or mog.def. (src/mogli/secstruc.c, cartoon.c; drawn by
-    src/gtk/mog_gl.c's lx_gl_cartoon() with Render > Surface's
-    shaders. ctest mog_gtk: crambin's assignments as pdbsecstr's (its
-    3-10 helix by a bridge coil), the
+    or mog.def. A right click on a helix, strand or coil (or within 3
+    pixels of it) puts a dot at each of its CAs, at the pixel where a
+    click picks (and labels) that CA, in a colour that stands out on
+    the cartoon there (the opposite hue, outlined); a right click
+    again, or turning, moving or zooming the molecule, takes them
+    away. Where several atoms are within 5 pixels of a click and none
+    has a sphere under it, the one nearest the click is picked now (it
+    was the first in the file; of two as near, still the first), so
+    that each dot picks its own CA however close another is.
+    (src/mogli/secstruc.c, cartoon.c; drawn by src/gtk/mog_gl.c's
+    lx_gl_cartoon() with Render > Surface's shaders. ctest mog_gtk:
+    crambin's assignments as pdbsecstr's (its 3-10 helix by a bridge
+    coil), the
     cartoon drawn, the helix radius, Set Style's zone as Display As,
     Move Group and Torsion greyed out with Cartoon and CPK, not with
-    Ball and Stick.)
+    Ball and Stick; a right click's dots on crambin's first helix, a
+    click on each picking its CA, taken away by a right click and a
+    drag. The scripts' rclick X Y right-clicks; DOTS: gives the dots.)
   - Render > Set Style (after Display As): a requester laid out as
     Render > Set Colours is, with rows for an atom type (a trailing *
     a wildcard, as Set Colours' Atom has it), a residue type, a zone

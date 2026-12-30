@@ -40,6 +40,7 @@ static int waiting = 0;            /* lx_wait_click() is waiting        */
 static int sClickCancelled = 0;
 /* What Escape does when no click is waited for (LxOnEscape()) */
 static void (*sOnEscape)(void) = NULL;
+static void (*sOnRightClick)(int x, int y) = NULL;  /* 31.12.26        */
 static int click_x, click_y;
 
 /* The double buffer at device resolution: each pixel a colour, as
@@ -1755,6 +1756,25 @@ void LxOnEscape(void (*fn)(void))
    sOnEscape = fn;
 }
 
+/************************************************************************/
+/*>void LxOnRightClick(void (*fn)(int x, int y))
+   ---------------------------------------------
+*//**
+
+   \param[in]     fn       What a right click (pressed and let go
+                           without moving) in the display does: given
+                           its pixel (NULL: nothing)
+
+   Also while a click on an atom is waited for (lx_wait_click()), as a
+   drag is allowed then.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxOnRightClick(void (*fn)(int x, int y))
+{
+   sOnRightClick = fn;
+}
+
 static void do_click(int x, int y)
 {
    if(waiting)
@@ -1910,6 +1930,13 @@ static void drag_release(void)
    }
    else if(drag.button == 1)
       do_click((int)drag.x0, (int)drag.y0);
+   else if(drag.button == 3 && sOnRightClick && (!busy || waiting) &&
+           !drag.running)
+   {
+      busy++;                            /* 31.12.26: LxOnRightClick() */
+      sOnRightClick((int)drag.x0, (int)drag.y0);
+      busy--;
+   }
    drag.button = drag.dragging = 0;
 }
 
@@ -6310,6 +6337,7 @@ int lx_image_save(const char *file)
  *   sensitive              print SENSITIVE: and, for each button, 1 if
  *                          it is active, 0 if greyed out
  *   click X Y              click in the display
+ *   rclick X Y             right-click in the display (31.12.26)
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
  *   view                   print VIEW: OpenGL, N atoms, then
@@ -6544,11 +6572,12 @@ static void script_command(char *line)
       printf("\n");
       fflush(stdout);
    }
-   else if(!strcmp(cmd, "click"))
+   else if(!strcmp(cmd, "click") || !strcmp(cmd, "rclick"))
    {
-      /* pressed and let go without moving, as by the mouse */
+      /* pressed and let go without moving, as by the mouse (rclick:
+         the right button; 31.12.26) */
       mousePressed();                    /* as eventFilter() sees it   */
-      drag.button = 1; drag.dragging = 0;
+      drag.button = cmd[0] == 'r' ? 3 : 1; drag.dragging = 0;
       drag.x0 = a; drag.y0 = b;
       drag_release();
    }

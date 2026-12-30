@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
@@ -71,6 +71,13 @@
    styles, or the sizes change. Move Group and Torsion are greyed out
    while there is a cartoon (LxModifyAllowed(), setstyle.c).
 
+   A right click on a part (a helix, strand or coil, found in the
+   cartoon's triangles as last drawn: the nearest at the click, or
+   within LX_DOT_REACH pixels of it) puts a dot at each of its CAs,
+   at the pixel a click labels it at (LxGLPick()), in a colour
+   standing out on it (the opposite hue), outlined. A right click
+   again, or any turn, move or zoom, takes them away.
+
 **************************************************************************
 
    Usage:
@@ -86,6 +93,8 @@
 -  V1.0.0    31.12.26 Original   By: CLAUDE
 -  V1.1.0    31.12.26 Helices down their axes; coil square to their
                       end discs; centripetal splines   By: CLAUDE
+-  V1.2.0    31.12.26 A right click's dots on a part's CAs
+                      (LxCartoonRightClick())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -110,6 +119,8 @@
 #define LX_HEAD_WIDTH   1.5         /* an arrowhead's width, by body's */
 #define LX_SIDES        16          /* a tube's sides                  */
 #define LX_STEPS        6           /* a curve's samples per residue   */
+#define LX_DOT_RADIUS   4           /* a CA's dot (pixels)             */
+#define LX_DOT_REACH    3           /* pixels a right click may miss by*/
 
 /************************************************************************/
 /* Globals
@@ -145,6 +156,14 @@ typedef struct
    double pos[3], out[3];
 }  CTEND;
 
+/* A part of the cartoon (a helix, strand or coil): its residues, whose
+   CAs a right click on it puts dots on (index into sRes)
+*/
+typedef struct
+{
+   int first, last;
+}  CTELEMENT;
+
 static CTRES             *sRes     = NULL;
 static int                sNRes    = 0;
 static CTSAMPLE          *sSample  = NULL;
@@ -157,6 +176,18 @@ static int                sNVerts  = 0,
                           sMaxTri  = 0,
                           sChanged = TRUE;
 static unsigned long      sSum     = 0;
+/* The parts, which is being made, and each triangle's part */
+static CTELEMENT         *sElem    = NULL;
+static int                sNElem   = 0,
+                          sMaxElem = 0,
+                          sCurElem = -1,
+                         *sTriElem = NULL;
+/* The dots a right click put up: their CAs (index into mol[]) and
+   pixels then */
+static int               *sDotAtom = NULL,
+                         *sDotX    = NULL,
+                         *sDotY    = NULL,
+                          sNDots   = 0;
 
 /************************************************************************/
 /* Prototypes
@@ -206,6 +237,19 @@ static void   strand(int s, int e);
 static int    elementEnd(int from, int last, int *type);
 static void   piece(int first, int last);
 static void   makeCartoon(void);
+static void   newElement(int first, int last);
+static void   coilElement(int from, int to, int after, int before);
+static int    inTriangle(const double *p0, const double *p1,
+                         const double *p2, double x, double y,
+                         double *z);
+static int    hitAt(const double (*screen)[3], double x, double y);
+static int    elementAt(int x, int y);
+static unsigned long contrast(int colour);
+static void   disc(struct RastPort *rport, int x, int y, int radius,
+                   unsigned long rgb);
+static int    dotsOn(int element);
+static void   current(void);
+int           RefreshDisplay(int flag);              /* rou2a.c        */
 
 /************************************************************************/
 /*>static double clampSize(double size, double low, double high)
@@ -570,7 +614,10 @@ static int addVertex(const double pos[3], const double normal[3],
    \param[in]     b
    \param[in]     c
 
+   Added, and the part being made (sCurElem) noted as its part.
+
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Its part
 */
 static void addTri(int a, int b, int c)
 {
@@ -579,12 +626,19 @@ static void addTri(int a, int b, int c)
    if(a < 0 || b < 0 || c < 0) return;
    if(sNTri + 3 > sMaxTri)
    {
-      sMaxTri = sMaxTri ? 2 * sMaxTri : 8192;
-      t = (unsigned int *)realloc(sTri, (size_t)sMaxTri *
+      int  max = sMaxTri ? 2 * sMaxTri : 8192,
+          *e;
+
+      t = (unsigned int *)realloc(sTri, (size_t)max *
                                   sizeof(unsigned int));
       if(!t) return;
       sTri = t;
+      e = (int *)realloc(sTriElem, (size_t)(max / 3 + 1) * sizeof(int));
+      if(!e) return;
+      sTriElem = e;
+      sMaxTri  = max;
    }
+   sTriElem[sNTri / 3] = sCurElem;      /* its part (a right click)    */
    sTri[sNTri++] = (unsigned int)a;
    sTri[sNTri++] = (unsigned int)b;
    sTri[sNTri++] = (unsigned int)c;
@@ -1493,15 +1547,18 @@ static int elementEnd(int from, int last, int *type)
    Its helices and strands, and the coil between (and at its ends),
    each coil from the CA where the part before ends to the CA where
    the next starts, or from and to a helix's end disc, square to it.
+   Each is a part (newElement(), coilElement()), for a right click.
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 Coil square to a helix's end discs
+-  31.12.26 Its parts
 */
 static void piece(int first, int last)
 {
    double bez[3][3];
    CTEND  prev, next;
-   int    from = first, end, type, coilFrom = first, afterHelix = FALSE;
+   int    from = first, end, type, coilFrom = first, afterHelix = FALSE,
+          after = FALSE;
 
    while(from <= last)
    {
@@ -1511,23 +1568,28 @@ static void piece(int first, int last)
          from = end + 1;
          continue;
       }
+      coilElement(coilFrom, from, after, TRUE);
       if(type == LX_SS_HELIX)
       {
          helixCurve(from, end, bez);
          helixEnd((const double (*)[3])bez, FALSE, &next);
          coil(coilFrom, from, afterHelix ? &prev : NULL, &next);
+         newElement(from, end);
          helix(from, end, (const double (*)[3])bez);
          helixEnd((const double (*)[3])bez, TRUE, &prev);
       }
       else
       {
          coil(coilFrom, from, afterHelix ? &prev : NULL, NULL);
+         newElement(from, end);
          strand(from, end);
       }
       afterHelix = (type == LX_SS_HELIX);
+      after      = TRUE;
       coilFrom   = end;
       from       = end + 1;
    }
+   coilElement(coilFrom, last, after, FALSE);
    coil(coilFrom, last, afterHelix ? &prev : NULL, NULL);
 }
 
@@ -1539,18 +1601,418 @@ static void piece(int first, int last)
    The cartoon made again: its residues, then each piece of chain.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Its parts too
 */
 static void makeCartoon(void)
 {
    int first, last;
 
-   sNVerts = sNTri = 0;
+   sNVerts = sNTri = sNElem = 0;
+   sCurElem = -1;
    if(!collect()) return;
    for(first = 0; first < sNRes; first = last + 1)
    {
       for(last = first; last + 1 < sNRes && joined(last, last + 1);
           last++);
       piece(first, last);
+   }
+}
+
+/************************************************************************/
+/*>static void newElement(int first, int last)
+   -------------------------------------------
+*//**
+
+   \param[in]     first    A part's first residue (index into sRes)
+   \param[in]     last     Its last
+
+   A part (a helix, strand or coil) begun: the triangles made from now
+   on are its (addTri()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void newElement(int first, int last)
+{
+   CTELEMENT *e;
+
+   if(sNElem >= sMaxElem)
+   {
+      int max = sMaxElem ? 2 * sMaxElem : 64;
+
+      if((e = (CTELEMENT *)realloc(sElem, (size_t)max *
+                                   sizeof(CTELEMENT))) == NULL)
+      {
+         sCurElem = -1;
+         return;
+      }
+      sElem    = e;
+      sMaxElem = max;
+   }
+   sElem[sNElem].first = first;
+   sElem[sNElem].last  = last;
+   sCurElem            = sNElem++;
+}
+
+/************************************************************************/
+/*>static void coilElement(int from, int to, int after, int before)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     from     Where a coil's tube starts (index into sRes)
+   \param[in]     to       Where it ends
+   \param[in]     after    TRUE: from is the end of a helix or strand
+   \param[in]     before   TRUE: to is the start of one
+
+   The coil begun as a part: its own residues (not the helix's or
+   strand's at its ends; those at its ends if it has none).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void coilElement(int from, int to, int after, int before)
+{
+   int first = after ? from + 1 : from,
+       last  = before ? to - 1 : to;
+
+   if(first > last)
+   {
+      first = from;
+      last  = to;
+   }
+   newElement(first, last);
+}
+
+/************************************************************************/
+/*>static int inTriangle(const double *p0, const double *p1,
+                         const double *p2, double x, double y,
+                         double *z)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     p0       A triangle's corners on the screen: x, y and
+                           depth (LxGLProjectPoint())
+   \param[in]     p1
+   \param[in]     p2
+   \param[in]     x        A point on the screen
+   \param[in]     y
+   \param[out]    z        The triangle's depth there
+   \return                 TRUE if the point is inside it
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int inTriangle(const double *p0, const double *p1,
+                      const double *p2, double x, double y, double *z)
+{
+   double d = (p1[1] - p2[1]) * (p0[0] - p2[0]) +
+              (p2[0] - p1[0]) * (p0[1] - p2[1]),
+          w0, w1, w2;
+
+   if(fabs(d) < 1.0e-12) return(FALSE);
+   w0 = ((p1[1] - p2[1]) * (x - p2[0]) + (p2[0] - p1[0]) * (y - p2[1]))
+        / d;
+   w1 = ((p2[1] - p0[1]) * (x - p2[0]) + (p0[0] - p2[0]) * (y - p2[1]))
+        / d;
+   w2 = 1.0 - w0 - w1;
+   if(w0 < 0.0 || w1 < 0.0 || w2 < 0.0) return(FALSE);
+   *z = w0 * p0[2] + w1 * p1[2] + w2 * p2[2];
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static int hitAt(const double (*screen)[3], double x, double y)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in]     screen   Each vertex on the screen: x, y and depth
+   \param[in]     x        A point on the screen
+   \param[in]     y
+   \return                 The part (index into sElem) seen there: the
+                           nearest triangle's, inside the slab; -1 if
+                           none
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int hitAt(const double (*screen)[3], double x, double y)
+{
+   double z, best = 0.0, slab = LxSlabDepth();
+   int    t, found = -1;
+
+   for(t = 0; t < sNTri / 3; t++)
+   {
+      if(!inTriangle(screen[sTri[3 * t]], screen[sTri[3 * t + 1]],
+                     screen[sTri[3 * t + 2]], x, y, &z))
+         continue;
+      if(slab > 0.0 && fabs(z) > slab) continue; /* cut away           */
+      if(found < 0 || z > best)
+      {
+         best  = z;
+         found = sTriElem[t];
+      }
+   }
+   return(found);
+}
+
+/************************************************************************/
+/*>static int elementAt(int x, int y)
+   ----------------------------------
+*//**
+
+   \param[in]     x        A click's pixel
+   \param[in]     y
+   \return                 The part of the cartoon (index into sElem)
+                           seen at it, or (a thin coil being hard to
+                           hit) nearest it, within LX_DOT_REACH pixels;
+                           -1 if none
+
+   The cartoon as last drawn, on the screen as it is now.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int elementAt(int x, int y)
+{
+   double (*screen)[3], pos[3], h = (NAtom > 0) ? mol[0].h : 1.0;
+   int      k, c, reach, dx, dy, found = -1;
+
+   if(sNTri == 0 || sNElem == 0) return(-1);
+   screen = (double (*)[3])malloc((size_t)sNVerts * sizeof(*screen));
+   if(!screen) return(-1);
+   for(k = 0; k < sNVerts; k++)
+   {
+      for(c = 0; c < 3; c++) pos[c] = sVerts[k].pos[c];
+      LxGLProjectPoint(pos, h, &screen[k][0], &screen[k][1],
+                       &screen[k][2]);
+   }
+   for(reach = 0; reach <= LX_DOT_REACH && found < 0; reach++)
+      for(dy = -reach; dy <= reach && found < 0; dy++)
+         for(dx = -reach; dx <= reach && found < 0; dx++)
+         {
+            if(abs(dx) != reach && abs(dy) != reach) continue;
+            found = hitAt((const double (*)[3])screen, x + dx + 0.5,
+                          y + dy + 0.5);
+         }
+   free(screen);
+   return(found);
+}
+
+/************************************************************************/
+/*>static unsigned long contrast(int colour)
+   -----------------------------------------
+*//**
+
+   \param[in]     colour   An atom's colour (atcol)
+   \return                 A colour (0xRRGGBB) that stands out on it:
+                           the opposite hue, full and bright (yellow
+                           on a grey, white or black); never the
+                           background's
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static unsigned long contrast(int colour)
+{
+   unsigned long rgb = lx_rgb(LxCue(colour, FALSE)), out;
+   double        v[3], high, low, hue, f;
+   int           c, sector;
+
+   for(c = 0; c < 3; c++) v[c] = ((rgb >> (16 - 8 * c)) & 0xFF) / 255.0;
+   high = v[0] > v[1] ? (v[0] > v[2] ? v[0] : v[2])
+                      : (v[1] > v[2] ? v[1] : v[2]);
+   low  = v[0] < v[1] ? (v[0] < v[2] ? v[0] : v[2])
+                      : (v[1] < v[2] ? v[1] : v[2]);
+   if(high <= 0.0 || (high - low) / high < 0.2)
+   {
+      out = 0xFFFF00UL;
+   }
+   else
+   {
+      if(high == v[0])      hue = (v[1] - v[2]) / (high - low);
+      else if(high == v[1]) hue = 2.0 + (v[2] - v[0]) / (high - low);
+      else                  hue = 4.0 + (v[0] - v[1]) / (high - low);
+      hue = fmod(hue + 3.0 + 6.0, 6.0);        /* the opposite hue     */
+      sector = (int)hue;
+      f      = hue - sector;
+      switch(sector)
+      {
+      case 0:  v[0] = 1.0;     v[1] = f;       v[2] = 0.0;     break;
+      case 1:  v[0] = 1.0 - f; v[1] = 1.0;     v[2] = 0.0;     break;
+      case 2:  v[0] = 0.0;     v[1] = 1.0;     v[2] = f;       break;
+      case 3:  v[0] = 0.0;     v[1] = 1.0 - f; v[2] = 1.0;     break;
+      case 4:  v[0] = f;       v[1] = 0.0;     v[2] = 1.0;     break;
+      default: v[0] = 1.0;     v[1] = 0.0;     v[2] = 1.0 - f; break;
+      }
+      out = 0;
+      for(c = 0; c < 3; c++)
+         out = (out << 8) | (unsigned long)(v[c] * 255.0 + 0.5);
+   }
+   if(out == (lx_rgb(LxBackground) & 0xFFFFFFUL)) out ^= 1UL;
+   return(out);
+}
+
+/************************************************************************/
+/*>static void disc(struct RastPort *rport, int x, int y, int radius,
+                    unsigned long rgb)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in]     rport    Where to draw (MoGLi's overlay)
+   \param[in]     x        Its middle (pixels)
+   \param[in]     y
+   \param[in]     radius   Its radius (pixels)
+   \param[in]     rgb      Its colour (0xRRGGBB)
+
+   A filled disc.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void disc(struct RastPort *rport, int x, int y, int radius,
+                 unsigned long rgb)
+{
+   int dy, across;
+
+   lx_set_pen(rport, (int)(LX_RGB | (rgb & 0xFFFFFFUL)));
+   for(dy = -radius; dy <= radius; dy++)
+   {
+      across = (int)sqrt((double)(radius * radius - dy * dy) + 0.5);
+      lx_rect_fill(rport, x - across, y + dy, x + across, y + dy);
+   }
+}
+
+/************************************************************************/
+/*>static int dotsOn(int element)
+   ------------------------------
+*//**
+
+   \param[in]     element  A part of the cartoon (index into sElem)
+   \return                 How many dots: one at each of its residues'
+                           CAs that can be clicked (not hidden or
+                           outside the slab)
+
+   Each at the CA's pixel, where a click picks it (LxGLPick()), the
+   view first given to the atoms (LxGLBake()) as the display will be.
+   Under a script, printed (DOTS: and each pixel, x,y).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int dotsOn(int element)
+{
+   int n = sElem[element].last - sElem[element].first + 1, i, j;
+
+   sNDots = 0;
+   sDotAtom = (int *)realloc(sDotAtom, (size_t)n * sizeof(int));
+   sDotX    = (int *)realloc(sDotX, (size_t)n * sizeof(int));
+   sDotY    = (int *)realloc(sDotY, (size_t)n * sizeof(int));
+   if(!sDotAtom || !sDotX || !sDotY) return(0);
+   LxGLBake();
+   for(i = sElem[element].first; i <= sElem[element].last; i++)
+   {
+      if(LX_UNSEEN(j = sRes[i].ca)) continue;
+      sDotAtom[sNDots] = j;
+      LxGLProject(j, &sDotX[sNDots], &sDotY[sNDots]);
+      sNDots++;
+   }
+   if(LxScripted())
+   {
+      printf("DOTS:");
+      for(i = 0; i < sNDots; i++) printf(" %d,%d", sDotX[i], sDotY[i]);
+      printf("\n");
+      fflush(stdout);
+   }
+   return(sNDots);
+}
+
+/************************************************************************/
+/*>void LxCartoonRightClick(int x, int y)
+   --------------------------------------
+*//**
+
+   \param[in]     x        A right click's pixel in the display
+   \param[in]     y
+
+   The display's right click (LxOnRightClick(), mog_gtk.c): with dots
+   up, they go; else, on a part of the cartoon (a helix, strand or
+   coil: elementAt()), a dot at each of its CAs, where a click labels
+   it, in a colour standing out on the cartoon there (contrast()).
+   The view is first given to the atoms and the cartoon made again if
+   they have moved (current()): after a turn the display may not have
+   been drawn again (EndDisplay()), the cartoon still as it was before
+   the turn was given to them.
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 The cartoon made again first if the atoms have moved
+*/
+void LxCartoonRightClick(int x, int y)
+{
+   int element;
+
+   if(sNDots > 0)
+   {
+      LxCartoonDotsOff();
+      RefreshDisplay(TRUE);
+      return;
+   }
+   LxGLBake();                     /* the cartoon as the atoms are now */
+   current();
+   if((element = elementAt(x, y)) < 0) return;
+   if(dotsOn(element) > 0) RefreshDisplay(FALSE);
+}
+
+/************************************************************************/
+/*>void LxCartoonDots(struct RastPort *rport)
+   ------------------------------------------
+*//**
+
+   \param[in]     rport    MoGLi's overlay (as the labels are drawn)
+
+   The dots a right click put up, over everything; none (and gone for
+   good) if any CA is no longer where it was: the molecule turned,
+   moved or zoomed (which take them away too: LxCartoonDotsOff()), or
+   changed.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCartoonDots(struct RastPort *rport)
+{
+   int i, x, y;
+
+   for(i = 0; i < sNDots; i++)
+   {
+      if(sDotAtom[i] >= NAtom) break;
+      LxGLProject(sDotAtom[i], &x, &y);
+      if(abs(x - sDotX[i]) > 1 || abs(y - sDotY[i]) > 1) break;
+   }
+   if(i < sNDots)
+   {
+      LxCartoonDotsOff();
+      return;
+   }
+   for(i = 0; i < sNDots; i++)
+   {
+      unsigned long rgb = contrast(mol[sDotAtom[i]].atcol),
+                    red = (rgb >> 16) & 0xFF, green = (rgb >> 8) & 0xFF,
+                    blue = rgb & 0xFF;
+
+      disc(rport, sDotX[i], sDotY[i], LX_DOT_RADIUS + 1,
+           (red + green + blue > 384) ? 0x000000UL : 0xFFFFFFUL);
+      disc(rport, sDotX[i], sDotY[i], LX_DOT_RADIUS, rgb);
+   }
+}
+
+/************************************************************************/
+/*>void LxCartoonDotsOff(void)
+   ---------------------------
+*//**
+
+   The dots a right click put up taken away (not drawn again), as any
+   turn, move or zoom does (glview.c). Under a script, DOTS: off.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCartoonDotsOff(void)
+{
+   if(sNDots == 0) return;
+   sNDots = 0;
+   if(LxScripted())
+   {
+      printf("DOTS: off\n");
+      fflush(stdout);
    }
 }
 
@@ -1626,11 +2088,29 @@ double LxCartoonExtent(int j)
 
    As the display is drawn (LxGLDraw()): the cartoon to OpenGL
    (lx_gl_cartoon()), made again if anything it is made from has
-   changed.
+   changed (current()).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 current()
 */
 void LxCartoonScene(void)
+{
+   current();
+}
+
+/************************************************************************/
+/*>static void current(void)
+   -------------------------
+*//**
+
+   The cartoon made again if anything it is made from has changed (the
+   atoms moved: a turn given to them, LxGLBake(), and the like), and
+   to OpenGL (lx_gl_cartoon(), which keeps the vertices and triangles
+   it is given: they may have moved).
+
+-  31.12.26 Original (from LxCartoonScene())   By: CLAUDE
+*/
+static void current(void)
 {
    unsigned long sum;
    double        h = (NAtom > 0) ? mol[0].h : 1.0;
@@ -1639,6 +2119,7 @@ void LxCartoonScene(void)
    {
       lx_gl_cartoon(NULL, 0, NULL, 0, TRUE, 1.0);
       sSum = 0;
+      sNVerts = sNTri = sNElem = 0;
       return;
    }
    if((sum = atomSum()) != sSum)

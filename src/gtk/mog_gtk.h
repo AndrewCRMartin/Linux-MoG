@@ -147,6 +147,9 @@ int              lx_wait_click(int *x, int *y);
 /* What the Escape key does when no click is waited for (NULL: nothing)
 */
 void             LxOnEscape(void (*fn)(void));
+/* A right click in the display (31.12.26) */
+void             LxOnRightClick(void (*fn)(int x, int y));
+int              LxScripted(void);          /* under a test's script   */
 /* A macro running (macros.c): from LxMacroStart() to LxMacroEnd()
    (TRUE if stopped), Escape stops it: LxMacroStopped() TRUE, once it
    has been pressed (29.12.26 By: CLAUDE) */
