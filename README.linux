@@ -633,7 +633,13 @@ panel's and status bar's colour).
     Strand width and thickness, Coil radius; entries 8 to 11, in
     hundredths of an A), as File > Preferences' Cartoon tab does
     (entries 21 to 24: the commands HELIXRADIUS, STRANDWIDTH,
-    STRANDTHICK and COILRADIUS, in A). The whole Modify menu is greyed
+    STRANDTHICK and COILRADIUS, in A). Render > Settings' check box
+    Lower case e, h and g as coil (toggle 0; off at first) makes
+    BiopLib's less certain assignments, e, h and g, coil instead of
+    strand, helix and helix: every residue's is found again (from all
+    the atoms, whatever Atom Selection shows), and the cartoon and the
+    sequence window follow it; Reset turns it off, and it is not kept
+    by File > Preferences. The whole Modify menu is greyed
     out while any atom shown is CPK or Cartoon (Move Group and Torsion
     refuse, with a message, if started then): it is for Wireframe and
     Ball and Stick alone. A script's menus listing shows the items of a

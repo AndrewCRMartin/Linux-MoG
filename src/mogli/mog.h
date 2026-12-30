@@ -327,6 +327,13 @@ void LxWorms(void);
 #define LX_SS_HELIX    1
 #define LX_SS_STRAND   2
 void   LxAssignSecondary(void);
+/* Render > Settings' Lower case e, h and g as coil (secstruc.c;
+   31.12.26 By: CLAUDE): set (each residue's found again) and got; the
+   cartoon made again when next drawn (cartoon.c)
+*/
+void   LxSetLowerCaseCoil(int on);
+int    LxLowerCaseCoil(void);
+void   LxCartoonRemake(void);
 int    LxRawStyle(int j);
 int    LxIsCartoon(int j);
 int    LxCartoonHidden(int j);  /* in the cartoon, not its CA: not

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       31.12.26
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
@@ -96,6 +96,7 @@
 -  V1.2.0    31.12.26 A right click's dots on a part's CAs
                       (LxCartoonRightClick())   By: CLAUDE
 -  V1.3.0    31.12.26 Worms: every residue as coil   By: CLAUDE
+-  V1.4.0    31.12.26 LxCartoonRemake()   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -296,6 +297,21 @@ void LxSetCartoonSizes(double helix, double width, double thick,
    gCoilRadius  = clampSize(coil, LX_COIL_RADIUS_MIN,
                             LX_COIL_RADIUS_MAX);
    sSum = 0;                               /* made again               */
+}
+
+/************************************************************************/
+/*>void LxCartoonRemake(void)
+   --------------------------
+*//**
+
+   The cartoon is made again when next drawn: the residues' secondary
+   structure has changed (LxSetLowerCaseCoil(), secstruc.c).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCartoonRemake(void)
+{
+   sSum = 0;
 }
 
 /************************************************************************/

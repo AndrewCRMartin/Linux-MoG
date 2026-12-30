@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       secstruc.c
 
-   \version    V1.0.0
+   \version    V1.1.0
    \date       31.12.26
    \brief      Each residue's secondary structure, by BiopLib's
                Kabsch and Sander (DSSP) calculation, for the cartoon
@@ -51,11 +51,17 @@
    Each atom has its residue's (ENTRY's ss: LX_SS_HELIX, LX_SS_STRAND
    or LX_SS_COIL); any atom not of an amino acid, coil.
 
+   Render > Settings' "Lower case e, h and g as coil" makes BiopLib's
+   less certain assignments (e, h and g, in lower case) coil instead
+   of strand, helix and helix; every residue's is then found again.
+
 **************************************************************************
 
    Usage:
    ======
-   LxAssignSecondary() as a molecule is read (ReadCoord(), FileIO.c).
+   LxAssignSecondary() as a molecule is read (ReadCoord(), FileIO.c);
+   LxSetLowerCaseCoil() and LxLowerCaseCoil() for Render > Settings
+   (lighting.c).
 
 **************************************************************************
 
@@ -63,6 +69,8 @@
    =================
 -  V1.0.0    31.12.26 Original (BiopLib's calculation, in place of
                       dssp.c's own)   By: CLAUDE
+-  V1.1.0    31.12.26 Lower case e, h and g as coil, if chosen
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -75,6 +83,7 @@
 #include "mog.h"
 #include "mylib:pdb.h"
 #include "../bioplib/secstr.h"
+#include "atomsel.h"
 
 /************************************************************************/
 /* Defines and macros
@@ -83,6 +92,7 @@
 /************************************************************************/
 /* Globals
 */
+static int sLowerCoil = FALSE;          /* e, h and g as coil          */
 
 /************************************************************************/
 /* Prototypes
@@ -93,6 +103,7 @@ static void assignChain(int start, int stop);
 static int  simplify(char secstr);
 static int  residueStarts(const PDB *pdb, int n, int *start);
 static void tenHelices(const PDB *pdb, const int *atom, int n);
+static void assignAll(void);
 
 /************************************************************************/
 /*>static void copyName(char *to, const char *from, int width)
@@ -147,12 +158,16 @@ static int chainEnd(int start)
    \return                 LX_SS_HELIX, LX_SS_STRAND or LX_SS_COIL
 
    Alpha and 3-10 helix (H, h, G, g) helix; a ladder or bridge (E, e,
-   B, b) strand; anything else coil.
+   B, b) strand; anything else coil. With Lower case e, h and g as
+   coil chosen (sLowerCoil), e, h and g are coil.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 e, h and g as coil, if chosen
 */
 static int simplify(char secstr)
 {
+   if(sLowerCoil && (secstr == 'e' || secstr == 'h' || secstr == 'g'))
+      return(LX_SS_COIL);
    switch(secstr)
    {
    case 'H': case 'h': case 'G': case 'g':
@@ -312,4 +327,78 @@ void LxAssignSecondary(void)
       stop = chainEnd(start);
       assignChain(start, stop);
    }
+}
+
+/************************************************************************/
+/*>static void assignAll(void)
+   ---------------------------
+*//**
+
+   Every atom's secondary structure found again (LxAssignSecondary()):
+   from the whole molecule's atoms if Render > Atom Selection shows
+   fewer of them (LxSelFullView()), each shown atom then taking its
+   full atom's.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void assignAll(void)
+{
+   ENTRY     *full, *shown;
+   const int *map;
+   REAL       rot[3][3], shift[3];
+   int        nFull, nShown, j;
+
+   if(!LxSelFullView(&full, &nFull, &map, rot, shift))
+   {
+      LxAssignSecondary();
+      return;
+   }
+   shown  = mol;                         /* the whole molecule's atoms */
+   nShown = NAtom;
+   mol    = full;
+   NAtom  = nFull;
+   LxAssignSecondary();
+   mol    = shown;
+   NAtom  = nShown;
+   for(j = 0; j < NAtom; j++)
+      mol[j].ss = full[map[j]].ss;
+}
+
+/************************************************************************/
+/*>void LxSetLowerCaseCoil(int on)
+   -------------------------------
+*//**
+
+   \param[in]     on       TRUE for BiopLib's lower case e, h and g as
+                           coil; FALSE for strand, helix and helix
+
+   If that changes, every residue's secondary structure is found
+   again (assignAll()), and the cartoon and Sequence window follow
+   it.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxSetLowerCaseCoil(int on)
+{
+   on = (on != 0);
+   if(on == sLowerCoil) return;
+   sLowerCoil = on;
+   if(mol == NULL || NAtom == 0) return;
+   assignAll();
+   LxCartoonRemake();
+   LxSequenceRefresh();
+}
+
+/************************************************************************/
+/*>int LxLowerCaseCoil(void)
+   -------------------------
+*//**
+
+   \return                 TRUE if lower case e, h and g are coil
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxLowerCaseCoil(void)
+{
+   return(sLowerCoil);
 }

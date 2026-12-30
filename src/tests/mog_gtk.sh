@@ -2200,6 +2200,29 @@ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
 prun cts.txt > cts.out || fail "Set Style Cartoon run"
 [ "$(diff ctc.png cts.png)" -le 20 ] ||
    fail "Set Style Cartoon differs from Display As Cartoon"
+# Render > Settings' Lower case e, h and g as coil (toggle 0;
+# 31.12.26): those residues coil (the Sequence window's line), the
+# cartoon drawn again; with CA atoms alone shown too; off as before
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Display/Window/Sequence' 'menu Render/Display As/Cartoon' \
+   'toggle 0 1' 'dialog ok' 'menu Render/Settings' 'sequence' \
+   'png ctl.png' 'toggle 0 0' 'dialog ok' 'menu Render/Settings' \
+   'sequence' 'png ctk.png' 'menu Render/Atom Selection/CA atoms' \
+   'toggle 0 1' 'dialog ok' 'menu Render/Settings' 'sequence' \
+   'menu Render/Atom Selection/All atoms' 'sequence' \
+   'quit 0' > ctl.txt
+prun ctl.txt > ctl.out || fail "Lower case as coil run"
+lower='SEQSS: - -EEE--HHHHHHHHHHH-----HHHHHHHH--EE-------HHH-E'
+[ "$(grep -c '^SEQSS: ' ctl.out)" = 4 ] &&
+   [ "$(grep '^SEQSS: ' ctl.out | sed -n 1p)" = "$lower" ] &&
+   grep -qx 'SEQSS: - EEEE-HHHHHHHHHHHHH---HHHHHHHHHH-EEE----------E' \
+      ctl.out &&
+   [ "$(grep -cx "$lower" ctl.out)" = 3 ] ||
+   fail "Lower case as coil: $(grep SEQSS ctl.out | tr '\n' ' ')"
+[ "$(diff ctc.png ctl.png)" -gt 100 ] ||
+   fail "Lower case as coil: the cartoon not drawn again"
+[ "$(diff ctc.png ctk.png)" -le 20 ] ||
+   fail "Lower case as coil off: the cartoon not as before"
 # Render > Display As > Worms (31.12.26): the cartoon's coil through
 # every CA, whatever the secondary structure (not the cartoon, not
 # the atoms); the Modify menu greyed out; Set Style's Zone (all 46
