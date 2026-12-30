@@ -416,7 +416,8 @@ panel's and status bar's colour).
     gives it its atom label again.
       Display > Labels > Style (src/mogli/labelstyle.c): the labels'
     (and the torsion angle's) colour, font, style and size, on the
-    screen and in the PostScript and PDF plots alike (HPGL: the size).
+    screen and in the PostScript and PDF plots alike (HPGL: the size),
+    and "Hide labels of hidden atoms" (below).
     The font is Sans, Serif or Monospace (Helvetica, Times and Courier
     in the plots), each Regular, Bold, Italic or Bold Italic; the size
     is in points (on the screen at 96 dots an inch). At first:
@@ -477,6 +478,25 @@ panel's and status bar's colour).
     rou2a.c; LxDisplayLabels(),
     src/mogli/atomlabel.c). On the Amiga they went until the movement
     ended, for speed. (ctest mog_gtk.)
+  - An atom label is hidden while its atom is (30.12.26): if a sphere
+    or bond (or an opaque Render > Surface) is nearer than the front
+    of the atom at its pixel, its label is not drawn at all; if not,
+    it is drawn whole, over anything. MoGLi's drawing keeps which atom
+    each label's pixels are for (LxTextAnchor(), LxGLLabelDepth()),
+    and OpenGL reads the scene's depths, once a frame, to see which
+    atoms are seen (mog_gl.c). A surface seen through hides no labels.
+    A residue's label (Display > Labels > All residues) on a residue
+    shown as CPK is hidden only while all its atoms are: it shows if
+    any of them is seen. Where labels overlap, their shared pixels show
+    if either label does, so a label seen is never broken up by one
+    hidden. An atom off the display counts as not seen.
+    Display > Labels > Style's "Hide labels of hidden atoms" (on at
+    first; gLabelHide), or the commands HIDELABELS and NOHIDELABELS
+    (in Lua, mog.hidelabels(true) and mog.hidelabels(false)), switch
+    it on and off: off, every label is drawn over everything, as
+    before.
+    After a macro the display is drawn again erased, so no labels are
+    left where the atoms were before a ROTATE. (ctest mog_gtk.)
   - Display > Recentre, after Centre on atom: moves the molecule so
     that the centre of geometry of the atoms shown (the mean of their
     coordinates) is at the middle of the display, which is also where
@@ -720,6 +740,14 @@ panel's and status bar's colour).
     click on a labelled atom now takes its label off (29.12.26; with
     Calculate > Coordinates ticked, the coordinates are given both
     times). (PickAtom(), src/mogli/rou2a.c; ctest mog_gtk.)
+  - A click picks the atom seen there (30.12.26; LxGLPick(),
+    src/mogli/glview.c), for labels, Coordinates, Distance, Angle,
+    Torsion and the commands that wait for atoms: of the atoms whose
+    sphere (CPK, Ball and Stick, or a thick bond's joint) the click is
+    on, or whose pixel is within 5 pixels of it, the nearest, so that
+    an atom behind another's sphere cannot be picked through it. Where
+    the click is on no sphere (Wireframe), the first atom within 5
+    pixels, as on the Amiga.
   - Calculate > Distance, Angle and Torsion are ticks, one at a time
     (choosing one unticks the others), and stay on until chosen again.
     While one is ticked, clicks in the display pick its atoms (2, 3 or

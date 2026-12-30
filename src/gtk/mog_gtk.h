@@ -117,6 +117,12 @@ void             lx_text(struct RastPort *rp, const char *s, int n);
    bold, italic, the size in points (Display > Labels > Style) */
 void             LxTextFont(const char *family, int bold, int italic,
                             double points);
+/* lx_text() from now on draws the label of the atom at pixel x, y and
+   depth (OpenGL's): hidden whole if anything is nearer there; none if
+   depth < 0 (30.12.26)                                               */
+void             LxTextAnchor(int x, int y, double depth);
+/* Another atom for it: the label shown if any is seen (30.12.26)     */
+void             LxTextAnchorAdd(int x, int y, double depth);
 void             lx_view(int n);           /* SetView1/2: show it next   */
 void             lx_swap(void);            /* SwapView: show it now      */
 void             lx_set_rgb4(int n, int r, int g, int b);

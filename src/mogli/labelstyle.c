@@ -62,6 +62,8 @@
                       LxLabelColour() in colour.c)   By: CLAUDE
 -  V1.1.0    28.12.26 The fonts for File > Preferences   By: CLAUDE
 -  V1.1.1    29.12.26 The requester stays open on Apply   By: CLAUDE
+-  V1.2.0    30.12.26 "Hide labels of hidden atoms" (gLabelHide)
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -89,6 +91,12 @@ typedef struct
               *ps[LX_NSTYLE];        /* PostScript's, by style         */
 }  LXLABELFONT;
 
+/* Each atom's label hidden while the atom is hidden behind a sphere or
+   bond (LxGLLabelDepth()); FALSE: all drawn over everything, as before
+   (30.12.26)
+*/
+int gLabelHide = TRUE;
+
 static const LXLABELFONT sFonts[LX_NFAMILY] =
 {
    {"Sans",      {"Helvetica", "Helvetica-Bold", "Helvetica-Oblique",
@@ -115,7 +123,7 @@ static const char *const sStyleNames[LX_NSTYLE + 1] =
 static void parseLabelFont(const char *name, int *family, int *style);
 static int  hasWord(const char *name, const char *word);
 static LxDialog *labelStyleDialog(int *colour, int *family,
-                                  int *style, int *size);
+                                  int *style, int *size, int *hide);
 
 /************************************************************************/
 /*>static int hasWord(const char *name, const char *word)
@@ -199,24 +207,27 @@ void LxLabelFontApply(void)
 
 /************************************************************************/
 /*>static LxDialog *labelStyleDialog(int *colour, int *family,
-                                     int *style, int *size)
-   --------------------------------------------------------------
+                                     int *style, int *size, int *hide)
+   -----------------------------------------------------------------------
 *//**
 
    \param[in,out] colour   The labels' colour
    \param[in,out] family   Their font's family (sFonts' index)
    \param[in,out] style    Its style (0-3)
    \param[in,out] size     Its size in points
+   \param[in,out] hide     Hide the labels of hidden atoms
    \return                 The requester, to be run (and freed)
 
    The requester: Colour (entry 0, the colour chooser), Font and Style
-   (entries 1 and 2, drop-down lists) and Size (entry 3, a slider).
+   (entries 1 and 2, drop-down lists), Size (entry 3, a slider) and
+   "Hide labels of hidden atoms" (toggle 0).
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Made, not run: it stays open on Apply
+-  30.12.26 Hide labels of hidden atoms
 */
 static LxDialog *labelStyleDialog(int *colour, int *family,
-                                  int *style, int *size)
+                                  int *style, int *size, int *hide)
 {
    static const char *const names[]  = {"", "Style"};
    const char *const *const items[]  = {sFamilyNames, sStyleNames};
@@ -232,6 +243,7 @@ static LxDialog *labelStyleDialog(int *colour, int *family,
                           names, items, values);
    lx_dialog_scale(dialog, "Size:", size, LX_LABEL_SIZE_MIN,
                    LX_LABEL_SIZE_MAX, "pt");
+   lx_dialog_toggle(dialog, "Hide labels of hidden atoms", hide, -1, -1);
    return(dialog);
 }
 
@@ -241,22 +253,25 @@ static LxDialog *labelStyleDialog(int *colour, int *family,
 *//**
 
    Display > Labels > Style: its requester, until OK or Cancel. Apply
-   (and OK) sets labelpen, labelfont and labelsize and redraws.
+   (and OK) sets labelpen, labelfont, labelsize and gLabelHide and
+   redraws.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 The requester stays open on Apply
+-  30.12.26 Hide labels of hidden atoms (gLabelHide)
 */
 void LxLabelStyle(void)
 {
    int       colour = labelpen,
              size   = labelsize,
+             hide   = gLabelHide,
              family, style, ret;
    LxDialog *dialog;
 
    parseLabelFont(labelfont, &family, &style);
    if(size < LX_LABEL_SIZE_MIN) size = LX_LABEL_SIZE_MIN;
    if(size > LX_LABEL_SIZE_MAX) size = LX_LABEL_SIZE_MAX;
-   dialog = labelStyleDialog(&colour, &family, &style, &size);
+   dialog = labelStyleDialog(&colour, &family, &style, &size, &hide);
    do
    {
       ret = lx_dialog_run(dialog, "_OK", "_Apply");
@@ -264,6 +279,7 @@ void LxLabelStyle(void)
       {
          labelpen  = colour;
          labelsize = size;
+         gLabelHide = hide;
          strcpy(labelfont, sFonts[family].ps[style]);
          LxLabelFontApply();
          RefreshDisplay(TRUE);

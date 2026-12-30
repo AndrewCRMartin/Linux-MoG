@@ -45,7 +45,26 @@ static int click_x, click_y;
 /* The double buffer at device resolution: each pixel a colour, as
  * SetAPen() gives it: LX_RGB | 0xRRGGBB, or a standard colour 0-15 (the
  * Amiga palette's, still SetRGB4()'s), looked up when painted */
-typedef struct { int w, h; guint32 *pix; } Buf;
+/* An atom of a label's anchor (LxTextAnchor()): its device pixel and
+   depth (OpenGL's) */
+typedef struct { int x, y; float depth; } AnchorPoint;
+/* A label's anchor: n atoms, from point[first]: the label is shown if
+   any of them is seen */
+typedef struct { int first, n; } Anchor;
+/* The most labels one text (lx_text()) is drawn over                  */
+#define LX_MAXMERGED 16
+/* Each pixel's label too: 0 none, else 1 + its anchor's index in
+   anchor[] (nanchor of them; their atoms in point[]; 30.12.26 By:
+   CLAUDE) */
+typedef struct
+{
+   int          w, h;
+   guint32     *pix;
+   guint32     *label;
+   Anchor      *anchor;
+   AnchorPoint *point;
+   int          nanchor, maxanchor, npoint, maxpoint;
+}  Buf;
 static Buf              buf[2];
 static guint32          fg[2];              /* each buffer's SetAPen() */
 static struct RastPort  rport[2];
@@ -235,9 +254,13 @@ static void alloc_buffers(int w, int h, int s)
    for(i = 0; i < 2; i++)
    {
       g_free(buf[i].pix);
+      g_free(buf[i].label);
       buf[i].w = w * s;
       buf[i].h = h * s;
       buf[i].pix = g_malloc0((gsize)buf[i].w * buf[i].h * sizeof(guint32));
+      buf[i].label = g_malloc0((gsize)buf[i].w * buf[i].h *
+                               sizeof(guint32));
+      buf[i].nanchor = buf[i].npoint = 0;
    }
    lw = w; lh = h; sc = s;
    inked[0] = inked[1] = 1;
@@ -294,7 +317,10 @@ static void line(int b, int x0, int y0, int x1, int y1, guint32 pen,
    for(;;)
    {
       if(x0 >= cx0 && x0 <= cx1 && y0 >= cy0 && y0 <= cy1)
-         B->pix[(size_t)y0 * B->w + x0] = pen;
+      {
+         B->pix[(size_t)y0 * B->w + x0]   = pen;
+         B->label[(size_t)y0 * B->w + x0] = 0;
+      }
       if(x0 == x1 && y0 == y1) break;
       e2 = 2 * err;
       if(e2 >= dy) { err += dy; x0 += sx; }
@@ -326,9 +352,14 @@ void lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1, int y1)
    if(y1 >= B->h) y1 = B->h - 1;
    if(!B->pix || x0 > x1) return;
    for(y = y0; y <= y1; y++)
-      for(x = x0; x <= x1; x++) B->pix[(size_t)y * B->w + x] = fg[b];
+      for(x = x0; x <= x1; x++)
+      {
+         B->pix[(size_t)y * B->w + x]   = fg[b];
+         B->label[(size_t)y * B->w + x] = 0;
+      }
    if(x0 == 0 && y0 == 0 && x1 == B->w - 1 && y1 == B->h - 1)
    {
+      B->nanchor = B->npoint = 0;          /* no labels left           */
       inked[b]  = 0;
       ground[b] = fg[b];
    }
@@ -342,6 +373,18 @@ static char  *sTextFamily = NULL;
 static int    sTextBold   = FALSE,
               sTextItalic = FALSE;
 static double sTextPoints = 8.0;
+/* LxTextAnchor(), LxTextAnchorAdd(): the atoms (device pixels and
+   depths) the labels drawn now are anchored to; none: no anchor      */
+static AnchorPoint *sTextPoint = NULL;
+static int          sTextN     = 0,
+                    sTextMax   = 0;
+
+/************************************************************************/
+/* Prototypes (30.12.26)
+*/
+static guint32 makeAnchor(Buf *B, guint32 merge);
+static guint32 pixelLabel(Buf *B, guint32 old, guint32 label,
+                          guint32 merged[][2], int *nmerged);
 
 /* A picture drawn bigger than the window (LxRenderBegin()): the
    window's buffers, kept, and how many times bigger (text, lines) */
@@ -441,12 +484,150 @@ static void textCutOff(const unsigned char *data, int stride,
    }
 }
 
+/************************************************************************/
+/*>void LxTextAnchor(int x, int y, double depth)
+   ---------------------------------------------
+*//**
+
+   \param[in]     x        The pixel of the atom whose label lx_text()
+                           draws from now on
+   \param[in]     y
+   \param[in]     depth    The atom's depth, OpenGL's (0 the nearest,
+                           1 the farthest: LxGLLabelDepth()); less
+                           than 0 for text that is no atom's label
+
+   Each text lx_text() then draws is an atom label: shown whole if
+   nothing in the scene is nearer than the atom at its pixel (the
+   atom is seen), else not at all (overlay()). LxTextAnchorAdd() adds
+   atoms: then it is shown if any of them is seen.
+
+-  30.12.26 Original   By: CLAUDE
+-  30.12.26 Atoms added by LxTextAnchorAdd()
+*/
+void LxTextAnchor(int x, int y, double depth)
+{
+   sTextN = 0;
+   LxTextAnchorAdd(x, y, depth);
+}
+
+/************************************************************************/
+/*>void LxTextAnchorAdd(int x, int y, double depth)
+   ------------------------------------------------
+*//**
+
+   \param[in]     x        Another atom's pixel, for LxTextAnchor()'s
+                           label
+   \param[in]     y
+   \param[in]     depth    Its depth, OpenGL's; less than 0: none
+
+   The label is shown if this atom, or any other of its anchor, is
+   seen: a residue's label, by any of its atoms.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxTextAnchorAdd(int x, int y, double depth)
+{
+   AnchorPoint *point;
+
+   if(depth < 0.0) return;
+   if(sTextN == sTextMax)
+   {
+      sTextMax   = sTextMax ? 2 * sTextMax : 16;
+      sTextPoint = g_realloc(sTextPoint, (gsize)sTextMax *
+                             sizeof(AnchorPoint));
+   }
+   point        = &sTextPoint[sTextN++];
+   point->x     = x * sc + sc / 2;
+   point->y     = y * sc + sc / 2;
+   point->depth = (float)MIN(depth, 1.0);
+}
+
+/************************************************************************/
+/*>static guint32 makeAnchor(Buf *B, guint32 merge)
+   ------------------------------------------------
+*//**
+
+   \param[in,out] B        A buffer
+   \param[in]     merge    A label number already in B (0: none)
+   \return                 A new anchor's label number (1 + its index)
+                           for LxTextAnchor()'s atoms, and merge's
+
+   For a label drawn over another (merge): their shared pixels are
+   shown if either label is.
+
+-  30.12.26 Original (newAnchor())   By: CLAUDE
+-  30.12.26 Several atoms; merged with another label
+*/
+static guint32 makeAnchor(Buf *B, guint32 merge)
+{
+   int need = sTextN + (merge ? B->anchor[merge - 1].n : 0),
+       first, k;
+
+   if(B->npoint + need > B->maxpoint)
+   {
+      B->maxpoint = MAX(2 * B->maxpoint, B->npoint + need + 64);
+      B->point    = g_realloc(B->point, (gsize)B->maxpoint *
+                              sizeof(AnchorPoint));
+   }
+   if(B->nanchor == B->maxanchor)
+   {
+      B->maxanchor = B->maxanchor ? 2 * B->maxanchor : 64;
+      B->anchor    = g_realloc(B->anchor, (gsize)B->maxanchor *
+                               sizeof(Anchor));
+   }
+   first = B->npoint;
+   for(k = 0; merge && k < B->anchor[merge - 1].n; k++)
+      B->point[B->npoint++] = B->point[B->anchor[merge - 1].first + k];
+   for(k = 0; k < sTextN; k++)
+      B->point[B->npoint++] = sTextPoint[k];
+   B->anchor[B->nanchor].first = first;
+   B->anchor[B->nanchor].n     = B->npoint - first;
+   return((guint32)++B->nanchor);
+}
+
+/************************************************************************/
+/*>static guint32 pixelLabel(Buf *B, guint32 old, guint32 label,
+                             guint32 merged[][2], int *nmerged)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] B        A buffer
+   \param[in]     old      The label number of a pixel lx_text() draws
+                           (0: none)
+   \param[in]     label    The text's (0: none: no atom's label)
+   \param[in,out] merged   The labels merged with this text so far:
+                           old's and the merged one's numbers
+   \param[in,out] nmerged  How many (at most LX_MAXMERGED)
+   \return                 The pixel's label number now: one that is
+                           shown if old's or label's is
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static guint32 pixelLabel(Buf *B, guint32 old, guint32 label,
+                          guint32 merged[][2], int *nmerged)
+{
+   int k;
+
+   if(!label || !old || old == label) return(label);
+   for(k = 0; k < *nmerged; k++)
+   {
+      if(merged[k][0] == old || merged[k][1] == old)
+         return(merged[k][1]);
+   }
+   if(*nmerged == LX_MAXMERGED) return(label);
+   merged[*nmerged][0] = old;
+   merged[*nmerged][1] = makeAnchor(B, old);
+   return(merged[(*nmerged)++][1]);
+}
+
 /* Text: drawn without anti-aliasing into a mask, then in the pen, with
  * its baseline at the current position (as Text() on the Amiga), in the
- * labels' font (LxTextFont(); 28.12.26 By: CLAUDE) */
+ * labels' font (LxTextFont(); 28.12.26 By: CLAUDE); an atom label if
+ * LxTextAnchor() says so (30.12.26 By: CLAUDE) */
 void lx_text(struct RastPort *rp, const char *s, int n)
 {
-   int   b = bix(rp), i, j, W, H, X0, Y0, stride;
+   int   b = bix(rp), i, j, W, H, X0, Y0, stride, nmerged = 0;
+   guint32 label, merged[LX_MAXMERGED][2];
    Buf  *B = &buf[b];
    char *str = g_strndup(s, (gsize)(n < 0 ? 0 : n));
    cairo_surface_t     *mask;
@@ -475,6 +656,7 @@ void lx_text(struct RastPort *rp, const char *s, int n)
    data   = cairo_image_surface_get_data(mask);
    stride = cairo_image_surface_get_stride(mask);
    textCutOff(data, stride, W, H, str);
+   label = (B->pix && sTextN) ? makeAnchor(B, 0) : 0;
    X0 = rp->cp_x * sc - 1;
    Y0 = rp->cp_y * sc - 1 - (int)ceil(fe.ascent);
    if(B->pix)
@@ -484,7 +666,12 @@ void lx_text(struct RastPort *rp, const char *s, int n)
             int X = X0 + i, Y = Y0 + j;
             if(data[j * stride + i] >= 128 && X >= 0 && Y >= 0 &&
                X < B->w && Y < B->h)
-               B->pix[(size_t)Y * B->w + X] = fg[b];
+            {
+               size_t at = (size_t)Y * B->w + X;
+               B->pix[at]   = fg[b];
+               B->label[at] = pixelLabel(B, B->label[at], label, merged,
+                                         &nmerged);
+            }
          }
    cairo_surface_destroy(mask);
    rp->cp_x = (WORD)(rp->cp_x + (int)ceil(te.x_advance / sc));
@@ -604,11 +791,16 @@ static cairo_surface_t *picture(int b, cairo_surface_t *s)
 }
 
 /* OpenGL: MoGLi's own drawing (the shown buffer) to go over the scene,
-   0xAARRGGBB, clear where it is the background colour */
-static const guint32 *overlay(int *w, int *h)
+   0xAARRGGBB, clear where it is the background colour, and where it is
+   the label of an atom not seen (seen(): something nearer at its
+   pixel; 30.12.26 By: CLAUDE) */
+static const guint32 *overlay(int *w, int *h, lx_gl_seen_fn seen)
 {
    static guint32 *ov = NULL;
    static gsize    n = 0;
+   static guint8  *shownLabel = NULL;
+   static int      nShown     = 0;
+   int             k;
    Buf            *B = &buf[shown];
    guint32         lut[16], key = (guint32)lx_gl_background(), c;
    gsize           i, need;
@@ -620,11 +812,30 @@ static const guint32 *overlay(int *w, int *h)
       return(NULL);
    need = (gsize)B->w * B->h;
    if(need > n) { g_free(ov); ov = g_malloc(need * sizeof(guint32)); n = need; }
+   if(B->nanchor > nShown)
+   {
+      nShown     = B->nanchor;
+      shownLabel = g_realloc(shownLabel, (gsize)nShown);
+   }
+   for(k = 0; k < B->nanchor; k++)       /* each label: an atom seen?  */
+   {
+      const Anchor *anchor = &B->anchor[k];
+      int           p;
+
+      shownLabel[k] = FALSE;
+      for(p = anchor->first; p < anchor->first + anchor->n &&
+                             !shownLabel[k]; p++)
+      {
+         shownLabel[k] = (guint8)seen(B->point[p].x, B->point[p].y,
+                                      B->point[p].depth);
+      }
+   }
    for(i = 0; i < need; i++)
    {
       guint32 p = B->pix[i];
       c = (p & LX_RGB) ? (p & 0xFFFFFFu) : lut[p & 15];
-      ov[i] = c == key ? 0u : 0xFF000000u | c;
+      ov[i] = (c == key || (B->label[i] && !shownLabel[B->label[i] - 1]))
+              ? 0u : 0xFF000000u | c;
    }
    *w = B->w;
    *h = B->h;
@@ -693,8 +904,13 @@ int LxRenderBegin(int width, int height, double scale)
    }
    for(i = 0; i < 2; i++)
    {
-      sKeptBuf[i]  = buf[i];
-      buf[i].pix   = NULL;
+      sKeptBuf[i]       = buf[i];
+      buf[i].pix        = NULL;
+      buf[i].label      = NULL;
+      buf[i].anchor     = NULL;
+      buf[i].point      = NULL;
+      buf[i].nanchor    = buf[i].maxanchor = 0;
+      buf[i].npoint     = buf[i].maxpoint  = 0;
    }
    sKeptWidth  = lw;
    sKeptHeight = lh;
@@ -742,6 +958,9 @@ void LxRenderEnd(void)
    for(i = 0; i < 2; i++)
    {
       g_free(buf[i].pix);
+      g_free(buf[i].label);
+      g_free(buf[i].anchor);
+      g_free(buf[i].point);
       buf[i]   = sKeptBuf[i];
       inked[i] = 1;
    }

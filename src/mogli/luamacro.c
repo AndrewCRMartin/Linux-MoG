@@ -350,6 +350,7 @@ static void stopHook(lua_State *lua, lua_Debug *debug)
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Escape stops it
+-  30.12.26 Drawn again erased: no labels left where the atoms were
 */
 int LxRunLua(const char *file)
 {
@@ -374,6 +375,6 @@ int LxRunLua(const char *file)
                   lua_isstring(lua, -1) ? lua_tostring(lua, -1)
                                         : "(no message)", FALSE);
    lua_close(lua);
-   RefreshDisplay(0);
+   RefreshDisplay(TRUE);        /* erased: no labels left (30.12.26)   */
    return(done);
 }

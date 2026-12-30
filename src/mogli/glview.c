@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #include "includes.h"
 #include "mog.h"
@@ -49,6 +50,20 @@ static int         NVerts = 0, Cap = 0;
 /* An unbonded atom's cross: how many times its 4 pixels across
    (LxGLCrossScale(): a PNG bigger than the window; 28.12.26)          */
 static float       sCross = 1.0f;
+/* OpenGL's depths: the view's z from -LX_GL_DEPTH_RANGE to it (A;
+   mog_gl.c's LX_GL_DEPTH); a label just in front of its atom; no
+   sphere at a click; a pixel near enough a click (30.12.26) */
+#define LX_GL_DEPTH_RANGE 10000.0
+#define LX_LABEL_LIFT     0.05
+#define LX_NO_HIT         (-2.0 * LX_GL_DEPTH_RANGE)
+#define LX_PICK_NEAR      6
+
+/************************************************************************/
+/* Prototypes (30.12.26)
+*/
+static double atomSphere(int j, float *kind);
+static double frontDepth(int j);
+static double sphereHit(int j, int mousex, int mousey);
 
 /* The display is open (OpenDisplay()) */
 void LxGLStart(void)
@@ -394,20 +409,199 @@ static void glBonds(void)
 static void glBalls(void)
 {
    int    j;
-   double ball, stick;
+   float  kind;
+   double radius;
 
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j)) continue;
-      stick = LxStickRadius(j);
-      ball = (LxAtomStyle(j) == LX_WIREFRAME) ? 0.0 : LxBallRadius(j);
-      if(ball > 0.0 && ball >= stick)
-         ballVertices(j, ball, LX_GL_SPHERE);
-      else if(stick > 0.0 && !mol[j].unlinked)
-         ballVertices(j, stick, LX_GL_CAP);
-      else if(ball > 0.0)
-         ballVertices(j, ball, LX_GL_SPHERE);
+      if((radius = atomSphere(j, &kind)) > 0.0)
+         ballVertices(j, radius, kind);
    }
+}
+
+/************************************************************************/
+/*>static double atomSphere(int j, float *kind)
+   --------------------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \param[out]    kind     Its sphere's kind: LX_GL_SPHERE (Ball and
+                           Stick, CPK) or LX_GL_CAP (a joint)
+   \return                 The radius (A) of the sphere glBalls()
+                           draws for it; 0 if none
+
+   Its ball (none in Wireframe), unless its bonds are thicker: then
+   they meet in a joint of their radius.
+
+-  30.12.26 Original (from glBalls())   By: CLAUDE
+*/
+static double atomSphere(int j, float *kind)
+{
+   double ball, stick;
+
+   stick = LxStickRadius(j);
+   ball  = (LxAtomStyle(j) == LX_WIREFRAME) ? 0.0 : LxBallRadius(j);
+   *kind = LX_GL_SPHERE;
+   if(ball > 0.0 && ball >= stick) return(ball);
+   if(stick > 0.0 && !mol[j].unlinked)
+   {
+      *kind = LX_GL_CAP;
+      return(stick);
+   }
+   return(ball > 0.0 ? ball : 0.0);
+}
+
+/************************************************************************/
+/*>double LxGLAtomRadius(int j)
+   ----------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 The radius (A) of its sphere as drawn (or
+                           its joint's); 0 if it has none, or is hidden
+
+-  30.12.26 Original   By: CLAUDE
+*/
+double LxGLAtomRadius(int j)
+{
+   float kind;
+
+   return(LX_HIDE(j) ? 0.0 : atomSphere(j, &kind));
+}
+
+/************************************************************************/
+/*>static double frontDepth(int j)
+   -------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 The depth (z in the view, A, more nearer)
+                           of the front of its sphere, or of its bonds
+                           (if thicker), as drawn; no nearer than the
+                           slab's front, if there is one
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static double frontDepth(int j)
+{
+   double radius = LxGLAtomRadius(j),
+          stick  = LX_HIDE(j) ? 0.0 : LxStickRadius(j),
+          front,
+          slab   = LxSlabDepth();
+
+   front = LxGLDepth(j) + (radius > stick ? radius : stick);
+   if(slab > 0.0 && front > slab) front = slab;
+   return(front);
+}
+
+/************************************************************************/
+/*>double LxGLLabelDepth(int j)
+   ----------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 The depth, as OpenGL's (0 the nearest, 1
+                           the farthest: mog_gl.c's shaders'), that
+                           its label is anchored at; -1 (no anchor:
+                           never hidden) if Display > Labels > Style
+                           says not to hide them (gLabelHide)
+
+   Just in front of its sphere (or its bonds): its label is shown
+   whole if nothing drawn at the atom's pixel is nearer (its own
+   sphere is not), and not at all if something is: a sphere or bond
+   in front of it (LxTextAnchor()).
+
+-  30.12.26 Original   By: CLAUDE
+*/
+double LxGLLabelDepth(int j)
+{
+   if(!gLabelHide) return(-1.0);
+   return(0.5 - (frontDepth(j) + LX_LABEL_LIFT) /
+                (2.0 * LX_GL_DEPTH_RANGE));
+}
+
+/************************************************************************/
+/*>static double sphereHit(int j, int mousex, int mousey)
+   ------------------------------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[]), shown
+   \param[in]     mousex   A click's pixel
+   \param[in]     mousey
+   \return                 The depth (z in the view, A, more nearer)
+                           of its sphere's surface at the click; less
+                           than -LX_GL_DEPTH_RANGE if the click is not
+                           on its sphere (or it has none)
+
+   The sphere as the vertex shader draws it (mog_gl.c): around the
+   middle of the atom's pixel, aspect times as tall as wide.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static double sphereHit(int j, int mousex, int mousey)
+{
+   double radius = LxGLAtomRadius(j), across, up, scale, r2,
+          front, slab = LxSlabDepth();
+   int    x, y;
+
+   if(radius <= 0.0) return(LX_NO_HIT);
+   LxGLProject(j, &x, &y);
+   scale  = radius * LxZoom / mol[j].h;        /* pixels               */
+   across = (mousex - x) / scale;
+   up     = (mousey - y) / (scale * Aspect);
+   if((r2 = across * across + up * up) > 1.0) return(LX_NO_HIT);
+   front = LxGLDepth(j) + radius * sqrt(1.0 - r2);
+   if(slab > 0.0 && front > slab) front = slab;
+   return(front);
+}
+
+/************************************************************************/
+/*>int LxGLPick(int mousex, int mousey)
+   ------------------------------------
+*//**
+
+   \param[in]     mousex   A click's pixel in the display
+   \param[in]     mousey
+   \return                 The atom clicked (index into mol[]); -1 if
+                           none
+
+   The atom seen at the click: of the atoms shown (not hidden, nor
+   outside the slab) whose sphere the click is on, or whose pixel is
+   within 5 pixels of it, the nearest (the front of its sphere, or its
+   surface at the click); so that an atom behind another's sphere
+   cannot be clicked. If the click is on no sphere, the first atom
+   within 5 pixels, as PickAtom() always found it.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+int LxGLPick(int mousex, int mousey)
+{
+   int    j, x, y, best = -1, first = -1, onSphere = FALSE;
+   double depth, bestDepth = LX_NO_HIT;
+
+   for(j = 0; j < NAtom; j++)
+   {
+      if(LX_UNSEEN(j)) continue;                 /* hidden, or slabbed */
+      LxGLProject(j, &x, &y);
+      if((depth = sphereHit(j, mousex, mousey)) > LX_NO_HIT)
+      {
+         onSphere = TRUE;
+      }
+      else if(abs(x - mousex) < LX_PICK_NEAR &&
+              abs(y - mousey) < LX_PICK_NEAR)
+      {
+         depth = frontDepth(j);
+         if(first < 0) first = j;
+      }
+      else continue;
+      if(best < 0 || depth > bestDepth)
+      {
+         best      = j;
+         bestDepth = depth;
+      }
+   }
+   return(onSphere ? best : first);
 }
 
 /************************************************************************/

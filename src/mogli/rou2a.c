@@ -689,6 +689,9 @@ ApplyMatrix(REAL matrix[3][3])
    -------------------
    This routine displays any labels on atoms.
    19.05.92 ANSIed and documented
+   30.12.26 Linux: each anchored to its atom: hidden whole if the atom
+            is not seen (LxLabelAnchor(): a CPK residue's, if none of
+            its atoms is)   By: CLAUDE
 */
 DisplayLabels(void)
 {
@@ -704,9 +707,11 @@ DisplayLabels(void)
          LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
          
          Move(rp1,mol[j].dispx+3,mol[j].dispy-3);
+         LxLabelAnchor(j);                   /* gone if atom not seen  */
          Text(rp1,string,strlen(string));
       }
    }
+   LxTextAnchor(0,0,-1.0);                    /* other text: no atom's */
    return(0);
 }
 /***************************************************************************/
@@ -721,6 +726,8 @@ DisplayLabels(void)
             By: CLAUDE
    29.12.26 Linux: a click on an atom already labelled removes its
             label (the coordinates still given)   By: CLAUDE
+   30.12.26 Linux: the atom seen there, not one behind a sphere
+            (LxGLPick())   By: CLAUDE
 */
 PickAtom(int mousex,
          int mousey)
@@ -728,13 +735,8 @@ PickAtom(int mousex,
    int   j;
    char  buffer[LX_RESULT_LEN];
    
-   for(j=0;j<NAtom;j++)
+   if((j = LxGLPick(mousex,mousey)) >= 0)
    {
-      if(LX_UNSEEN(j)) continue;          /* hidden, or slabbed */
-      if((mol[j].dispx > mousex-6) &&
-         (mol[j].dispx < mousex+6) &&
-         (mol[j].dispy > mousey-6) &&
-         (mol[j].dispy < mousey+6))
       {  /* We've found an atom, so display its label */
          mol[j].label = !mol[j].label;   /* Linux: clicked again, off  */
          RefreshDisplay(!mol[j].label);  /* erased first if it is off  */
@@ -748,7 +750,6 @@ PickAtom(int mousex,
                      lxlab,mol[j].truex,mol[j].truey,mol[j].truez);
             LxResult(buffer);
          }
-         break;
       }
    }
    return(0);
@@ -762,6 +763,7 @@ PickAtom(int mousex,
    19.05.92 ANSIed and documented
    27.12.26 Linux: -1, and *x, *y, *z unset, if the Escape key cancels
             it (By: CLAUDE)
+   30.12.26 Linux: the atom seen there (LxGLPick())   By: CLAUDE
 */
 WaitAndFindAtom(REAL *x,
                 REAL *y,
@@ -788,23 +790,16 @@ WaitAndFindAtom(REAL *x,
          j = -1;                             /* Escape: cancelled */
          break;
       }
-      for(j=0;j<NAtom;j++)
-      {
-         if(LX_UNSEEN(j)) continue;          /* hidden, or slabbed */
-         if((mol[j].dispx > mousex-6) &&
-            (mol[j].dispx < mousex+6) &&
-            (mol[j].dispy > mousey-6) &&
-            (mol[j].dispy < mousey+6))
-         {  /* We've found an atom, so set the coords */
-            mol[j].label = 1;
-            DisplayLabels();
-   
-            *x = mol[j].truex;
-            *y = mol[j].truey;
-            *z = mol[j].truez;
-            break;                  /* Break out of loop */
-         }
+      if((j = LxGLPick(mousex,mousey)) >= 0)
+      {                    /* We've found an atom, so set the coords   */
+         mol[j].label = 1;
+         DisplayLabels();
+
+         *x = mol[j].truex;
+         *y = mol[j].truey;
+         *z = mol[j].truez;
       }
+      else j = NAtom;                      /* none: wait for another   */
    } while(j == NAtom);
 
    OnMenu(DWindow,MenuNumProject);

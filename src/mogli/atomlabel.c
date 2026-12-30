@@ -26,6 +26,11 @@
 #include "includes.h"
 #include "mog.h"
 
+/************************************************************************/
+/* Prototypes
+*/
+static int sameResidue(int a, int b);                     /* 30.12.26 */
+
 /* Has atom j a chain or an insertion code? */
 int LxHasChainOrInsert(int j)
 {
@@ -130,11 +135,68 @@ void LxLabelResidues(void)
    RefreshDisplay(0);
 }
 
+/************************************************************************/
+/*>static int sameResidue(int a, int b)
+   ------------------------------------
+*//**
+
+   \param[in]     a        An atom (index into mol[])
+   \param[in]     b        Another
+   \return                 TRUE if they are in the same residue (its
+                           number, insertion code and chain)
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static int sameResidue(int a, int b)
+{
+   return(mol[a].resnum == mol[b].resnum &&
+          mol[a].insert[0] == mol[b].insert[0] &&
+          mol[a].chain[0] == mol[b].chain[0]);
+}
+
+/************************************************************************/
+/*>void LxLabelAnchor(int j)
+   -------------------------
+*//**
+
+   \param[in]     j        A labelled atom (index into mol[])
+
+   Its label, drawn next, anchored to it (LxTextAnchor()): hidden
+   while the atom is hidden behind another's sphere or a bond. A
+   residue's label (LX_LABEL_RESIDUE) on an atom shown as CPK is
+   anchored to all its residue's atoms shown: it is hidden only while
+   all of them are. With Display > Labels > Style's "Hide labels of
+   hidden atoms" off (gLabelHide), it is not anchored: never hidden.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxLabelAnchor(int j)
+{
+   int x, y, k, from, to;
+
+   LxGLProject(j, &x, &y);
+   LxTextAnchor(x, y, LxGLLabelDepth(j));     /* -1: never hidden      */
+   if(!gLabelHide || mol[j].label != LX_LABEL_RESIDUE ||
+      LxAtomStyle(j) != LX_CPK)
+   {
+      return;
+   }
+   for(from = j; from > 0 && sameResidue(from - 1, j); from--);
+   for(to = j; to < NAtom - 1 && sameResidue(to + 1, j); to++);
+   for(k = from; k <= to; k++)
+   {
+      if(k == j || LX_UNSEEN(k)) continue;
+      LxGLProject(k, &x, &y);
+      LxTextAnchorAdd(x, y, LxGLLabelDepth(k));
+   }
+}
+
 /* The atom labels, as DisplayLabels() (rou2a.c) puts them up on rp1, on
    the rastport r a frame is being drawn on: Display() calls it, so that
    they stay on while the molecule turns or moves. By their atoms as
    OpenGL shows them (the atoms' own pixels wait for the turn
-   to end: glview.c) */
+   to end: glview.c); each gone while its atom is hidden behind
+   another's sphere or a bond (LxTextAnchor(); 30.12.26 By: CLAUDE) */
 void LxDisplayLabels(struct RastPort *r)
 {
    char string[20];
@@ -146,6 +208,8 @@ void LxDisplayLabels(struct RastPort *r)
       LxAtomLabel(j, string, sizeof(string));
       LxGLProject(j, &x, &y);
       Move(r, x + 3, y - 3);
+      LxLabelAnchor(j);                      /* gone if atom not seen  */
       Text(r, string, strlen(string));
    }
+   LxTextAnchor(0, 0, -1.0);                  /* other text: no atom's */
 }

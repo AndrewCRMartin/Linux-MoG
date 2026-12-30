@@ -112,6 +112,7 @@ to none.
 |---|---|---|
 | `LABELFONT font` | `mog.labelfont("Sans")` | The labels' font |
 | `LABELSIZE size` | `mog.labelsize(12)` | The labels' size (points) |
+| `HIDELABELS` / `NOHIDELABELS` | `mog.hidelabels(true)` / `mog.hidelabels(false)` | Each atom's label hidden while the atom is hidden behind another's sphere or a bond (as at first), or every label drawn over everything (Display > Labels > Style's "Hide labels of hidden atoms") |
 
 ### Plots (File > Plot)
 

@@ -303,12 +303,8 @@ static void LxMeasPick(int mousex, int mousey)
    ENTRY *a[4];
    int  j, k;
 
-   for(j=0; j<NAtom; j++)          /* the atom clicked, as PickAtom()  */
-      if(!LX_UNSEEN(j) &&
-         (mol[j].dispx > mousex-6) && (mol[j].dispx < mousex+6) &&
-         (mol[j].dispy > mousey-6) && (mol[j].dispy < mousey+6))
-         break;
-   if(j == NAtom) return;
+   /* the atom clicked, as PickAtom(): the one seen (30.12.26)         */
+   if((j = LxGLPick(mousex, mousey)) < 0) return;
    for(k=0; k<LxMeasN; k++)        /* each atom once in a measurement  */
       if(LxMeasAtom[k] == j) return;
    sMeasLabel[LxMeasN] = mol[j].label;   /* for measCancel() */

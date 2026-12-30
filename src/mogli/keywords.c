@@ -77,6 +77,7 @@
 -  V1.3.0    29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 -  V1.4.0    29.12.26 WIRERADIUS and BACKBONERADIUS; STICKRADIUS
                       Ball and Stick's bonds alone   By: CLAUDE
+-  V1.5.0    30.12.26 HIDELABELS and NOHIDELABELS   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -109,7 +110,8 @@ enum
    KW_DIMSTYLE, KW_BALLRADIUS, KW_STICKRADIUS, KW_ANIMSPEED, KW_ROTATE,
    KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
    KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
-   KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_COUNT
+   KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_HIDELABELS,
+   KW_NOHIDELABELS, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
@@ -207,7 +209,9 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_AMBIENTLIGHT]  = { KW_ON_ONLY,    doLighting   },
    [KW_LIGHTPOSITION] = { KW_ON_ONLY,    doLighting   },
    [KW_WIRERADIUS]    = { KW_ON_ONLY,    doView       },
-   [KW_BACKBONERADIUS] = { KW_ON_ONLY,   doView       }
+   [KW_BACKBONERADIUS] = { KW_ON_ONLY,   doView       },
+   [KW_HIDELABELS]    = { KW_NOHIDELABELS, doLabels   },
+   [KW_NOHIDELABELS]  = { KW_HIDELABELS, doLabels     }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -468,19 +472,30 @@ static int doSteps(int key, int on, int setup)
    -----------------------------------------------
 *//**
 
-   \param[in]     key      LABELSIZE or LABELFONT
+   \param[in]     key      LABELSIZE, LABELFONT, HIDELABELS or
+                           NOHIDELABELS
    \param[in]     on       Unused
-   \param[in]     setup    Unused
+   \param[in]     setup    TRUE at start-up: nothing is redrawn
    \return                 TRUE
 
+   HIDELABELS: each atom's label hidden while the atom is (as Display
+   > Labels > Style's "Hide labels of hidden atoms"); NOHIDELABELS:
+   all drawn over everything.
+
 -  28.12.26 Original (from Interpret())   By: CLAUDE
+-  30.12.26 HIDELABELS and NOHIDELABELS
 */
 static int doLabels(int key, int on, int setup)
 {
-   (void)on; (void)setup;
+   (void)on;
    if(key == KW_LABELSIZE)
    {
       labelsize = (int)floatparam[0];
+   }
+   else if(key == KW_HIDELABELS || key == KW_NOHIDELABELS)
+   {
+      gLabelHide = (key == KW_HIDELABELS);
+      if(!setup) RefreshDisplay(TRUE);
    }
    else
    {
@@ -896,6 +911,8 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_LIGHTPOSITION], "LIGHTPOSITION",  NUMBER,2);
    MAKEKEY(keywords[KW_WIRERADIUS],    "WIRERADIUS",     NUMBER,1);
    MAKEKEY(keywords[KW_BACKBONERADIUS],"BACKBONERADIUS", NUMBER,1);
+   MAKEKEY(keywords[KW_HIDELABELS],    "HIDELABELS",     NUMBER,0);
+   MAKEKEY(keywords[KW_NOHIDELABELS],  "NOHIDELABELS",   NUMBER,0);
 }
 
 /************************************************************************/

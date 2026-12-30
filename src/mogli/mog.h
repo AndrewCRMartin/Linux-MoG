@@ -45,7 +45,7 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 56        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 58        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
@@ -53,8 +53,9 @@
                            ZOOM, ANIMROTATE, ANIMTRANSLATE,
                            ANIMZOOM, SLAB, ANIMSLAB,
                            RESETVIEW, SHININESS, AMBIENTLIGHT,
-                           LIGHTPOSITION, WIRERADIUS and
-                           BACKBONERADIUS */
+                           LIGHTPOSITION, WIRERADIUS,
+                           BACKBONERADIUS, HIDELABELS and
+                           NOHIDELABELS */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -200,6 +201,10 @@ void LxPlot(void);
 void LxPrintPlot(void);
 void LxLabelStyle(void);       /* Display > Labels > Style (labelstyle.c)*/
 void LxLabelFontApply(void);   /* the screen text: labelfont, labelsize  */
+/* Linux: an atom's label hidden while the atom is (Display > Labels >
+   Style; TRUE at first: labelstyle.c; 30.12.26 By: CLAUDE)           */
+extern int gLabelHide;
+void LxLabelAnchor(int j);     /* atom j's label drawn next            */
 /* The label fonts (labelstyle.c): a PostScript name's family and
    style; the name of one; the families' and styles' names (NULL after
    the last); and the sizes offered (points). 28.12.26 By: CLAUDE
@@ -361,6 +366,13 @@ REAL LxGLScale(void);
 void LxGLBake(void);
 void LxGLCrossScale(double scale);
 void LxGLProject(int j, int *x, int *y);
+/* Linux: the radius of atom j's sphere as drawn (0 if none), the depth
+   its label is drawn at (OpenGL's: its sphere's front) and the atom
+   whose sphere, or pixel, is nearest at a click (-1 if none; 30.12.26
+   By: CLAUDE) */
+double LxGLAtomRadius(int j);
+double LxGLLabelDepth(int j);
+int  LxGLPick(int mousex, int mousey);
 struct RastPort;
 int  LxGLDraw(struct RastPort *ras_p);
 void LxGLReport(void);

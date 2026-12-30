@@ -806,7 +806,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 56 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 58 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -855,7 +855,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 56" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 58" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -2188,8 +2188,66 @@ prun bb.txt > bb.out || fail "CA backbone sticks run"
    [ "$(diff bb1.png bb2.png)" -gt 1000 ] &&
    [ "$(diff bb3.png bb4.png)" -le 20 ] ||
    fail "CA backbone sticks: $(diff bb0.png bb1.png) $(diff bb1.png bb2.png) $(diff bb3.png bb4.png)"
-rm -f ala3.pdb bb.def bb.txt bb.out bb0.png bb1.png bb2.png bb3.png \
-   bb4.png
+rm -f bb.def bb.txt bb.out bb0.png bb1.png bb2.png bb3.png bb4.png
+
+# A label is hidden whole when its atom is, and a click picks the atom
+# seen (30.12.26): turned edge on and zoomed (ROTATE Y 80, ZOOM 200),
+# the farthest atom (ALA A1-N) is behind the others. In Wireframe a
+# click on its pixel picks it, and its label shows; as CPK its label
+# is gone (no pixel changes when Labels > Off takes it away), and the
+# same click picks the atom in front (A3-C). Not turned, ALA A2-N is
+# seen: its label is whole as CPK too, though it runs over the nearer
+# spheres of its neighbours (as many pixels as in Wireframe). With
+# Label Style's "Hide labels of hidden atoms" (toggle 0) off, A1-N's
+# label shows as CPK, as before.
+printf 'ROTATE Y 80\nZOOM 200\n' > dp.def
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file dp.def' 'menu Macros/Run' 'view' 'quit 0' > dp.txt
+read -r _ _ _ _ _ _ dpX dpY <<EOF
+$(prun dp.txt | grep '^VIEW: [0-9]' | sort -k5 -g | head -1)
+EOF
+dpClick="click $dpX $dpY"
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file dp.def' 'menu Macros/Run' 'png dp0.png' \
+   'menu Calculate/Coordinates' \
+   "$dpClick" 'png dp1.png' 'menu Render/Display As/CPK' 'png dp2.png' \
+   'toggle 0 0' 'dialog ok' 'menu Display/Labels/Style' 'png dp4.png' \
+   'menu Display/Labels/Off' 'png dp3.png' "$dpClick" 'quit 0' > dp.txt
+prun dp.txt > dp.out || fail "label depth run"
+[ "$(grep -c '^RESULT: status: ALA A1-N Coord' dp.out)" = 1 ] &&
+   [ "$(grep -c '^RESULT: status: ALA A3-C Coord' dp.out)" = 1 ] ||
+   fail "a click picks not the atom seen: $(grep '^RESULT:' dp.out | tr '\n' '/')"
+[ "$(diff dp0.png dp1.png)" -gt 50 ] &&
+   [ "$(diff dp2.png dp3.png)" = 0 ] &&
+   [ "$(diff dp4.png dp3.png)" -gt 50 ] ||
+   fail "label depth: shown $(diff dp0.png dp1.png), behind spheres $(diff dp2.png dp3.png), not hidden $(diff dp4.png dp3.png) pixels"
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' 'view' \
+   'quit 0' > dp.txt
+read -r _ _ _ _ _ _ dpX dpY <<EOF
+$(prun dp.txt | grep '^VIEW: 4 ')
+EOF
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+   'png dp0.png' "click $dpX $dpY" 'png dp1.png' \
+   'menu Display/Labels/Off' 'menu Render/Display As/CPK' 'png dp2.png' \
+   "click $dpX $dpY" 'png dp3.png' 'quit 0' > dp.txt
+prun dp.txt > dp.out || fail "whole label run"
+[ "$(diff dp0.png dp1.png)" -gt 50 ] &&
+   [ "$(diff dp2.png dp3.png)" = "$(diff dp0.png dp1.png)" ] ||
+   fail "a seen atom's label not whole: Wireframe $(diff dp0.png dp1.png), CPK $(diff dp2.png dp3.png) pixels"
+# A CPK residue's label shows while any of its atoms is seen: turned
+# as above, only A3's C is (its CA is not), so All residues
+# shows A3's label alone; NOHIDELABELS (a macro) shows all three
+printf 'NOHIDELABELS\n' > dpn.def
+printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/CPK' 'file dp.def' 'menu Macros/Run' \
+   'png dp0.png' 'menu Display/Labels/All residues' 'png dp1.png' \
+   'file dpn.def' 'menu Macros/Run' 'png dp2.png' 'quit 0' > dp.txt
+prun dp.txt > dp.out || fail "residue label run"
+[ "$(diff dp0.png dp1.png)" -gt 50 ] &&
+   [ "$(diff dp0.png dp2.png)" -gt "$(( $(diff dp0.png dp1.png) * 2 ))" ] ||
+   fail "CPK residue labels: hidden $(diff dp0.png dp1.png), not hidden $(diff dp0.png dp2.png) pixels"
+rm -f ala3.pdb dp.def dpn.def dp.txt dp.out dp0.png dp1.png dp2.png \
+   dp3.png dp4.png
 
 # Export and Export As with no molecule loaded: a message for each, no file
 # and no crash (Save As MoG File, now hidden, crashed in WriteCoords())

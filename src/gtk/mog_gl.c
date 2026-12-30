@@ -37,6 +37,14 @@
 #include "mog_gl.h"
 
 static GLuint prog, vao, vbo, oprog, ovao, otex;
+/* The scene's depths (sceneSeen()), read once a frame when an atom's
+   label needs them: w x h device pixels, row 0 at the bottom
+   (30.12.26 By: CLAUDE)
+*/
+static float *sSceneDepth = NULL;
+static int    sSceneW     = 0,
+              sSceneH     = 0,
+              sSceneRead  = FALSE;
 static int    ready = 0;              /* the GL objects are made          */
 
 static LxGLVertex *verts = NULL;      /* the scene                        */
@@ -80,6 +88,14 @@ static float               sAmbient      = 0.25f,
                            sSpExp        = 40.0f,
                            sLight[3]     = {-0.3363f, 0.4204f, 0.8408f};
 static void setLighting(GLuint shaders);
+
+/************************************************************************/
+/* Prototypes (30.12.26)
+*/
+static GLuint pixelTexture(void);
+static void   readSceneDepth(void);
+static int    sceneSeen(int x, int y, float depth);
+static void   drawOverlay(void);
 static float              sSurfOpacity  = 1.0f,
                           sSurfH        = 1.0f;
 
@@ -438,6 +454,118 @@ static void makeSurfaceObjects(void)
    sSurfUploaded = 0;
 }
 
+/************************************************************************/
+/*>static GLuint pixelTexture(void)
+   --------------------------------
+*//**
+
+   \return                 A new texture, read pixel for pixel (no
+                           filtering, clamped at its edges)
+
+-  30.12.26 Original (from make_objects())   By: CLAUDE
+*/
+static GLuint pixelTexture(void)
+{
+   GLuint texture;
+
+   glGenTextures(1, &texture);
+   glBindTexture(GL_TEXTURE_2D, texture);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+   return(texture);
+}
+
+/************************************************************************/
+/*>static void readSceneDepth(void)
+   --------------------------------
+*//**
+
+   The depths of the scene drawn so far (the bound framebuffer's,
+   sSceneW x sSceneH), into sSceneDepth, once a frame.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static void readSceneDepth(void)
+{
+   static gsize have = 0;
+   gsize        need = (gsize)sSceneW * sSceneH;
+
+   if(sSceneRead || need == 0) return;
+   if(need > have)
+   {
+      sSceneDepth = g_realloc(sSceneDepth, need * sizeof(float));
+      have        = need;
+   }
+   glPixelStorei(GL_PACK_ALIGNMENT, 4);
+   glReadPixels(0, 0, sSceneW, sSceneH, GL_DEPTH_COMPONENT, GL_FLOAT,
+                sSceneDepth);
+   sSceneRead = TRUE;
+}
+
+/************************************************************************/
+/*>static int sceneSeen(int x, int y, float depth)
+   -----------------------------------------------
+*//**
+
+   \param[in]     x        A device pixel (row 0 at the top)
+   \param[in]     y
+   \param[in]     depth    An atom's depth there (OpenGL's: the front
+                           of its sphere, a little nearer)
+   \return                 TRUE if nothing in the scene is nearer
+                           there: the atom is seen; FALSE if not, or
+                           if the pixel is off the display
+
+   For the overlay's atom labels (lx_gl_seen_fn): each is shown whole,
+   or not at all.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static int sceneSeen(int x, int y, float depth)
+{
+   if(x < 0 || y < 0 || x >= sSceneW || y >= sSceneH) return(FALSE);
+   readSceneDepth();
+   if(!sSceneDepth) return(TRUE);
+   return(sSceneDepth[(size_t)(sSceneH - 1 - y) * sSceneW + x] >= depth);
+}
+
+/************************************************************************/
+/*>static void drawOverlay(void)
+   -----------------------------
+*//**
+
+   MoGLi's own drawing (the overlay: overlay_fn's), over the scene,
+   its background colour clear, and the labels of atoms not seen
+   (sceneSeen(): something nearer at the atom's pixel) left out.
+
+-  30.12.26 Original (from draw_scene())   By: CLAUDE
+*/
+static void drawOverlay(void)
+{
+   const guint32 *pix;
+   int            width, height;
+
+   if(!overlay_fn ||
+      (pix = overlay_fn(&width, &height, sceneSeen)) == NULL)
+   {
+      return;
+   }
+   glDisable(GL_DEPTH_TEST);
+   glBindVertexArray(ovao);
+   glUseProgram(oprog);
+   glActiveTexture(GL_TEXTURE0);
+   glBindTexture(GL_TEXTURE_2D, otex);
+   glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_BGRA,
+                GL_UNSIGNED_BYTE, pix);
+   glUniform1i(glGetUniformLocation(oprog, "tex"), 0);
+   glEnable(GL_BLEND);
+   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+   glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+   glDisable(GL_BLEND);
+}
+
 static void make_objects(void)
 {
    static const float corners[] = {0,0, 1,0, 0,1, 1,1};
@@ -468,12 +596,7 @@ static void make_objects(void)
    glEnableVertexAttribArray((GLuint)glGetAttribLocation(oprog, "corner"));
    glVertexAttribPointer((GLuint)glGetAttribLocation(oprog, "corner"), 2,
                          GL_FLOAT, GL_FALSE, 0, NULL);
-   glGenTextures(1, &otex);
-   glBindTexture(GL_TEXTURE_2D, otex);
-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+   otex = pixelTexture();
    glBindVertexArray(0);
    makeSurfaceObjects();
    uploaded = -1;
@@ -568,9 +691,6 @@ static void drawSurface(int lw, int lh)
    pixels for a display of lw x lh logical ones */
 static void draw_scene(int w, int h, int lw, int lh)
 {
-   const guint32 *pix;
-   int            ow, oh;
-
    glViewport(0, 0, w, h);
    glClearColor(bg[0], bg[1], bg[2], 1.0f);
    glClearDepth(1.0);
@@ -609,25 +729,20 @@ static void draw_scene(int w, int h, int lw, int lh)
    }
    if(nverts > sLines)
       glDrawArrays(GL_TRIANGLES, sLines, nverts - sLines);
-   drawSurface(lw, lh);          /* Render > Surface, over the rest    */
-   glDisable(GL_DEPTH_TEST);
-
-   /* MoGLi's own drawing, its background colour clear */
-   if(overlay_fn && (pix = overlay_fn(&ow, &oh)) != NULL)
+   /* Render > Surface, over the rest; then MoGLi's own drawing, the
+      labels of atoms not seen left out (30.12.26): the depths read
+      before a surface seen through, which hides no atom */
+   sSceneW    = w;
+   sSceneH    = h;
+   sSceneRead = FALSE;
+   if(sSurfNTri > 0 && sSurfOpacity > 0.0f && sSurfOpacity < 1.0f &&
+      overlay_fn)
    {
-      glBindVertexArray(ovao);
-      glUseProgram(oprog);
-      glActiveTexture(GL_TEXTURE0);
-      glBindTexture(GL_TEXTURE_2D, otex);
-      glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ow, oh, 0, GL_BGRA,
-                   GL_UNSIGNED_BYTE, pix);
-      glUniform1i(glGetUniformLocation(oprog, "tex"), 0);
-      glEnable(GL_BLEND);
-      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-      glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-      glDisable(GL_BLEND);
+      readSceneDepth();
    }
+   drawSurface(lw, lh);
+   drawOverlay();
+   glDisable(GL_DEPTH_TEST);
    glBindVertexArray(0);
    glUseProgram(0);
 }

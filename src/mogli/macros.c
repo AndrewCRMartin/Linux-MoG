@@ -696,6 +696,8 @@ static void macroActivated(LxDialog *dialog, int row, void *data)
 -  28.12.26 Only macros' files; not yet Lua   By: CLAUDE
 -  28.12.26 Lua macros   By: CLAUDE
 -  29.12.26 Escape stops it   By: CLAUDE
+-  30.12.26 Drawn again erased: no labels left where the atoms were
+            By: CLAUDE
 */
 static void runMacroFile(const char *file, const char *name)
 {
@@ -725,7 +727,10 @@ static void runMacroFile(const char *file, const char *name)
    {
       Interpret(fh, 0);
       Close((BPTR)fh);
-      RefreshDisplay(0);
+      /* Erased: no labels left where the atoms were before a ROTATE
+         (30.12.26)
+      */
+      RefreshDisplay(TRUE);
    }
    if(LxMacroEnd())
    {
