@@ -170,6 +170,13 @@ void LxChainName(const char *chain, char *name, int size);
 int  LxSetChainColour(char *chain, int colour);
 /* The same without a message: the number of atoms coloured (CHAIN) */
 int  LxChainColour(char *chain, int colour);
+/* Linux: the atoms' colours or styles kept while a requester with
+   Apply is open, given back by its Cancel (src/mogli/atomsave.c)   */
+#define LX_SAVE_COLOURS 1
+#define LX_SAVE_STYLES  2
+ENTRY *LxAtomsSave(void);
+void   LxAtomsRestore(ENTRY *saved, int what);
+void   LxAtomsFree(ENTRY *saved);
 /* Linux: no pens (src/mogli/colour.c). A colour is LX_RGB | 0xRRGGBB
    (mog_gtk.h), any of 16.7M; numbers 0-15, where read (mog.def, colour
    files), are the 16 standard colours (PEN lines), taken as LxColour()

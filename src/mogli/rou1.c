@@ -1119,6 +1119,9 @@ ReadCol(APTR object)
    27.12.26 Linux: Gradual dimming (By: CLAUDE)
    27.12.26 Linux: CPK colours' box under Zone's colour button, its
             label to its left (By: CLAUDE)
+   31.12.26 Linux: Cancel puts the colours and dimming back as they
+            were when it was opened, though Apply or Reset has been
+            pressed (By: CLAUDE)
 */
 extern UBYTE            ColourColourRes1SIBuff[8];
 extern UBYTE            ColourColourAtm1SIBuff[8];
@@ -1137,9 +1140,12 @@ SetColours(APTR object)
 #endif
 
    LxDialog *d;
+   ENTRY    *lxsaved;                     /* for Cancel: the colours   */
    int       lxr,
              lxj,
-             lxk;
+             lxk,
+             lxolddim  = LxDimming,
+             lxoldgrad = gGradualDim;
 
    /* Pause to ensure menu activity over */
 #ifndef DEBUG
@@ -1219,6 +1225,7 @@ SetColours(APTR object)
          type, atom type), so each may colour part of it; Reset
          makes every atom and bond colour 1; OK applies and ends; Cancel
          ends */
+      lxsaved = LxAtomsSave();
       while((lxr = lx_dialog_run(d,"_OK",NULL)) != LX_CANCEL)
       {
          if(lxr == LX_USER)
@@ -1255,6 +1262,16 @@ SetColours(APTR object)
          if(lxr == LX_OK) break;
       }
       lx_dialog_free(d);
+      if(lxr == LX_CANCEL)                /* as it was before          */
+      {
+         LxAtomsRestore(lxsaved, LX_SAVE_COLOURS);
+         LxDimming   = lxolddim;
+         gGradualDim = lxoldgrad;
+      }
+      else
+      {
+         LxAtomsFree(lxsaved);
+      }
    }
    RefreshDisplay(0);
 

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       31.12.26
    \brief      Render > Set Style: a style and atom selection for
                atom types, residue types, zones and chains
@@ -79,6 +79,7 @@
                       LxModifyMenus())   By: CLAUDE
 -  V1.3.0    31.12.26 The whole Modify menu greyed out then
                       By: CLAUDE
+-  V1.4.0    31.12.26 Cancel undoes Apply and Reset   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -631,15 +632,21 @@ static LxDialog *styleDialog(void)
 
    Render > Set Style: its requester, until OK or Cancel. Apply (and
    OK) styles what its rows give, Reset gives every atom Display As's
-   style and shows them all; the display redrawn after each.
+   style and shows them all; the display redrawn after each. Cancel
+   puts the atoms' styles, and the rows' choices, back as they were
+   when it was opened, though Apply or Reset has been pressed.
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 Cancel undoes Apply and Reset
 */
 void LxSetStyle(void)
 {
-   LxDialog *d;
-   int       r;
+   LXSTYLESPEC rows[LX_STYLE_ROWS];
+   ENTRY      *saved = LxAtomsSave();     /* for Cancel                */
+   LxDialog   *d;
+   int         r;
 
+   memcpy(rows, sRows, sizeof(rows));
    sAtomType[0] = sResType[0] = sRes1[0] = sRes2[0] = sChain[0] = '\0';
    d = styleDialog();
    while((r = lx_dialog_run(d, "_OK", NULL)) != LX_CANCEL)
@@ -657,5 +664,15 @@ void LxSetStyle(void)
       if(r == LX_OK) break;
    }
    lx_dialog_free(d);
+   if(r == LX_CANCEL)                      /* as it was before         */
+   {
+      LxAtomsRestore(saved, LX_SAVE_STYLES);
+      memcpy(sRows, rows, sizeof(rows));
+      RefreshDisplay(TRUE);
+   }
+   else
+   {
+      LxAtomsFree(saved);
+   }
    RefreshDisplay(0);
 }

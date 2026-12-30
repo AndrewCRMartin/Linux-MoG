@@ -410,6 +410,35 @@ grep -qx 'each angle must be -90 to 90 -> OK' sf.out &&
 rm -f sf.def sf.lua sfbad.def sf.txt sf.out sf0.png sf1.png sf2.png \
    sf3.png sf4.png sf5.png sf6.png
 
+# Cancel after Apply (or Set Colours' and Set Style's Reset) puts
+# back what the requester changed, as it was when it was opened (the
+# picture as before); Apply then OK keeps it (31.12.26): Render > Set
+# Colours (butane's carbons red, entries 0-1), Render > Set
+# Style (its carbons CPK, entries 0-1), Display > Labels >
+# Style (the labels' colour, entry 0, and size, entry 3) and Render >
+# Surface (Connolly's, choice 0 3)
+cancelled() {          # cancelled NAME MENU SETTING...: Apply, Cancel
+   local name=$1 menu=$2 end
+   shift 2
+   for end in cancel ok; do
+      printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+         'menu Display/Labels/All Atoms' "png ${name}0.png" "$@" \
+         'dialog apply' "dialog $end" "menu $menu" \
+         "png ${name}_$end.png" 'quit 0' > "$name.txt"
+      MOG_GTK_SCRIPT=$name.txt timeout 60 "$PROG" > "$name.out" 2>&1 ||
+         fail "$menu: Cancel after Apply run"
+   done
+   [ "$(diff ${name}0.png ${name}_ok.png)" -gt 20 ] &&
+      [ "$(diff ${name}0.png ${name}_cancel.png)" -le 20 ] ||
+      fail "$menu: Cancel after Apply not as before ($(diff ${name}0.png ${name}_ok.png), $(diff ${name}0.png ${name}_cancel.png) pixels)"
+   rm -f "$name.txt" "$name.out" "${name}0.png" "${name}_ok.png" \
+      "${name}_cancel.png"
+}
+cancelled cc 'Render/Set Colours' 'entry 0 C*' 'entry 1 #FF0000'
+cancelled cs 'Render/Set Style' 'entry 0 C*' 'entry 1 3'
+cancelled cl 'Display/Labels/Style' 'entry 0 #FF0000' 'entry 3 20'
+cancelled cu 'Render/Surface' 'choice 0 3'
+
 # File > Preferences, before Quit; the animation speed: 20 frames
 # of a held button take 1.9 s at 10 fps (the default), 0.38 s at 50
 prun() {

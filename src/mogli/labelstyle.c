@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       labelstyle.c
 
-   \version    V1.1.1
+   \version    V1.3.0
    \date       29.12.26
    \brief      Display > Labels > Style: the labels' colour, font,
                style and size
@@ -64,6 +64,7 @@
 -  V1.1.1    29.12.26 The requester stays open on Apply   By: CLAUDE
 -  V1.2.0    30.12.26 "Hide labels of hidden atoms" (gLabelHide)
                       By: CLAUDE
+-  V1.3.0    31.12.26 Cancel undoes Apply   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -122,6 +123,8 @@ static const char *const sStyleNames[LX_NSTYLE + 1] =
 */
 static void parseLabelFont(const char *name, int *family, int *style);
 static int  hasWord(const char *name, const char *word);
+static void restoreStyle(const char *font, int colour, int size,
+                         int hide);
 static LxDialog *labelStyleDialog(int *colour, int *family,
                                   int *style, int *size, int *hide);
 
@@ -254,19 +257,28 @@ static LxDialog *labelStyleDialog(int *colour, int *family,
 
    Display > Labels > Style: its requester, until OK or Cancel. Apply
    (and OK) sets labelpen, labelfont, labelsize and gLabelHide and
-   redraws.
+   redraws; Cancel puts them back as they were when it was opened
+   (restoreStyle()), though Apply has been pressed.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 The requester stays open on Apply
 -  30.12.26 Hide labels of hidden atoms (gLabelHide)
+-  31.12.26 Cancel puts back what Apply changed
 */
 void LxLabelStyle(void)
 {
    int       colour = labelpen,
              size   = labelsize,
              hide   = gLabelHide,
+             applied = FALSE,
              family, style, ret;
+   const int oldColour = labelpen,         /* for Cancel               */
+             oldSize   = labelsize,
+             oldHide   = gLabelHide;
+   char      font[sizeof(labelfont)];
    LxDialog *dialog;
+
+   strcpy(font, labelfont);
 
    parseLabelFont(labelfont, &family, &style);
    if(size < LX_LABEL_SIZE_MIN) size = LX_LABEL_SIZE_MIN;
@@ -283,9 +295,39 @@ void LxLabelStyle(void)
          strcpy(labelfont, sFonts[family].ps[style]);
          LxLabelFontApply();
          RefreshDisplay(TRUE);
+         applied = TRUE;
       }
    }  while(ret == LX_APPLY);
    lx_dialog_free(dialog);
+   if(ret != LX_OK && applied)             /* Cancel: as it was before */
+      restoreStyle(font, oldColour, oldSize, oldHide);
+}
+
+/************************************************************************/
+/*>static void restoreStyle(const char *font, int colour, int size,
+                            int hide)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     font     The labels' font before the requester
+   \param[in]     colour   Their colour
+   \param[in]     size     Their size
+   \param[in]     hide     gLabelHide
+
+   Display > Labels > Style's Cancel after Apply: the labels as they
+   were, redrawn.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void restoreStyle(const char *font, int colour, int size,
+                         int hide)
+{
+   labelpen   = colour;
+   labelsize  = size;
+   gLabelHide = hide;
+   strcpy(labelfont, font);
+   LxLabelFontApply();
+   RefreshDisplay(TRUE);
 }
 
 /************************************************************************/

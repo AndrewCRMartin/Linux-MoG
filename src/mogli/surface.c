@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.2.1
+   \version    V1.3.0
    \date       29.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
@@ -95,6 +95,8 @@
                       CA or backbone atoms alone are shown
 -  V1.2.0    29.12.26 Colour by the atoms, or one Colour for all
 -  V1.2.1    29.12.26 The requester stays open on Apply   By: CLAUDE
+-  V1.3.0    31.12.26 Cancel undoes Apply (applySurface())
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -275,6 +277,8 @@ static void   colourVertices(void);
 static void   surfaceChanged(LxDialog *dialog, void *data);
 static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
                                int *all, int *byAtom, int *colour);
+static void   applySurface(int type, double radius, int clear, int all,
+                           int byAtom, int colour);
 
 /************************************************************************/
 /*>static void sourceMaps(const int *map, int nShown)
@@ -1724,6 +1728,50 @@ static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
 }
 
 /************************************************************************/
+/*>static void applySurface(int type, double radius, int clear,
+                            int all, int byAtom, int colour)
+   ------------------------------------------------------------
+*//**
+
+   \param[in]     type     The surface (LX_SURF_NONE ...)
+   \param[in]     radius   The probe radius (A)
+   \param[in]     clear    Transparency (%)
+   \param[in]     all      All atoms
+   \param[in]     byAtom   Colour by the atoms
+   \param[in]     colour   The whole surface's colour otherwise
+
+   Render > Surface's settings: the surface made again if the surface,
+   probe radius (for those using it) or All atoms changed (the pointer
+   busy meanwhile), and the display redrawn.
+
+-  31.12.26 Original (from LxSurface())   By: CLAUDE
+*/
+static void applySurface(int type, double radius, int clear, int all,
+                         int byAtom, int colour)
+{
+   if(type != sType || all != sAllAtoms ||
+      ((type == LX_SURF_SAS || type == LX_SURF_SES) &&
+       radius != sProbe))
+   {
+      sMade = FALSE;
+   }
+   sType         = type;
+   sProbe        = radius;
+   sTransparency = clear;
+   sAllAtoms     = all;
+   sByAtom       = byAtom;
+   sColour       = colour;
+   sChanged      = TRUE;
+   if(!sMade && sType != LX_SURF_NONE)
+   {
+      lx_pointer(-1);                   /* busy: Working...            */
+      makeSurface();
+      lx_pointer(0);
+   }
+   RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
 /*>void LxSurface(void)
    --------------------
 *//**
@@ -1739,12 +1787,15 @@ static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
    the surface, probe radius or All atoms changed (the pointer busy
    meanwhile), and the display redrawn. Not during Move Group or
    Torsion (a message): the Render menu is off then, and a surface
-   cannot be switched on or changed.
+   cannot be switched on or changed. Cancel puts them back as they
+   were when it was opened (the surface made again if need be),
+   though Apply has been pressed.
 
 -  29.12.26 Original   By: CLAUDE
 -  29.12.26 All atoms
 -  29.12.26 Colour by the atoms and Colour
 -  29.12.26 The requester stays open on Apply
+-  31.12.26 Cancel undoes Apply; applySurface()
 */
 void LxSurface(void)
 {
@@ -1754,7 +1805,14 @@ void LxSurface(void)
              all    = sAllAtoms,
              byAtom = sByAtom,
              colour = sColour,
+             applied = FALSE,
              ret;
+   const int oldType  = sType,             /* for Cancel               */
+             oldClear = sTransparency,
+             oldAll   = sAllAtoms,
+             oldBy    = sByAtom,
+             oldColour = sColour;
+   const double oldProbe = sProbe;
    double    radius;
    LxDialog *dialog;
 
@@ -1778,26 +1836,11 @@ void LxSurface(void)
          ret = LX_APPLY;
          continue;
       }
-      if(type != sType || all != sAllAtoms ||
-         ((type == LX_SURF_SAS || type == LX_SURF_SES) &&
-          radius != sProbe))
-      {
-         sMade = FALSE;
-      }
-      sType         = type;
-      sProbe        = radius;
-      sTransparency = clear;
-      sAllAtoms     = all;
-      sByAtom       = byAtom;
-      sColour       = colour;
-      sChanged      = TRUE;
-      if(!sMade && sType != LX_SURF_NONE)
-      {
-         lx_pointer(-1);                /* busy: Working...            */
-         makeSurface();
-         lx_pointer(0);
-      }
-      RefreshDisplay(TRUE);
+      applySurface(type, radius, clear, all, byAtom, colour);
+      applied = TRUE;
    }  while(ret == LX_APPLY);
    lx_dialog_free(dialog);
+   if(ret != LX_OK && applied)             /* Cancel: as it was before */
+      applySurface(oldType, oldProbe, oldClear, oldAll, oldBy,
+                   oldColour);
 }

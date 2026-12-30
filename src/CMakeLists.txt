@@ -267,7 +267,8 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # the preferences file (prefs.c), the Macros menu (macros.c), Lua
 # macros (luamacro.c),
 # Display > Recentre
-# (recentre.c), Render > Set Style (setstyle.c), Render > Surface
+# (recentre.c), Render > Set Style (setstyle.c), the atoms kept for
+# a requester's Cancel (atomsave.c), Render > Surface
 # (surface.c), the panel's Slab (slab.c), Render > Spacefill Style
 # (lighting.c) and the view with OpenGL (glview.c).
 # ---------------------------------------------------------------------
@@ -298,6 +299,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/recentre.c
     ${MOG_SRC_DIR}/ballstick.c
     ${MOG_SRC_DIR}/setstyle.c
+    ${MOG_SRC_DIR}/atomsave.c
     ${MOG_SRC_DIR}/psballs.c
     ${MOG_SRC_DIR}/surface.c
     ${MOG_SRC_DIR}/slab.c
