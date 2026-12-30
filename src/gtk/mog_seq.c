@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_seq.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      Display > Window > Sequence's window
 
@@ -37,8 +37,9 @@
    residues' 1-letter codes, N- to C-terminus, with the chain's name at
    the left (which stays there as the rows scroll) and, above the row,
    a tick and the number of each residue numbered 10, 20, ... (its
-   residue number, as read: no tick for a residue with an insertion
-   code, none where a number is missing). The rows scroll both ways
+   residue number, as read: none where a number is missing), and a
+   tick with no number over each residue with an insertion code (82A,
+   82B, ...). The rows scroll both ways
    when they do not fit. A residue's tooltip is its label; a click on
    it labels it in the display. At the top, Motif Search: the residues
    of each run matching what is typed (any case) are highlighted as it
@@ -66,6 +67,9 @@
 -  V1.0.0    30.12.26 Original   By: CLAUDE
 -  V1.1.0    31.12.26 Colour, and a match's own Label and Colour by a
                       right click   By: CLAUDE
+-  V1.2.0    31.12.26 Tall enough for two rows at first; a tick, with
+                      no number, over each residue with an insertion
+                      code   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -131,6 +135,10 @@ static void     seqMeasure(void);
 static void     seqSize(void);
 static void     findMotif(void);
 static int      seqHit(double x, double y, int *row, int *res);
+static void     drawTick(cairo_t *cr, PangoLayout *numbers,
+                         const SEQROW *seq, int i, double middle,
+                         double top);
+static int      initialHeight(GtkWidget *bar);
 static void     drawText(cairo_t *cr, PangoLayout *layout,
                          const char *text, double x, double y,
                          int centred);
@@ -373,10 +381,11 @@ static void drawText(cairo_t *cr, PangoLayout *layout, const char *text,
    \param[in]     left     The left of what is to be drawn
    \param[in]     right    Its right
 
-   The row's residues between left and right: the numbers 10, 20, ...
-   with their ticks above, then each letter, on yellow where it is lit.
+   The row's residues between left and right: their ticks (drawTick())
+   above, then each letter, on yellow where it is lit.
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 Ticks by drawTick()
 */
 static void drawRow(cairo_t *cr, PangoLayout *letters,
                     PangoLayout *numbers, int row, double left,
@@ -385,8 +394,7 @@ static void drawRow(cairo_t *cr, PangoLayout *letters,
    const SEQROW *seq   = &sSeqRows[row];
    double        top   = LX_SEQ_PAD + row * sRowHeight,
                  base  = sNameWidth + LX_SEQ_PAD,
-                 tick  = top + sNumHeight,
-                 lineY = tick + LX_SEQ_TICK;
+                 lineY = top + sNumHeight + LX_SEQ_TICK;
    int           first = (int)((left - base) / sCellWidth) - 2,
                  last  = (int)((right - base) / sCellWidth) + 2, i;
    char          text[16];
@@ -408,15 +416,46 @@ static void drawRow(cairo_t *cr, PangoLayout *letters,
       text[0] = seq->code[i];
       text[1] = '\0';
       drawText(cr, letters, text, middle, lineY, TRUE);
-      if(seq->resnum[i] % 10 != 0 || seq->insert[i] != ' ') continue;
-      cairo_set_source_rgb(cr, 0.4, 0.4, 0.4);
-      cairo_move_to(cr, middle, tick);
-      cairo_line_to(cr, middle, tick + LX_SEQ_TICK - 1);
-      cairo_set_line_width(cr, 1.0);
-      cairo_stroke(cr);
-      snprintf(text, sizeof(text), "%d", seq->resnum[i]);
-      drawText(cr, numbers, text, middle, top, TRUE);
+      drawTick(cr, numbers, seq, i, middle, top);
    }
+}
+
+/************************************************************************/
+/*>static void drawTick(cairo_t *cr, PangoLayout *numbers,
+                        const SEQROW *seq, int i, double middle,
+                        double top)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] cr       The drawing area's Cairo context
+   \param[in,out] numbers  A layout in LX_SEQ_NUMFONT
+   \param[in]     seq      A row
+   \param[in]     i        A residue in it
+   \param[in]     middle   The residue's middle (x)
+   \param[in]     top      The row's top
+
+   The residue's tick, and its number above, if its number ends in 0;
+   a tick alone if it has an insertion code (82A); else nothing.
+
+-  30.12.26 Original (drawRow()'s)   By: CLAUDE
+-  31.12.26 Taken out of drawRow(); a tick alone for an insertion code
+*/
+static void drawTick(cairo_t *cr, PangoLayout *numbers,
+                     const SEQROW *seq, int i, double middle,
+                     double top)
+{
+   double tick = top + sNumHeight;
+   char   text[16];
+
+   if(seq->insert[i] == ' ' && seq->resnum[i] % 10 != 0) return;
+   cairo_set_source_rgb(cr, 0.4, 0.4, 0.4);
+   cairo_move_to(cr, middle, tick);
+   cairo_line_to(cr, middle, tick + LX_SEQ_TICK - 1);
+   cairo_set_line_width(cr, 1.0);
+   cairo_stroke(cr);
+   if(seq->insert[i] != ' ') return;
+   snprintf(text, sizeof(text), "%d", seq->resnum[i]);
+   drawText(cr, numbers, text, middle, top, TRUE);
 }
 
 /************************************************************************/
@@ -976,6 +1015,37 @@ static GtkWidget *motifBar(void)
 }
 
 /************************************************************************/
+/*>static int initialHeight(GtkWidget *bar)
+   ----------------------------------------
+*//**
+
+   \param[in]     bar      The motif bar (motifBar())
+   \return                 The window's height at first: as high as the
+                           results window opens, but at least enough
+                           for the bar, two rows and a horizontal
+                           scroll bar
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int initialHeight(GtkWidget *bar)
+{
+   GtkWidget *across = gtk_scrolled_window_get_hscrollbar(
+                          GTK_SCROLLED_WINDOW(sSeqScroll));
+   int        width, height, barHeight, scrollHeight = 0, need;
+
+   LxResultsInitialSize(&width, &height);
+   gtk_widget_show_all(bar);
+   gtk_widget_get_preferred_height(bar, NULL, &barHeight);
+   if(across)
+   {
+      gtk_widget_show(across);
+      gtk_widget_get_preferred_height(across, NULL, &scrollHeight);
+   }
+   need = barHeight + LX_SEQ_PAD + 2 * sRowHeight + scrollHeight;
+   return(need > height ? need : height);
+}
+
+/************************************************************************/
 /*>void LxSeqOpen(const LXSEQCALLS *calls)
    ---------------------------------------
 *//**
@@ -984,17 +1054,18 @@ static GtkWidget *motifBar(void)
                            are labelled and coloured and what to do
                            when the window is closed
 
-   The window opened, with no rows yet (LxSeqSet()), as big as the
-   results window opens (LxResultsInitialSize()), resizable, and put
-   where it was left (LxRememberPlace()); brought to the front if it is
-   open already.
+   The window opened, with no rows yet (LxSeqSet()), as wide as the
+   results window opens (LxResultsInitialSize()) and as high, or high
+   enough for two rows (initialHeight()), resizable, and put where it
+   was left (LxRememberPlace()); brought to the front if it is open
+   already.
 
 -  30.12.26 Original   By: CLAUDE
--  31.12.26 A match's popup menu
+-  31.12.26 A match's popup menu; high enough for two rows
 */
 void LxSeqOpen(const LXSEQCALLS *calls)
 {
-   GtkWidget *box;
+   GtkWidget *box, *bar;
    int        width, height;
 
    sSeqCalls = *calls;
@@ -1006,12 +1077,12 @@ void LxSeqOpen(const LXSEQCALLS *calls)
    LxResultsInitialSize(&width, &height);
    sSeqWin = gtk_window_new(GTK_WINDOW_TOPLEVEL);
    gtk_window_set_title(GTK_WINDOW(sSeqWin), "MoGLi Sequence");
-   gtk_window_set_default_size(GTK_WINDOW(sSeqWin), width, height);
    LxRememberPlace(sSeqWin);
    g_signal_connect(sSeqWin, "delete-event", G_CALLBACK(seqClosed),
                     NULL);
    box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-   gtk_box_pack_start(GTK_BOX(box), motifBar(), FALSE, FALSE, 0);
+   bar = motifBar();
+   gtk_box_pack_start(GTK_BOX(box), bar, FALSE, FALSE, 0);
    sSeqScroll = gtk_scrolled_window_new(NULL, NULL);
    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sSeqScroll),
                                   GTK_POLICY_AUTOMATIC,
@@ -1033,6 +1104,8 @@ void LxSeqOpen(const LXSEQCALLS *calls)
    gtk_container_add(GTK_CONTAINER(sSeqWin), box);
    seqMeasure();
    seqSize();
+   gtk_window_set_default_size(GTK_WINDOW(sSeqWin), width,
+                               initialHeight(bar));
    gtk_widget_show_all(sSeqWin);
 }
 
@@ -1144,12 +1217,15 @@ static void seqPump(void)
 *//**
 
    A test script's "sequence": SEQUENCE: closed; or SEQUENCE: open, the
-   window's width and height, and "hscroll" and "vscroll", each 1 if
-   its scroll bar is needed, else 0; then for each row SEQUENCE: its
-   name and letters, SEQTICKS: its name and the numbers ticked, and
-   SEQLIT: its name and a ^ under each residue lit (else .).
+   window's width and height, "hscroll" and "vscroll", each 1 if its
+   scroll bar is needed, else 0, and "rows" and how many rows the view
+   has room for whole; then for each row SEQUENCE: its name and
+   letters, SEQTICKS: its name and the numbers ticked (a tick without
+   a number, for an insertion code, in brackets: [82A]), and SEQLIT:
+   its name and a ^ under each residue lit (else .).
 
 -  30.12.26 Original   By: CLAUDE
+-  31.12.26 rows; insertion codes' ticks
 */
 static void scriptReport(void)
 {
@@ -1168,19 +1244,26 @@ static void scriptReport(void)
    down   = gtk_scrolled_window_get_vadjustment(
                GTK_SCROLLED_WINDOW(sSeqScroll));
    gtk_window_get_size(GTK_WINDOW(sSeqWin), &width, &height);
-   printf("SEQUENCE: open %d %d hscroll %d vscroll %d\n", width, height,
+   printf("SEQUENCE: open %d %d hscroll %d vscroll %d rows %d\n",
+          width, height,
           gtk_adjustment_get_upper(across) >
           gtk_adjustment_get_page_size(across),
           gtk_adjustment_get_upper(down) >
-          gtk_adjustment_get_page_size(down));
+          gtk_adjustment_get_page_size(down),
+          (int)((gtk_adjustment_get_page_size(down) - LX_SEQ_PAD) /
+                sRowHeight));
    for(i = 0; i < sSeqNRows; i++)
    {
       printf("SEQUENCE: %s %s\nSEQTICKS: %s", sSeqRows[i].name,
              sSeqRows[i].code, sSeqRows[i].name);
       for(k = 0; k < sSeqRows[i].nres; k++)
-         if(sSeqRows[i].resnum[k] % 10 == 0 &&
-            sSeqRows[i].insert[k] == ' ')
+      {
+         if(sSeqRows[i].insert[k] != ' ')
+            printf(" [%d%c]", sSeqRows[i].resnum[k],
+                   sSeqRows[i].insert[k]);
+         else if(sSeqRows[i].resnum[k] % 10 == 0)
             printf(" %d", sSeqRows[i].resnum[k]);
+      }
       printf("\nSEQLIT: %s ", sSeqRows[i].name);
       for(k = 0; k < sSeqRows[i].nres; k++)
          putchar(sSeqRows[i].lit[k] ? '^' : '.');

@@ -780,33 +780,34 @@ panel's and status bar's colour).
     status|window: text"; "results" lists the window, "close results"
     closes it. ctest mog_gtk.)
   - Display > Window > Sequence (30.12.26; ticked while open, like
-    Results) opens a window, resizable and as big as the Results
-    window opens, with a row for each protein chain shown: its amino
-    acids in 1-letter code, N- to C-terminus as read, with the
-    chain's name ("-" for none) at the left, which stays there as the
-    row scrolls. A residue is in it if any of its atoms is shown (not
-    hidden by Atom Selection, Waters or Set Style); the rows change
-    as that does. Above each row a small tick and number mark each
-    residue whose number, as read, ends in 0 (none for 100A, and none
-    for 110 if the chain skips it). Scroll bars appear when the rows
-    do not fit either way. Hovering over a residue shows its label
-    ("HIS L215A"); clicking on it labels the residue in the display
-    (as Display > Labels > All residues does, on its CA). At the top,
-    Motif Search: as each letter is typed, every run of residues
-    matching what is typed (any case) is highlighted (S, then SA,
-    SAS ...); Label labels them all; Colour... (31.12.26) colours
-    them all, every atom of each residue and its bonds (as Render >
-    Set Colours' Zone does), in a colour chosen from the colour
-    chooser (which starts at the colour last chosen, yellow at
-    first). A right click on a highlighted residue pops up a menu,
-    Label and Colour..., for the match it is in alone (where matches
-    overlap, as SS's do in SSS, the first). (src/mogli/sequence.c,
-    src/gtk/mog_seq.c; the menu's ticks, LxSubmenuAddTick(),
-    mog_gtk.c. Script commands: "sequence" lists the rows, their
-    ticks and what is highlighted; "motif TEXT", "seqclick ROW I",
-    "seqtip ROW I", "seqlabel", "seqcolour", "seqmenu ROW I
-    label|colour" (SEQMENU: the match's row and first residue, or
-    none), "seqpng FILE", "close sequence". ctest mog_gtk.)
+    Results) opens a window, resizable, as wide as the Results window
+    opens and high enough for two rows (31.12.26), with a row for each
+    protein chain shown: its amino acids in 1-letter code, N- to
+    C-terminus as read, with the chain's name ("-" for none) at the
+    left, which stays there as the row scrolls. A residue is in it if
+    any of its atoms is shown (not hidden by Atom Selection, Waters or
+    Set Style); the rows change as that does. Above each row a small
+    tick and number mark each residue whose number, as read, ends in 0
+    (none for 110 if the chain skips it), and a tick alone marks each
+    residue with an insertion code (H82A, H82B, H82C; 31.12.26). Scroll
+    bars appear when the rows do not fit either way. Hovering over a
+    residue shows its label ("HIS L215A"); clicking on it labels the
+    residue in the display (as Display > Labels > All residues does, on
+    its CA). At the top, Motif Search: as each letter is typed, every
+    run of residues matching what is typed (any case) is highlighted (S,
+    then SA, SAS ...); Label labels them all; Colour... (31.12.26)
+    colours them all, every atom of each residue and its bonds (as
+    Render > Set Colours' Zone does), in a colour chosen from the colour
+    chooser (which starts at the colour last chosen, yellow at first). A
+    right click on a highlighted residue pops up a menu, Label and
+    Colour..., for the match it is in alone (where matches overlap, as
+    SS's do in SSS, the first). (src/mogli/sequence.c,
+    src/gtk/mog_seq.c; the menu's ticks, LxSubmenuAddTick(), mog_gtk.c.
+    Script commands: "sequence" lists the rows, their ticks and what is
+    highlighted; "motif TEXT", "seqclick ROW I", "seqtip ROW I",
+    "seqlabel", "seqcolour", "seqmenu ROW I label|colour" (SEQMENU: the
+    match's row and first residue, or none), "seqpng FILE", "close
+    sequence". ctest mog_gtk.)
   - The Escape key cancels picking atoms. With Calculate > Distance,
     Angle or Torsion ticked, it drops the atoms picked so far and
     unticks it. While MoGLi waits for atoms to be clicked (Modify >

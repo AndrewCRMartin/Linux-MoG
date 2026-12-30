@@ -1951,9 +1951,10 @@ res() { grep '^RESULTS: \(open\|closed\)' pop.out | sed -n "${1}p"; }
 
 # Display > Window > Sequence (30.12.26): each protein chain shown a
 # row of 1-letter codes, named at the left, ticked over its residues
-# numbered 10, 20, ... (as read: not 100A, none where 110 is missing);
-# no water. As big as the results window at first: too small for the
-# rows either way, so both scroll bars. Motif Search lights each run
+# numbered 10, 20, ... (as read: none where 110 is missing) and, with no
+# number, over those with an insertion code (100A); no water. As wide
+# as the results window at first, and high enough for two rows (31.12.26)
+# but not three, nor chain A's length: both scroll bars. Motif Search lights each run
 # matching (S, then SAS); a residue's tooltip is its label; a click on
 # one, or Label (the SAS runs, 90 residues), labels them in the
 # display. Ticked while open; unticked by its close button, and
@@ -1972,6 +1973,9 @@ awk 'BEGIN {
              10, 0);
    printf("HETATM  127  O   HOH B 201    %8.3f%8.3f%8.3f  1.00  0.00\n",
           0, 20, 0);
+   for(i = 1; i <= 3; i++)
+      printf("ATOM  %5d  CA  GLY C%4d    %8.3f%8.3f%8.3f  1.00  0.00\n",
+             127 + i, i, i * 3.8, 30, 0);
    print "END" }' > seq.pdb
 seqA=$(for k in $(seq 30); do printf SASG; done)
 printf 'NOHIDELABELS\n' > seq.def
@@ -1984,11 +1988,12 @@ printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Display/Window/Sequence' 'sequence' 'menus' 'quit 0' > seq.txt
 prun seq.txt > seq.out || fail "Sequence window run"
 sq() { grep "^$1" seq.out | sed -n "${2}p"; }
-sq 'SEQUENCE: open' 1 | grep -q '^SEQUENCE: open [0-9]* 100 hscroll 1 vscroll 1$' &&
+sq 'SEQUENCE: open' 1 | grep -q '^SEQUENCE: open [0-9]* [0-9]* hscroll 1 vscroll 1 rows 2$' &&
+   [ "$(sq 'SEQUENCE: C ' 1)" = "SEQUENCE: C GGG" ] &&
    [ "$(sq 'SEQUENCE: A ' 1)" = "SEQUENCE: A $seqA" ] &&
    [ "$(sq 'SEQUENCE: B ' 1)" = "SEQUENCE: B ACDEFG" ] &&
    [ "$(sq 'SEQTICKS: A' 1)" = "SEQTICKS: A $(seq -s ' ' 10 10 120)" ] &&
-   [ "$(sq 'SEQTICKS: B' 1)" = "SEQTICKS: B 100" ] ||
+   [ "$(sq 'SEQTICKS: B' 1)" = "SEQTICKS: B 100 [100A]" ] ||
    fail "Sequence window: the rows: $(grep '^SEQ[UT]' seq.out | head -4 | tr '\n' '|')"
 [ "$(sq 'SEQLIT: A' 1)" = "SEQLIT: A $(printf '.%.0s' $(seq 120))" ] &&
    [ "$(sq 'SEQLIT: A' 2)" = "SEQLIT: A $(for k in $(seq 60); do printf '^.'; done)" ] &&
@@ -2021,7 +2026,7 @@ printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
    'quit 0' > seqc.txt
 AMIGA_ASSIGN_MOG=$PWD/seqcpk prun seqc.txt > seqc.out ||
    fail "Sequence window: Colour run"
-want=$(for k in $(seq 127); do
+want=$(for k in $(seq 130); do
           case $k in 5|6|7) printf 'FF0000 ';; 122|123) printf '0000FF ';;
                      *) printf '00FF00 ';; esac; done)
 got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
