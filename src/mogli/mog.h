@@ -204,6 +204,12 @@ void LxLabelFontApply(void);   /* the screen text: labelfont, labelsize  */
 /* Linux: an atom's label hidden while the atom is (Display > Labels >
    Style; TRUE at first: labelstyle.c; 30.12.26 By: CLAUDE)           */
 extern int gLabelHide;
+/* Linux: Display > Window > Sequence (sequence.c; 30.12.26 By:
+   CLAUDE): opened, closed, its rows as the atoms are now
+*/
+void LxSequenceWindow(void);
+void LxSequenceClose(void);
+void LxSequenceRefresh(void);
 void LxLabelAnchor(int j);     /* atom j's label drawn next            */
 /* The label fonts (labelstyle.c): a PostScript name's family and
    style; the name of one; the families' and styles' names (NULL after

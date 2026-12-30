@@ -224,7 +224,8 @@ target_link_libraries(bioplib PUBLIC m)
 # ---------------------------------------------------------------------
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 pkg_check_modules(GTKPRINT REQUIRED IMPORTED_TARGET gtk+-unix-print-3.0)
-add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c gtk/mog_print.c)
+add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c gtk/mog_print.c
+            gtk/mog_seq.c)
 target_include_directories(moggtk PRIVATE ${SHIM_INC_DIR} PUBLIC gtk)
 target_compile_options(moggtk PRIVATE -Wall -Wextra)
 target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY
@@ -280,6 +281,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/atomsel.c
     ${MOG_SRC_DIR}/pdfplot.c
     ${MOG_SRC_DIR}/atomlabel.c
+    ${MOG_SRC_DIR}/sequence.c
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
     ${MOG_SRC_DIR}/labelstyle.c

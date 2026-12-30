@@ -1011,10 +1011,17 @@ OpenDisplay(void)
       after Recentre (recentre.c; 29.12.26 By: CLAUDE)
    */
    lx_menu_add(MENU_DISPLAY,"Set View","Reset View",LxResetView);
-   /* Display > Popout Results: Calculate's results in a window of
-      their own (mog_gtk.c's LxResult(); 29.12.26 By: CLAUDE)
+   /* Display > Window > Results (Display > Popout Results before
+      30.12.26): Calculate's results in a window of their own
+      (mog_gtk.c's LxResult(); 29.12.26 By: CLAUDE); Display > Window >
+      Sequence: the protein chains' sequences (sequence.c; 30.12.26
+      By: CLAUDE). Each ticked while its window is open
    */
-   lx_menu_add(MENU_DISPLAY,NULL,"Popout Results",LxPopoutResults);
+   lx_menu_add(MENU_DISPLAY,NULL,"Window",NULL);
+   LxSubmenuAddTick(MENU_DISPLAY,"Window",NULL,"Results",
+                    LxPopoutResults,LxResultsClose);
+   LxSubmenuAddTick(MENU_DISPLAY,"Window",NULL,"Sequence",
+                    LxSequenceWindow,LxSequenceClose);
    /* Render > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       before Atom Selection (ballstick.c; Display before 28.12.26

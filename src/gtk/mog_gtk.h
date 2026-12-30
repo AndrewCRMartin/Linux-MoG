@@ -159,11 +159,41 @@ void             lx_status(const char *text);
    (29.12.26 By: CLAUDE) */
 void             LxStatusUntilPress(const char *text);
 /* Results (Calculate > Distance and the like; 29.12.26 By: CLAUDE):
-   to Display > Popout Results' window while it is open (TRUE), else a
-   line to the status bar (FALSE); the window opened, or brought to the
-   front */
+   to Display > Window > Results' window while it is open (TRUE), else
+   a line to the status bar (FALSE); the window opened, or brought to
+   the front; closed; its size when it opens (30.12.26)
+*/
 int              LxResult(const char *text);
 void             LxPopoutResults(void);
+void             LxResultsClose(void);
+void             LxResultsInitialSize(int *width, int *height);
+/* Display > Window > Sequence's window (mog_seq.c; 30.12.26 By:
+   CLAUDE): each protein chain shown a row of 1-letter codes, with its
+   name at the left and ticks over residue numbers ending 0; a motif
+   search, whose matches are highlighted, and Label. MoGLi gives the
+   rows (LxSeqSet(), copied) and says what a residue's tooltip is and
+   how residues are labelled (LXSEQCALLS: by row and residue index)
+*/
+typedef struct
+{
+   const char *name;              /* the chain's label at the left     */
+   int         nres;              /* its residues, N- to C-terminus    */
+   const char *code;              /* their 1-letter codes              */
+   const int  *resnum;            /* their residue numbers             */
+   const char *insert;            /* insertion codes (' ': none)       */
+}  LXSEQROW;
+typedef struct
+{
+   void (*tip)(int row, int res, char *text, int size);
+   void (*label)(const int *rows, const int *residues, int n);
+   void (*closed)(void);          /* the window closed (not by close)  */
+}  LXSEQCALLS;
+int              LxBusy(void);     /* inside an operation (30.12.26)   */
+void             LxSeqOpen(const LXSEQCALLS *calls);
+void             LxSeqClose(void);
+int              LxSeqIsOpen(void);
+void             LxSeqSet(const LXSEQROW *rows, int nrow);
+int              LxSeqScript(const char *cmd, const char *arg);
 /* The OpenGL display (mog_gl.c), which draws the molecule; the
  * rastport calls draw only what goes over it (labels, text). The
  * scene: GL_LINES, each vertex the atom a (its h, MoGLi's ENTRY h), or,
@@ -428,6 +458,14 @@ void             lx_menu_add(int menu, const char *before, const char *label,
 void             lx_submenu_add(int menu, const char *item,
                                 const char *before, const char *label,
                                 void (*fn)(void));
+/* A ticked item there for a window: open() when ticked, close() when
+   unticked; LxMenuTickFor() ticks it as the window is (30.12.26)
+*/
+void             LxSubmenuAddTick(int menu, const char *item,
+                                  const char *before, const char *label,
+                                  void (*open)(void),
+                                  void (*close)(void));
+void             LxMenuTickFor(void (*open)(void), int on);
 /* Hide menu number menu's item labelled label (the Amiga's item
  * numbers stay as they were) */
 void             lx_menu_remove(int menu, const char *label);

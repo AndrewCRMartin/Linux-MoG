@@ -111,6 +111,8 @@ static void script_until_answer(void);
 static int  script_live = 0;
 static void script_command(char *line);
 static void shot(GtkWidget *w, const char *file);
+static int  menuPosition(GtkWidget *shell, const char *before);
+static void tickToggled(GtkCheckMenuItem *item, gpointer data);
 
 /* ================================================================ */
 /* Start-up                                                          */
@@ -981,6 +983,22 @@ void lx_busy(int on)
    else if(busy > 0) busy--;
 }
 
+/************************************************************************/
+/*>int LxBusy(void)
+   ----------------
+*//**
+
+   \return                 TRUE while MoGLi is inside an operation (a
+                           menu item's, say): a window of its own
+                           (mog_seq.c) then does nothing to the display
+
+-  30.12.26 Original   By: CLAUDE
+*/
+int LxBusy(void)
+{
+   return(busy > 0);
+}
+
 static gboolean resized_idle(gpointer data)
 {
    (void)data;
@@ -1142,18 +1160,27 @@ static void on_extra_item(GtkMenuItem *mi, gpointer data)
    busy--;
 }
 
-static GtkWidget *menu_insert(GtkWidget *shell, const char *before,
-                              const char *label, void (*fn)(void))
+/* Where in shell an item goes before the item labelled before (-1: at
+   the end; 30.12.26 By: CLAUDE, from menu_insert())
+*/
+static int menuPosition(GtkWidget *shell, const char *before)
 {
-   GtkWidget *mi;
-   GList     *kids, *l;
-   int        pos = -1, i;
+   GList *kids, *l;
+   int    pos = -1, i;
    kids  = gtk_container_get_children(GTK_CONTAINER(shell));
    for(l = kids, i = 0; l; l = l->next, i++)
       if(before && !strcmp(gtk_menu_item_get_label(l->data) ?
                            gtk_menu_item_get_label(l->data) : "", before))
          pos = i;
    g_list_free(kids);
+   return(pos);
+}
+
+static GtkWidget *menu_insert(GtkWidget *shell, const char *before,
+                              const char *label, void (*fn)(void))
+{
+   GtkWidget *mi;
+   int        pos = menuPosition(shell, before);
    mi = gtk_menu_item_new_with_label(label);
    if(fn)
       g_signal_connect(mi, "activate", G_CALLBACK(on_extra_item),
@@ -1183,6 +1210,126 @@ void lx_submenu_add(int menu, const char *item, const char *before,
                    item);
    sub = it ? gtk_menu_item_get_submenu(GTK_MENU_ITEM(it)) : NULL;
    if(sub) menu_insert(sub, before, label, fn);
+}
+
+/* LxSubmenuAddTick()'s items: what each opens and closes, its widget
+   and its "toggled" handler (30.12.26 By: CLAUDE)
+*/
+#define LX_MAXTICK 8
+typedef struct
+{
+   void     (*open)(void),
+            (*close)(void);
+   GtkWidget *item;
+   gulong     handler;
+}  LXTICK;
+static LXTICK sTick[LX_MAXTICK];
+static int    sNTick = 0;
+
+/************************************************************************/
+/*>static void tickToggled(GtkCheckMenuItem *item, gpointer data)
+   --------------------------------------------------------------
+*//**
+
+   \param[in]     item     A LxSubmenuAddTick() item, just ticked or
+                           unticked
+   \param[in]     data     Its index in sTick[]
+
+   Ticked: its window opened (open()); unticked: closed (close()).
+
+-  30.12.26 Original   By: CLAUDE
+*/
+static void tickToggled(GtkCheckMenuItem *item, gpointer data)
+{
+   LXTICK *tick = &sTick[GPOINTER_TO_INT(data)];
+
+   if(busy)                                /* not now: as it was       */
+   {
+      LxMenuTickFor(tick->open, !gtk_check_menu_item_get_active(item));
+      return;
+   }
+   busy++;
+   if(gtk_check_menu_item_get_active(item)) tick->open();
+   else                                     tick->close();
+   busy--;
+}
+
+/************************************************************************/
+/*>void LxSubmenuAddTick(int menu, const char *item, const char *before,
+                         const char *label, void (*open)(void),
+                         void (*close)(void))
+   ---------------------------------------------------------------------
+*//**
+
+   \param[in]     menu     A menu's number
+   \param[in]     item     Its item with a sub-menu (lx_menu_add()'s,
+                           fn NULL)
+   \param[in]     before   The sub-menu's item to go before (NULL: at
+                           the end)
+   \param[in]     label    The new item's label
+   \param[in]     open     Opens its window (or brings it to the front)
+   \param[in]     close    Closes it
+
+   A ticked item for a window (Display > Window > Results): choosing
+   it opens the window and ticks it, choosing it again closes the
+   window. The window's code unticks it when the window is closed
+   otherwise (LxMenuTickFor()).
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxSubmenuAddTick(int menu, const char *item, const char *before,
+                      const char *label, void (*open)(void),
+                      void (*close)(void))
+{
+   GtkWidget *it, *sub, *mi;
+
+   if(menu < 0 || menu >= MAXMENU || !menu_w[menu] ||
+      sNTick == LX_MAXTICK)
+   {
+      return;
+   }
+   sub = gtk_menu_item_get_submenu(GTK_MENU_ITEM(menu_w[menu]));
+   it  = find_item(sub, item);
+   sub = it ? gtk_menu_item_get_submenu(GTK_MENU_ITEM(it)) : NULL;
+   if(!sub) return;
+   mi = gtk_check_menu_item_new_with_label(label);
+   sTick[sNTick].open    = open;
+   sTick[sNTick].close   = close;
+   sTick[sNTick].item    = mi;
+   sTick[sNTick].handler = g_signal_connect(mi, "toggled",
+                                            G_CALLBACK(tickToggled),
+                                            GINT_TO_POINTER(sNTick));
+   sNTick++;
+   gtk_menu_shell_insert(GTK_MENU_SHELL(sub), mi,
+                         menuPosition(sub, before));
+   gtk_widget_show(mi);
+}
+
+/************************************************************************/
+/*>void LxMenuTickFor(void (*open)(void), int on)
+   ----------------------------------------------
+*//**
+
+   \param[in]     open     A LxSubmenuAddTick() item's open function
+   \param[in]     on       Ticked (its window open) or not
+
+   The item ticked or unticked, as its window is, opening or closing
+   nothing.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxMenuTickFor(void (*open)(void), int on)
+{
+   int i;
+
+   for(i = 0; i < sNTick; i++)
+   {
+      if(sTick[i].open != open) continue;
+      g_signal_handler_block(sTick[i].item, sTick[i].handler);
+      gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(sTick[i].item),
+                                     on);
+      g_signal_handler_unblock(sTick[i].item, sTick[i].handler);
+   }
 }
 
 void lx_menu_remove(int menu, const char *label)
@@ -2952,8 +3099,9 @@ void LxStatusUntilPress(const char *text)
 }
 
 /************************************************************************/
-/* Display > Popout Results (29.12.26 By: CLAUDE): a window of results,
-   each a line, at most LX_RESULT_LINES of them
+/* Display > Window > Results (Display > Popout Results before
+   30.12.26; 29.12.26 By: CLAUDE): a window of results, each a line,
+   at most LX_RESULT_LINES of them
 */
 #define LX_RESULT_LINES  1000
 #define LX_RESULT_HEIGHT 100         /* the window's height at first   */
@@ -2972,9 +3120,11 @@ static int        sResultCount = 0;  /* lines in it                    */
    \param[in]     data     Unused
    \return                 FALSE: the window goes
 
-   Its close button: results go to the status bar again.
+   Its close button: results go to the status bar again; Display >
+   Window > Results is unticked.
 
 -  29.12.26 Original   By: CLAUDE
+-  30.12.26 Display > Window > Results unticked
 */
 static gboolean resultsClosed(GtkWidget *widget, GdkEvent *event,
                               gpointer data)
@@ -2983,7 +3133,49 @@ static gboolean resultsClosed(GtkWidget *widget, GdkEvent *event,
    sResultWin   = NULL;
    sResultView  = NULL;
    sResultCount = 0;
+   LxMenuTickFor(LxPopoutResults, FALSE);
    return(FALSE);
+}
+
+/************************************************************************/
+/*>void LxResultsClose(void)
+   -------------------------
+*//**
+
+   The results window closed (Display > Window > Results unticked),
+   as its close button closes it.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxResultsClose(void)
+{
+   GtkWidget *gone = sResultWin;
+
+   if(!gone) return;
+   resultsClosed(gone, NULL, NULL);
+   gtk_widget_destroy(gone);
+}
+
+/************************************************************************/
+/*>void LxResultsInitialSize(int *width, int *height)
+   --------------------------------------------------
+*//**
+
+   \param[out]    width    The results window's width when it opens:
+                           MoGLi's window's
+   \param[out]    height   Its height (LX_RESULT_HEIGHT)
+
+   For the sequence window too (mog_seq.c), which opens as big.
+
+-  30.12.26 Original   By: CLAUDE
+*/
+void LxResultsInitialSize(int *width, int *height)
+{
+   int mainHeight;
+
+   *width  = 800;
+   *height = LX_RESULT_HEIGHT;
+   if(win) gtk_window_get_size(GTK_WINDOW(win), width, &mainHeight);
 }
 
 /************************************************************************/
@@ -2991,29 +3183,30 @@ static gboolean resultsClosed(GtkWidget *widget, GdkEvent *event,
    --------------------------
 *//**
 
-   Display > Popout Results: a window (resizable; as wide as MoGLi's,
-   LX_RESULT_HEIGHT high at first) in which results (LxResult()) are
-   listed from now on, the last at the bottom, with a scroll bar; it is
-   brought to the front if it is open already. Closing it sends them to
-   the status bar again.
+   Display > Window > Results: a window (resizable; as wide as
+   MoGLi's, LX_RESULT_HEIGHT high at first) in which results
+   (LxResult()) are listed from now on, the last at the bottom, with a
+   scroll bar; it is brought to the front if it is open already, and
+   the menu item ticked. Closing it sends them to the status bar again.
 
 -  29.12.26 Original   By: CLAUDE
+-  30.12.26 Display > Window > Results, ticked
 */
 void LxPopoutResults(void)
 {
    GtkWidget *scroll;
-   int        width = 800, height;
+   int        width, height;
 
+   LxMenuTickFor(LxPopoutResults, TRUE);
    if(sResultWin)
    {
       gtk_window_present(GTK_WINDOW(sResultWin));
       return;
    }
-   if(win) gtk_window_get_size(GTK_WINDOW(win), &width, &height);
+   LxResultsInitialSize(&width, &height);
    sResultWin = gtk_window_new(GTK_WINDOW_TOPLEVEL);
    gtk_window_set_title(GTK_WINDOW(sResultWin), "MoGLi Results");
-   gtk_window_set_default_size(GTK_WINDOW(sResultWin), width,
-                               LX_RESULT_HEIGHT);
+   gtk_window_set_default_size(GTK_WINDOW(sResultWin), width, height);
    if(win) gtk_window_set_transient_for(GTK_WINDOW(sResultWin),
                                         GTK_WINDOW(win));
    LxRememberPlace(sResultWin);                            /* 29.12.26 */
@@ -3085,7 +3278,7 @@ static void resultsAdd(const char *text)
                            FALSE if to the status bar (or nowhere, for
                            more than one line: the caller shows it)
 
-   To the results window (Display > Popout Results) if it is open; else
+   To the results window (Display > Window > Results) if it is open; else
    a line to the status bar, until a mouse button is pressed
    (LxStatusUntilPress()). For test scripts, "RESULT: window|status:
    text", a line each.
@@ -6137,6 +6330,9 @@ int lx_image_save(const char *file)
  *                          MoGLi's window's width, then RESULTS: and
  *                          each line
  *   close results          close the results window (its close button)
+ *   sequence, motif, seqclick, seqtip, seqlabel, seqpng, close sequence:
+ *                          the sequence window's (mog_seq.c's
+ *                          LxSeqScript())
  *   key ACCEL              press a key, as gtk_accelerator_parse() names
  *                          it ("<Control>q"): the menus' shortcuts;
  *                          "key Escape" (and the waits before it) also
@@ -6399,14 +6595,9 @@ static void script_command(char *line)
       frame_png = g_strdup(arg);
    }
    else if(!strcmp(cmd, "close") && !strcmp(arg, "results"))
-   {
-      if(sResultWin)
-      {
-         GtkWidget *gone = sResultWin;
-         resultsClosed(gone, NULL, NULL);
-         gtk_widget_destroy(gone);
-      }
-   }
+      LxResultsClose();
+   else if(LxSeqScript(cmd, arg))           /* mog_seq.c's (30.12.26)  */
+      ;
    else if(!strcmp(cmd, "close"))
       on_delete(win, NULL, NULL);
    else if(!strcmp(cmd, "results"))

@@ -636,8 +636,8 @@ panel's and status bar's colour).
   - Requesters with Apply (Render > Settings, Surface, Display >
     Labels > Style) stay open when it is pressed: they were closed and
     opened again (29.12.26). Every requester and popup window (the
-    message and file requesters, the colour chooser, Popout Results,
-    the print requester) opens where the last one of its title was
+    message and file requesters, the colour chooser, the Results and
+    Sequence windows, the print requester) opens where the last one of its title was
     left, if one has been opened this session; else over the main
     window, as before. (LxRememberPlace() in src/gtk/mog_gtk.c: by the
     title; X11 alone: Wayland does not let a program place a window.)
@@ -765,9 +765,12 @@ panel's and status bar's colour).
     runs of spaces). A result stays there until a mouse button is
     next pressed; then the measurement's instructions ("click on 1
     more atom") come back with the next click.
-  - Display > Popout Results opens a window of its own (resizable; as
-    wide as MoGLi's window, 100 pixels high at first) in which results
-    are listed instead, the newest at the bottom, with a scroll bar;
+  - Display > Window > Results (Display > Popout Results before
+    30.12.26; ticked while the window is open, unticked when it is
+    closed; unticking it closes it) opens a window of its own
+    (resizable; as wide as MoGLi's window, 100 pixels high at first)
+    in which results are listed instead, the newest at the bottom,
+    with a scroll bar;
     the last 1000 lines are kept. Calculate > View's rotation matrix
     goes there too (without the window, it is a requester, as before).
     The instructions stay in the status bar. Closing the window sends
@@ -776,6 +779,27 @@ panel's and status bar's colour).
     src/gtk/mog_gtk.c. A test script prints each result, "RESULT:
     status|window: text"; "results" lists the window, "close results"
     closes it. ctest mog_gtk.)
+  - Display > Window > Sequence (30.12.26; ticked while open, like
+    Results) opens a window, resizable and as big as the Results
+    window opens, with a row for each protein chain shown: its amino
+    acids in 1-letter code, N- to C-terminus as read, with the
+    chain's name ("-" for none) at the left, which stays there as the
+    row scrolls. A residue is in it if any of its atoms is shown (not
+    hidden by Atom Selection, Waters or Set Style); the rows change
+    as that does. Above each row a small tick and number mark each
+    residue whose number, as read, ends in 0 (none for 100A, and none
+    for 110 if the chain skips it). Scroll bars appear when the rows
+    do not fit either way. Hovering over a residue shows its label
+    ("HIS L215A"); clicking on it labels the residue in the display
+    (as Display > Labels > All residues does, on its CA). At the top,
+    Motif Search: as each letter is typed, every run of residues
+    matching what is typed (any case) is highlighted (S, then SA,
+    SAS ...); Label labels them all. (src/mogli/sequence.c,
+    src/gtk/mog_seq.c; the menu's ticks, LxSubmenuAddTick(),
+    mog_gtk.c. Script commands: "sequence" lists the rows, their
+    ticks and what is highlighted; "motif TEXT", "seqclick ROW I",
+    "seqtip ROW I", "seqlabel", "seqpng FILE", "close sequence".
+    ctest mog_gtk.)
   - The Escape key cancels picking atoms. With Calculate > Distance,
     Angle or Torsion ticked, it drops the atoms picked so far and
     unticks it. While MoGLi waits for atoms to be clicked (Modify >

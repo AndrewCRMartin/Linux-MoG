@@ -258,6 +258,8 @@ RefreshDisplay(int flag)
 #endif
 
    LxGLBake();            /* OpenGL: the atoms given the view */
+   /* Linux: the sequence window, if open (30.12.26 By: CLAUDE)        */
+   LxSequenceRefresh();
    if(flag) Erase(rp1);
    if(NAtom)
    {

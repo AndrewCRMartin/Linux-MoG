@@ -1909,24 +1909,25 @@ grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
 [ "$(cat measure.ticks)" = "MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [x] MENU: Calculate/Distance [ ] MENU: Calculate/Angle [ ] MENU: Calculate/Torsion [ ] " ] ||
    { cat measure.ticks; fail "Calculate ticks"; }
 
-# Display > Popout Results: a window as wide as MoGLi's, 100 high, in
-# which Calculate's results are listed (Distance, Calculate > View's
-# matrix too) while the status bar keeps the instructions; closed, the
-# results go to the status bar again; at most 1000 lines kept (1003
-# Coordinates clicks: the first 3 gone)
+# Display > Window > Results (Popout Results before 30.12.26): a
+# window as wide as MoGLi's, 100 high, in which Calculate's results are
+# listed (Distance, Calculate > View's matrix too) while the status bar
+# keeps the instructions; closed, the results go to the status bar
+# again; at most 1000 lines kept (1003 Coordinates clicks: the first 3
+# gone). Ticked while it is open
 {
    printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
-      'results' 'menu Display/Popout Results' 'results' \
+      'results' 'menu Display/Window/Results' 'results' 'menus' \
       'menu Calculate/Distance' 'click 114 31' 'click 113 63' 'status' \
       'menu Calculate/Distance' 'menu Calculate/View' 'results' \
-      'close results' 'results' \
+      'close results' 'results' 'menus' \
       'menu Calculate/Distance' 'click 114 31' 'click 113 63' 'status' \
-      'menu Calculate/Distance' 'menu Display/Popout Results' \
+      'menu Calculate/Distance' 'menu Display/Window/Results' \
       'menu Calculate/Coordinates'
    for k in $(seq 1003); do echo 'click 114 31'; done
    printf '%s\n' 'results' 'quit 0'
 } > pop.txt
-prun pop.txt > pop.out || fail "Popout Results run"
+prun pop.txt > pop.out || fail "Results window run"
 res() { grep '^RESULTS: \(open\|closed\)' pop.out | sed -n "${1}p"; }
 [ "$(res 1)" = "RESULTS: closed" ] &&
    res 2 | grep -q '^RESULTS: open \([0-9]*\) 100 0 main \1$' &&
@@ -1943,7 +1944,68 @@ res() { grep '^RESULTS: \(open\|closed\)' pop.out | sed -n "${1}p"; }
    grep '^STATUS:' pop.out | sed -n 2p | grep -q ' Distance: [0-9.]*Å$' ||
    fail "Popout Results: the status bar: $(grep '^STATUS:' pop.out | tr '\n' '|')"
 [ "$(grep -c '^RESULTS: .* Coordinates: ' pop.out)" = 1000 ] ||
-   fail "Popout Results: not 1000 lines kept"
+   fail "Results window: not 1000 lines kept"
+[ "$(grep '^MENU: Display/Window/Results' pop.out | tr '\n' '|')" = \
+  "MENU: Display/Window/Results [x]|MENU: Display/Window/Results [ ]|" ] ||
+   fail "Results window: not ticked while open: $(grep '^MENU: Display/Window/Results' pop.out | tr '\n' '|')"
+
+# Display > Window > Sequence (30.12.26): each protein chain shown a
+# row of 1-letter codes, named at the left, ticked over its residues
+# numbered 10, 20, ... (as read: not 100A, none where 110 is missing);
+# no water. As big as the results window at first: too small for the
+# rows either way, so both scroll bars. Motif Search lights each run
+# matching (S, then SAS); a residue's tooltip is its label; a click on
+# one, or Label (the SAS runs, 90 residues), labels them in the
+# display. Ticked while open; unticked by its close button, and
+# closed by choosing it again
+awk 'BEGIN {
+   split("SER ALA SER GLY", a, " ");
+   for(i = 1; i <= 120; i++)
+      printf("ATOM  %5d  CA  %s A%4d    %8.3f%8.3f%8.3f  1.00  0.00\n",
+             i, a[(i - 1) % 4 + 1], i, i * 3.8, 0, 0);
+   split("ALA CYS ASP GLU PHE GLY", b, " ");
+   split("98 99 100 100 101 105", n, " ");
+   split("  _ _ _ A _ _", c, " ");
+   for(i = 1; i <= 6; i++)
+      printf("ATOM  %5d  CA  %s B%4d%s   %8.3f%8.3f%8.3f  1.00  0.00\n",
+             120 + i, b[i], n[i], c[i] == "_" ? " " : c[i], i * 3.8,
+             10, 0);
+   printf("HETATM  127  O   HOH B 201    %8.3f%8.3f%8.3f  1.00  0.00\n",
+          0, 20, 0);
+   print "END" }' > seq.pdb
+seqA=$(for k in $(seq 30); do printf SASG; done)
+printf 'NOHIDELABELS\n' > seq.def
+printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file seq.def' 'menu Macros/Run' 'menu Display/Window/Sequence' \
+   'menus' 'sequence' 'motif S' 'sequence' 'motif SAS' 'sequence' \
+   'seqtip 1 3' 'seqtip 0 9' 'png sq0.png' 'seqclick 1 2' 'png sq1.png' \
+   'seqlabel' 'png sq2.png' 'close sequence' 'menus' 'sequence' \
+   'menu Display/Window/Sequence' 'sequence' \
+   'menu Display/Window/Sequence' 'sequence' 'menus' 'quit 0' > seq.txt
+prun seq.txt > seq.out || fail "Sequence window run"
+sq() { grep "^$1" seq.out | sed -n "${2}p"; }
+sq 'SEQUENCE: open' 1 | grep -q '^SEQUENCE: open [0-9]* 100 hscroll 1 vscroll 1$' &&
+   [ "$(sq 'SEQUENCE: A ' 1)" = "SEQUENCE: A $seqA" ] &&
+   [ "$(sq 'SEQUENCE: B ' 1)" = "SEQUENCE: B ACDEFG" ] &&
+   [ "$(sq 'SEQTICKS: A' 1)" = "SEQTICKS: A $(seq -s ' ' 10 10 120)" ] &&
+   [ "$(sq 'SEQTICKS: B' 1)" = "SEQTICKS: B 100" ] ||
+   fail "Sequence window: the rows: $(grep '^SEQ[UT]' seq.out | head -4 | tr '\n' '|')"
+[ "$(sq 'SEQLIT: A' 1)" = "SEQLIT: A $(printf '.%.0s' $(seq 120))" ] &&
+   [ "$(sq 'SEQLIT: A' 2)" = "SEQLIT: A $(for k in $(seq 60); do printf '^.'; done)" ] &&
+   [ "$(sq 'SEQLIT: A' 3)" = "SEQLIT: A $(for k in $(seq 30); do printf '^^^.'; done)" ] &&
+   [ "$(sq 'SEQLIT: B' 3)" = "SEQLIT: B ......" ] ||
+   fail "Sequence window: Motif Search: $(grep '^SEQLIT: A' seq.out | cut -c1-30 | tr '\n' '|')"
+[ "$(grep '^SEQTIP:' seq.out | tr '\n' '|')" = \
+  "SEQTIP: GLU B100A|SEQTIP: ALA A10|" ] ||
+   fail "Sequence window: tooltips: $(grep '^SEQTIP:' seq.out | tr '\n' '|')"
+[ "$(diff sq0.png sq1.png)" -gt 50 ] &&
+   [ "$(diff sq1.png sq2.png)" -gt "$(diff sq0.png sq1.png)" ] ||
+   fail "Sequence window: labels: click $(diff sq0.png sq1.png), Label $(diff sq1.png sq2.png) pixels"
+[ "$(grep '^MENU: Display/Window/Sequence' seq.out | tr '\n' '|')" = \
+  "MENU: Display/Window/Sequence [x]|MENU: Display/Window/Sequence [ ]|MENU: Display/Window/Sequence [ ]|" ] &&
+   [ "$(grep -c '^SEQUENCE: closed' seq.out)" = 2 ] ||
+   fail "Sequence window: ticks or closing: $(grep '^MENU: Display/Window/Sequence\|^SEQUENCE: [oc]' seq.out | tr '\n' '|')"
+rm -f seq.pdb seq.def seq.txt seq.out sq0.png sq1.png sq2.png
 rm -f pop.txt pop.out
 
 # A click on an atom labels it; a second click on it takes the label
