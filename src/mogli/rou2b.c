@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou2b.c
 
-   \version    V1.2.1
+   \version    V1.3.0
    \date       31.12.26
    \brief      Scaling and display routines
 
@@ -54,6 +54,8 @@
 -  V1.2.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
                       By: CLAUDE
+-  V1.3.0    31.12.26 HPGL plot cut by the slab (lxSlabCut()), as the
+                      display is   By: CLAUDE
 
 *************************************************************************/
 
@@ -76,6 +78,7 @@
 /* Prototypes
 */
 static void hpglTraces(void);
+static int lxSlabCut(int a, int b, REAL end[4]);
 
 /************************************************************************/
 /*>int CalcCofG(void)
@@ -1035,27 +1038,87 @@ int ScaleForPlot(void)
 }
 
 /************************************************************************/
+/*>static int lxSlabCut(int a, int b, REAL end[4])
+   -----------------------------------------------
+*//**
+
+   \param[in]     a        An atom (index into mol[])
+   \param[in]     b        Another, the line's other end
+   \param[out]    end      The part of the line a-b inside the slab, in
+                           the plot (PSx, PSy of its ends: a's end
+                           first)
+   \return                 FALSE if none of it is (it is not drawn)
+
+   Linux: the panel's slab (slab.c) cuts the plot's lines as the display
+   cuts them: each at the depths LxSlabDepth() in front of and behind
+   the display's centre (LxGLDepth()), its depth changing along it as
+   its ends' do; the whole line with no slab.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int lxSlabCut(int a, int b, REAL end[4])
+{
+   double slab = LxSlabDepth(),
+          za   = LxGLDepth(a),
+          zb   = LxGLDepth(b),
+          from = 0.0,
+          to   = 1.0,
+          t1, t2, swap;
+
+   if(slab > 0.0)
+   {
+      if(za == zb)
+      {
+         if(fabs(za) > slab) return(FALSE);
+      }
+      else
+      {
+         t1 = ( slab - za) / (zb - za);
+         t2 = (-slab - za) / (zb - za);
+         if(t1 > t2)
+         {
+            swap = t1;
+            t1   = t2;
+            t2   = swap;
+         }
+         if(t1 > from) from = t1;
+         if(t2 < to)   to   = t2;
+         if(from > to) return(FALSE);
+      }
+   }
+   end[0] = mol[a].PSx + from * (mol[b].PSx - mol[a].PSx);
+   end[1] = mol[a].PSy + from * (mol[b].PSy - mol[a].PSy);
+   end[2] = mol[a].PSx + to   * (mol[b].PSx - mol[a].PSx);
+   end[3] = mol[a].PSy + to   * (mol[b].PSy - mol[a].PSy);
+   return(TRUE);
+}
+
+/************************************************************************/
 /*>static void hpglTraces(void)
    ----------------------------
 *//**
 
    Display > Set Style's CA traces in the HPGL plot: each CA shown
-   joined to the next (LxTraceNext()), clipped to the picture as the
-   bonds are, with the thinner pen if either is behind (depth cueing).
+   joined to the next (LxTraceNext()), clipped to the picture and the
+   slab as the bonds are, with the thinner pen if either is behind
+   (depth cueing).
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 Cut by the slab (lxSlabCut())   By: CLAUDE
 */
 static void hpglTraces(void)
 {
-   int j, i, x1, y1, x2, y2;
+   int  j, i, x1, y1, x2, y2;
+   REAL end[4];
 
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j) || (i = LxTraceNext(j)) < 0) continue;
-      x1 = (int)(100000.0 * mol[j].PSx);
-      y1 = (int)(100000.0 * mol[j].PSy);
-      x2 = (int)(100000.0 * mol[i].PSx);
-      y2 = (int)(100000.0 * mol[i].PSy);
+      if(!lxSlabCut(j, i, end)) continue;
+      x1 = (int)(100000.0 * end[0]);
+      y1 = (int)(100000.0 * end[1]);
+      x2 = (int)(100000.0 * end[2]);
+      y2 = (int)(100000.0 * end[3]);
       if(CSClip(&x1, &y1, &x2, &y2, 0, 0, 100000, 100000)) continue;
       HPGLPen((DepthCueFlag && (mol[j].z < 0.0 || mol[i].z < 0.0))
               ? 2 : 1);
@@ -1078,6 +1141,8 @@ static void hpglTraces(void)
 -  08.12.92 Added support for crosses on unlinked atoms (oops!).
 -  27.12.26 Linux: Set Style's CA traces (hpglTraces()) (By: CLAUDE)
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Linux: the slab cuts the bonds (lxSlabCut()); no cross or
+            label outside it   By: CLAUDE
 */
 int doHPGLPlot(void)
 {
@@ -1092,7 +1157,8 @@ int doHPGLPlot(void)
    REAL lastx = 99999.9,
          lasty = 99999.9,
          x1,   y1,
-         x2,   y2;
+         x2,   y2,
+         lxend[4];   /* Linux: a bond's part inside the slab           */
    char  string[20];
 
    HPGLInit();
@@ -1114,6 +1180,8 @@ int doHPGLPlot(void)
 
 
       if(mol[j].unlinked && LX_HIDE(j)) continue;
+      /* Linux: no cross outside the slab                              */
+      if(mol[j].unlinked && LxSlabbed(j)) continue;
       /* If unlinked draw a cross                                      */
       if(mol[j].unlinked)
       {
@@ -1182,11 +1250,18 @@ int doHPGLPlot(void)
                }
             }
 
+            /* Linux: the part of the bond inside the slab             */
+            if(!lxSlabCut(j, j+offset, lxend))
+            {
+               linknum++;
+               continue;
+            }
+
             /* We'll work to 5dp                                       */
-            x1i = (int)((REAL)100000.0 * mol[j].PSx);
-            y1i = (int)((REAL)100000.0 * mol[j].PSy);
-            x2i = (int)((REAL)100000.0 * mol[j+offset].PSx);
-            y2i = (int)((REAL)100000.0 * mol[j+offset].PSy);
+            x1i = (int)((REAL)100000.0 * lxend[0]);
+            y1i = (int)((REAL)100000.0 * lxend[1]);
+            x2i = (int)((REAL)100000.0 * lxend[2]);
+            y2i = (int)((REAL)100000.0 * lxend[3]);
 
             if(!CSClip(&x1i,&y1i,&x2i,&y2i, 0,0,100000,100000))
             {
@@ -1269,7 +1344,8 @@ int doHPGLPlot(void)
 
    for(j=0;j<NAtom;j++)
    {
-      if(mol[j].label && !LX_HIDE(j))
+      /* Linux: none outside the slab                                  */
+      if(mol[j].label && !LX_HIDE(j) && !LxSlabbed(j))
       {
          LxAtomLabel(j,string,sizeof(string));  /* with chain, insert  */
 

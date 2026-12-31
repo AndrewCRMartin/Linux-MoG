@@ -2039,6 +2039,33 @@ sys.exit(1 if bad else 0)
 EOS
 fi
 rm -f crp.pdb cpl.txt cpl.out cpc.ps cpm.ps cpp.pdf cpr.pdf ./*.ppm
+# The slab (SLAB 3, from a macro) in the plots (31.12.26): crambin in
+# Wireframe, its HPGL plot fewer lines than with none (the bonds cut
+# by the slab, as the display cuts them; none left out wholly, so some
+# still drawn); the Colour PostScript and the PDF pictures of the
+# display (the slab as OpenGL draws it)
+cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" slp.pdb
+printf 'SLAB 3\n' > slp.def
+printf '%s\n' 'file slp.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Wireframe' \
+   'file sla.hpgl' 'choice 0 4' 'dialog ok' 'menu File/Plot' \
+   'file slp.def' 'menu Macros/Run' \
+   'file slb.hpgl' 'choice 0 4' 'dialog ok' 'menu File/Plot' \
+   'file slc.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+   'file sld.pdf' 'choice 0 1' 'dialog ok' 'menu File/Plot' \
+   'quit 0' > slp.txt
+prun slp.txt > slp.out || fail "Slab plots run"
+whole=$(grep -o PD sla.hpgl | wc -l)
+cut=$(grep -o PD slb.hpgl | wc -l)
+[ "$cut" -gt 4 ] && [ "$cut" -lt $((whole / 2)) ] ||
+   fail "Slab, HPGL: $cut lines with SLAB 3, $whole with none"
+grep -qx '>> image' slc.ps ||
+   fail "Slab, Colour PostScript: not a picture of the display"
+if command -v gs >/dev/null; then
+   gs -q -dSAFER -dNODISPLAY -dNOPAUSE -dBATCH sld.pdf > /dev/null 2>&1 ||
+      fail "Slab, PDF: Ghostscript"
+fi
+rm -f slp.pdb slp.def slp.txt slp.out sla.hpgl slb.hpgl slc.ps sld.pdf
 # File > Plot > PostScript > Colour and > Black & White, and PDF, in
 # each of Display As's modes. Ball and Stick and CPK: shaded spheres
 # (psballs.c), which Ghostscript renders without error; Colour and PDF
