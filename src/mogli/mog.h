@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog.h
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       31.12.26
    \brief      Main include file
 
@@ -48,6 +48,8 @@
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.1.0    31.12.26 gPlotAtomOutlines   By: CLAUDE
 -  V1.2.0    31.12.26 gPlotBackground   By: CLAUDE
+-  V1.3.0    31.12.26 LxPlotPixels(), LxCartoonShown(), LxSurfaceShown()
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -260,6 +262,7 @@ extern int gPlotFit,
            gPlotBackground;
 void LxPlot(void);
 void LxPrintPlot(void);
+unsigned char *LxPlotPixels(int width, int height, int white);
 void LxLabelStyle(void);  /* Display > Labels > Style (labelstyle.c)   */
 void LxLabelFontApply(void);  /* the screen text: labelfont, labelsize */
 /* Linux: an atom's label hidden while the atom is (Display > Labels >
@@ -388,6 +391,7 @@ double LxCartoonExtent(int j);  /* how far the cartoon is in front of
                                    its CA (its label in front)
                                 */
 void   LxCartoonScene(void);
+int    LxCartoonShown(void);    /* any of it shown (31.12.26)          */
 /* A right click on the cartoon: a dot at each CA of the helix, strand
    or coil clicked (where a click labels it); a right click again, or
    any turn, move or zoom, takes them away (cartoon.c; 31.12.26)
@@ -460,6 +464,7 @@ double LxGLDepth(int j);
 */
 void   LxSurface(void);
 void   LxSurfaceScene(void);
+int    LxSurfaceShown(void);    /* one is shown (31.12.26)             */
 /* The bonds' cylinders: their radius (A), gStickRadius[], one for each
    of Ball and Stick's bonds (LX_STICK_BALL: mog.def's STICKRADIUS),
    Wireframe's (LX_STICK_WIRE: WIRERADIUS) and a CA backbone's

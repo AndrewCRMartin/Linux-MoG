@@ -1978,6 +1978,66 @@ sys.exit(1 if bad else 0)
 EOS
    rm -f bg.txt bg.out bgon.ps bgoff.pdf bgoff.ps ./*.ppm
 fi
+# The PDF and PostScript of what only OpenGL draws (31.12.26): with
+# crambin as a Cartoon, each plot a picture of the display (an image,
+# no spheres drawn): Colour PostScript in colour on the background
+# (black), Black & White in greys on white, the PDF on the background,
+# File > Print's on white paper; the cartoon (green) in each
+cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" crp.pdb
+printf '%s\n' 'file crp.pdb' 'menu File/Open/PDB File' 'wait' \
+   'menu Render/Display As/Cartoon' \
+   'file cpc.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+   'file cpm.ps' 'choice 0 3' 'dialog ok' 'menu File/Plot' \
+   'file cpp.pdf' 'choice 0 1' 'dialog ok' 'menu File/Plot' \
+   'file cpr.pdf' 'menu File/Print' 'wait' 'quit 0' > cpl.txt
+prun cpl.txt > cpl.out || fail "Cartoon plots run"
+grep -q '/DeviceRGB setcolorspace' cpc.ps && grep -qx '>> image' cpc.ps &&
+   ! grep -q shfill cpc.ps ||
+   fail "Cartoon, Colour PostScript: not a picture of the display"
+grep -q '/DeviceGray setcolorspace' cpm.ps && grep -qx '>> image' cpm.ps ||
+   fail "Cartoon, Black & White PostScript: not a grey picture"
+grep -qx 'PRINT: Print to File -> cpr.pdf' cpl.out ||
+   fail "Cartoon, Print: $(grep PRINT cpl.out)"
+if command -v gs >/dev/null; then
+   for f in cpc.ps cpm.ps cpp.pdf cpr.pdf; do
+      gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r36 \
+         -sOutputFile="$f.ppm" "$f" > /dev/null 2>&1 ||
+         fail "Cartoon plot, $f: Ghostscript"
+   done
+   python3 -I - <<'EOS' || fail "Cartoon plots: pictures"
+import sys
+def pixels(f):
+    d = open(f, 'rb').read()
+    head, n = [], 0
+    while len(head) < 4:
+        e = d.index(b'\n', n)
+        line = d[n:e]; n = e + 1
+        if not line.startswith(b'#'): head += line.split()
+    px = d[n:]
+    return [tuple(px[i:i + 3]) for i in range(0, len(px) - 2, 3)]
+bad = []
+for f, bg, grey in (('cpc.ps', 'black', False), ('cpm.ps', 'white', True),
+                    ('cpp.pdf', 'black', False),
+                    ('cpr.pdf', 'white', False)):
+    p = pixels(f + '.ppm')
+    green = sum(1 for r, g, b in p if g > r + 60 and g > b + 60)
+    black = sum(1 for q in p if q == (0, 0, 0))
+    if grey:
+        if any(r != g or g != b for r, g, b in p):
+            bad.append(f + ': not in greys')
+        if sum(1 for q in p if q[0] < 200) < 200:
+            bad.append(f + ': no cartoon')
+    elif green < 200:
+        bad.append('%s: no cartoon (%d green)' % (f, green))
+    if bg == 'black' and black < 5000:
+        bad.append(f + ': not on the black background')
+    if bg == 'white' and (p[0] != (255, 255, 255) or black > 2000):
+        bad.append(f + ': not on white paper')
+print('\n'.join(bad)) if bad else None
+sys.exit(1 if bad else 0)
+EOS
+fi
+rm -f crp.pdb cpl.txt cpl.out cpc.ps cpm.ps cpp.pdf cpr.pdf ./*.ppm
 # File > Plot > PostScript > Colour and > Black & White, and PDF, in
 # each of Display As's modes. Ball and Stick and CPK: shaded spheres
 # (psballs.c), which Ghostscript renders without error; Colour and PDF

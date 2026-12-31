@@ -352,6 +352,9 @@ target_include_directories(mogli PRIVATE ${MOG_SRC_DIR} ${ROUTINES_DIR}
 # Lua macros (luamacro.c)
 pkg_check_modules(LUA REQUIRED IMPORTED_TARGET lua)
 target_link_libraries(mogli PRIVATE PkgConfig::LUA)
+# zlib: the PDF and PostScript plots' pictures (pdfplot.c, 31.12.26)
+find_package(ZLIB REQUIRED)
+target_link_libraries(mogli PRIVATE ZLIB::ZLIB)
 # C11: keywords.c's table by keyword (designated initialisers)
 mog_c11(${MOG_SRC_DIR}/keywords.c)
 

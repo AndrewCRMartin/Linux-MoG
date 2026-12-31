@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       plot.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       31.12.26
    \brief      File > Plot's requester, and File > Print
 
@@ -59,6 +59,10 @@
      the screen; or else on white paper, a colour too light to see on
      white drawn black (LxColourPlot(), pdfplot.c). File > Print is
      always on white paper.
+   With a cartoon, worms, a surface or a slab, the PDF and PostScript
+   plots (and File > Print) are a picture of the display, drawn again
+   at the plot's size (LxPlotPixels(), as the PNG is), as OpenGL alone
+   can draw them (LxPicturePlot(), pdfplot.c).
    - The pixels, for PNG: as the window (its picture, as before), two
      or four times the window's, 1920 x 1080, 3840 x 2160, or Custom.
      Other than the window's, the picture is drawn again at that size
@@ -89,6 +93,8 @@
                       (gPlotAtomOutlines)   By: CLAUDE
 -  V1.2.0    31.12.26 The background colour, or not (gPlotBackground)
                       By: CLAUDE
+-  V1.3.0    31.12.26 LxPlotPixels(): the display drawn again for the
+                      PDF and PostScript plots' pictures   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -215,6 +221,8 @@ static void plotPage(void);
 static void pixelSize(int pixels, int *width, int *height);
 static void setDisplay(int width, int height);
 static int pngAtSize(char *file, int width, int height);
+static int renderAtSize(int width, int height, const char *file,
+                        unsigned char **pixels, int white);
 static void plotPNG(void);
 static void showLength(LxDialog *d, int entry, double points,
                        int inches);
@@ -397,18 +405,74 @@ static void setDisplay(int width, int height)
    \param[in]     height   Its height
    \return                 TRUE if written
 
-   The display drawn again width x height (LxRenderBegin()), the view
-   scale times bigger, scale the most that fits it, and saved; then
-   the window's display as it was: each atom's h (its scale) put back
-   as it was, not zoomed back (no rounding).
+   The display drawn again width x height and saved (renderAtSize()).
 
 -  28.12.26 Original   By: CLAUDE
+-  31.12.26 renderAtSize()
 */
 static int pngAtSize(char *file, int width, int height)
 {
+   return(renderAtSize(width, height, file, NULL, FALSE));
+}
+
+/************************************************************************/
+/*>unsigned char *LxPlotPixels(int width, int height, int white)
+   -------------------------------------------------------------
+*//**
+
+   \param[in]     width    The picture's width (pixels)
+   \param[in]     height   Its height
+   \param[in]     white    TRUE: on white, not the background colour
+   \return                 Its pixels, from the top row down, each red,
+                           green and blue (a byte each; freed with
+                           free()); NULL if it could not be drawn (a
+                           message has said so)
+
+   The display drawn again width x height (renderAtSize()), for the PDF
+   and PostScript plots of what only OpenGL draws (pdfplot.c).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+unsigned char *LxPlotPixels(int width, int height, int white)
+{
+   unsigned char *pixels = NULL;
+
+   renderAtSize(width, height, NULL, &pixels, white);
+   return(pixels);
+}
+
+/************************************************************************/
+/*>static int renderAtSize(int width, int height, const char *file,
+                           unsigned char **pixels, int white)
+   ----------------------------------------------------------------
+*//**
+
+   \param[in]     width    The picture's width (pixels)
+   \param[in]     height   Its height
+   \param[in]     file     NULL, or the PNG file to save it as
+   \param[out]    pixels   With no file: its pixels (LxRenderPixels())
+   \param[in]     white    TRUE: on white, not the background colour
+   \return                 TRUE if drawn (and saved)
+
+   The display drawn again width x height (LxRenderBegin()), the view
+   scale times bigger, scale the most that fits it, and saved or its
+   pixels kept; then the window's display as it was: each atom's h
+   (its scale) put back as it was, not zoomed back (no rounding), and
+   the background colour. On white, a label colour too light to see
+   on it is black, as the PDF and PostScript plots have it.
+
+-  28.12.26 Original (pngAtSize())   By: CLAUDE
+-  31.12.26 Its pixels, or on white, for the PDF and PostScript plots
+*/
+static int renderAtSize(int width, int height, const char *file,
+                        unsigned char **pixels, int white)
+{
    int    keepWidth  = ScrWidth,
           keepHeight = ScrHeight,
+          keepColour = LxBackground,
+          keepLabel  = labelpen,
           ok         = FALSE,
+          pixelWidth, pixelHeight,
           j;
    double scale      = (double)width / ScrWidth;
    REAL   *keep;
@@ -422,19 +486,43 @@ static int pngAtSize(char *file, int width, int height)
       return(FALSE);
    }
    for(j = 0; j < NAtom; j++) keep[j] = mol[j].h;
+   if(white)
+   {
+      unsigned long rgb = lx_rgb(labelpen);
+      double        c[3];
+
+      c[0] = ((rgb >> 16) & 0xFF) / 255.0;
+      c[1] = ((rgb >> 8)  & 0xFF) / 255.0;
+      c[2] =  (rgb        & 0xFF) / 255.0;
+      if(LxNearWhite(c)) labelpen = LX_RGB | 0x000000;
+      LxBackground = LX_RGB | 0xFFFFFF;
+   }
    if(LxRenderBegin(width, height, scale))
    {
       LxGLCrossScale(scale);
       LxGLZoom(scale);
       setDisplay(width, height);
-      ok = LxRenderSave(file);
+      if(file)
+      {
+         ok = LxRenderSave(file);
+      }
+      else
+      {
+         *pixels = LxRenderPixels(&pixelWidth, &pixelHeight);
+         ok      = (*pixels != NULL);
+         if(!ok) ReqMessage(DWindow, "No memory for the picture", 0);
+      }
       LxRenderEnd();
       LxGLCrossScale(1.0);
       for(j = 0; j < NAtom; j++) mol[j].h = keep[j];
+      LxBackground = keepColour;
+      labelpen     = keepLabel;
       setDisplay(keepWidth, keepHeight);
    }
    else
    {
+      LxBackground = keepColour;
+      labelpen     = keepLabel;
       ReqMessage(DWindow, "Unable to draw the picture", 0);
    }
    free(keep);

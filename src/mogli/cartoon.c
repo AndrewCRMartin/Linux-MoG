@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.5.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
@@ -106,6 +106,7 @@
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.5.0    31.12.26 A piece of chain's tube joined to the residues
                       drawn otherwise either side   By: CLAUDE
+-  V1.6.0    31.12.26 LxCartoonShown()   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -2165,6 +2166,25 @@ int LxIsCartoon(int j)
 
    if(style != LX_CARTOON && style != LX_WORMS) return(FALSE);
    return(LxIsAminoAcid(mol[j].resnam));
+}
+
+/************************************************************************/
+/*>int LxCartoonShown(void)
+   ------------------------
+*//**
+
+   \return                 TRUE if there is a cartoon (or worms) on
+                           the display: an atom shown in it
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxCartoonShown(void)
+{
+   int j;
+
+   for(j = 0; j < NAtom; j++)
+      if(!LX_HIDE(j) && LxIsCartoon(j)) return(TRUE);
+   return(FALSE);
 }
 
 /************************************************************************/

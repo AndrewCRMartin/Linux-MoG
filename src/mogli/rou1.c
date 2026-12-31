@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou1.c
 
-   \version    V1.6.0
+   \version    V1.7.0
    \date       31.12.26
    \brief      Menu handler routines
 
@@ -66,6 +66,8 @@
 -  V1.6.0    31.12.26 Colour PostScript on the background colour, or
                       white paper (File > Plot's Background colour)
                       By: CLAUDE
+-  V1.7.0    31.12.26 Black & White PostScript as a picture of what only
+                      OpenGL draws   By: CLAUDE
 
 *************************************************************************/
 
@@ -2685,6 +2687,8 @@ int RunCPK(APTR object)
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 -  31.12.26 Linux: the colour plot on the background colour, or white
             paper, as File > Plot says (gPlotBackground)   By: CLAUDE
+-  31.12.26 Linux: Black & White as a picture too, of what only OpenGL
+            draws (LxPicturePlot(), pdfplot.c)   By: CLAUDE
 */
 int PSPlot(APTR object)
 {
@@ -2712,8 +2716,9 @@ int PSPlot(APTR object)
       else
       {
          WaitPointer(DWindow);
-         if(gPSColour) LxColourPlot(file,!gPlotBackground);
-         else          doPSPlot(file);
+         if(gPSColour)              LxColourPlot(file,!gPlotBackground);
+         else if(LxPlotAsPicture()) LxPicturePlot(file,TRUE,TRUE);
+         else                       doPSPlot(file);
          Close((BPTR)PSFile);
          ClearPointerV2(DWindow);
       }

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -65,6 +65,7 @@
 -  V1.0.0    13.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.1.0    31.12.26 LxRenderPixels()   By: CLAUDE
 
 *************************************************************************/
 
@@ -645,7 +646,8 @@ void             lx_dialog_free(LxDialog *d);
 /* A picture bigger (or smaller) than the window, for File > Plot's
    PNG (src/mogli/plot.c): MoGLi draws it after LxRenderBegin(), at
    width x height pixels, its text and lines scale times the window's;
-   LxRenderSave() writes it; LxRenderEnd() goes back to the window
+   LxRenderSave() writes it (or LxRenderPixels() gives its pixels: RGB,
+   from the top row; 31.12.26); LxRenderEnd() goes back to the window
    (28.12.26 By: CLAUDE)
 */
 /* File > Print (mog_print.c): the print dialog; make(pdf, width,
@@ -658,6 +660,7 @@ int              LxPrint(const char *title,
                          void *data);
 int              LxRenderBegin(int width, int height, double scale);
 int              LxRenderSave(const char *file);
+unsigned char   *LxRenderPixels(int *width, int *height);
 void             LxRenderEnd(void);
 /* Dialogs that change as they are filled in (28.12.26 By: CLAUDE):
    fn(d, data) when a field changes (and as the dialog opens); the

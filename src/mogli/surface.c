@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.3.1
+   \version    V1.4.0
    \date       31.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
@@ -99,6 +99,7 @@
                       By: CLAUDE
 -  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.4.0    31.12.26 LxSurfaceShown()   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1609,6 +1610,21 @@ static void colourVertices(void)
                             255.0f;
       }
    }
+}
+
+/************************************************************************/
+/*>int LxSurfaceShown(void)
+   ------------------------
+*//**
+
+   \return                 TRUE if a surface is on the display (one is
+                           chosen, and not Move Group or Torsion)
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxSurfaceShown(void)
+{
+   return(sType != LX_SURF_NONE && !DoGroups && !DoTorsion);
 }
 
 /************************************************************************/

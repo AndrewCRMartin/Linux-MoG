@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       pdfplot.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      File > Plot > PDF
 
@@ -59,6 +59,12 @@
    PostScript > Black & White is the Amiga's plot (doPSPlot()). Both
    through PSPlot() (rou1.c), as gPSColour says.
 
+   What only OpenGL draws (a cartoon or worms, a surface, a slab):
+   each of these plots, and File > Print, is then a picture of the
+   display, drawn again at LX_PICTURE_DPI as on the screen (with its
+   labels; in greys for Black & White; on white for white paper), as
+   an image in the PostScript (LxPicturePlot()).
+
 **************************************************************************
 
    Usage:
@@ -75,6 +81,9 @@
 -  V1.1.0    31.12.26 The PDF and Colour PostScript on the background
                       colour or white paper (gPlotBackground)
                       By: CLAUDE
+-  V1.2.0    31.12.26 PDF and PostScript of what only OpenGL draws
+                      (cartoon, worms, surfaces, a slab) as a picture of
+                      the display (LxPicturePlot())   By: CLAUDE
 
 *************************************************************************/
 
@@ -87,6 +96,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <zlib.h>
 
 #include "includes.h"
 #include "mog.h"
@@ -97,8 +107,25 @@
 #include "pdfplot.h"
 
 /************************************************************************/
+/* Defines and macros
+*/
+#define LX_PICTURE_DPI    300         /* a picture plot's pixels: an   */
+#define LX_PICTURE_PIXELS 3840        /* inch's, and the most each way */
+#define LX_A85_COLUMNS    72          /* ASCII85 characters a line     */
+
+/************************************************************************/
 /* Globals
 */
+/* ASCII85 being written: the bytes of a group of 4 so far, and the
+   line so far
+*/
+typedef struct
+{
+   unsigned char group[4];
+   int           n, column;
+   char          line[LX_A85_COLUMNS + 2];
+} A85;
+
 extern int ScaleForPlot(void);                   /* rou2b.c            */
 extern int PSPlot(APTR object);                  /* rou1.c             */
 
@@ -120,6 +147,12 @@ static void ps_colour(int colour);
 static void ps_half(int a, int b);
 static void ps_square(void);
 static int ps_to_pdf(const char *ps, const char *pdf);
+static void a85Text(A85 *a, const char *text);
+static void a85Group(A85 *a, int n);
+static void a85Put(A85 *a, const unsigned char *data, size_t n);
+static void a85End(A85 *a);
+static int psImage(const unsigned char *rgb, int width, int height,
+                   int mono);
 
 /************************************************************************/
 /*>static int cross_colour(int j)
@@ -234,12 +267,18 @@ static void ps_square(void)
 -  16.12.26 Original (colour_plot(), the PDF plot's)   By: CLAUDE
 -  27.12.26 LxColourPlot(): paper too, for PostScript > Colour
 -  27.12.26 Gradual dimming (LxCueRange())
+-  31.12.26 As a picture if OpenGL alone can draw it (LxPicturePlot())
 */
 void LxColourPlot(char *FName, int paper)
 {
    int    j, linknum, offset;
    char   string[24];
 
+   if(LxPlotAsPicture())
+   {
+      LxPicturePlot(FName, paper, FALSE);
+      return;
+   }
    sPaper = paper;
    PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
    ScaleForPlot();
@@ -307,6 +346,268 @@ void LxColourPlot(char *FName, int paper)
 }
 
 /************************************************************************/
+/*>int LxPlotAsPicture(void)
+   -------------------------
+*//**
+
+   \return                 TRUE if the display has what only OpenGL
+                           draws (a cartoon or worms, a surface, or a
+                           slab cutting the atoms): the PDF and
+                           PostScript plots are then a picture of it
+                           (LxPicturePlot())
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxPlotAsPicture(void)
+{
+   return(LxCartoonShown() || LxSurfaceShown() || LxSlabDepth() != 0.0);
+}
+
+/************************************************************************/
+/*>void LxPicturePlot(char *FName, int paper, int mono)
+   ----------------------------------------------------
+*//**
+
+   \param[in]     FName    The file's name, for its header
+   \param[in]     paper    TRUE: on white paper (no background)
+   \param[in]     mono     TRUE: in greys (PostScript > Black & White;
+                           on white paper)
+
+   The plot, to PSFile, as a picture: the display drawn again as on
+   the screen (cartoon, worms, surfaces, the slab, the labels and all;
+   LxPlotPixels()), LX_PICTURE_DPI pixels an inch (at most
+   LX_PICTURE_PIXELS each way), filling the plot's picture (xoffset,
+   yoffset, xpicsize, ypicsize) as the screen's picture would; then
+   File > Paper's Outline round it. File > Plot's Black outlines round
+   the atoms do not apply.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxPicturePlot(char *FName, int paper, int mono)
+{
+   unsigned char *rgb;
+   double         most = (PSxpicsize > PSypicsize) ? PSxpicsize
+                                                   : PSypicsize,
+                  dpi  = LX_PICTURE_DPI;
+   int            width, height;
+
+   if(most * dpi > LX_PICTURE_PIXELS && most > 0.0)
+      dpi = LX_PICTURE_PIXELS / most;
+   width  = (int)(PSxpicsize * dpi + 0.5);
+   height = (int)(PSypicsize * dpi + 0.5);
+   if(width  < 1) width  = 1;
+   if(height < 1) height = 1;
+   rgb = LxPlotPixels(width, height, paper || mono);
+
+   sPaper = paper || mono;            /* the Outline black if light    */
+   PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
+   if(rgb)
+   {
+      myputs(PSFile, "% The display as a picture (MoGLi)\n"
+                     "gsave xoffset 72 mul yoffset 72 mul translate\n"
+                     "xpicsize 72 mul ypicsize 72 mul scale\n");
+      if(!psImage(rgb, width, height, mono))
+         ReqMessage(DWindow, "No memory for the picture", 0);
+      myputs(PSFile, "grestore\n");
+      free(rgb);
+   }
+   if(boxit)
+   {
+      PSThick(1.0);
+      ps_colour(mono ? LX_RGB : labelpen);
+      ps_square();
+      myputs(PSFile, "stroke\n");
+   }
+   PSEnd();
+   sPaper = FALSE;
+}
+
+/************************************************************************/
+/*>static int psImage(const unsigned char *rgb, int width, int height,
+                      int mono)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     rgb      A picture's pixels, from the top row down,
+                           each red, green and blue (a byte each)
+   \param[in]     width    Its width (pixels)
+   \param[in]     height   Its height
+   \param[in]     mono     TRUE: in greys
+   \return                 TRUE if written; FALSE if out of memory
+
+   The picture to PSFile as an image filling the unit square
+   (LanguageLevel 3's image dictionary), its pixels compressed (zlib:
+   FlateDecode) and written as ASCII85.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int psImage(const unsigned char *rgb, int width, int height,
+                   int mono)
+{
+   char           text[512];
+   unsigned char *row, out[16384];
+   z_stream       zip;
+   A85            a85;
+   int            channels = mono ? 1 : 3, x, y, result = Z_OK;
+
+   if((row = (unsigned char *)malloc((size_t)width * channels)) == NULL)
+      return(FALSE);
+   memset(&zip, 0, sizeof(zip));
+   if(deflateInit(&zip, 6) != Z_OK)
+   {
+      free(row);
+      return(FALSE);
+   }
+   snprintf(text, sizeof(text),
+            "/Device%s setcolorspace\n"
+            "<< /ImageType 1 /Width %d /Height %d /BitsPerComponent 8\n"
+            "   /Decode [%s] /ImageMatrix [%d 0 0 %d 0 %d]\n"
+            "   /DataSource currentfile /ASCII85Decode filter "
+            "/FlateDecode filter\n"
+            ">> image\n",
+            mono ? "Gray" : "RGB", width, height,
+            mono ? "0 1" : "0 1 0 1 0 1", width, -height, height);
+   myputs(PSFile, text);
+   memset(&a85, 0, sizeof(a85));
+   for(y = 0; y < height && result != Z_STREAM_ERROR; y++)
+   {
+      const unsigned char *in = rgb + (size_t)y * width * 3;
+
+      if(mono)
+      {
+         for(x = 0; x < width; x++, in += 3)
+            row[x] = (unsigned char)((299 * in[0] + 587 * in[1] +
+                                      114 * in[2] + 500) / 1000);
+      }
+      else
+      {
+         memcpy(row, in, (size_t)width * 3);
+      }
+      zip.next_in  = row;
+      zip.avail_in = (uInt)(width * channels);
+      do
+      {
+         zip.next_out  = out;
+         zip.avail_out = sizeof(out);
+         result = deflate(&zip, (y == height - 1) ? Z_FINISH
+                                                  : Z_NO_FLUSH);
+         a85Put(&a85, out, sizeof(out) - zip.avail_out);
+      }  while(zip.avail_out == 0 && result != Z_STREAM_ERROR);
+   }
+   deflateEnd(&zip);
+   a85End(&a85);
+   free(row);
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>static void a85Text(A85 *a, const char *text)
+   ---------------------------------------------
+*//**
+
+   \param[in,out] a        The ASCII85 being written
+   \param[in]     text     Its next characters
+
+   To PSFile, LX_A85_COLUMNS characters a line.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void a85Text(A85 *a, const char *text)
+{
+   for(; *text; text++)
+   {
+      a->line[a->column++] = *text;
+      if(a->column == LX_A85_COLUMNS)
+      {
+         a->line[a->column++] = '\n';
+         a->line[a->column]   = '\0';
+         myputs(PSFile, a->line);
+         a->column = 0;
+      }
+   }
+}
+
+/************************************************************************/
+/*>static void a85Group(A85 *a, int n)
+   -----------------------------------
+*//**
+
+   \param[in,out] a        The ASCII85 being written: its group
+   \param[in]     n        How many of the group's bytes there are (1
+                           to 4; fewer at the end)
+
+   The group as ASCII85: n + 1 characters ('z' for 4 zero bytes).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void a85Group(A85 *a, int n)
+{
+   unsigned long value = 0;
+   char          text[6];
+   int           k;
+
+   for(k = 0; k < 4; k++)
+      value = value * 256 + (k < n ? a->group[k] : 0);
+   if(n == 4 && value == 0)
+   {
+      a85Text(a, "z");
+      return;
+   }
+   for(k = 4; k >= 0; k--)
+   {
+      text[k] = (char)('!' + value % 85);
+      value  /= 85;
+   }
+   text[n + 1] = '\0';
+   a85Text(a, text);
+}
+
+/************************************************************************/
+/*>static void a85Put(A85 *a, const unsigned char *data, size_t n)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] a        The ASCII85 being written
+   \param[in]     data     Its next bytes
+   \param[in]     n        How many
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void a85Put(A85 *a, const unsigned char *data, size_t n)
+{
+   while(n--)
+   {
+      a->group[a->n++] = *data++;
+      if(a->n == 4)
+      {
+         a85Group(a, 4);
+         a->n = 0;
+      }
+   }
+}
+
+/************************************************************************/
+/*>static void a85End(A85 *a)
+   --------------------------
+*//**
+
+   \param[in,out] a        The ASCII85 being written
+
+   Its last bytes, its end (~>) and the rest of its line.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void a85End(A85 *a)
+{
+   if(a->n) a85Group(a, a->n);
+   a85Text(a, "~>");
+   a->line[a->column++] = '\n';
+   a->line[a->column]   = '\0';
+   myputs(PSFile, a->line);
+   a->column = 0;
+}
+
+/************************************************************************/
 /*>static int ps_to_pdf(const char *ps, const char *pdf)
    -----------------------------------------------------
 *//**
@@ -316,14 +617,16 @@ void LxColourPlot(char *FName, int paper)
    \return                 0 if done; 1 if there is no gs; 2 if gs failed
 
    Ghostscript: PostScript file ps as PDF file pdf. 0: done; 1: no gs; 2:
-   gs failed
+   gs failed. A picture plot's image is kept as it is (Flate, not
+   JPEG).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Images lossless
 */
 static int ps_to_pdf(const char *ps, const char *pdf)
 {
    char  out[SMALLBUFF + 32];
-   const char *argv[10];
+   const char *argv[16];
    int   n = 0, status;
    pid_t pid;
 
@@ -334,6 +637,11 @@ static int ps_to_pdf(const char *ps, const char *pdf)
    argv[n++] = "-dBATCH";
    argv[n++] = "-dNOPAUSE";
    argv[n++] = "-sDEVICE=pdfwrite";
+   /* A picture plot's image lossless (Flate, not JPEG)                */
+   argv[n++] = "-dAutoFilterColorImages=false";
+   argv[n++] = "-dColorImageFilter=/FlateEncode";
+   argv[n++] = "-dAutoFilterGrayImages=false";
+   argv[n++] = "-dGrayImageFilter=/FlateEncode";
    if(EPSF) argv[n++] = "-dEPSCrop";
    argv[n++] = out;
    argv[n++] = ps;

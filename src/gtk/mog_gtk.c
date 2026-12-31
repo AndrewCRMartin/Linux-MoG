@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -47,6 +47,8 @@
 -  V1.0.0    13.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.1.0    31.12.26 LxRenderPixels(): the picture drawn, for File >
+                      Plot's PDF and PostScript   By: CLAUDE
 
 *************************************************************************/
 
@@ -1612,6 +1614,58 @@ int LxRenderBegin(int width, int height, double scale)
 int LxRenderSave(const char *file)
 {
    return(sRendering && lx_save_png(file));
+}
+
+/************************************************************************/
+/*>unsigned char *LxRenderPixels(int *width, int *height)
+   ------------------------------------------------------
+*//**
+
+   \param[out]    width    The picture's width (pixels)
+   \param[out]    height   Its height
+   \return                 Its pixels, from the top row down, each
+                           red, green and blue (a byte each; freed by
+                           the caller with free()); NULL if there is
+                           none (not drawing one, or no memory)
+
+   The picture MoGLi has drawn since LxRenderBegin(), as LxRenderSave()
+   would save it, for File > Plot's PDF and PostScript (pdfplot.c).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+unsigned char *LxRenderPixels(int *width, int *height)
+{
+   cairo_surface_t *s;
+   unsigned char   *rgb, *data;
+   int              w, h, stride, x, y;
+
+   if(!sRendering || !buf[shown].pix) return(NULL);
+   s = picture(shown, NULL);
+   cairo_surface_flush(s);
+   w      = cairo_image_surface_get_width(s);
+   h      = cairo_image_surface_get_height(s);
+   stride = cairo_image_surface_get_stride(s);
+   data   = cairo_image_surface_get_data(s);
+   if((rgb = malloc((size_t)w * h * 3)) != NULL)
+   {
+      for(y = 0; y < h; y++)
+      {
+         for(x = 0; x < w; x++)
+         {
+            guint32        p = *(guint32 *)(data + (size_t)y * stride +
+                                            4 * x);
+            unsigned char *o = rgb + ((size_t)y * w + x) * 3;
+
+            o[0] = (p >> 16) & 0xFF;
+            o[1] = (p >> 8)  & 0xFF;
+            o[2] =  p        & 0xFF;
+         }
+      }
+      *width  = w;
+      *height = h;
+   }
+   cairo_surface_destroy(s);
+   return(rgb);
 }
 
 /************************************************************************/
