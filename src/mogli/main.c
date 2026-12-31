@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.6.0
+   \version    V1.7.1
    \date       31.12.26
    \brief      Main definitions and control loop
 
@@ -57,6 +57,9 @@
                       reads colour files)   By: CLAUDE
 -  V1.6.0    31.12.26 LxMeasureAtoms(): DISTANCE, ANGLE and TORSION's
                       measurement   By: CLAUDE
+-  V1.7.0    31.12.26 File > Load, Save (Ctrl+S) and Save As
+                      By: CLAUDE
+-  V1.7.1    31.12.26 A comment: Ray Trace (was Space Fill)   By: CLAUDE
 
 *************************************************************************/
 
@@ -1111,6 +1114,7 @@ static void LxArgs(int argc, char **argv)
 
 -  25.09.91 Original   By: ACRM
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 File > Load, Save and Save As   By: CLAUDE
 */
 int main(int argc, char **argv)
 {
@@ -1331,12 +1335,19 @@ int OpenDisplay(void)
    lx_menu_add(MENU_FILE,"Quit","Preferences",LxPreferences);
    /* File: MoG exports, User, Convert and Defaults hidden (28.12.26)  */
    hideFileItems();
+   /* File > Load, Save (Ctrl+S, the Amiga's Save's) and Save As, after
+      Open: a session, the structure with its view, colours and styles
+      (session.c; 31.12.26 By: CLAUDE)
+   */
+   LxMenuPathAdd("File","Export","Load",LxSessionLoad,NULL);
+   LxMenuPathAdd("File","Export","Save",LxSessionSave,"s");
+   LxMenuPathAdd("File","Export","Save As",LxSessionSaveAs,NULL);
    /* File > Plot is a requester (plot.c: PNG, PDF, PostScript and
       HPGL, the paper and pixels), not a sub-menu; File > Print (Ctrl+P)
       after it (28.12.26 By: CLAUDE)
    */
    LxMenuPathAdd("File","Paper","Print",LxPrintPlot,"p");
-   /* The Macros menu, before Space Fill (macros.c; 28.12.26 By: CLAUDE)
+   /* The Macros menu, before Ray Trace (macros.c; 28.12.26 By: CLAUDE)
    */
    LxMacrosMenu();
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the

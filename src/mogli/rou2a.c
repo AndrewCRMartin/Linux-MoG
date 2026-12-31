@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou2a.c
 
-   \version    V1.6.0
+   \version    V1.7.0
    \date       31.12.26
    \brief      Scaling and display routines
 
@@ -58,6 +58,8 @@
 -  V1.6.0    31.12.26 LxQueuePicks(): a command's atoms taken as clicks;
                       SetAtomColour() and SetResColour() take
                       LX_ATOMTYPE (CPK)   By: CLAUDE
+-  V1.7.0    31.12.26 LxInitialViewGet(): the view as read, for File >
+                      Save   By: CLAUDE
 
 *************************************************************************/
 
@@ -172,6 +174,28 @@ void LxInitialView(void)
       mol[j].z = mol[j].truez - sInitOff[2];
       mol[j].h = 1.0 / sInitScale;
    }
+}
+
+/************************************************************************/
+/*>void LxInitialViewGet(REAL off[3], REAL *scale)
+   -----------------------------------------------
+*//**
+
+   \param[out]    off      What the true coordinates were moved by as
+                           the molecule was read (its centre)
+   \param[out]    scale    And their scale (pixels an Angstrom)
+
+   The view as read (LxInitialView()): File > Save's VIEW gives the view
+   from it (session.c).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxInitialViewGet(REAL off[3], REAL *scale)
+{
+   off[0] = sInitOff[0];
+   off[1] = sInitOff[1];
+   off[2] = sInitOff[2];
+   *scale = sInitScale;
 }
 
 /************************************************************************/

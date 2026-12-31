@@ -780,8 +780,9 @@ grep -qx 'ACTION: Current' pf/out &&
    fail "Preferences: Current: $(tr '\n' '|' < pf/g)"
 rm -r pf pf.txt
 
-# The Macros menu, before Space Fill. Macros (DEPTHCUE, NODEPTHCUE:
-# seen in Display > Depth Cue's tick) are kept in MOG_GTK_MACROS; their
+# The Macros menu, before Ray Trace (was Space Fill). Macros
+# (DEPTHCUE, NODEPTHCUE: seen in Display > Depth Cue's tick) are kept
+# in MOG_GTK_MACROS; their
 # names end .def, .mog, .mogli, .col or .lua (Lua: still to come), and
 # the menu shows them without it. Setup:
 # Add Macro copies one there; Delete Macro (one or more ticked), Add to
@@ -828,8 +829,8 @@ quit 0
 EOF
 prun mac.txt > mac.out
 [ "$(grep -o '^MENU: [^/]*' mac.out | uniq | head -7 | tr '\n' '|')" = \
-  "MENU: File|MENU: Display|MENU: Calculate|MENU: Modify|MENU: Render|MENU: Macros|MENU: Space Fill|" ] ||
-   fail "Macros: not before Space Fill"
+  "MENU: File|MENU: Display|MENU: Calculate|MENU: Modify|MENU: Render|MENU: Macros|MENU: Ray Trace|" ] ||
+   fail "Macros: not before Ray Trace"
 grep -q '^MENU: Modify/Move Group' mac.out ||
    fail "Macros: no Move Group"
 [ "$(grep '^ACTION' mac.out | tr '\n' '|')" = \
@@ -910,7 +911,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 125 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 132 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -959,7 +960,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 125" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 132" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -1077,6 +1078,92 @@ grep -qF 'macros run within macros too deep: cm3.mogli' cm.out ||
    fail "Commands: RUN itself not stopped"
 rm -f cmd.pdb cm1.lua cm2.mogli cm3.mogli cm.txt cm.out cm.pdf cm.png \
    cm.hpgl cmo.pdb
+
+# File > Load, Save and Save As (session.c; 31.12.26): a session file,
+# commands (.mogli) or Lua (.lua), that reads the structure again (its
+# file in full) and makes it as it was: the changes since it was read
+# (a torsion turned, a bond made and one broken, a label changed: by
+# atom number), the view, colours (CPK ones too), styles, labels,
+# background and slab, and Atom Selection. Loaded in a new MoGLi, the
+# picture is the same, pixel for pixel. Save asks for a name only the
+# first time (Save As's then); after Load, Save saves to it.
+# A fragment added and moved: read again and moved. Kill Unlinked: the
+# molecule saved itself (ses-k.mog) and read. A session whose structure
+# is gone stops at its first error (one message; Lua's too). SAVE and
+# LOAD; VIEW refuses a matrix that is not a rotation
+cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" ses.pdb
+cat > ses0.mogli << 'EOF'
+SETTORSION 40:N 40:CA 40:C 41:N 100
+BOND 1:CA 5:CA
+UNBOND 2:N 2:CA
+CHANGELABEL 3:CA CX GLY 99 a
+ROTATE Y 40
+ROTATE X 25
+ZOOM 30
+TRANSLATE X 2
+ZONE 1 10 CPK
+CHAIN - #00FF00
+ZONESTYLE 11-20 BALLSTICK ALL
+TYPESTYLE CYS CPK UNCHANGED
+LABEL 5:CA
+LABEL 30:N
+BACKCOLOUR #202040
+SLAB 12
+EOF
+printf 'ADDFRAGMENT mol.mog\nMOVEGROUP #330\nTRANSLATE X 5\nENDGROUP\nROTATE Z 30\nSELECT CA\n' > ses1.mogli
+printf 'SELECT ALL\nUNBOND 2:N 2:CA\nUNBOND 2:CA 2:C\nUNBOND 2:CA 2:CB\nKILLUNLINKED\nZOOM -20\n' > ses2.mogli
+printf '%s\n' 'file ses.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file ses0.mogli' 'menu Macros/Run' 'png ses0.png' \
+   'file ses.mogli' 'menu File/Save' 'menu File/Save' \
+   'file ses.lua' 'menu File/Save As' \
+   'file ses.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file ses1.mogli' 'menu Macros/Run' 'png ses1.png' \
+   'file ses-f.mogli' 'menu File/Save As' \
+   'file ses.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file ses2.mogli' 'menu Macros/Run' 'png ses2.png' \
+   'file ses-k.mogli' 'menu File/Save As' 'quit 0' > ses.txt
+prun ses.txt > ses.out || fail "Sessions: saved"
+[ "$(grep -c '^FILE: Save Session' ses.out)" = 4 ] ||
+   fail "Sessions: Save asked again $(grep '^FILE: Save' ses.out)"
+here=$(pwd -P)
+grep -qx "OPENPDB $here/ses.pdb" ses.mogli &&
+   grep -qx "mog.openpdb(\"$here/ses.pdb\")" ses.lua &&
+   grep -q '^ATOMXYZ 280 ' ses.mogli && grep -qx 'BOND #2 #28' ses.mogli &&
+   grep -qx 'UNBOND #8 #9' ses.mogli &&
+   grep -qx 'CHANGELABEL #16 CX GLY 99 a' ses.mogli &&
+   grep -qx 'ATOMCOLOUR 1 15 CPK' ses.mogli &&
+   grep -qx 'LABEL #28' ses.mogli && grep -qx 'SLAB 12' ses.mogli &&
+   grep -q '^VIEW 0.7660444' ses.mogli ||
+   fail "Sessions: the file $(grep -v '^ATOM' ses.mogli | head -40)"
+grep -qx "ADDFRAGMENT $here/mol.mog" ses-f.mogli &&
+   grep -qx 'SELECT CA' ses-f.mogli &&
+   grep -qx "OPENMOG $here/ses-k.mog" ses-k.mogli && [ -s ses-k.mog ] ||
+   fail "Sessions: the fragment's and Kill Unlinked's"
+for s in ses.mogli:ses0 ses.lua:ses0 ses-f.mogli:ses1 ses-k.mogli:ses2; do
+   printf '%s\n' "file ${s%%:*}" 'menu File/Load' "png ${s##*:}b.png" \
+      'menu File/Save' 'quit 0' > ses.txt
+   prun ses.txt > ses.out || fail "Sessions: $s loaded"
+   [ "$(diff "${s##*:}.png" "${s##*:}b.png")" = 0 ] ||
+      fail "Sessions: ${s%%:*}'s picture not the same"
+   ! grep -q '^MESSAGE: Error\|^FILE: Save' ses.out ||
+      fail "Sessions: ${s%%:*} $(grep '^MESSAGE\|^FILE' ses.out)"
+   rm -f "${s##*:}b.png"
+done
+sed 's|ses\.pdb|gone.pdb|' ses.mogli > gone.mogli
+sed 's|ses\.pdb|gone.pdb|' ses.lua > gone.lua
+printf 'SAVE ses.txt\nVIEW 2 0 0 0 1 0 0 0 1 0 0 0 1\n' > bad.mogli
+printf '%s\n' 'file gone.mogli' 'menu File/Load' 'file gone.lua' \
+   'menu File/Load' 'file bad.mogli' 'menu Macros/Run' 'quit 0' > ses.txt
+prun ses.txt > ses.out || fail "Sessions: errors run"
+[ "$(grep -c '^MESSAGE: Error in command file parameter' ses.out)" = 3 ] &&
+   grep -q "^gone.lua:[0-9]*: mog.openpdb: no such file: $here/gone.pdb" \
+      ses.out &&
+   grep -qF 'a session file'"'"'s name ends .mogli or .lua' ses.out &&
+   grep -qF 'the matrix is not a rotation' ses.out ||
+   fail "Sessions: errors $(grep -A1 '^MESSAGE' ses.out)"
+rm -f ses.pdb ses0.mogli ses1.mogli ses2.mogli ses.txt ses.out ses.mogli \
+   ses.lua ses-f.mogli ses-k.mogli ses-k.mog ses0.png ses1.png ses2.png \
+   gone.mogli gone.lua bad.mogli
 
 # ROTATE (axis, degrees), TRANSLATE (axis, Angstroms) and ZOOM (percent)
 # at once, from a file; ANIMROTATE, ANIMTRANSLATE (axis, the same) and
@@ -1231,41 +1318,46 @@ rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
    axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.def \
    slab1.lua slab2.def slab3.def mv.txt mv.out
 
-# Space Fill > CPK Setup: Mode, Surface and Size (no Display: HAM and
-# EHB are Amiga screen modes), and a Run button that takes the settings
-# as OK does, then runs CPK as Space Fill > Run CPK does. mog:cpk is a
-# stand-in here that keeps the control file it is given
-mkdir -p fakecpk
-cat > fakecpk/cpk <<'EOS'
-#!/bin/sh
-d=$(dirname "$0")
-cp "$1" "$d/got.cpk" && echo ran >> "$d/runs"
-EOS
+# Ray Trace (was Space Fill) > Setup (raytrace.c; 31.12.26): its
+# requester, which does nothing yet. OK keeps what it was given, for
+# the next time; Cancel does not; Reset (then OK) brings back the
+# defaults. Pictured (shots) as it opens again: after OK, not as at
+# first; after Cancel or Reset, as at first. Ray Trace > Run CPK is
+# still there (mog:cpk a stand-in that counts its runs)
+mkdir -p fakecpk rt0 rt1 rt2 rt3
+printf '#!/bin/sh\necho ran >> "$(dirname "$0")/runs"\n' > fakecpk/cpk
 chmod +x fakecpk/cpk
-cpkrun() {
-   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\n%b' "$1" > cpk.txt
-   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun cpk.txt
+rtrun() {
+   { printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+        'entry 0 55' 'choice 0 1' 'toggle 0 1' 'entry 6 #FF0000' \
+        'entry 8 L1-L10' 'entry 10 3' 'choice 1 0' "dialog $1" \
+        'menu Ray Trace/Setup'
+     [ "${3:-}" = reset ] && printf '%s\n' 'action Reset' 'dialog ok' \
+        'menu Ray Trace/Setup'
+     printf '%s\n' "shots $2" 'dialog cancel' 'menu Ray Trace/Setup' \
+        'menu Ray Trace/Run CPK' 'quit 0'; } > rt.txt
+   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun rt.txt > rt.out ||
+      fail "Ray Trace > Setup: $1"
 }
-runs() { [ -e fakecpk/runs ] && wc -l < fakecpk/runs || echo 0; }
-# OK: settings only (Surface is the 2nd choice: Matt)
-cpkrun 'choice 1 1\ndialog ok\nmenu Space Fill/CPK Setup\nquit 0\n' |
-   grep -qx 'DIALOG: CPK Setup -> OK' || fail "CPK Setup OK"
-[ "$(runs)" = 0 ] || fail "CPK Setup OK ran CPK"
-# Run: the settings (Shade, Matt, 1/2), then CPK with them
-cpkrun 'choice 0 1\nchoice 1 1\nchoice 2 1\ndialog 10\nmenu Space Fill/CPK Setup\nquit 0\n' |
-   grep -qx 'DIALOG: CPK Setup -> Run' || fail "CPK Setup Run"
-[ "$(runs)" = 1 ] || fail "CPK Setup Run did not run CPK"
-grep -qx 'MATT' fakecpk/got.cpk && grep -qx 'SIZE 2' fakecpk/got.cpk &&
-   grep -qx 'RENDER SHADE' fakecpk/got.cpk || fail "Run: not the settings"
-grep -q '^SPHERE [1-9]' fakecpk/got.cpk || fail "Run: no spheres"
-# Cancel: nothing
-cpkrun 'choice 1 1\ndialog cancel\nmenu Space Fill/CPK Setup\nquit 0\n' |
-   grep -qx 'DIALOG: CPK Setup -> Cancel' || fail "CPK Setup Cancel"
-[ "$(runs)" = 1 ] || fail "CPK Setup Cancel ran CPK"
-# Space Fill > Run CPK is still there
-cpkrun 'menu Space Fill/Run CPK\nquit 0\n' > /dev/null
-[ "$(runs)" = 2 ] || fail "Space Fill > Run CPK did not run CPK"
-rm -r fakecpk ./*-[0-9][0-9][0-9][0-9].cpk
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'shots rt0' 'dialog cancel' 'menu Ray Trace/Setup' 'quit 0' > rt.txt
+prun rt.txt > rt.out || fail "Ray Trace > Setup"
+grep -qx 'DIALOG: Ray Trace Setup -> Cancel' rt.out ||
+   fail "Ray Trace > Setup: $(grep '^DIALOG' rt.out)"
+rtrun ok rt1
+grep -qx 'DIALOG: Ray Trace Setup -> OK' rt.out ||
+   fail "Ray Trace > Setup: OK $(grep '^DIALOG' rt.out)"
+rtrun cancel rt2
+rtrun ok rt3 reset
+[ "$(diff 'rt0/Ray Trace Setup.png' 'rt1/Ray Trace Setup.png')" != 0 ] ||
+   fail "Ray Trace > Setup: OK did not keep the settings"
+[ "$(diff 'rt0/Ray Trace Setup.png' 'rt2/Ray Trace Setup.png')" = 0 ] ||
+   fail "Ray Trace > Setup: Cancel kept the settings"
+[ "$(diff 'rt0/Ray Trace Setup.png' 'rt3/Ray Trace Setup.png')" = 0 ] ||
+   fail "Ray Trace > Setup: Reset did not bring back the defaults"
+[ "$(wc -l < fakecpk/runs)" = 3 ] || fail "Ray Trace > Run CPK"
+rm -rf fakecpk rt0 rt1 rt2 rt3 ./*-[0-9][0-9][0-9][0-9].cpk
+rm -f rt.txt rt.out
 
 # Insertion codes and chains: version 2's columns 81 and 83, read in
 # fixed columns, each optional; kept in each atom's ENTRY and written
@@ -1337,7 +1429,7 @@ chmod +x fakecpk/cpk
 # Apply: cancel, for a zone that is refused, keeping it open)
 zone() {
    rm -f fakecpk/got.cpk
-   printf 'file %s\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" > zone.txt
+   printf 'file %s\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\nmenu Ray Trace/Run CPK\nquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
        fakecpk/got.cpk
@@ -1381,7 +1473,7 @@ printf 'ZONE l24 l24 #FF0000\n' > c.col
 printf 'CHAIN l #FF0000\n' > d.col
 for col in c.col d.col; do
    rm -f fakecpk/got.cpk
-   printf 'file zonec.mog\nmenu File/Open/MoG File\nwait\nfile %s\nmenu Macros/Run\nmenu Space Fill/Run CPK\nquit 0\n' "$col" > zone.txt
+   printf 'file zonec.mog\nmenu File/Open/MoG File\nwait\nfile %s\nmenu Macros/Run\nmenu Ray Trace/Run CPK\nquit 0\n' "$col" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    r=$(awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 2.25 }' fakecpk/got.cpk)
    [ "$r" = "1.5 " ] || fail "colour file $(cat $col): $r, not chain l's"
@@ -1406,7 +1498,7 @@ printf 'CHAIN L #FF00FF\nZONE L24 L24 CPK\nATOM CA CPK\nTYPE SER CPK\nSTYLE - L2
 printf 'CHAIN L #FF00FF\nCHAIN L CPK\n' > f.mogli
 cpkcols() {
    rm -f fakecpk/got.cpk
-   printf 'file cpkc.mog\nmenu File/Open/MoG File\nwait\n%bmenu Space Fill/Run CPK\nquit 0\n' "$1" > zone.txt
+   printf 'file cpkc.mog\nmenu File/Open/MoG File\nwait\n%bmenu Ray Trace/Run CPK\nquit 0\n' "$1" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 { printf "%s,%s,%s ", $4, $5, $6 }' fakecpk/got.cpk
 }
@@ -1422,7 +1514,7 @@ rm -f cpkc.mog e.mogli f.mogli
 # Style and Colours' buttons: Reset (dialog 10), Apply (was Do It!),
 # Cancel, OK (Apply, then close). Reset makes every atom green (the
 # drawing colour), after a zone made red
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Style and Colours' zone.out | tr '\n' '|')" = \
   "DIALOG: Style and Colours -> Apply|DIALOG: Style and Colours -> Reset|DIALOG: Style and Colours -> OK|" ] ||
@@ -1443,7 +1535,7 @@ entry 4 L24-L30
 entry 7 #00FF00
 dialog cancel
 menu Render/Style and Colours
-menu Space Fill/Run CPK
+menu Ray Trace/Run CPK
 quit 0
 ' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
@@ -1451,7 +1543,7 @@ AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 4 ] ||
    fail "Style and Colours OK, then cancelled: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 # Set not ticked: the row's colour is not used (its style alone)
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 0 ] ||
    fail "Style and Colours: a colour used without Set"
@@ -1468,7 +1560,7 @@ EOS
 }
 # Style and Colours' colour buttons: a zone in #123456, as Run CPK and
 # the screen show it
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 0.070588 0.203922 0.337255 ' fakecpk/got.cpk)" = 4 ] ||
    fail "Style and Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
@@ -1481,7 +1573,7 @@ chain() {
    rm -f fakecpk/got.cpk
    { printf 'file zone.mog\nmenu File/Open/MoG File\nwait\n'
      printf '%s\n' "$@"
-     printf 'menu Space Fill/Run CPK\nquit 0\n'; } > zone.txt
+     printf 'menu Ray Trace/Run CPK\nquit 0\n'; } > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
        fakecpk/got.cpk
@@ -1734,7 +1826,7 @@ rm -f cut.txt cut.out
 # 31.12.26): #RRGGBB; a zone across
 # chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 #0000FF\nZONE L24 H25 #FFFFFF\n' > z.col
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Macros/Run\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Macros/Run\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 rgb() {               # atoms of colour R G B (0-1) in Run CPK's file
    awk -v r="$1" -v g="$2" -v b="$3" \
@@ -2499,7 +2591,7 @@ printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
    'file seq.def' 'menu Macros/Run' 'menu Display/Window/Sequence' \
    'motif SAS' 'png sc0.png' 'seqmenu 0 1 label' 'png sc1.png' \
    'seqmenu 0 3' 'entry 0 #FF0000' 'seqmenu 0 5 colour' 'motif cd' \
-   'entry 0 #0000FF' 'seqcolour' 'menu Space Fill/Run CPK' \
+   'entry 0 #0000FF' 'seqcolour' 'menu Ray Trace/Run CPK' \
    'quit 0' > seqc.txt
 AMIGA_ASSIGN_MOG=$PWD/seqcpk prun seqc.txt > seqc.out ||
    fail "Sequence window: Colour run"
@@ -2539,7 +2631,7 @@ mkdir -p cseqcpk
 printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > cseqcpk/cpk
 chmod +x cseqcpk/cpk
 printf '%s\n' 'file cseq.pdb' 'menu File/Open/PDB File' 'wait' \
-   'menu Render/Colour By/Sequence' 'menu Space Fill/Run CPK' \
+   'menu Render/Colour By/Sequence' 'menu Ray Trace/Run CPK' \
    'quit 0' > cseq.txt
 AMIGA_ASSIGN_MOG=$PWD/cseqcpk prun cseq.txt > cseq.out ||
    fail "Colour By Sequence run"

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou1.c
 
-   \version    V1.7.1
+   \version    V1.8.1
    \date       31.12.26
    \brief      Menu handler routines
 
@@ -70,6 +70,10 @@
                       OpenGL draws   By: CLAUDE
 -  V1.7.1    31.12.26 ReadCol() unused (Render > Read Colour File
                       removed)   By: CLAUDE
+-  V1.8.0    31.12.26 The files read kept, for File > Save
+                      (LxSessionRead())   By: CLAUDE
+-  V1.8.1    31.12.26 CPKSetup() unused, to be purged (Ray Trace > Setup
+                      is LxRayTraceSetup())   By: CLAUDE
 
 *************************************************************************/
 
@@ -110,6 +114,7 @@ static int LxHasExt(char *file, char *ext);
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 The file read kept, for File > Save   By: CLAUDE
 */
 int OpenFile(APTR object)
 {
@@ -144,6 +149,8 @@ int OpenFile(APTR object)
             ReadCoord(fh,0);
             if(NAtom)
             {
+               /* Linux: the file read, for File > Save (session.c)    */
+               LxSessionRead(file,LX_SESS_MOG,FALSE);
                DoInitialScaling();
                Display(1);
 
@@ -184,6 +191,7 @@ int OpenFile(APTR object)
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 The fragment read kept, for File > Save   By: CLAUDE
 */
 int AddFile(APTR object)
 {
@@ -218,6 +226,8 @@ int AddFile(APTR object)
             ReadCoord(fh,1);
             if(NAtom)
             {
+               /* Linux: the file read, for File > Save (session.c)    */
+               LxSessionRead(file,LX_SESS_MOG,TRUE);
                DoInitialScaling();
                Display(1);
 
@@ -1812,6 +1822,7 @@ int ImportStructure(int type)
 
 -  25.09.91 Original   By: ACRM
 -  31.12.26 Header to CLAUDE.md   By: CLAUDE
+-  31.12.26 The file read kept, for File > Save   By: CLAUDE
 */
 static int LxImportFile(char *file, int type)
 {
@@ -1836,6 +1847,9 @@ static int LxImportFile(char *file, int type)
          lx_sel_source(type == MC_PDB);
          ok = LxReadMOGFile(tmp);
          lx_sel_source(TRUE);
+         if(ok)                       /* for File > Save (session.c)   */
+            LxSessionRead(file, type == MC_PDB ? LX_SESS_PDB
+                                               : LX_SESS_CSSR, FALSE);
       }
       remove(tmp);
    }
@@ -1856,13 +1870,17 @@ static int LxImportFile(char *file, int type)
 
 -  25.09.91 Original   By: ACRM
 -  31.12.26 Header to CLAUDE.md   By: CLAUDE
+-  31.12.26 The file read kept, for File > Save   By: CLAUDE
 */
 int LxLoadFile(char *file)
 {
    int ok = FALSE;
 
    if(LxHasExt(file,"mog"))
-      ok = LxReadMOGFile(file);
+   {
+      if((ok = LxReadMOGFile(file)) != FALSE)  /* for File > Save      */
+         LxSessionRead(file,LX_SESS_MOG,FALSE);
+   }
    else if(LxHasExt(file,"pdb") || LxHasExt(file,"ent"))
       ok = LxImportFile(file,MC_PDB);
    else if(LxHasExt(file,"cssr"))
@@ -2334,6 +2352,9 @@ extern char   CPKCPKYOffSIBuff[8];
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Linux: unused, to be purged: Ray Trace > Setup (was Space
+            Fill > CPK Setup) opens LxRayTraceSetup() (raytrace.c)
+            By: CLAUDE
 */
 int CPKSetup(APTR object)
 {
@@ -2859,6 +2880,7 @@ int WriteDef(APTR object)
 -  19.05.92 ANSIed
 -  13.07.93 Changed to take object parameter
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 File > Save told (LxSessionChanged())   By: CLAUDE
 */
 int KillUnlinked(APTR object)
 {
@@ -2951,6 +2973,10 @@ int KillUnlinked(APTR object)
       if(NKill)
       {
          NAtom -= NKill;
+         /* Linux: not the atoms read: File > Save saves them all
+            (session.c)
+         */
+         LxSessionChanged();
 
          /* Put the updated link numbers back in the main structure list
          */

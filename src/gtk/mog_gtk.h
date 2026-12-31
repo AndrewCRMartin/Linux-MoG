@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.2.0
+   \version    V1.5.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -68,6 +68,9 @@
 -  V1.1.0    31.12.26 LxRenderPixels()   By: CLAUDE
 -  V1.2.0    31.12.26 LxCommandFile(), LxCommandYes(),
                       LxMenuPathEnabled()   By: CLAUDE
+-  V1.3.0    31.12.26 LxMacroAbort()   By: CLAUDE
+-  V1.4.0    31.12.26 LxShotDialog()   By: CLAUDE
+-  V1.5.0    31.12.26 LxDialogRow() and its fields   By: CLAUDE
 
 *************************************************************************/
 
@@ -238,6 +241,8 @@ void             LxCommandYes(int on);
 void             LxMacroStart(void);
 int              LxMacroEnd(void);
 int              LxMacroStopped(void);
+/* The macros running stopped by an error (File > Load's; 31.12.26)    */
+void             LxMacroAbort(void);
 /* SLEEP: a wait of seconds, which Escape stops in a macro (TRUE if it
    did; 31.12.26 By: CLAUDE)
 */
@@ -429,6 +434,11 @@ int              LxDialogFootAction(LxDialog *d, const char *label,
 void             LxDialogSetToggle(LxDialog *d, int toggle, int on);
 /* A requester or popup opens where the last of its title was closed   */
 void             LxRememberPlace(void *window);   /* a GtkWidget       */
+/* A script's "shots": one of GTK's own requesters (a GtkWidget, not
+ * run) pictured, as it would be shown; 1 if it was (with NULL, 1 if it
+ * would be) (31.12.26)
+*/
+int              LxShotDialog(void *dialog, const char *name);
 void             lx_dialog_heading(LxDialog *d, const char *text);
 /* A labelled text field (row), followed by `after` (units), if given  */
 int              lx_dialog_entry(LxDialog *d, const char *label,
@@ -543,6 +553,32 @@ int              lx_dialog_scale(LxDialog *d, const char *label,
 void             LxDialogSet(LxDialog *d, int entry, const char *text);
 int              LxDialogColour(LxDialog *d, const char *label,
                                 int *colour);
+/* A row of fields side by side after its label (31.12.26): text, a
+   (short) slider, radio buttons, a check box, a colour button and a
+   text field, left to right as added, each in a column of the grid
+   the rows share, so that they line up (text a column of its own: ""
+   for an empty one); LxDialogRowGroup(): the row's next fields in one
+   cell. Sliders, colours and text fields are numbered as entries;
+   radio buttons as choices, check boxes as toggles. A check box can
+   make entries from..to live only while it is ticked
+   (LxDialogToggleEnables())
+*/
+void             LxDialogRow(LxDialog *d, const char *label);
+void             LxDialogRowGroup(LxDialog *d);
+void             LxDialogRowText(LxDialog *d, const char *text);
+int              LxDialogRowScale(LxDialog *d, int *value, int min,
+                                  int max, const char *unit);
+void             LxDialogRowChoice(LxDialog *d, int *value, int n,
+                                   const char *const *names,
+                                   const int *values);
+int              LxDialogRowToggle(LxDialog *d, const char *label,
+                                   int *value);
+void             LxDialogToggleEnables(LxDialog *d, int toggle,
+                                       int from, int to);
+int              LxDialogRowColour(LxDialog *d, const char *title,
+                                   int *colour);
+int              LxDialogRowEntry(LxDialog *d, void *buf, int size,
+                                  int width);
 /* A check box with a colour button to its right, greyed out while the
    box is ticked; the button's entry number (29.12.26 By: CLAUDE)
 */

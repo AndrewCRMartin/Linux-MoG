@@ -23,7 +23,9 @@ A residue is its chain, number and insertion code: `24`, `L24`,
 `L24A`, `1.24A` (a chain that is a digit is followed by a point). A
 chain's case matters (`L` and `l` are two chains), and a residue
 given with no chain is one with no chain. An atom is its residue and
-its name: `L24:CA`, `24:N`, `1.24A:CB` (the name in either case).
+its name: `L24:CA`, `24:N`, `1.24A:CB` (the name in either case);
+or its number, `#n`: the nth atom shown, in the file's order (`#1` is
+the first), as session files name them.
 
 ## Macros
 
@@ -154,9 +156,12 @@ The requester's settings hold for the next plot, the requester's or
 | `OUTLINE` / `NOOUTLINE` | `mog.outline(true)` / `(false)` | An outline round the plot, or none |
 | `CONVERT command` | `mog.convert("convert")` | The command that converts files to MoG format |
 
-### Space Fill (CPK)
+### Ray Trace > Run CPK (was Space Fill)
 
-CPK is to be replaced, and these commands with it.
+CPK is to be replaced, and these commands with it. They set what Ray
+Trace > Run CPK uses (the Amiga's Space Fill > CPK Setup's settings:
+Ray Trace > Setup's requester is a new one, which does nothing yet,
+and has no commands).
 
 | Command | Lua | |
 |---|---|---|
@@ -241,10 +246,67 @@ Each changes one of Render > Surface's settings, then applies them.
 Not done by a command: File > Print (`PLOT PDF` gives the same page),
 File > Preferences' and Macros > Setup's requesters (their settings
 are commands, or files), File > About, Display > Minimise Window, and
-Space Fill (CPK), which is to be replaced.
+Ray Trace > Setup (whose settings do nothing yet).
 
 The Amiga's `PEN`, `LINK`, `3DLOOK`, `HAM`, `EHB` and `NOLACE` are no
 more: they are errors.
+
+## Sessions (File > Load, Save and Save As)
+
+**File > Save As** writes a session file: a macro that makes the
+molecule as it is shown now. Its name ends `.mogli` (commands; given
+if the name has neither ending) or `.lua` (Lua). **File > Save**
+(Ctrl+S) writes it again, to the file Save As or Load last named
+(asking, as Save As, the first time). **File > Load** runs one,
+stopping at its first error (a structure file that is not there, say),
+and Save then saves to it. A session is Macros > Run's macro too, and
+`SAVE` and `LOAD` do the same in a macro.
+
+The session file:
+
+1. sets the display's settings (`BACKCOLOUR`, `COLOUR`, the labels'
+   style, depth cueing, the sizes, the lighting and the cartoon's);
+2. reads the structure from the file it was read from, named in full
+   (`OPENPDB`, `OPENCSSR` or `OPENMOG`), and each fragment added to it
+   (`ADDFRAGMENT`, with `RENUMBER` as it was);
+3. does again, atom by atom, what Modify has changed since: atoms
+   moved by Torsion or Move Group (`ATOMXYZ`), bonds broken and made
+   (`UNBOND`, `BOND`) and labels changed (`CHANGELABEL`). If atoms have
+   been removed (Kill Unlinked), the molecule itself is saved instead,
+   a MoG file of the session's name (`x.mogli`'s `x.mog`), and read;
+4. gives Display As, each atom's style and colour and the colours of
+   bonds that differ (`ATOMDISPLAY`, `ATOMCOLOUR`, `BONDCOLOUR`, a run
+   of atoms at a time: `CPK` only for a run of atoms of several
+   elements, each in its element's colour), the labels (`LABEL #n`), the hydrogens and
+   waters, Atom Selection, the view (`VIEW`), the slab and the
+   surface.
+
+The view is saved as it is from the view as read (Display > Reset
+View's), so a session loaded in a window of another size shows the
+molecule as large in it. A surface is made again as the session is
+loaded, in the view it had, so its triangles may differ a little from
+those made before. File > Plot's and Preferences' other settings are
+not saved.
+
+These commands are mostly for session files, and number the atoms
+from 1 in the file's order (with all the atoms shown: Atom Selection's
+All atoms). For now an atom's number is its place in the molecule as
+held (`#n` too), not the atom number in the PDB file; that is to
+change.
+
+| Command | Lua | |
+|---|---|---|
+| `SAVE file` | `mog.save("view.mogli")` | File > Save As, to the file given (`.mogli` or `.lua`; one there is written over) |
+| `LOAD file` | `mog.load("view.mogli")` | File > Load; an error in it stops it, and the macro that loaded it |
+| `VIEW r11 r12 r13 r21 r22 r23 r31 r32 r33 x y z zoom` | `mog.view(1,0,0, 0,1,0, 0,0,1, 0,0,0, 1)` | The view: from the view as read, the molecule turned by the rotation matrix (row by row), moved by x, y and z (Angstroms) and zoom times the size |
+| `ATOMXYZ n x y z` | `mog.atomxyz(12, 1.5, 2.0, -3.1)` | Atom n's coordinates (Angstroms), as Torsion or Move Group would leave them |
+| `ATOMCOLOUR first last colour` | `mog.atomcolour(1, 70, "CPK")` | Atoms first to last the colour (`#RRGGBB` or `CPK`), with the bonds each holds (a bond is held by one of its atoms) |
+| `BONDCOLOUR a b colour` | `mog.bondcolour(2, 28, "#FFFFFF")` | The bond between atoms a and b the colour (`#RRGGBB`) |
+| `ATOMDISPLAY first last style atoms` | `mog.atomdisplay(11, 20, "ballstick", "all")` | Atoms first to last given a style (`DEFAULT`: Display As's, `WIREFRAME`, `BALLSTICK`, `CPK`, `CARTOON` or `WORMS`) and Atoms (`ALL`, `NOWATERS`, `NOHYDROGENS`, `CABACKBONE`, `NCAC` or `NCACO`), as Style and Colours gives them |
+
+A file's name in a command is 100 characters at most: a session
+names its files in full, or from the current directory if that is
+shorter, and Save refuses one that is still too long.
 
 ## Lua macros
 
@@ -312,8 +374,9 @@ items' commands are done in `src/mogli/commands.c`. To add one:
    `do...()` function that does it; and do it in that function (or a
    new one).
 3. Change `NCOMM` in `src/mogli/mog.h` (MoGLi stops at start-up if
-   `NCOMM` is not the table's size), and `MAXSTRPARAM` if it takes
-   more strings than any other (8 now).
+   `NCOMM` is not the table's size), and `MAXSTRPARAM` or
+   `MAXFLOATPARAM` if it takes more strings or numbers than any other
+   (8 and 13 now).
 4. Add it to this file.
 
 Its Lua function is made from the table: nothing more is needed for

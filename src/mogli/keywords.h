@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.h
 
-   \version    V1.0.0
+   \version    V1.1.0
    \date       31.12.26
    \brief      The commands' numbers, for keywords.c and commands.c
 
@@ -51,6 +51,9 @@
    =================
 -  V1.0.0    31.12.26 Original (keywords.c's enum), with the menus'
                       and requesters' commands   By: CLAUDE
+-  V1.1.0    31.12.26 File > Load and Save's commands;
+                      LxKeywordStopOnError(), LxKeywordFailed(),
+                      LxCmdSession()   By: CLAUDE
 
 *************************************************************************/
 #ifndef MOGLI_KEYWORDS_H
@@ -92,6 +95,11 @@ enum
    KW_HYDROGENS, KW_NOHYDROGENS, KW_WATERS, KW_NOWATERS,
    KW_SURFACE, KW_PROBE, KW_TRANSPARENCY, KW_SURFACECOLOUR,
    KW_SURFACEALL, KW_NOSURFACEALL,
+   /* File > Load and Save, and what a session file does (session.c;
+      31.12.26)
+   */
+   KW_SAVE, KW_LOAD, KW_VIEW, KW_ATOMXYZ, KW_ATOMCOLOUR, KW_BONDCOLOUR,
+   KW_ATOMDISPLAY,
    KW_COUNT
 };
 
@@ -107,6 +115,11 @@ enum
 int  LxCommandError(const char *detail);
 void LxCommandResult(double value);
 int  LxKeywordResult(double *value);
+/* keywords.c: a macro stopped at its first error (File > Load), and
+   whether one has been met since; the setting before is returned
+*/
+int  LxKeywordStopOnError(int on);
+int  LxKeywordFailed(void);
 
 /* commands.c: the menus' and requesters' commands, as sActions[]
    calls them
@@ -119,5 +132,10 @@ int  LxCmdModify(int key, int on, int setup);
 int  LxCmdRender(int key, int on, int setup);
 int  LxCmdStyle(int key, int on, int setup);
 int  LxCmdSurface(int key, int on, int setup);
+
+/* session.c: SAVE, LOAD, VIEW, ATOMXYZ, ATOMCOLOUR, BONDCOLOUR and
+   ATOMDISPLAY
+*/
+int  LxCmdSession(int key, int on, int setup);
 
 #endif

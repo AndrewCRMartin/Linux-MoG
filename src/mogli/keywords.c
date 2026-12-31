@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.9.0
+   \version    V1.10.0
    \date       31.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -89,6 +89,10 @@
                       commands.c); CPK as a colour; a command's value
                       (LxCommandResult(), LxKeywordResult())
                       By: CLAUDE
+-  V1.10.0   31.12.26 File > Load and Save's commands (SAVE, LOAD, VIEW,
+                      ATOMXYZ, ATOMCOLOUR, BONDCOLOUR, ATOMDISPLAY); a
+                      macro stopped at its first error
+                      (LxKeywordStopOnError())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -275,12 +279,24 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_TRANSPARENCY]  = { KW_ON_ONLY,    LxCmdSurface },
    [KW_SURFACECOLOUR] = { KW_ON_ONLY,    LxCmdSurface },
    [KW_SURFACEALL]    = { KW_NOSURFACEALL, LxCmdSurface },
-   [KW_NOSURFACEALL]  = { KW_SURFACEALL, LxCmdSurface }
+   [KW_NOSURFACEALL]  = { KW_SURFACEALL, LxCmdSurface },
+   [KW_SAVE]          = { KW_ON_ONLY,    LxCmdSession },
+   [KW_LOAD]          = { KW_ON_ONLY,    LxCmdSession },
+   [KW_VIEW]          = { KW_ON_ONLY,    LxCmdSession },
+   [KW_ATOMXYZ]       = { KW_ON_ONLY,    LxCmdSession },
+   [KW_ATOMCOLOUR]    = { KW_ON_ONLY,    LxCmdSession },
+   [KW_BONDCOLOUR]    = { KW_ON_ONLY,    LxCmdSession },
+   [KW_ATOMDISPLAY]   = { KW_ON_ONLY,    LxCmdSession }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
 static double      sResult = 0.0; /* its value (LxCommandResult())     */
 static int         sHasResult = FALSE;
+/* File > Load: a macro stopped at its first error
+   (LxKeywordStopOnError()), and whether there has been one since
+*/
+static int         sStopOnError = FALSE,
+                   sFailed      = FALSE;
 
 /************************************************************************/
 /*>static int keywordError(const char *detail)
@@ -351,6 +367,45 @@ int LxKeywordResult(double *value)
 {
    if(sHasResult) *value = sResult;
    return(sHasResult);
+}
+
+/************************************************************************/
+/*>int LxKeywordStopOnError(int on)
+   --------------------------------
+*//**
+
+   \param[in]     on       TRUE: a command's error stops the macro (and
+                           any it runs within), after its message
+   \return                 The setting before (to put back)
+
+   For File > Load (session.c): a session file stops at its first error
+   (a structure that is not there, say), rather than giving one for
+   each line after. Set, from off, LxKeywordFailed() is FALSE again.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxKeywordStopOnError(int on)
+{
+   int before = sStopOnError;
+
+   if(on && !before) sFailed = FALSE;
+   sStopOnError = on;
+   return(before);
+}
+
+/************************************************************************/
+/*>int LxKeywordFailed(void)
+   -------------------------
+*//**
+
+   \return                 TRUE if a command has failed since
+                           LxKeywordStopOnError() was set
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxKeywordFailed(void)
+{
+   return(sFailed);
 }
 
 /************************************************************************/
@@ -1177,6 +1232,13 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_SURFACECOLOUR], "SURFACECOLOUR",  STRING,1);
    MAKEKEY(keywords[KW_SURFACEALL],    "SURFACEALL",     NUMBER,0);
    MAKEKEY(keywords[KW_NOSURFACEALL],  "NOSURFACEALL",   NUMBER,0);
+   MAKEKEY(keywords[KW_SAVE],          "SAVE",           STRING,1);
+   MAKEKEY(keywords[KW_LOAD],          "LOAD",           STRING,1);
+   MAKEKEY(keywords[KW_VIEW],          "VIEW",           NUMBER,13);
+   MAKEKEY(keywords[KW_ATOMXYZ],       "ATOMXYZ",        NUMBER,4);
+   MAKEKEY(keywords[KW_ATOMCOLOUR],    "ATOMCOLOUR",     STRING,3);
+   MAKEKEY(keywords[KW_BONDCOLOUR],    "BONDCOLOUR",     STRING,3);
+   MAKEKEY(keywords[KW_ATOMDISPLAY],   "ATOMDISPLAY",    STRING,4);
 }
 
 /************************************************************************/
@@ -1201,6 +1263,8 @@ static void makeKeywords(void)
 -  28.12.26 Original (from UserSource.c's Interpret())   By: CLAUDE
 -  31.12.26 The last command's value cleared (LxKeywordResult())
             By: CLAUDE
+-  31.12.26 An error stops the macro, for File > Load
+            (LxKeywordStopOnError())   By: CLAUDE
 */
 int LxRunKeyword(int key, int on, int setup, int tell)
 {
@@ -1227,6 +1291,7 @@ int LxRunKeyword(int key, int on, int setup, int tell)
       else
          done = sActions[key].fn(key, on, setup);
    }
+   if(!done && sStopOnError) sFailed = TRUE;
    if(!done && tell)
    {
       if(sError && sError[0])
@@ -1238,6 +1303,10 @@ int LxRunKeyword(int key, int on, int setup, int tell)
          ReqMessage(DWindow, "Error in command file", 0);
       RefreshDisplay(0);
    }
+   /* File > Load: a command file stopped (a Lua macro stops itself,
+      at the error it is given)
+   */
+   if(!done && sStopOnError && tell) LxMacroAbort();
    return(done);
 }
 

@@ -303,7 +303,8 @@ set(MOG_BIN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../bin)
 # requester and File > Print (plot.c), atom labels
 # with chain and insertion code (atomlabel.c), Set Colours' zones by
 # residue specification (colzone.c), colours without pens (colour.c),
-# Display > Labels > Style (labelstyle.c), File > Preferences and
+# Display > Labels > Style (labelstyle.c), Ray Trace > Setup
+# (raytrace.c), File > Preferences and
 # the preferences file (prefs.c), the Macros menu (macros.c), Lua
 # macros (luamacro.c),
 # Display > Recentre
@@ -324,6 +325,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/FileIO.c
     ${MOG_SRC_DIR}/keywords.c
     ${MOG_SRC_DIR}/commands.c
+    ${MOG_SRC_DIR}/session.c
     ${MOG_SRC_DIR}/atomsel.c
     ${MOG_SRC_DIR}/pdfplot.c
     ${MOG_SRC_DIR}/atomlabel.c
@@ -334,6 +336,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/colzone.c
     ${MOG_SRC_DIR}/colour.c
     ${MOG_SRC_DIR}/labelstyle.c
+    ${MOG_SRC_DIR}/raytrace.c
     ${MOG_SRC_DIR}/plot.c
     ${MOG_SRC_DIR}/prefs.c
     ${MOG_SRC_DIR}/macros.c

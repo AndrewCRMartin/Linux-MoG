@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       atomsel.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      MoGLi's atom selections, Render > Atom Selection
 
@@ -75,6 +75,8 @@
                       By: CLAUDE
 -  V1.1.0    31.12.26 LxSelectAtoms(), LxShowAtoms(): SELECT, HYDROGENS
                       and WATERS   By: CLAUDE
+-  V1.2.0    31.12.26 LxAtomSelection(): the item ticked, for File >
+                      Save   By: CLAUDE
 
 *************************************************************************/
 
@@ -705,6 +707,24 @@ int LxSelFullView(ENTRY **full, int *nFull, const int **map,
 int LxAtomSelReduced(void)
 {
    return(Active != 0);
+}
+
+/************************************************************************/
+/*>int LxAtomSelection(void)
+   -------------------------
+*//**
+
+   \return                 Render > Atom Selection's item ticked: 0 All
+                           atoms, 1 CA atoms, 2 N, CA, C atoms, 3 N, CA,
+                           C, O atoms (as LxSelectAtoms() takes them)
+
+   For File > Save (session.c).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxAtomSelection(void)
+{
+   return(Active);
 }
 
 /************************************************************************/

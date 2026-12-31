@@ -206,7 +206,7 @@ panel's and status bar's colour).
     ctest mog_gtk: saved as given, read at the start, the Resets, taken
     effect now, other lines kept, mog.def overriding; the sizes
     measured in the picture.)
-  - A Macros menu (GTK only, before Space Fill; not in the Amiga menus,
+  - A Macros menu (GTK only, before Ray Trace; not in the Amiga menus,
     so their numbers are unchanged). A macro is a file of the keyword/
     value commands of mog.def and colour files, run as a colour file is
     read, or of Lua (below). Its name ends .def, .mog, .mogli, .col or
@@ -307,6 +307,21 @@ panel's and status bar's colour).
     A keyword in full is that keyword, though it begins another
     (AMBIENT was an "Error in command file", as AMBIENTLIGHT begins
     with it; src/routines/parse.c). (ctest mog_gtk.)
+      File > Load, Save (Ctrl+S, the Amiga's Save's) and Save As
+    (31.12.26; src/mogli/session.c; docs/macros.md): a session file, of
+    commands (.mogli) or Lua (.lua), that reads the structure again from
+    its file (in full), with its fragments, does again what Modify has
+    changed since atom by atom (ATOMXYZ, BOND, UNBOND, CHANGELABEL, the
+    atoms by number, #n), and gives it the settings, styles, colours
+    (ATOMDISPLAY, ATOMCOLOUR, BONDCOLOUR, a run of atoms at a time),
+    labels, Atom Selection, view (VIEW: from the view as read), slab and
+    surface it has. After Kill Unlinked the molecule is saved itself (a
+    MoG file of the session's name). The structure read is kept by
+    LxSessionRead() (rou1.c), its atoms as read, to compare with. Load
+    stops at a session's first error (LxKeywordStopOnError(),
+    keywords.c; LxMacroAbort(), mog_gtk.c). SAVE and LOAD do the same in
+    a macro. (ctest mog_gtk: saved, loaded in a new MoGLi, the same
+    picture.)
     (src/mogli/macros.c; LxMenuBarAdd(), LxShortcut(),
     LxDialogCheckList(), LxDialogAction(): src/gtk/mog_gtk.c; ctest
     mog_gtk. A script ticks a row with "check ROW 1", double-clicks it
@@ -1001,10 +1016,28 @@ panel's and status bar's colour).
     ones), through the shim's system() (mog: and nil: are understood):
     unless AMIGA_ASSIGN_MOG is set, each GTK program takes mog: to be
     its own directory.
-  - Space Fill > CPK Setup has no Display choice (HAM or EHB: Amiga
+  - Space Fill > CPK Setup had no Display choice (HAM or EHB: Amiga
     screen modes, which CPK on Linux does not use), and a Run button
-    beside Cancel and OK: it keeps the settings, as OK does, then runs
-    CPK, as Space Fill > Run CPK (still there) does (ctest mog_gtk).
+    beside Cancel and OK: it kept the settings, as OK does, then ran
+    CPK, as Space Fill > Run CPK does. (31.12.26: no longer reached:
+    CPKSetup(), rou1.c, is unused, to be purged; below.)
+  - The Space Fill menu is Ray Trace (31.12.26; interface.c), and its
+    CPK Setup is Setup, a new requester (src/mogli/raytrace.c,
+    LxRayTraceSetup()): Ambient (slider 0-100, 30), Specular Off/On;
+    Phong's Shine (0-100, 20) and Metallic (0-20, 8); Light x, y and z
+    (1-10: 2, 2, 5); Background (a check box, and Top and Bottom
+    colours, which can be chosen only while it is ticked); Highlight
+    (res1-res2, a colour: white, width 1-5); Resolution (64, 128,
+    256, 512, 1024, 2048 or 4096: 512). Ambient's, Shine's and x's
+    sliders are in one column, Metallic's and y's in another. OK keeps them for the next time;
+    Reset (bottom left) shows the defaults again. Nothing uses them
+    yet. Ray Trace > Run CPK is as it
+    was. The rows are made with LxDialogRow() and the LxDialogRow...()
+    functions (mog_gtk.c): several fields side by side in a row, in
+    the columns of a grid the rows share; LxDialogRowGroup() keeps the
+    rest of a row in one cell; LxDialogToggleEnables() makes fields
+    live only while a check box is ticked.
+    (ctest mog_gtk.)
 
 How it fits together: MoGLi's sources (src/mogli) include gtk/mog_gtk.h
 (from includes.h), which sends the Amiga drawing, requester, pointer and

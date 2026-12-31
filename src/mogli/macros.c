@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.6.0
+   \version    V0.6.1
    \date       31.12.26
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
@@ -33,7 +33,7 @@
 
    Description:
    ============
-   The Macros menu, before Space Fill. A macro is a file of the
+   The Macros menu, before Ray Trace. A macro is a file of the
    keyword/value commands of mog.def and colour files, run as a colour
    file is read, or of Lua (luamacro.c). Its name ends .def, .mog,
    .mogli, .col or .lua (.lua: Lua).
@@ -76,6 +76,8 @@
 -  V0.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V0.6.0    31.12.26 LxRunMacro(): RUN   By: CLAUDE
+-  V0.6.1    31.12.26 The Macros menu before Ray Trace (was Space Fill)
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -969,15 +971,16 @@ static void rebuildMenu(void)
    -----------------------
 *//**
 
-   Adds the Macros menu before Space Fill: Setup, Run and the macros
+   Adds the Macros menu before Ray Trace: Setup, Run and the macros
    m1 to m5 name; and Ctrl+M, which runs the default macro.
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 The menu's macros and Ctrl+M   By: CLAUDE
+-  31.12.26 Before Ray Trace (was Space Fill)   By: CLAUDE
 */
 void LxMacrosMenu(void)
 {
-   LxMenuBarAdd("Space Fill", "Macros");
+   LxMenuBarAdd("Ray Trace", "Macros");
    LxMenuPathAdd("Macros", NULL, "Setup", macroSetup, NULL);
    LxMenuPathAdd("Macros", NULL, "Run", macroRun, NULL);
    rebuildMenu();

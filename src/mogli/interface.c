@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       interface.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      The Amiga menus, gadgets and windows
 
@@ -49,6 +49,8 @@
 -  V1.0.0    09.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.1.0    31.12.26 Space Fill is Ray Trace; its CPK Setup is Setup
+                      (LxRayTraceSetup())   By: CLAUDE
 
 *************************************************************************/
 
@@ -100,7 +102,7 @@ struct IntuiText IText2 = {
    3,1,COMPLEMENT, /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft                   */
    &TOPAZ80,   /* font pointer or NULL for default                     */
-   "CPK Setup",   /* pointer to text                                   */
+   "Setup",   /* pointer to text (Linux: was CPK Setup)                */
    NULL   /* next IntuiText structure                                  */
 };
 
@@ -122,7 +124,7 @@ struct Menu Menu6 = {
    350,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
    87,0,   /* Menu hit box width and height                            */
    MENUENABLED,   /* Menu flags                                        */
-   "Space Fill",   /* text of Menu name                                */
+   "Ray Trace",   /* text of Menu name (Linux: was Space Fill)         */
    &MenuItem1   /* MenuItem linked list pointer                        */
 };
 
@@ -2955,6 +2957,8 @@ struct Gadget ChangeCANCEL = {
 
 -  09.12.26 Original   By: ACRM
 -  31.12.26 Header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Ray Trace > Setup (was Space Fill > CPK Setup) opens
+            LxRayTraceSetup()'s requester   By: CLAUDE
 */
 void HandleEvent(APTR object)
 {
@@ -3153,7 +3157,7 @@ void HandleEvent(APTR object)
    }
    if (object == (APTR)&MenuItem1)
    {
-      CPKSetup(object);
+      LxRayTraceSetup();                   /* Linux: Ray Trace > Setup */
       return;
    }
    if (object == (APTR)&MenuItem2)

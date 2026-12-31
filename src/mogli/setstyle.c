@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V2.1.0
+   \version    V2.2.0
    \date       31.12.26
    \brief      Render > Style and Colours: a style, atom selection
                and colour for chains, zones, residue types and atom
@@ -106,6 +106,7 @@
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V2.1.0    31.12.26 LxStyleCommand(), LxStyleReset(): the Style and
                       Colours commands   By: CLAUDE
+-  V2.2.0    31.12.26 LxSetAtomStyle(): ATOMDISPLAY   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1154,4 +1155,26 @@ void LxStyleReset(void)
 {
    resetStyles();
    RefreshDisplay(TRUE);
+}
+
+/************************************************************************/
+/*>void LxSetAtomStyle(int j, int style, int sel)
+   ----------------------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \param[in]     style    Its style: 0 Display As's, else LX_WIREFRAME
+                           + 1 ... LX_WORMS + 1
+   \param[in]     sel      Its Atoms: LX_SEL_ALL ... LX_SEL_NCACO
+
+   An atom's Style and Colours style and Atoms set as they were saved
+   (ATOMDISPLAY: File > Save, session.c), hidden if its Atoms hide it.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxSetAtomStyle(int j, int style, int sel)
+{
+   mol[j].style  = style;
+   mol[j].sel    = sel;
+   mol[j].hidden = selHides(j, sel);
 }

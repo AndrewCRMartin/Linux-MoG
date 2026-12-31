@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       commands.c
 
-   \version    V1.0.0
+   \version    V1.0.1
    \date       31.12.26
    \brief      Macros' commands for the menus' and requesters' items
 
@@ -61,6 +61,8 @@
    Revision History:
    =================
 -  V1.0.0    31.12.26 Original   By: CLAUDE
+-  V1.0.1    31.12.26 #n for an atom (File > Save's); an error's file
+                      name up to 200 characters   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -81,7 +83,7 @@
 /************************************************************************/
 /* Defines and macros
 */
-#define LX_CMD_MSG    160           /* an error's room                 */
+#define LX_CMD_MSG    280           /* an error's room                 */
 #define LX_CMD_NAME   16            /* an atom's or residue's name     */
 #define LX_CMD_SAME   0.01          /* degrees: SETTORSION's angle got */
 
@@ -149,10 +151,11 @@ static int styleAnd(int setup);
    The command's error, "what: item", kept in sMsg.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 An item (a file's name) up to 200 characters   By: CLAUDE
 */
 static int failWith(const char *what, const char *item)
 {
-   if(item) snprintf(sMsg, sizeof(sMsg), "%s: %.60s", what, item);
+   if(item) snprintf(sMsg, sizeof(sMsg), "%s: %.200s", what, item);
    else     snprintf(sMsg, sizeof(sMsg), "%s", what);
    return(LxCommandError(sMsg));
 }
@@ -210,7 +213,8 @@ static int ready(const char *path, int setup)
 *//**
 
    \param[in]     spec     An atom: its residue and name, L24:CA (a
-                           residue as ZONE takes it: 24, L24, 1.24A)
+                           residue as ZONE takes it: 24, L24, 1.24A);
+                           or #n, the nth atom shown (File > Save's)
    \param[out]    atom     It (index into mol[])
    \return                 FALSE (the command's error) if there is no
                            such atom in the atoms shown now
@@ -219,12 +223,22 @@ static int ready(const char *path, int setup)
    any case.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 #n   By: CLAUDE
 */
 static int atomOf(const char *spec, int *atom)
 {
    char  residue[SMALLBUFF], chain[SMALLBUFF], insert[SMALLBUFF],
-         name[LX_CMD_NAME], *colon;
+         name[LX_CMD_NAME], *colon, *end;
    int   number, j, k;
+
+   if(spec[0] == '#')                      /* #n: the nth atom shown   */
+   {
+      number = (int)strtol(spec + 1, &end, 10);
+      if(end == spec + 1 || *end || number < 1 || number > NAtom)
+         return(failWith("no such atom", spec));
+      *atom = number - 1;
+      return(TRUE);
+   }
 
    snprintf(residue, sizeof(residue), "%s", spec);
    if((colon = strchr(residue, ':')) == NULL || !colon[1] ||

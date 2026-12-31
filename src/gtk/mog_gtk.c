@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.2.0
+   \version    V1.5.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -51,6 +51,13 @@
                       Plot's PDF and PostScript   By: CLAUDE
 -  V1.2.0    31.12.26 Macro commands: LxCommandFile(), LxCommandYes(),
                       LxMenuPathEnabled()   By: CLAUDE
+-  V1.3.0    31.12.26 LxMacroAbort(): a macro stopped by an error; the
+                      file chooser's Session filter   By: CLAUDE
+-  V1.4.0    31.12.26 Scripts: menushot, and "shots" pictures GTK's own
+                      requesters too (LxShotDialog()), from the screen
+                      By: CLAUDE
+-  V1.5.0    31.12.26 LxDialogRow() and its fields: several in a row
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -75,6 +82,7 @@
 /* Defines and macros
 */
 #define NULL ((void *)0)
+#define LX_ROW_REST 16       /* LxDialogRow(): a cell to the row's end */
 
 /* ================================================================    */
 /* State                                                               */
@@ -108,6 +116,9 @@ typedef struct
    const int  *values;
    GtkWidget **radio;
    int         from, to;
+   int         enables;        /* a toggle: from..to live while ticked
+                                  (LxDialogToggleEnables(); 31.12.26)
+                               */
 } Field;
 
 static GtkWidget     *win, *area, *statusbar, *panel, *panel_grid;
@@ -149,6 +160,8 @@ typedef struct
 } Anchor;
 /* The most labels one text (lx_text()) is drawn over                  */
 #define LX_MAXMERGED 16
+/* sMacroStopped for an error (LxMacroAbort()), not Escape             */
+#define LX_MACRO_ABORTED 2
 /* Each pixel's label too: 0 none, else 1 + its anchor's index in
    anchor[] (nanchor of them; their atoms in point[]; 30.12.26 By:
    CLAUDE)
@@ -304,6 +317,13 @@ static void be16(FILE *fp, guint v);
 static int save_ilbm(const char *file);
 static void print_menus(GtkWidget *shell, const char *prefix, int on);
 static int script_menu(const char *path);
+static int menuShot(char *arg);
+static void waitShown(int ms);
+static void screenShot(GtkWidget *window, const char *file);
+static GtkWidget *newMessage(int question, const char *text);
+static GtkWidget *newChooser(const char *title, int save, int *only);
+static GtkWidget *newAbout(const char *name, const char *version,
+                           const char *comments);
 static gboolean script_step(gpointer data);
 
 /************************************************************************/
@@ -324,7 +344,9 @@ static void pump(void)
 static int    scripted = 0;  /* a script is running                    */
 static int    hold_count = 0;  /* frames a scripted button holds       */
 static int    sMacroRunning = 0,  /* LxMacroStart() to LxMacroEnd()    */
-              sMacroStopped = 0;  /* Escape pressed meanwhile          */
+              sMacroStopped = 0;  /* Escape pressed meanwhile (or an
+                                     error: LX_MACRO_ABORTED)
+                                  */
 static char  *pend_file = NULL;  /* the next file chooser's answer     */
 /* A macro command's file (LxCommandFile()), and its questions answered
    OK (LxCommandYes()), in place of the file chooser and requester
@@ -2746,6 +2768,22 @@ void LxMacroStart(void)
 }
 
 /************************************************************************/
+/*>void LxMacroAbort(void)
+   -----------------------
+*//**
+
+   The macros running are to stop, as Escape stops them, after an error
+   (File > Load's: LxKeywordStopOnError(), keywords.c); but not said to
+   have been stopped by Escape (LxMacroEnd()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxMacroAbort(void)
+{
+   if(sMacroRunning) sMacroStopped = LX_MACRO_ABORTED;
+}
+
+/************************************************************************/
 /*>int LxMacroEnd(void)
    --------------------
 *//**
@@ -2757,13 +2795,15 @@ void LxMacroStart(void)
 
 -  29.12.26 Original   By: CLAUDE
 -  31.12.26 One within another   By: CLAUDE
+-  31.12.26 Not TRUE when stopped by an error (LxMacroAbort())
+            By: CLAUDE
 */
 int LxMacroEnd(void)
 {
    int stopped = sMacroStopped;
 
    if(sMacroRunning > 0 && --sMacroRunning == 0) sMacroStopped = FALSE;
-   return(stopped);
+   return(stopped == TRUE);
 }
 
 /************************************************************************/
@@ -5089,6 +5129,34 @@ void lx_pointer(int n)
 /* Requesters                                                          */
 /* ================================================================    */
 /************************************************************************/
+/*>static GtkWidget *newMessage(int question, const char *text)
+   ------------------------------------------------------------
+*//**
+
+   \param[in]     question Flag: a question, OK or Cancel (else only OK)
+   \param[in]     text     The message
+   \return                 lx_message()'s requester, not yet run
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static GtkWidget *newMessage(int question, const char *text)
+{
+   GtkWidget *d =
+      gtk_message_dialog_new(win ? GTK_WINDOW(win) : NULL,
+                             GTK_DIALOG_MODAL |
+                             GTK_DIALOG_DESTROY_WITH_PARENT,
+                             question ? GTK_MESSAGE_QUESTION
+                                      : GTK_MESSAGE_INFO,
+                             question ? GTK_BUTTONS_OK_CANCEL
+                                      : GTK_BUTTONS_OK,
+                             "%s", text);
+
+   gtk_window_set_title(GTK_WINDOW(d), "MoGLi");
+   LxRememberPlace(d);                                     /* 29.12.26 */
+   return(d);
+}
+
+/************************************************************************/
 /*>int lx_message(int question, const char *s1, const char *s2,
                   const char *s3, const char *s4)
    ------------------------------------------------------------
@@ -5104,6 +5172,7 @@ void lx_pointer(int n)
    A message: up to 4 lines; question: OK/Cancel (returns 1 for OK)
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 A script's "shots": pictured (newMessage())   By: CLAUDE
 */
 int lx_message(int question, const char *s1, const char *s2,
                const char *s3, const char *s4)
@@ -5137,6 +5206,16 @@ int lx_message(int question, const char *s1, const char *s2,
    }
    if(scripted)
    {
+      if(shot_dir)                          /* pictured (31.12.26)     */
+      {
+         char *name = g_strdup_printf("%s - %.40s",
+                                      question ? "Question" : "Message",
+                                      text->str);
+         d = newMessage(question, text->str);
+         LxShotDialog(d, name);
+         gtk_widget_destroy(d);
+         g_free(name);
+      }
       r = g_queue_is_empty(&pend_answers) ? 1
           : GPOINTER_TO_INT(g_queue_pop_head(&pend_answers));
       printf("MESSAGE: %s -> %s\n", text->str,
@@ -5145,16 +5224,7 @@ int lx_message(int question, const char *s1, const char *s2,
       g_string_free(text, TRUE);
       return(question ? r : 1);
    }
-   d = gtk_message_dialog_new(win ? GTK_WINDOW(win) : NULL,
-                              GTK_DIALOG_MODAL |
-                              GTK_DIALOG_DESTROY_WITH_PARENT,
-                              question ? GTK_MESSAGE_QUESTION
-                                       : GTK_MESSAGE_INFO,
-                              question ? GTK_BUTTONS_OK_CANCEL
-                                       : GTK_BUTTONS_OK,
-                              "%s", text->str);
-   gtk_window_set_title(GTK_WINDOW(d), "MoGLi");
-   LxRememberPlace(d);                                     /* 29.12.26 */
+   d = newMessage(question, text->str);
    g_string_free(text, TRUE);
    r = gtk_dialog_run(GTK_DIALOG(d));
    gtk_widget_destroy(d);
@@ -5198,6 +5268,7 @@ static const struct
    filetypes[] = {
    { "Macro",      "Macros",
      "*.def *.mog *.mogli *.col *.lua", 1 },
+   { "Session",    "MoGLi sessions",      "*.mogli *.lua", 1 },
    { "MOG",        "MoG files",           "*.mog", 0 },
    { "PostScript", "PostScript files",    "*.ps", 0 },
    { "HPGL",       "HP-GL files",         "*.hpgl *.plt", 0 },
@@ -5295,6 +5366,70 @@ void LxCommandYes(int on)
 }
 
 /************************************************************************/
+/*>static GtkWidget *newChooser(const char *title, int save, int *only)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     title    Its title (its filter's word in it)
+   \param[in]     save     Flag: to save (else to open)
+   \param[out]    only     Flag: its filter only (no "All files")
+   \return                 lx_get_file()'s file chooser, with its
+                           filters, not yet run
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static GtkWidget *newChooser(const char *title, int save, int *only)
+{
+   GtkWidget *d =
+      gtk_file_chooser_dialog_new(title, win ? GTK_WINDOW(win) : NULL,
+                                  save ? GTK_FILE_CHOOSER_ACTION_SAVE
+                                       : GTK_FILE_CHOOSER_ACTION_OPEN,
+                                  "_Cancel", GTK_RESPONSE_CANCEL,
+                                  save ? "_Save" : "_Open",
+                                  GTK_RESPONSE_ACCEPT, NULL);
+   size_t     i;
+
+   *only = 0;
+   gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+   LxRememberPlace(d);                                     /* 29.12.26 */
+   gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(d),
+                                                  TRUE);
+   for(i = 0; i < G_N_ELEMENTS(filetypes); i++)
+      if(strstr(title, filetypes[i].word))
+      {
+         /* The patterns, space-separated, each in either case         */
+         GtkFileFilter *f = gtk_file_filter_new();
+         char         **pat = g_strsplit(filetypes[i].pattern, " ", -1),
+                       *name =
+                          g_strdup_printf("%s (%s)", filetypes[i].name,
+                                          filetypes[i].pattern);
+         int            k;
+
+         *only = filetypes[i].only;
+         gtk_file_filter_set_name(f, name);
+         for(k = 0; pat[k]; k++)
+         {
+            char *up = g_ascii_strup(pat[k], -1);
+            gtk_file_filter_add_pattern(f, pat[k]);
+            gtk_file_filter_add_pattern(f, up);
+            g_free(up);
+         }
+         g_strfreev(pat);
+         g_free(name);
+         gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+         break;
+      }
+   if(!*only)
+   {
+      GtkFileFilter *f = gtk_file_filter_new();
+      gtk_file_filter_set_name(f, "All files");
+      gtk_file_filter_add_pattern(f, "*");
+      gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
+   }
+   return(d);
+}
+
+/************************************************************************/
 /*>int lx_get_file(const char *title, char *fname, int nfname,
                    char *fdir, int nfdir, char *file, int nfile)
    -------------------------------------------------------------
@@ -5315,6 +5450,7 @@ void LxCommandYes(int on)
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 A macro command's file   By: CLAUDE
+-  31.12.26 A script's "shots": pictured (newChooser())   By: CLAUDE
 */
 int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
                 int nfdir, char *file, int nfile)
@@ -5323,7 +5459,6 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
    int        save = !strncmp(title, "Write", 5) ||
                      !strncmp(title, "Save", 4);
    GtkWidget *d;
-   size_t     i;
    int        ok = 0;
    char      *path = NULL, *cwd;
    int        only = 0;
@@ -5332,6 +5467,20 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
    {
       char *dir, *base, **next = sCommandFile ? &sCommandFile
                                               : &pend_file;
+      if(scripted && shot_dir && !sCommandFile)            /* pictured */
+      {
+         cwd = g_get_current_dir();
+         d   = newChooser(title, save, &only);
+         gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d),
+            fdir[0] && g_file_test(fdir, G_FILE_TEST_IS_DIR) ? fdir
+                                                             : cwd);
+         if(save && fname[0])
+            gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(d),
+                                              fname);
+         LxShotDialog(d, title);
+         gtk_widget_destroy(d);
+         g_free(cwd);
+      }
       if(!*next || (int)strlen(*next) >= size)
       {
          if(scripted) printf("FILE: %s -> Cancel\n", title);
@@ -5353,48 +5502,7 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
    }
    cwd = g_get_current_dir();
 
-   d = gtk_file_chooser_dialog_new(title, win ? GTK_WINDOW(win) : NULL,
-                                   save ? GTK_FILE_CHOOSER_ACTION_SAVE
-                                        : GTK_FILE_CHOOSER_ACTION_OPEN,
-                                   "_Cancel", GTK_RESPONSE_CANCEL,
-                                   save ? "_Save" : "_Open",
-                                   GTK_RESPONSE_ACCEPT, NULL);
-   gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
-   LxRememberPlace(d);                                     /* 29.12.26 */
-   gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(d),
-                                                  TRUE);
-   for(i = 0; i < G_N_ELEMENTS(filetypes); i++)
-      if(strstr(title, filetypes[i].word))
-      {
-         /* The patterns, space-separated, each in either case         */
-         GtkFileFilter *f = gtk_file_filter_new();
-         char         **pat = g_strsplit(filetypes[i].pattern, " ", -1),
-                       *name =
-                          g_strdup_printf("%s (%s)", filetypes[i].name,
-                                          filetypes[i].pattern);
-         int            k;
-
-         only = filetypes[i].only;
-         gtk_file_filter_set_name(f, name);
-         for(k = 0; pat[k]; k++)
-         {
-            char *up = g_ascii_strup(pat[k], -1);
-            gtk_file_filter_add_pattern(f, pat[k]);
-            gtk_file_filter_add_pattern(f, up);
-            g_free(up);
-         }
-         g_strfreev(pat);
-         g_free(name);
-         gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
-         break;
-      }
-   if(!only)
-   {
-      GtkFileFilter *f = gtk_file_filter_new();
-      gtk_file_filter_set_name(f, "All files");
-      gtk_file_filter_add_pattern(f, "*");
-      gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(d), f);
-   }
+   d = newChooser(title, save, &only);
    gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(d),
       fdir[0] && g_file_test(fdir, G_FILE_TEST_IS_DIR) ? fdir : cwd);
    if(save && fname[0])
@@ -5534,23 +5642,62 @@ void lx_palette_dialog(void)
    The About box.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 newAbout(); a script's "shots": pictured   By: CLAUDE
 */
 void lx_about(const char *name, const char *version,
               const char *comments)
 {
-   if(scripted) return;
-   gtk_show_about_dialog(win ? GTK_WINDOW(win) : NULL,
-                         "program-name", name,
-                         "version", version,
-                         "comments", comments,
-                         "copyright",
-                         "\xc2\xa9 1991-1994 Andrew C. R. Martin, "
-                                      "SciTech Software",
-                         "license-type", GTK_LICENSE_GPL_3_0,
-                         mog_logo ? "logo" : "logo-icon-name",
-                         mog_logo ? (gpointer)mog_logo
-                                  : (gpointer)"applications-science",
-                         NULL);
+   GtkWidget *d;
+
+   if(scripted)
+   {
+      if(shot_dir)                          /* pictured (31.12.26)     */
+      {
+         d = newAbout(name, version, comments);
+         LxShotDialog(d, "About");
+         gtk_widget_destroy(d);
+      }
+      return;
+   }
+   d = newAbout(name, version, comments);
+   g_signal_connect(d, "response", G_CALLBACK(gtk_widget_destroy),
+                    NULL);
+   gtk_widget_show(d);
+}
+
+/************************************************************************/
+/*>static GtkWidget *newAbout(const char *name, const char *version,
+                              const char *comments)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in]     name     The program's name
+   \param[in]     version  Its version
+   \param[in]     comments What it is
+   \return                 The About box, not yet shown
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static GtkWidget *newAbout(const char *name, const char *version,
+                           const char *comments)
+{
+   GtkWidget *d =
+      g_object_new(GTK_TYPE_ABOUT_DIALOG,
+                   "program-name", name,
+                   "version", version,
+                   "comments", comments,
+                   "copyright",
+                   "\xc2\xa9 1991-1994 Andrew C. R. Martin, "
+                                "SciTech Software",
+                   "license-type", GTK_LICENSE_GPL_3_0,
+                   mog_logo ? "logo" : "logo-icon-name",
+                   mog_logo ? (gpointer)mog_logo
+                            : (gpointer)"applications-science",
+                   NULL);
+
+   if(win) gtk_window_set_transient_for(GTK_WINDOW(d), GTK_WINDOW(win));
+   gtk_window_set_destroy_with_parent(GTK_WINDOW(d), TRUE);
+   return(d);
 }
 
 /************************************************************************/
@@ -5636,6 +5783,11 @@ struct LxDialog
    GtkWidget  *dlg, *grid, *text;
    GtkWidget  *box;                /* the fields' box (29.12.26)       */
    GtkWidget  *notebook;           /* LxDialogTab()'s tabs             */
+   /* LxDialogRow()'s rows (31.12.26): their grid, the row and the
+      next column in it, and LxDialogRowGroup()'s box
+   */
+   GtkWidget  *rowGrid, *rowBox;
+   int         rowRow, rowCol;
    GtkWidget  *foot[LX_MAXACTION]; /* LxDialogFootAction()'s buttons   */
    int         nfoot;
    int         row;
@@ -5688,6 +5840,7 @@ static int  scaleIn(LxDialog *d, const char *label, int *value, int min,
                     int max, int places, const char *unit, int last);
 static void tabsStyle(GtkWidget *notebook);
 static void toggle_greys(GtkToggleButton *b, gpointer data);
+static void rowPlace(LxDialog *d, GtkWidget *widget, int span);
 
 /************************************************************************/
 /*>LxDialog *lx_dialog_new(const char *title, const char *text)
@@ -6636,10 +6789,10 @@ static void toggle_greys(GtkToggleButton *b, gpointer data)
       if(d->f[i].kind == F_TOGGLE && d->f[i].w == GTK_WIDGET(b) &&
          d->f[i].from >= 0)
       {
-         int k;
+         int k, on = gtk_toggle_button_get_active(b);
          for(k = d->f[i].from; k <= d->f[i].to && k < d->nentry; k++)
             gtk_widget_set_sensitive(d->entry[k],
-                                     !gtk_toggle_button_get_active(b));
+                                     d->f[i].enables ? on : !on);
       }
 }
 
@@ -6860,11 +7013,12 @@ static void buttons_margin(LxDialog *d)
    no ok_label, Cancel is called Close
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 "shots": from the screen; a tab's named   By: CLAUDE
 */
 int lx_dialog_run(LxDialog *d, const char *ok_label,
                   const char *apply_label)
 {
-   int i, k, r;
+   int i, k, r, tab;
    if(scripted)
    {
       /* Fill the fields the script gives, answer as it says (or OK,
@@ -6879,12 +7033,16 @@ int lx_dialog_run(LxDialog *d, const char *ok_label,
          gtk_notebook_set_current_page(GTK_NOTEBOOK(d->notebook),
                                        sPendTab);
       }
+      tab      = sPendTab;
       sPendTab = -1;
       if(shot_dir)
       {
-         char *f =
+         char *f = tab < 0 ?
             g_strdup_printf("%s/%s.png", shot_dir,
-                            gtk_window_get_title(GTK_WINDOW(d->dlg)));
+                            gtk_window_get_title(GTK_WINDOW(d->dlg))) :
+            g_strdup_printf("%s/%s %d.png", shot_dir,  /* its tab's    */
+                            gtk_window_get_title(GTK_WINDOW(d->dlg)),
+                            tab);
          if(!gtk_widget_get_visible(d->dlg))
          {
             for(i = 0; i < d->nbutton; i++)
@@ -6901,7 +7059,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label,
             gtk_widget_show_all(d->dlg);
             lx_dialog_reload(d);
          }
-         shot(d->dlg, f);
+         screenShot(d->dlg, f);                            /* 31.12.26 */
          g_free(f);
       }
       while((e = g_queue_pop_head(&pend_entries)) != NULL)
@@ -7057,6 +7215,7 @@ int lx_dialog_run(LxDialog *d, const char *ok_label,
    script answers it as a dialog with one colour field, entry 0
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 A script's "shots": the chooser pictured   By: CLAUDE
 */
 int lx_choose_colour(const char *title, int *colour)
 {
@@ -7068,6 +7227,19 @@ int lx_choose_colour(const char *title, int *colour)
       /* as a dialog with one colour field, entry 0                    */
       LxDialog *d = lx_dialog_new(title, NULL);
       int       v = *colour;
+      if(shot_dir)                          /* pictured (31.12.26)     */
+      {
+         char *name = g_strdup_printf("%s (chooser)", title);
+         dlg = gtk_color_chooser_dialog_new(title,
+                                            win ? GTK_WINDOW(win)
+                                                : NULL);
+         gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(dlg), FALSE);
+         rgba_of(*colour, &c);
+         gtk_color_chooser_set_rgba(GTK_COLOR_CHOOSER(dlg), &c);
+         LxShotDialog(dlg, name);
+         gtk_widget_destroy(dlg);
+         g_free(name);
+      }
       lx_dialog_entries_colour(d, "Colour:", 0, NULL, NULL, NULL, NULL,
                                &v);
       ok = lx_dialog_run(d, "_Select", NULL) == LX_OK;
@@ -7946,6 +8118,355 @@ int LxDialogColour(LxDialog *d, const char *label, int *colour)
    field->w     = button;
    field->value = colour;
    if(d->nentry < 64) d->entry[d->nentry++] = button;
+   return(d->nentry - 1);
+}
+
+/************************************************************************/
+/*>void LxDialogRow(LxDialog *d, const char *label)
+   ------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     label    The row's label (NULL for none)
+
+   A row of several fields side by side, after its label: the
+   LxDialogRow...() functions after it add them, left to right, each
+   in a column of its own (a slider and its value, two). The rows of a
+   dialog share one grid, so that their columns line up.
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 The rows in one grid, their columns lined up   By: CLAUDE
+*/
+void LxDialogRow(LxDialog *d, const char *label)
+{
+   GtkWidget *text;
+
+   if(!d->rowGrid)
+   {
+      d->rowGrid = gtk_grid_new();
+      gtk_grid_set_row_spacing(GTK_GRID(d->rowGrid), 6);
+      gtk_grid_set_column_spacing(GTK_GRID(d->rowGrid), 8);
+      gtk_grid_attach(GTK_GRID(d->grid), d->rowGrid, 0, d->row++,
+                      (d->wide > 2 ? d->wide : 2) + 1, 1);
+      d->rowRow = -1;
+   }
+   d->rowRow++;
+   d->rowCol = 1;
+   d->rowBox = NULL;
+   if(label)
+   {
+      text = gtk_label_new(label);
+      gtk_widget_set_halign(text, GTK_ALIGN_END);
+      gtk_grid_attach(GTK_GRID(d->rowGrid), text, 0, d->rowRow, 1, 1);
+   }
+}
+
+/************************************************************************/
+/*>void LxDialogRowGroup(LxDialog *d)
+   ----------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+
+   The fields added to LxDialogRow()'s row after this go side by side
+   in one cell, which spans the rest of the row (not lined up with
+   the columns of the other rows).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxDialogRowGroup(LxDialog *d)
+{
+   d->rowBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+   gtk_grid_attach(GTK_GRID(d->rowGrid), d->rowBox, d->rowCol,
+                   d->rowRow, LX_ROW_REST, 1);
+   d->rowCol += LX_ROW_REST;
+}
+
+/************************************************************************/
+/*>static void rowPlace(LxDialog *d, GtkWidget *widget, int span)
+   --------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     widget   A field (or its part)
+   \param[in]     span     The columns it takes
+
+   Puts it in LxDialogRow()'s row: in the next column (spanning span),
+   or in LxDialogRowGroup()'s cell.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void rowPlace(LxDialog *d, GtkWidget *widget, int span)
+{
+   if(d->rowBox)
+   {
+      gtk_box_pack_start(GTK_BOX(d->rowBox), widget, FALSE, FALSE, 0);
+      return;
+   }
+   gtk_grid_attach(GTK_GRID(d->rowGrid), widget, d->rowCol, d->rowRow,
+                   span, 1);
+   d->rowCol += span;
+}
+
+/************************************************************************/
+/*>void LxDialogRowText(LxDialog *d, const char *text)
+   ---------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     text     Text, in the row (a field's name; "" for an
+                           empty column)
+
+   Text in LxDialogRow()'s row: a column of its own, before the field
+   it names, so that the fields after such text line up.
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 A column of its own   By: CLAUDE
+*/
+void LxDialogRowText(LxDialog *d, const char *text)
+{
+   GtkWidget *label = gtk_label_new(text);
+
+   gtk_widget_set_halign(label, GTK_ALIGN_START);
+   if(d->rowCol > 1 && !d->rowBox)
+      gtk_widget_set_margin_start(label, 8);
+   rowPlace(d, label, 1);
+}
+
+/************************************************************************/
+/*>int LxDialogRowScale(LxDialog *d, int *value, int min, int max,
+                        const char *unit)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in,out] value    The slider's value (OK or Apply sets it)
+   \param[in]     min      Its least
+   \param[in]     max      Its most
+   \param[in]     unit     Its unit, after its value (NULL for none)
+   \return                 Its entry number (a script sets it)
+
+   A slider in LxDialogRow()'s row, its value after it (two columns):
+   as lx_dialog_scale()'s, but shorter.
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 Two columns   By: CLAUDE
+*/
+int LxDialogRowScale(LxDialog *d, int *value, int min, int max,
+                     const char *unit)
+{
+   GtkWidget *scale = gtk_scale_new_with_range(
+                         GTK_ORIENTATION_HORIZONTAL, min, max, 1);
+   GtkWidget *shown = gtk_label_new(NULL);
+   Field     *field = &d->f[d->nf++];
+   char      *text;
+
+   gtk_scale_set_digits(GTK_SCALE(scale), 0);
+   gtk_scale_set_draw_value(GTK_SCALE(scale), FALSE);
+   gtk_widget_set_size_request(scale, 120, -1);
+   text = g_strdup_printf("%d", min);
+   gtk_scale_add_mark(GTK_SCALE(scale), min, GTK_POS_BOTTOM, text);
+   g_free(text);
+   text = g_strdup_printf("%d", max);
+   gtk_scale_add_mark(GTK_SCALE(scale), max, GTK_POS_BOTTOM, text);
+   g_free(text);
+   field->kind  = F_SCALE;
+   field->w     = scale;
+   field->value = value;
+   rowPlace(d, scale, 1);
+   g_object_set_data_full(G_OBJECT(shown), "unit",
+                          g_strdup(unit ? unit : ""), g_free);
+   gtk_widget_set_halign(shown, GTK_ALIGN_START);
+   gtk_widget_set_valign(shown, GTK_ALIGN_START);
+   gtk_widget_set_margin_top(shown, 5);
+   gtk_label_set_width_chars(GTK_LABEL(shown), 3);
+   rowPlace(d, shown, 1);
+   g_signal_connect(scale, "value-changed", G_CALLBACK(scale_value),
+                    shown);
+   gtk_range_set_value(GTK_RANGE(scale), *value);
+   scale_value(GTK_RANGE(scale), shown);
+   if(d->nentry < 64) d->entry[d->nentry++] = scale;
+   return(d->nentry - 1);
+}
+
+/************************************************************************/
+/*>void LxDialogRowChoice(LxDialog *d, int *value, int n,
+                          const char *const *names, const int *values)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in,out] value    The value of the button chosen
+   \param[in]     n        The number of buttons
+   \param[in]     names    Their labels
+   \param[in]     values   Their values
+
+   Radio buttons in LxDialogRow()'s row, side by side in one cell
+   spanning the rest of the row: as lx_dialog_choice()'s (a script's
+   choice).
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 The rest of the row   By: CLAUDE
+*/
+void LxDialogRowChoice(LxDialog *d, int *value, int n,
+                       const char *const *names, const int *values)
+{
+   GtkWidget *box   = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+   Field     *field = &d->f[d->nf++];
+   GSList    *group = NULL;
+   int        i;
+
+   field->kind   = F_CHOICE;
+   field->value  = value;
+   field->n      = n;
+   field->values = values;
+   field->radio  = g_new0(GtkWidget *, n);
+   for(i = 0; i < n; i++)
+   {
+      field->radio[i] = gtk_radio_button_new_with_label(group,
+                                                        names[i]);
+      group = gtk_radio_button_get_group(
+                 GTK_RADIO_BUTTON(field->radio[i]));
+      gtk_box_pack_start(GTK_BOX(box), field->radio[i], FALSE, FALSE,
+                         0);
+   }
+   rowPlace(d, box, LX_ROW_REST);
+}
+
+/************************************************************************/
+/*>int LxDialogRowToggle(LxDialog *d, const char *label, int *value)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     label    Its label (NULL for none)
+   \param[in,out] value    TRUE if it is ticked
+   \return                 Its number, as a toggle (a script's toggle;
+                           LxDialogToggleEnables())
+
+   A check box in LxDialogRow()'s row.
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 Its number returned   By: CLAUDE
+*/
+int LxDialogRowToggle(LxDialog *d, const char *label, int *value)
+{
+   GtkWidget *check = label ? gtk_check_button_new_with_label(label)
+                            : gtk_check_button_new();
+   Field     *field = &d->f[d->nf++];
+   int        i, count = 0;
+
+   for(i = 0; i < d->nf - 1; i++)
+      if(d->f[i].kind == F_TOGGLE) count++;
+   field->kind  = F_TOGGLE;
+   field->w     = check;
+   field->value = value;
+   field->from  = -1;
+   field->to    = -1;
+   g_signal_connect(check, "toggled", G_CALLBACK(toggle_greys), d);
+   gtk_widget_set_valign(check, GTK_ALIGN_CENTER);
+   rowPlace(d, check, 1);
+   return(count);
+}
+
+/************************************************************************/
+/*>void LxDialogToggleEnables(LxDialog *d, int toggle, int from, int to)
+   ---------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     toggle   A check box (its number as a toggle)
+   \param[in]     from     The first field (an entry number) it governs
+   \param[in]     to       The last
+
+   Fields from to to can be used only while the box is ticked (greyed
+   out while it is not: lx_dialog_toggle()'s the other way round).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxDialogToggleEnables(LxDialog *d, int toggle, int from, int to)
+{
+   Field *field = nthField(d, F_TOGGLE, toggle);
+
+   if(!field) return;
+   field->from    = from;
+   field->to      = to;
+   field->enables = TRUE;
+   toggle_greys(GTK_TOGGLE_BUTTON(field->w), d);
+}
+
+/************************************************************************/
+/*>int LxDialogRowColour(LxDialog *d, const char *title, int *colour)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     title    The colour chooser's title
+   \param[in,out] colour   The colour (LX_RGB | 0xRRGGBB)
+   \return                 Its entry number (a script sets it, #RRGGBB)
+
+   A colour button (the colour chooser) in LxDialogRow()'s row, of its
+   own height (not the row's).
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 Its own height   By: CLAUDE
+*/
+int LxDialogRowColour(LxDialog *d, const char *title, int *colour)
+{
+   GtkWidget *button;
+   Field     *field = &d->f[d->nf++];
+   GdkRGBA    rgba;
+
+   rgba_of(*colour, &rgba);
+   button = gtk_color_button_new_with_rgba(&rgba);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(button), FALSE);
+   gtk_color_button_set_title(GTK_COLOR_BUTTON(button), title);
+   gtk_widget_set_halign(button, GTK_ALIGN_START);
+   gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
+   field->kind  = F_COLOUR;
+   field->w     = button;
+   field->value = colour;
+   rowPlace(d, button, 1);
+   if(d->nentry < 64) d->entry[d->nentry++] = button;
+   return(d->nentry - 1);
+}
+
+/************************************************************************/
+/*>int LxDialogRowEntry(LxDialog *d, void *buf, int size, int width)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in,out] buf      The text (OK or Apply sets it)
+   \param[in]     size     Its buffer's size
+   \param[in]     width    The field's width (characters)
+   \return                 Its entry number (a script sets it)
+
+   A text field in LxDialogRow()'s row, a line of text high (not the
+   row's height).
+
+-  31.12.26 Original   By: CLAUDE
+-  31.12.26 A line high   By: CLAUDE
+*/
+int LxDialogRowEntry(LxDialog *d, void *buf, int size, int width)
+{
+   static GtkCssProvider *sLine = NULL;
+   GtkWidget             *entry = new_entry(d, buf, size, width);
+
+   if(!sLine)                  /* the theme's least height, and less
+                                  padding: a line of text high
+                               */
+   {
+      sLine = gtk_css_provider_new();
+      gtk_css_provider_load_from_data(sLine,
+         "entry { min-height: 0; padding-top: 2px; "
+         "padding-bottom: 2px; }", -1, NULL);
+   }
+   gtk_style_context_add_provider(
+      gtk_widget_get_style_context(entry), GTK_STYLE_PROVIDER(sLine),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+   gtk_widget_set_valign(entry, GTK_ALIGN_CENTER);
+   rowPlace(d, entry, 1);
    return(d->nentry - 1);
 }
 
@@ -9025,6 +9546,9 @@ int lx_image_save(const char *file)
  * on stdout (FILE:, MESSAGE:, DIALOG:).
  *
  *   menu File/Open      choose a menu item (labels, any case)
+ *   menushot FILE PATH     open the menu PATH ("File" or "File/Open")
+ *                          and write a picture of the window with it
+ *                          (and the menus it is in) open
  *   menus                  list the menu items (MENU:), ticks, greyed
  *   file PATH              answer the next file chooser with PATH
  *   answer ok|cancel       answer the next question
@@ -9188,6 +9712,163 @@ static int script_menu(const char *path)
 }
 
 /************************************************************************/
+/*>static void waitShown(int ms)
+   -----------------------------
+*//**
+
+   \param[in]     ms       How long (milliseconds)
+
+   Handles GTK's events for that long: a menu opened, drawn.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void waitShown(int ms)
+{
+   gint64 end = g_get_monotonic_time() + (gint64)ms * 1000;
+
+   while(g_get_monotonic_time() < end)
+   {
+      pump();
+      g_usleep(10000);
+   }
+}
+
+/************************************************************************/
+/*>static void screenShot(GtkWidget *window, const char *file)
+   -----------------------------------------------------------
+*//**
+
+   \param[in]     window   A window (a requester), shown
+   \param[in]     file     The PNG file to write
+
+   A picture of the window as the X server shows it (drawn by GTK as
+   it would be for the user), once it has been drawn.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void screenShot(GtkWidget *window, const char *file)
+{
+   GdkWindow   *root = gdk_get_default_root_window();
+   GdkRectangle frame;
+   GdkPixbuf   *pixbuf;
+
+   gtk_widget_show_all(window);
+   gtk_window_present(GTK_WINDOW(window));
+   waitShown(600);
+   gdk_window_get_frame_extents(gtk_widget_get_window(window), &frame);
+   pixbuf = gdk_pixbuf_get_from_window(root, frame.x, frame.y,
+                                       frame.width, frame.height);
+   if(pixbuf)
+   {
+      gdk_pixbuf_save(pixbuf, file, "png", NULL, NULL);
+      g_object_unref(pixbuf);
+   }
+}
+
+/************************************************************************/
+/*>int LxShotDialog(void *dialog, const char *name)
+   ------------------------------------------------
+*//**
+
+   \param[in]     dialog   One of GTK's own requesters (a GtkWidget),
+                           made as MoGLi makes it, not run
+   \param[in]     name     Its picture's name (the file name.png)
+   \return                 1 if a script's "shots" wanted a picture of
+                           it (taken); 0 if not. With dialog NULL, only
+                           whether it would want one
+
+   For a script with "shots": the requester a script answers without
+   showing it (the file chooser, the colour chooser, a message, About,
+   Print), shown and pictured. The caller destroys it.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxShotDialog(void *dialog, const char *name)
+{
+   char *file, *base;
+
+   if(!scripted || !shot_dir) return(0);
+   if(!dialog) return(1);
+   base = g_strdelimit(g_strdup(name), "/\n", '-');
+   file = g_strdup_printf("%s/%s.png", shot_dir, base);
+   screenShot(dialog, file);
+   g_free(file);
+   g_free(base);
+   return(1);
+}
+
+/************************************************************************/
+/*>static int menuShot(char *arg)
+   ------------------------------
+*//**
+
+   \param[in,out] arg      "FILE PATH": the picture's file, and the
+                           menu's path ("Display" or "Display/Labels")
+   \return                 1 if there is such a menu; 0 if not
+
+   The script's "menushot": opens the menu (each menu it is in too,
+   its item selected), then writes a picture of the screen from the
+   window's corner to the furthest menu's (the X server's own: the
+   menus are windows of their own), and closes them.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int menuShot(char *arg)
+{
+   char       *path = arg + strcspn(arg, " "), **parts;
+   GtkWidget  *shell = menubar, *item = NULL;
+   GdkWindow  *root = gdk_get_default_root_window();
+   GdkRectangle box, frame;
+   GdkPixbuf  *pixbuf;
+   int         i, right, bottom, ok = 1;
+
+   if(*path) *path++ = '\0';
+   parts = g_strsplit(path, "/", -1);
+   gdk_window_get_frame_extents(gtk_widget_get_window(win), &box);
+   right  = box.x + box.width;
+   bottom = box.y + box.height;
+   for(i = 0; parts[i] && ok; i++)
+   {
+      if(!shell || !(item = find_item(shell, parts[i])))
+      {
+         ok = 0;
+         break;
+      }
+      gtk_menu_shell_select_item(GTK_MENU_SHELL(shell), item);
+      shell = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
+      if(!shell)
+      {
+         ok = 0;
+         break;
+      }
+      if(i == 0) gtk_menu_shell_select_first(GTK_MENU_SHELL(shell),
+                                             FALSE);
+      gtk_menu_shell_deselect(GTK_MENU_SHELL(shell));
+      waitShown(400);
+      gdk_window_get_frame_extents(
+         gtk_widget_get_window(gtk_widget_get_toplevel(shell)), &frame);
+      right  = MAX(right, frame.x + frame.width);
+      bottom = MAX(bottom, frame.y + frame.height);
+   }
+   g_strfreev(parts);
+   if(ok)
+   {
+      right  = MIN(right, gdk_window_get_width(root));
+      bottom = MIN(bottom, gdk_window_get_height(root));
+      pixbuf = gdk_pixbuf_get_from_window(root, box.x, box.y,
+                                          right - box.x, bottom - box.y);
+      if(pixbuf)
+      {
+         gdk_pixbuf_save(pixbuf, arg, "png", NULL, NULL);
+         g_object_unref(pixbuf);
+      }
+   }
+   gtk_menu_shell_deactivate(GTK_MENU_SHELL(menubar));
+   waitShown(100);
+   return(ok);
+}
+
+/************************************************************************/
 /*>static void script_command(char *line)
    --------------------------------------
 *//**
@@ -9198,6 +9879,7 @@ static int script_menu(const char *path)
    menu, click, drag, key, file, dialog, png, wait, quit and the others.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 menushot   By: CLAUDE
 */
 static void script_command(char *line)
 {
@@ -9213,6 +9895,14 @@ static void script_command(char *line)
       if(!script_menu(arg))
       {
          fprintf(stderr, "MoGLi script: no menu item %s\n", arg);
+         exit(2);
+      }
+   }
+   else if(!strcmp(cmd, "menushot"))
+   {
+      if(!menuShot(arg))
+      {
+         fprintf(stderr, "MoGLi script: no menu %s\n", arg);
          exit(2);
       }
    }

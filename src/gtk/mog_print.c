@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_print.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      File > Print: the system's print dialog
 
@@ -59,6 +59,8 @@
 -  V1.0.0    28.12.26 Original   By: CLAUDE
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.1.0    31.12.26 newPrintDialog(); a script's "shots" pictures the
+                      dialog   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -100,6 +102,7 @@ char      *LxScriptFile(void);          /* its next "file", or NULL    */
 static void jobDone(GtkPrintJob *job, gpointer data,
                     const GError *error);
 static gboolean findFilePrinter(GtkPrinter *printer, gpointer data);
+static GtkWidget *newPrintDialog(const char *title);
 static GtkPrinter *scriptPrinter(GtkPrintSettings **settings,
                                  GtkPageSetup **page);
 static GtkPrinter *dialogPrinter(const char *title,
@@ -213,28 +216,20 @@ static GtkPrinter *scriptPrinter(GtkPrintSettings **settings,
 }
 
 /************************************************************************/
-/*>static GtkPrinter *dialogPrinter(const char *title,
-                                    GtkPrintSettings **settings,
-                                    GtkPageSetup **page)
-   -----------------------------------------------------------------
+/*>static GtkWidget *newPrintDialog(const char *title)
+   ---------------------------------------------------
 *//**
 
    \param[in]     title    The dialog's title
-   \param[out]    settings The printer's settings, as the dialog left
-                           them (kept for the next)
-   \param[out]    page     The page set up (kept for the next)
-   \return                 The printer chosen (a reference); NULL if
-                           the dialog was cancelled
+   \return                 File > Print's dialog, with the last
+                           settings and page, not yet run
 
--  28.12.26 Original   By: CLAUDE
+-  31.12.26 Original   By: CLAUDE
 */
-static GtkPrinter *dialogPrinter(const char *title,
-                                 GtkPrintSettings **settings,
-                                 GtkPageSetup **page)
+static GtkWidget *newPrintDialog(const char *title)
 {
    GtkWidget  *dialog = gtk_print_unix_dialog_new(title,
                                                   LxMainWindow());
-   GtkPrinter *printer = NULL;
 
    LxRememberPlace(dialog);                                /* 29.12.26 */
    gtk_print_unix_dialog_set_manual_capabilities(
@@ -252,6 +247,33 @@ static GtkPrinter *dialogPrinter(const char *title,
       gtk_print_unix_dialog_set_page_setup(GTK_PRINT_UNIX_DIALOG(dialog),
                                            sPageSetup);
    }
+   return(dialog);
+}
+
+/************************************************************************/
+/*>static GtkPrinter *dialogPrinter(const char *title,
+                                    GtkPrintSettings **settings,
+                                    GtkPageSetup **page)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in]     title    The dialog's title
+   \param[out]    settings The printer's settings, as the dialog left
+                           them (kept for the next)
+   \param[out]    page     The page set up (kept for the next)
+   \return                 The printer chosen (a reference); NULL if
+                           the dialog was cancelled
+
+-  28.12.26 Original   By: CLAUDE
+-  31.12.26 newPrintDialog()   By: CLAUDE
+*/
+static GtkPrinter *dialogPrinter(const char *title,
+                                 GtkPrintSettings **settings,
+                                 GtkPageSetup **page)
+{
+   GtkWidget  *dialog = newPrintDialog(title);
+   GtkPrinter *printer = NULL;
+
    if(gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_OK)
    {
       GtkPrintUnixDialog *chosen = GTK_PRINT_UNIX_DIALOG(dialog);
@@ -337,6 +359,7 @@ static int sendJob(const char *title, GtkPrinter *printer,
                            cancelled; -1: not (a message said why)
 
 -  28.12.26 Original   By: CLAUDE
+-  31.12.26 A script's "shots": the dialog pictured   By: CLAUDE
 */
 int LxPrint(const char *title,
             int (*make)(const char *pdf, double width, double height,
@@ -349,6 +372,13 @@ int LxPrint(const char *title,
    char             *pdf = NULL;
    int               fd, result = -1;
 
+   if(LxShotDialog(NULL, NULL))           /* "shots": its picture only */
+   {
+      GtkWidget *dialog = newPrintDialog(title);
+
+      LxShotDialog(dialog, title);
+      gtk_widget_destroy(dialog);
+   }
    printer = LxScripted() ? scriptPrinter(&settings, &page)
                           : dialogPrinter(title, &settings, &page);
    if(printer == NULL)

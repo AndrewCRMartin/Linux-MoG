@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog.h
 
-   \version    V1.4.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      Main include file
 
@@ -53,6 +53,9 @@
 -  V1.4.0    31.12.26 Commands for the menus' items: NCOMM 125,
                       MAXSTRPARAM 8; LXSURFSET, LXSTYLECMD and their
                       functions   By: CLAUDE
+-  V1.5.0    31.12.26 File > Load, Save and Save As (session.c): NCOMM
+                      132, MAXFLOATPARAM 13   By: CLAUDE
+-  V1.6.0    31.12.26 LxRayTraceSetup()   By: CLAUDE
 
 *************************************************************************/
 
@@ -68,7 +71,7 @@
 #define ASL_REV 36
 
 /* ************ Command parser defines ****************                */
-#define NCOMM 125       /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 132       /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
@@ -84,10 +87,12 @@
                            NOLOWERCOIL and SLEEP; and the
                            menus' and requesters' commands
                            (commands.c; 31.12.26), with 7
-                           strings at most (STYLE)
+                           strings at most (STYLE); and File >
+                           Save's (session.c; 31.12.26), VIEW's
+                           13 numbers the most
                         */
 #define MAXSTRPARAM 8
-#define MAXFLOATPARAM 10
+#define MAXFLOATPARAM 13
 
 /* *************** Type definitions ***************                    */
 /* Linux: REAL is BiopLib's (double), from its MathType.h, so that a
@@ -284,6 +289,7 @@ void LxPlotPaperSize(double width, double height);
 void LxPlotMargin(double margin);
 int  LxPlotPngSize(int width, int height);
 void LxLabelStyle(void);  /* Display > Labels > Style (labelstyle.c)   */
+void LxRayTraceSetup(void);  /* Ray Trace > Setup (raytrace.c)         */
 void LxLabelFontApply(void);  /* the screen text: labelfont, labelsize */
 /* Linux: an atom's label hidden while the atom is (Display > Labels >
    Style; TRUE at first: labelstyle.c; 30.12.26 By: CLAUDE)
@@ -368,6 +374,7 @@ void LxResetView(void);        /* Display > Reset View (recentre.c)    */
 void LxOrientate(void);        /* Display > Orientate (orientate.c)    */
 int  LxResetViewKey(void);     /* RESETVIEW (recentre.c)               */
 void LxInitialView(void);      /* the view as read (rou2a.c)           */
+void LxInitialViewGet(REAL off[3], REAL *scale);  /* its centre, scale */
 /* Render > Display As (ballstick.c), gDisplayAs: Wireframe, Ball and
    Stick (a sphere of radius gBallRadius, A, on each atom: at first
    LX_BALL_RADIUS; Render > Settings', File > Preferences' Ball size
@@ -511,6 +518,7 @@ typedef struct
 const char *LxStyleCommand(const char *const text[4], int combine,
                            const LXSTYLECMD *cmd);
 void        LxStyleReset(void);
+void        LxSetAtomStyle(int j, int style, int sel);
 /* Its settings, for a macro's commands (commands.c; 31.12.26): the
    surface (LX_SURFACE_NONE ... LX_SURFACE_SES, as the requester's
    list has them), probe radius (A), transparency (%), All atoms,
@@ -556,6 +564,7 @@ void   LxSetBallRadius(double r);
 void   LxSetStickRadius(int kind, double r);
 void   LxSizesChanged(void);
 int    LxAtomSelReduced(void);   /* Atom Selection not All atoms       */
+int    LxAtomSelection(void);    /* its item: 0 All atoms ... 3        */
 /* Linux: the OpenGL display's view (src/mogli/glview.c). With LxGL,
    xrotate1() ... zrotate2(), translate(), magnify() and reduce() change
    only the view, which OpenGL applies as it draws (DrawIt():
@@ -726,7 +735,24 @@ extern KeyWd keywords[NCOMM];  /* Keywords array                       */
 extern char  *strparam[MAXSTRPARAM];  /* String parameters             */
 extern REAL  floatparam[MAXFLOATPARAM];  /* Numeric parameters         */
 
+
 #endif
+
+/* Linux: File > Load, Save and Save As (src/mogli/session.c; 31.12.26
+   By: CLAUDE): a session file, of commands (.mogli) or Lua (.lua),
+   that reads the structure again and gives it the view, colours and
+   styles it has. A structure read (its file and type; added: a
+   fragment, Modify > Add Fragment), as it was read; its atoms no
+   longer those read; the menu items
+*/
+#define LX_SESS_MOG  0
+#define LX_SESS_PDB  1
+#define LX_SESS_CSSR 2
+void LxSessionRead(const char *file, int type, int added);
+void LxSessionChanged(void);         /* atoms removed: Kill Unlinked   */
+void LxSessionLoad(void);
+void LxSessionSave(void);
+void LxSessionSaveAs(void);
 
 /* ----------------------------------------------------------------------
 */
