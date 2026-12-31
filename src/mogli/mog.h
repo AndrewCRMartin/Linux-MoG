@@ -45,7 +45,7 @@
 #define ASL_REV 36
 
 /************* Command parser defines *****************/
-#define NCOMM 62        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 64        /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
@@ -56,8 +56,9 @@
                            LIGHTPOSITION, WIRERADIUS,
                            BACKBONERADIUS, HIDELABELS,
                            NOHIDELABELS, HELIXRADIUS,
-                           STRANDWIDTH, STRANDTHICK and
-                           COILRADIUS */
+                           STRANDWIDTH, STRANDTHICK,
+                           COILRADIUS, LOWERCOIL and
+                           NOLOWERCOIL */
 #define MAXSTRPARAM 5
 #define MAXFLOATPARAM 10
 
@@ -327,7 +328,7 @@ void LxWorms(void);
 #define LX_SS_HELIX    1
 #define LX_SS_STRAND   2
 void   LxAssignSecondary(void);
-/* Render > Settings' Lower case e, h and g as coil (secstruc.c;
+/* Render > Settings' Lower case e, h, g and b as coil (secstruc.c;
    31.12.26 By: CLAUDE): set (each residue's found again) and got; the
    cartoon made again when next drawn (cartoon.c)
 */

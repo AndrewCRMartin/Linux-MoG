@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.6.0
+   \version    V1.7.0
    \date       31.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -80,6 +80,7 @@
 -  V1.5.0    30.12.26 HIDELABELS and NOHIDELABELS   By: CLAUDE
 -  V1.6.0    31.12.26 HELIXRADIUS, STRANDWIDTH, STRANDTHICK and
                       COILRADIUS: the cartoon's sizes   By: CLAUDE
+-  V1.7.0    31.12.26 LOWERCOIL and NOLOWERCOIL   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -114,7 +115,7 @@ enum
    KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
    KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_HIDELABELS,
    KW_NOHIDELABELS, KW_HELIXRADIUS, KW_STRANDWIDTH, KW_STRANDTHICK,
-   KW_COILRADIUS, KW_COUNT
+   KW_COILRADIUS, KW_LOWERCOIL, KW_NOLOWERCOIL, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
@@ -219,7 +220,9 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_HELIXRADIUS]   = { KW_ON_ONLY,    doCartoon    },
    [KW_STRANDWIDTH]   = { KW_ON_ONLY,    doCartoon    },
    [KW_STRANDTHICK]   = { KW_ON_ONLY,    doCartoon    },
-   [KW_COILRADIUS]    = { KW_ON_ONLY,    doCartoon    }
+   [KW_COILRADIUS]    = { KW_ON_ONLY,    doCartoon    },
+   [KW_LOWERCOIL]     = { KW_NOLOWERCOIL, doCartoon   },
+   [KW_NOLOWERCOIL]   = { KW_LOWERCOIL,  doCartoon    }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -446,16 +449,19 @@ static int doView(int key, int on, int setup)
    ------------------------------------------------
 *//**
 
-   \param[in]     key      HELIXRADIUS, STRANDWIDTH, STRANDTHICK or
-                           COILRADIUS
+   \param[in]     key      HELIXRADIUS, STRANDWIDTH, STRANDTHICK,
+                           COILRADIUS, LOWERCOIL or NOLOWERCOIL
    \param[in]     on       Unused
    \param[in]     setup    TRUE at start-up: nothing is redrawn
    \return                 TRUE
 
    One of the cartoon's sizes (A; Render > Settings' Cartoon), the
-   others kept, each kept to its range (LxSetCartoonSizes()).
+   others kept, each kept to its range (LxSetCartoonSizes()); or
+   LOWERCOIL (NOLOWERCOIL): BiopLib's lower case e, h, g and b as
+   coil (or not; LxSetLowerCaseCoil()).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 LOWERCOIL and NOLOWERCOIL
 */
 static int doCartoon(int key, int on, int setup)
 {
@@ -465,6 +471,12 @@ static int doCartoon(int key, int on, int setup)
           coil  = gCoilRadius;
 
    (void)on;
+   if(key == KW_LOWERCOIL || key == KW_NOLOWERCOIL)
+   {
+      LxSetLowerCaseCoil(key == KW_LOWERCOIL);
+      if(!setup) RefreshDisplay(TRUE);
+      return(TRUE);
+   }
    switch(key)
    {
    case KW_HELIXRADIUS: helix = floatparam[0]; break;
@@ -961,6 +973,8 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_STRANDWIDTH],   "STRANDWIDTH",    NUMBER,1);
    MAKEKEY(keywords[KW_STRANDTHICK],   "STRANDTHICK",    NUMBER,1);
    MAKEKEY(keywords[KW_COILRADIUS],    "COILRADIUS",     NUMBER,1);
+   MAKEKEY(keywords[KW_LOWERCOIL],     "LOWERCOIL",      NUMBER,0);
+   MAKEKEY(keywords[KW_NOLOWERCOIL],   "NOLOWERCOIL",    NUMBER,0);
 }
 
 /************************************************************************/

@@ -189,7 +189,8 @@ panel's and status bar's colour).
     and DIMSTYLE GRADUAL or STEP, ROTSTEP, TRANSSTEP and MAGSTEP,
     BALLRADIUS, STICKRADIUS, WIRERADIUS and BACKBONERADIUS, SHININESS,
     AMBIENTLIGHT and LIGHTPOSITION, HELIXRADIUS, STRANDWIDTH,
-    STRANDTHICK and COILRADIUS (its Cartoon tab, 31.12.26), keeping the file's other lines. ANIMSPEED and COLOUR
+    STRANDTHICK, COILRADIUS and LOWERCOIL or NOLOWERCOIL (its Cartoon
+    tab, 31.12.26), keeping the file's other lines. ANIMSPEED and COLOUR
     are new commands, which mog.def and colour files may use too. The
     preferences file takes the place of S:mog.def, which is no longer
     read (28.12.26; ./mog.def still is). A
@@ -634,12 +635,14 @@ panel's and status bar's colour).
     hundredths of an A), as File > Preferences' Cartoon tab does
     (entries 21 to 24: the commands HELIXRADIUS, STRANDWIDTH,
     STRANDTHICK and COILRADIUS, in A). Render > Settings' check box
-    Lower case e, h and g as coil (toggle 0; off at first) makes
-    BiopLib's less certain assignments, e, h and g, coil instead of
-    strand, helix and helix: every residue's is found again (from all
-    the atoms, whatever Atom Selection shows), and the cartoon and the
-    sequence window follow it; Reset turns it off, and it is not kept
-    by File > Preferences. The whole Modify menu is greyed
+    Lower case e, h, g and b as coil (toggle 0; off at first) makes
+    BiopLib's less certain assignments, e, h, g and b, coil instead of
+    strand, helix, helix and strand: every residue's is found again
+    (from all the atoms, whatever Atom Selection shows), and the
+    cartoon and the sequence window follow it; Reset turns it off.
+    File > Preferences' Cartoon tab has it too (toggle 2), kept as
+    LOWERCOIL or NOLOWERCOIL, the commands that set it (Lua's
+    mog.lowercoil(true) or (false)). The whole Modify menu is greyed
     out while any atom shown is CPK or Cartoon (Move Group and Torsion
     refuse, with a message, if started then): it is for Wireframe and
     Ball and Stick alone. A script's menus listing shows the items of a

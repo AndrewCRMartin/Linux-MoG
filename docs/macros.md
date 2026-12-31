@@ -86,6 +86,7 @@ to none.
 | `STRANDWIDTH width` | `mog.strandwidth(4)` | The cartoon's strands' arrows' width (Angstroms, 1 to 6; 3 at first) |
 | `STRANDTHICK thickness` | `mog.strandthick(0.8)` | Their thickness (Angstroms, 0.1 to 1.5; 0.5 at first) |
 | `COILRADIUS radius` | `mog.coilradius(0.3)` | The cartoon's coil's tube's radius (Angstroms, 0.1 to 1; 0.4 at first) |
+| `LOWERCOIL` / `NOLOWERCOIL` | `mog.lowercoil(true)` / `mog.lowercoil(false)` | The cartoon's less certain secondary structure assignments (lower case e, h, g and b) drawn as coil, or as strand, helix, helix and strand (as at first); Render > Settings' "Lower case e, h, g and b as coil" |
 | `SHININESS percent` | `mog.shininess(70)` | Render > Settings' shininess: 0 (matt) to 100 (a bright, small highlight); 50 at first |
 | `AMBIENTLIGHT percent` | `mog.ambientlight(40)` | Its ambient light: how bright the side away from the light is, 0 to 100; 25 at first |
 | `LIGHTPOSITION right up` | `mog.lightposition(-22, 25)` | Its direct light's position: degrees to the right (negative: left) and up (negative: down), each -90 to 90; -22 and 25 at first |

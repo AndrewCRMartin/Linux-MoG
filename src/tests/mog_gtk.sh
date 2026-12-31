@@ -637,8 +637,8 @@ printf '%s\n' 'entry 5 20' 'entry 13 90' 'entry 14 10' 'entry 15 5' \
    'entry 10 1' 'entry 11 3' 'entry 12 12' 'entry 4 50' 'toggle 1 1' \
    'entry 6 5' 'entry 7 2' 'entry 8 1.5' 'entry 17 70' \
    'entry 18 40' 'entry 19 30' 'entry 20 -45' 'entry 21 200' \
-   'entry 22 450' 'entry 23 80' 'entry 24 25' 'dialog ok' \
-   'menu File/Preferences' 'quit 0' > pf.txt
+   'entry 22 450' 'entry 23 80' 'entry 24 25' 'toggle 2 1' \
+   'dialog ok' 'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/b pf.txt | grep -qx 'DIALOG: MoGLi Preferences -> Save' ||
    fail "Preferences: changed, not Save"
 cat > pf/want <<'EOS'
@@ -668,6 +668,7 @@ HELIXRADIUS 2.00
 STRANDWIDTH 4.50
 STRANDTHICK 0.80
 COILRADIUS  0.25
+LOWERCOIL
 EOS
 cmp -s pf/b pf/want || fail "Preferences: not saved as given"
 # Read at the start: the same again is no change (OK); one change
@@ -688,6 +689,14 @@ set -- $(pngcol pf/s.png)
 [ "$2" = 102030 ] || fail "Preferences: BACKCOLOUR not used ($2)"
 grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
    fail "Preferences: COLOUR not used ($3)"
+# LOWERCOIL read at the start: crambin's lower case e, h, g and b
+# coil from the first (31.12.26)
+printf '%s\n' "file $(dirname "$SAMPLE")/../Examples/crambin.pdb" \
+   'menu File/Open/PDB File' 'wait' 'menu Display/Window/Sequence' \
+   'sequence' 'quit 0' > pf.txt
+ppref pf/c pf.txt | grep -qx \
+   'SEQSS: - -EEE--HHHHHHHHHHH-----HHHHHHHH--EE-------HHH-E' ||
+   fail "Preferences: LOWERCOIL not used"
 # Resets: the hard-coded defaults (the display's, what makes the window
 # 800 x 600 on this screen: MoGLi's debug line says; black, green and
 # white; balls 0.30A, sticks 0; Spacefill's 50%, 25%, 22 degrees left
@@ -709,7 +718,8 @@ printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
    'BALLRADIUS  0.30' 'STICKRADIUS 0.00' 'WIRERADIUS  0.00' \
    'BACKBONERADIUS 0.00' 'SHININESS   50' \
    'AMBIENTLIGHT 25' 'LIGHTPOSITION -22 25' 'HELIXRADIUS 1.50' \
-   'STRANDWIDTH 3.00' 'STRANDTHICK 0.50' 'COILRADIUS  0.40' |
+   'STRANDWIDTH 3.00' 'STRANDTHICK 0.50' 'COILRADIUS  0.40' \
+   'NOLOWERCOIL' |
    cmp -s - pf/c ||
    fail "Preferences: the Resets"
 # Save: those changed take effect now (the display's size, background,
@@ -751,7 +761,7 @@ set -- $(pngcol pf/dir/s.png)
 printf '%s\n' 'ANIMSPEED 30' 'BACKCOLOUR #304050' 'ROTSTEP 7' \
    'DIMMING 60' 'DEPTHCUE' 'LABELSIZE 14' 'BALLRADIUS 0.5' \
    'WIRERADIUS 0.2' 'SHININESS 80' 'HELIXRADIUS 2.5' \
-   'COILRADIUS 0.6' > pf/cur.def
+   'COILRADIUS 0.6' 'LOWERCOIL' > pf/cur.def
 printf '%s\n' 'file pf/cur.def' 'menu Macros/Run' 'action Current' \
    'dialog ok' 'menu File/Preferences' 'quit 0' > pf.txt
 ppref pf/g pf.txt > pf/out
@@ -763,7 +773,7 @@ grep -qx 'ACTION: Current' pf/out &&
    grep -qx 'LABELSIZE   14' pf/g && grep -qx 'BALLRADIUS  0.50' pf/g &&
    grep -qx 'WIRERADIUS  0.20' pf/g && grep -qx 'SHININESS   80' pf/g &&
    grep -qx 'HELIXRADIUS 2.50' pf/g && grep -qx 'COILRADIUS  0.60' pf/g &&
-   grep -qx 'STRANDWIDTH 3.00' pf/g ||
+   grep -qx 'STRANDWIDTH 3.00' pf/g && grep -qx 'LOWERCOIL' pf/g ||
    fail "Preferences: Current: $(tr '\n' '|' < pf/g)"
 rm -r pf pf.txt
 
@@ -897,7 +907,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 62 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 64 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -946,7 +956,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 62" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 64" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -2200,9 +2210,10 @@ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
 prun cts.txt > cts.out || fail "Set Style Cartoon run"
 [ "$(diff ctc.png cts.png)" -le 20 ] ||
    fail "Set Style Cartoon differs from Display As Cartoon"
-# Render > Settings' Lower case e, h and g as coil (toggle 0;
+# Render > Settings' Lower case e, h, g and b as coil (toggle 0;
 # 31.12.26): those residues coil (the Sequence window's line), the
-# cartoon drawn again; with CA atoms alone shown too; off as before
+# cartoon drawn again; with CA atoms alone shown too; off as before;
+# mog.lowercoil(false) and LOWERCOIL the same
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Display/Window/Sequence' 'menu Render/Display As/Cartoon' \
    'toggle 0 1' 'dialog ok' 'menu Render/Settings' 'sequence' \
@@ -2210,19 +2221,27 @@ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
    'sequence' 'png ctk.png' 'menu Render/Atom Selection/CA atoms' \
    'toggle 0 1' 'dialog ok' 'menu Render/Settings' 'sequence' \
    'menu Render/Atom Selection/All atoms' 'sequence' \
+   'file ctl.lua' 'menu Macros/Run' 'sequence' \
+   'file ctl.def' 'menu Macros/Run' 'sequence' 'png ctj.png' \
    'quit 0' > ctl.txt
+printf 'mog.lowercoil(false)\n' > ctl.lua
+printf 'LOWERCOIL\n' > ctl.def
 prun ctl.txt > ctl.out || fail "Lower case as coil run"
 lower='SEQSS: - -EEE--HHHHHHHHHHH-----HHHHHHHH--EE-------HHH-E'
-[ "$(grep -c '^SEQSS: ' ctl.out)" = 4 ] &&
+[ "$(grep -c '^SEQSS: ' ctl.out)" = 6 ] &&
    [ "$(grep '^SEQSS: ' ctl.out | sed -n 1p)" = "$lower" ] &&
    grep -qx 'SEQSS: - EEEE-HHHHHHHHHHHHH---HHHHHHHHHH-EEE----------E' \
       ctl.out &&
-   [ "$(grep -cx "$lower" ctl.out)" = 3 ] ||
+   [ "$(grep -cx "$lower" ctl.out)" = 4 ] &&
+   [ "$(grep '^SEQSS: ' ctl.out | sed -n 5p)" != "$lower" ] &&
+   [ "$(grep '^SEQSS: ' ctl.out | sed -n 6p)" = "$lower" ] ||
    fail "Lower case as coil: $(grep SEQSS ctl.out | tr '\n' ' ')"
 [ "$(diff ctc.png ctl.png)" -gt 100 ] ||
    fail "Lower case as coil: the cartoon not drawn again"
 [ "$(diff ctc.png ctk.png)" -le 20 ] ||
    fail "Lower case as coil off: the cartoon not as before"
+[ "$(diff ctl.png ctj.png)" -le 20 ] ||
+   fail "LOWERCOIL: the cartoon not drawn as Render > Settings' does"
 # Render > Display As > Worms (31.12.26): the cartoon's coil through
 # every CA, whatever the secondary structure (not the cartoon, not
 # the atoms); the Modify menu greyed out; Set Style's Zone (all 46

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.5.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -56,6 +56,8 @@
                    Render > Settings' lighting (lighting.c)
       HELIXRADIUS, STRANDWIDTH, STRANDTHICK, COILRADIUS
                    the cartoon's sizes (A; cartoon.c)
+      LOWERCOIL    lower case e, h, g and b as coil (NOLOWERCOIL:
+                   not; secstruc.c)
 
    The requester shows these defaults: hard-coded (main.c and
    others), then as the file sets them. A Reset button gives back a
@@ -95,6 +97,8 @@
                       under a line   By: CLAUDE
 -  V1.5.0    31.12.26 A Cartoon tab: Render > Settings' cartoon sizes
                       By: CLAUDE
+-  V1.6.0    31.12.26 The Cartoon tab's Lower case e, h, g and b as
+                      coil   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -127,6 +131,7 @@
 #define LX_SIZE_DEFAULT  8           /* points                         */
 #define LX_NUMBER        16          /* a number's text                */
 #define LX_NCARTOON      4           /* the cartoon's sizes            */
+#define LX_TOGGLE_LOWER  2           /* Cartoon's check box            */
 
 
 /************************************************************************/
@@ -143,9 +148,10 @@ typedef struct
           stick[LX_NSTICK],          /* the same: ballstick.c's three  */
           shine, ambient,            /* Render > Settings' (%)         */
           lightLR, lightUD,          /* its light (degrees)            */
-          cartoon[LX_NCARTOON];      /* hundredths of an A: a helix's
+          cartoon[LX_NCARTOON],      /* hundredths of an A: a helix's
                                         radius, a strand's width and
                                         thickness, a coil's radius     */
+          lowerCoil;                 /* lower case e, h, g, b as coil  */
    double rot, trans, mag;
 }  LXPREFS;
 
@@ -171,7 +177,7 @@ static const char *const sKeywords[] =
    "TRANSSTEP", "MAGSTEP", "BALLRADIUS", "STICKRADIUS", "SHININESS",
    "AMBIENTLIGHT", "LIGHTPOSITION", "WIRERADIUS", "BACKBONERADIUS",
    "HELIXRADIUS", "STRANDWIDTH", "STRANDTHICK", "COILRADIUS",
-   NULL
+   "LOWERCOIL", "NOLOWERCOIL", NULL
 };
 #define LX_PREFS_HEAD1 "! MoGLi preferences (File > Preferences); " \
                        "as mog.def"
@@ -225,6 +231,7 @@ static int  prefsDialog(LXPREFS *prefs);
 -  29.12.26 Spacefill Style's lighting
 -  29.12.26 Three stick sizes
 -  31.12.26 The cartoon's sizes
+-  31.12.26 Lower case e, h, g and b as coil
 */
 static void currentPrefs(LXPREFS *prefs)
 {
@@ -253,6 +260,7 @@ static void currentPrefs(LXPREFS *prefs)
    prefs->cartoon[1] = LX_CENTI(gStrandWidth);
    prefs->cartoon[2] = LX_CENTI(gStrandThick);
    prefs->cartoon[3] = LX_CENTI(gCoilRadius);
+   prefs->lowerCoil  = LxLowerCaseCoil();
 }
 
 /************************************************************************/
@@ -333,6 +341,7 @@ static int ourLine(const char *line)
 -  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 -  29.12.26 WIRERADIUS and BACKBONERADIUS
 -  31.12.26 HELIXRADIUS, STRANDWIDTH, STRANDTHICK and COILRADIUS
+-  31.12.26 LOWERCOIL or NOLOWERCOIL
 */
 static void writePrefs(FILE *fp, const LXPREFS *prefs)
 {
@@ -366,6 +375,7 @@ static void writePrefs(FILE *fp, const LXPREFS *prefs)
    fprintf(fp, "STRANDWIDTH %.2f\n", LX_UNCENTI(prefs->cartoon[1]));
    fprintf(fp, "STRANDTHICK %.2f\n", LX_UNCENTI(prefs->cartoon[2]));
    fprintf(fp, "COILRADIUS  %.2f\n", LX_UNCENTI(prefs->cartoon[3]));
+   fprintf(fp, "%s\n", prefs->lowerCoil ? "LOWERCOIL" : "NOLOWERCOIL");
 }
 
 /************************************************************************/
@@ -841,9 +851,10 @@ static void addRenderTab(LxDialog *d, LXPREFS *prefs)
    \param[in]     data     Unused
 
    The Cartoon tab's Reset: a helix 1.5A, a strand 3A wide and 0.5A
-   thick, a coil 0.4A.
+   thick, a coil 0.4A; lower case e, h, g and b not coil.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Lower case e, h, g and b as coil off
 */
 static void resetCartoon(LxDialog *d, void *data)
 {
@@ -856,6 +867,7 @@ static void resetCartoon(LxDialog *d, void *data)
    (void)data;
    for(i = 0; i < LX_NCARTOON; i++)
       setNumber(d, sEntry.cartoon + i, LX_CENTI(values[i]));
+   LxDialogSetToggle(d, LX_TOGGLE_LOWER, FALSE);
 }
 
 /************************************************************************/
@@ -868,9 +880,11 @@ static void resetCartoon(LxDialog *d, void *data)
 
    The Cartoon tab (Render > Settings' Cartoon): Helix radius, Strand
    width and thickness and Coil radius (entries 21 to 24, hundredths
-   of an A), a Reset for them all (resetCartoon()) on the last.
+   of an A), a Reset for them all (resetCartoon()) on the last, and
+   Lower case e, h, g and b as coil (toggle 2) under them.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Lower case e, h, g and b as coil
 */
 static void addCartoonTab(LxDialog *d, LXPREFS *prefs)
 {
@@ -894,6 +908,8 @@ static void addCartoonTab(LxDialog *d, LXPREFS *prefs)
       if(i == 0) sEntry.cartoon = entry;
    }
    LxDialogResetButton(d, resetCartoon, NULL);
+   lx_dialog_toggle(d, "Lower case e, h, g and b as coil",
+                    &prefs->lowerCoil, -1, -1);
 }
 
 /************************************************************************/
@@ -987,6 +1003,7 @@ static void applyColours(const LXPREFS *now, const LXPREFS *old)
 -  29.12.26 Spacefill Style's lighting
 -  29.12.26 Three stick sizes
 -  31.12.26 The cartoon's sizes
+-  31.12.26 Lower case e, h, g and b as coil
 */
 static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 {
@@ -1035,6 +1052,8 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
                         LX_UNCENTI(now->cartoon[1]),
                         LX_UNCENTI(now->cartoon[2]),
                         LX_UNCENTI(now->cartoon[3]));
+   if(now->lowerCoil != old->lowerCoil)
+      LxSetLowerCaseCoil(now->lowerCoil);
    RefreshDisplay(TRUE);
 }
 
@@ -1052,6 +1071,7 @@ static void applyPrefs(const LXPREFS *now, const LXPREFS *old)
 
 -  29.12.26 Original   By: CLAUDE
 -  31.12.26 The cartoon's sizes
+-  31.12.26 Lower case e, h, g and b as coil
 */
 static void currentFill(LxDialog *d, void *data)
 {
@@ -1094,6 +1114,7 @@ static void currentFill(LxDialog *d, void *data)
       setNumber(d, sEntry.ball + 1 + i, now.stick[i]);
    for(i = 0; i < LX_NCARTOON; i++)
       setNumber(d, sEntry.cartoon + i, now.cartoon[i]);
+   LxDialogSetToggle(d, LX_TOGGLE_LOWER, now.lowerCoil);
 }
 
 /************************************************************************/
@@ -1107,8 +1128,8 @@ static void currentFill(LxDialog *d, void *data)
 
    The requester: six tabs, Display, Depth cueing, Animation, Labels,
    Render and Cartoon (entries 0-3, 4, 5-8, 9-12, 13-20 and 21-24;
-   toggles 0 and 1 in Depth cueing), with OK and Cancel under them and
-   Current (currentFill()) at the bottom left.
+   toggles 0 and 1 in Depth cueing, 2 in Cartoon), with OK and Cancel
+   under them and Current (currentFill()) at the bottom left.
 
 -  28.12.26 Original   By: CLAUDE
 -  29.12.26 Spacefill
@@ -1116,6 +1137,7 @@ static void currentFill(LxDialog *d, void *data)
 -  29.12.26 Three stick sizes
 -  29.12.26 Five tabs; Current
 -  31.12.26 Cartoon
+-  31.12.26 Cartoon's toggle
 */
 static int prefsDialog(LXPREFS *prefs)
 {

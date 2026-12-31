@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       secstruc.c
 
-   \version    V1.1.0
+   \version    V1.1.1
    \date       31.12.26
    \brief      Each residue's secondary structure, by BiopLib's
                Kabsch and Sander (DSSP) calculation, for the cartoon
@@ -51,9 +51,10 @@
    Each atom has its residue's (ENTRY's ss: LX_SS_HELIX, LX_SS_STRAND
    or LX_SS_COIL); any atom not of an amino acid, coil.
 
-   Render > Settings' "Lower case e, h and g as coil" makes BiopLib's
-   less certain assignments (e, h and g, in lower case) coil instead
-   of strand, helix and helix; every residue's is then found again.
+   Render > Settings' "Lower case e, h, g and b as coil" (File >
+   Preferences' too, and LOWERCOIL) makes BiopLib's less certain
+   assignments (e, h, g and b, in lower case) coil instead of strand,
+   helix, helix and strand; every residue's is then found again.
 
 **************************************************************************
 
@@ -71,6 +72,7 @@
                       dssp.c's own)   By: CLAUDE
 -  V1.1.0    31.12.26 Lower case e, h and g as coil, if chosen
                       By: CLAUDE
+-  V1.1.1    31.12.26 Lower case b too   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -92,7 +94,7 @@
 /************************************************************************/
 /* Globals
 */
-static int sLowerCoil = FALSE;          /* e, h and g as coil          */
+static int sLowerCoil = FALSE;          /* e, h, g and b as coil       */
 
 /************************************************************************/
 /* Prototypes
@@ -158,15 +160,16 @@ static int chainEnd(int start)
    \return                 LX_SS_HELIX, LX_SS_STRAND or LX_SS_COIL
 
    Alpha and 3-10 helix (H, h, G, g) helix; a ladder or bridge (E, e,
-   B, b) strand; anything else coil. With Lower case e, h and g as
-   coil chosen (sLowerCoil), e, h and g are coil.
+   B, b) strand; anything else coil. With Lower case e, h, g and b
+   as coil chosen (sLowerCoil), e, h, g and b are coil.
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 e, h and g as coil, if chosen
+-  31.12.26 b too
 */
 static int simplify(char secstr)
 {
-   if(sLowerCoil && (secstr == 'e' || secstr == 'h' || secstr == 'g'))
+   if(sLowerCoil && strchr("ehgb", secstr) != NULL && secstr != '\0')
       return(LX_SS_COIL);
    switch(secstr)
    {
@@ -369,14 +372,16 @@ static void assignAll(void)
    -------------------------------
 *//**
 
-   \param[in]     on       TRUE for BiopLib's lower case e, h and g as
-                           coil; FALSE for strand, helix and helix
+   \param[in]     on       TRUE for BiopLib's lower case e, h, g and b
+                           as coil; FALSE for strand, helix, helix and
+                           strand
 
    If that changes, every residue's secondary structure is found
    again (assignAll()), and the cartoon and Sequence window follow
    it.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 b too
 */
 void LxSetLowerCaseCoil(int on)
 {
@@ -394,7 +399,7 @@ void LxSetLowerCaseCoil(int on)
    -------------------------
 *//**
 
-   \return                 TRUE if lower case e, h and g are coil
+   \return                 TRUE if lower case e, h, g and b are coil
 
 -  31.12.26 Original   By: CLAUDE
 */

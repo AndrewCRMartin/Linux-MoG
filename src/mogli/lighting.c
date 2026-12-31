@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       lighting.c
 
-   \version    V1.3.0
+   \version    V1.3.1
    \date       31.12.26
    \brief      Render > Spacefill Style: how the spheres are lit
 
@@ -51,7 +51,8 @@
    (ballstick.c: Ball and Stick's balls; Ball and Stick's, Wireframe's
    and a CA backbone's sticks) and the cartoon's (cartoon.c: a helix's
    radius, a strand's width and thickness, a coil's radius; 31.12.26)
-   and whether BiopLib's lower case e, h and g are coil (secstruc.c),
+   and whether BiopLib's lower case e, h, g and b are coil
+   (secstruc.c; LOWERCOIL),
    after the lighting. The commands SHININESS, AMBIENTLIGHT
    and LIGHTPOSITION (keywords.c; Lua's mog.shininess() and the like)
    set them, and File > Preferences keeps them (prefs.c). The
@@ -75,6 +76,7 @@
                       ball and stick sizes too   By: CLAUDE
 -  V1.2.0    31.12.26 The cartoon's sizes   By: CLAUDE
 -  V1.3.0    31.12.26 Lower case e, h and g as coil   By: CLAUDE
+-  V1.3.1    31.12.26 Lower case b too   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -102,8 +104,8 @@ static int sShininess = LX_SHININESS_DEFAULT,   /* %                   */
 /* Render > Settings' sliders: the ball's and sticks' sizes in
    hundredths of an A, the lighting's, and the cartoon's sizes (a
    helix's radius, a strand's width and thickness, a coil's radius;
-   hundredths of an A); and the cartoon's check box (lower case e, h
-   and g as coil)
+   hundredths of an A); and the cartoon's check box (lower case e, h,
+   g and b as coil)
 */
 typedef struct
 {
@@ -296,12 +298,13 @@ static void setSettings(const LXSETTINGS *settings)
    Its Reset button: the sliders at the hard-coded defaults (balls
    0.30A, every stick 0, a pixel across; 50%, 25%, the light 22
    degrees left and 25 up; the cartoon's 1.5A, 3A, 0.5A and 0.4A, and
-   lower case e, h and g not coil), to be used with OK or Apply.
+   lower case e, h, g and b not coil), to be used with OK or Apply.
 
 -  29.12.26 Original (resetSpacefill())   By: CLAUDE
 -  29.12.26 The sizes too
 -  31.12.26 The cartoon's sizes
 -  31.12.26 Lower case e, h and g as coil off
+-  31.12.26 b too
 */
 static void resetSettings(LxDialog *dialog, void *data)
 {
@@ -336,7 +339,8 @@ static void resetSettings(LxDialog *dialog, void *data)
    a CA backbone; hundredths of an A), 4 Shininess, 5 Ambient light,
    6-7 the direct light's Right and Up, 8-11 the cartoon's Helix
    radius, Strand width and thickness and Coil radius (hundredths of
-   an A); check box 0, lower case e, h and g as coil; a Reset button
+   an A); check box 0, lower case e, h, g and b as coil; a Reset
+   button
    (resetSettings()) under them.
 
 -  29.12.26 Original (spacefillDialog())   By: CLAUDE
@@ -345,6 +349,7 @@ static void resetSettings(LxDialog *dialog, void *data)
 -  29.12.26 The ball and stick sizes
 -  31.12.26 The cartoon's sizes
 -  31.12.26 Lower case e, h and g as coil
+-  31.12.26 b too
 */
 static LxDialog *settingsDialog(LXSETTINGS *settings)
 {
@@ -388,7 +393,7 @@ static LxDialog *settingsDialog(LXSETTINGS *settings)
    LxDialogScalePlaces(dialog, "Coil radius:", &settings->coil,
                        LX_CENTI(LX_COIL_RADIUS_MIN),
                        LX_CENTI(LX_COIL_RADIUS_MAX), 2, "\xc3\x85");
-   lx_dialog_toggle(dialog, "Lower case e, h and g as coil",
+   lx_dialog_toggle(dialog, "Lower case e, h, g and b as coil",
                     &settings->lowerCoil, -1, -1);
    LxDialogAction(dialog, "Reset", resetSettings, NULL);
    return(dialog);
