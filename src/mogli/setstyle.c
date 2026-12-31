@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V2.0.0
+   \version    V2.0.1
    \date       31.12.26
    \brief      Render > Style and Colours: a style, atom selection
                and colour for chains, zones, residue types and atom
@@ -102,6 +102,8 @@
                       (each row's, if Set; CPK colours for Chain and
                       Zone), Dimming and Gradual dimming here too
                       By: CLAUDE
+-  V2.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -164,7 +166,7 @@ static const int   sFirst[LX_STYLE_ROWS] = {0, 4, 8, 12},
 /* Prototypes
 */
 int RefreshDisplay(int flag);
-/* bioplib (src/bioplib/ParseRes.c; BOOL is a short) */
+/* bioplib (src/bioplib/ParseRes.c; BOOL is a short)                   */
 short blParseResSpec(char *spec, char *chain, int *resnum, char *insert);
 
 static int  isNamed(int j, const char *const *names);
@@ -478,11 +480,11 @@ static void styleAtom(int j, const LXSTYLESPEC *spec)
    }
    if(spec->style)
    {
-      mol[j].style = spec->style;          /* LX_WIREFRAME + 1 ...   */
+      mol[j].style = spec->style;          /* LX_WIREFRAME + 1 ...     */
    }
    if(spec->sel)
    {
-      mol[j].sel    = spec->sel - 1;       /* LX_SEL_ALL ...         */
+      mol[j].sel    = spec->sel - 1;       /* LX_SEL_ALL ...           */
       mol[j].hidden = selHides(j, mol[j].sel);
    }
 }
@@ -590,8 +592,8 @@ static int splitZone(const char *item, char *res1, char *res2)
 }
 
 /************************************************************************/
-/*>static int zoneError(const char *item)
-   --------------------------------------
+/*>static const char *zoneError(const char *item)
+   ----------------------------------------------
 *//**
 
    \param[in]     item     A zone, as typed

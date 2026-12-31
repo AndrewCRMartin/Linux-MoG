@@ -1,45 +1,63 @@
-/****************************************************************************
+/************************************************************************/
+/**
 
    Program:    MoGLi
-   File:       rou2a.c
-   
-   Version:    V1.5
-   Date:       08.02.91
-   Function:   Scaling and display routines
-   
-   Copyright:  1991
-   Author:     Andrew C. R. Martin
-   EMail:      andrew@andrew-martin.org
-               
-*****************************************************************************
+   \file       rou2a.c
 
-   This program is copyright and is licenced under the GPL V3.0
-   Contact the author for any other licencing requirements.
+   \version    V1.5.1
+   \date       31.12.26
+   \brief      Scaling and display routines
 
-*****************************************************************************
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
+   Scaling and display routines.
 
-*****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-*****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.0  25.09.91 First full working version
-   V1.1  04.10.91 Small fix to MakeTorsionGroups() to check atoms in a 
-                  torsion bond are not linked by a ring structure.
-   V1.2  15.10.91 Added routines to switch menus off and on during group 
-                  movement
-   V1.3  22.01.92 Added NOLACE keyword
-   V1.4  06.03.92 Added MAXBOND keyword
-   V1.5  13.07.93 Compiles cleanly under SAS/C V6.3
+-  V1.0.0    25.09.91 First full working version
+-  V1.1.0    04.10.91 Small fix to MakeTorsionGroups() to check atoms in
+                      a torsion bond are not linked by a ring structure.
+-  V1.2.0    15.10.91 Added routines to switch menus off and on during
+                      group movement
+-  V1.3.0    22.01.92 Added NOLACE keyword
+-  V1.4.0    06.03.92 Added MAXBOND keyword
+-  V1.5.0    13.07.93 Compiles cleanly under SAS/C V6.3
+-  V1.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
-****************************************************************************/
+*************************************************************************/
+
 /* C includes
 */
 #include <math.h>
@@ -47,29 +65,40 @@
 #include <string.h>
 #include <stdio.h>
 
-/***************************************************************************/
+/************************************************************************/
 #include "includes.h"
 #include "mog.h"
-#include "menudefs.h" /* Translates menu item names to PW generated names  */
+/* Translates menu item names to PW generated names                    */
+#include "menudefs.h"
 
-#include "MyLib:AmigaSupp.h"
+#include "AmigaSupp.h"
 
+/************************************************************************/
+/* Globals
+*/
 /* Linux: DoInitialScaling()'s centre and scale, for Display > Reset
    View (LxInitialView(); 29.12.26 By: CLAUDE)
 */
 static REAL sInitOff[3]  = {0.0, 0.0, 0.0},
             sInitScale   = 1.0;
 
-/***************************************************************************/
-/*>DoInitialScaling(void)
-   ----------------------
+/************************************************************************/
+/*>int DoInitialScaling(void)
+   --------------------------
+*//**
+
+   \return                 Always 0
+
    This routine does initial positioning and scaling of a newly opened
    structure file.
-   19.05.92 ANSIed and documented
-   29.12.26 Linux: the centre and scale kept, and given to the atoms,
-            by LxInitialView() (Display > Reset View)   By: CLAUDE
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  29.12.26 Linux: the centre and scale kept, and given to the atoms, by
+            LxInitialView() (Display > Reset View)   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoInitialScaling(void)
+int DoInitialScaling(void)
 {
    REAL xwidth = xmax-xmin,
          ywidth = ymax-ymin,
@@ -80,13 +109,13 @@ DoInitialScaling(void)
          scale,
          h,
          w;
-         
-   /* Calc offsets to centre the display */
+
+   /* Calc offsets to centre the display                               */
    xoff = xmin + xwidth/2.0;
    yoff = ymin + ywidth/2.0;
    zoff = zmin + zwidth/2.0;
-   
-   /* Calc scale factor almost to fill the screen */
+
+   /* Calc scale factor almost to fill the screen                      */
    h = ScrHeight * 0.9;
    w = ScrWidth  * 0.8;
    if(xwidth == 0.0) xwidth = 1.0;
@@ -95,18 +124,19 @@ DoInitialScaling(void)
    if(scale==0.0) scale = 1.0;
 #ifdef DEBUG
    printf("Coordinate scaling:\n");
-   printf("Molecule Dimensions: x %lf, y %lf, z %lf\n",xwidth,ywidth,zwidth);
+   printf("Molecule Dimensions: x %lf, y %lf, z %lf\n",xwidth,ywidth,
+          zwidth);
    printf("Centre of Gravity:   x %lf, y %lf, z %lf\n",xoff,yoff,zoff);
    printf("Scale factor:          %lf\n",scale);
 #endif
-   
-   /* Apply these to the initial coordinates */
+
+   /* Apply these to the initial coordinates                           */
    sInitOff[0] = xoff;
    sInitOff[1] = yoff;
    sInitOff[2] = zoff;
    sInitScale  = scale;
    LxInitialView();
-   
+
    return(0);
 }
 
@@ -135,15 +165,23 @@ void LxInitialView(void)
    }
 }
 
-/***************************************************************************/
-/*>Display(int init)
-   -----------------
-   Each call to Display() will call DrawIt() to draw the structure on 
+/************************************************************************/
+/*>int Display(int init)
+   ---------------------
+*//**
+
+   \param[in]     init     Flag: the first display (nothing to erase)
+   \return                 Always 0
+
+   Each call to Display() will call DrawIt() to draw the structure on
    alternating rastports and swap the view. Unless the init flag is set
    the current image will be erased first.
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-Display(int init)
+int Display(int init)
 {
 #ifdef TRACE
    printf("Entered display()...\n");
@@ -151,7 +189,7 @@ Display(int init)
 
    if(init) rp = rp1;
 
-   /* Toggle the rastport for drawing  */
+   /* Toggle the rastport for drawing                                  */
    if(rp==rp1)
    {
       SetView2();
@@ -163,101 +201,136 @@ Display(int init)
       rp = rp1;
    }
 
-   if(!init) Erase(rp);    /* Erase the display on this rp     */
+   if(!init) Erase(rp);    /* Erase the display on this rp             */
    /* Linux: OpenGL finds the pixels as it draws (the atom labels'
       too: LxGLProject()); the atoms' own (dispx, dispy) are made once
       the turn, move or zoom ends (LxGLBake()), not here
-      (MakeDispArray()) */
-   DrawIt(rp);             /* Do the actual drawing            */
+      (MakeDispArray())
+   */
+   DrawIt(rp);             /* Do the actual drawing                    */
    /* Linux: the atom labels in each frame too, so that they stay on
       while the molecule turns or moves (only EndDisplay() and
-      RefreshDisplay() put them up: src/mogli/atomlabel.c) */
+      RefreshDisplay() put them up: src/mogli/atomlabel.c)
+   */
    LxDisplayLabels(rp);
-   SwapView(MyScreen);     /* Swap the display buffers         */
-   
+   SwapView(MyScreen);     /* Swap the display buffers                 */
+
    return(0);
 }
 
-/***************************************************************************/
-/*>MakeDispArray(void)
-   -------------------
+/************************************************************************/
+/*>int MakeDispArray(void)
+   -----------------------
+*//**
+
+   \return                 Always 0
+
    Applies scaling and offset to create integer display arrays
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-MakeDispArray(void)
+int MakeDispArray(void)
 {
    int j;
-   
+
    for(j=0; j<NAtom; j++)
    {
       mol[j].dispx = (int)(HalfScrWidth + mol[j].x / mol[j].h);
-      mol[j].dispy = (int)(HalfScrHeight - Aspect * (mol[j].y / mol[j].h));
+      mol[j].dispy =
+         (int)(HalfScrHeight - Aspect * (mol[j].y / mol[j].h));
    }
-   
+
    return(0);
 }
 
-/***************************************************************************/
-/*>Erase(struct RastPort *ras_p)
-   -----------------------------
+/************************************************************************/
+/*>int Erase(struct RastPort *ras_p)
+   ---------------------------------
+*//**
+
+   \param[in]     ras_p    The RastPort
+   \return                 Always 0
+
    Erases the rastport by doing a RectFill()
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-Erase(struct RastPort *ras_p)
+int Erase(struct RastPort *ras_p)
 {
-   SetAPen(ras_p,LxBackground);   /* Display > Background Colour */
+   SetAPen(ras_p,LxBackground);   /* Display > Background Colour       */
    RectFill(ras_p,0,0,ScrWidth-1,ScrHeight-1);
 
    return(0);
 }
 
-/***************************************************************************/
-/*>EndDisplay(void)
-   ----------------
+/************************************************************************/
+/*>int EndDisplay(void)
+   --------------------
+*//**
+
+   \return                 Always 0
+
    This routine ensures that any display sequence ends up on the
    Intuition-based RastPort so that menus, etc. all behave properly.
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-EndDisplay(void)
+int EndDisplay(void)
 {
    /* Linux: with OpenGL, the turn, move or zoom is over: the atoms are
-      given the view (src/mogli/glview.c) */
+      given the view (src/mogli/glview.c)
+   */
    LxGLBake();
-   if(rp != rp1)  /* If the current drawing is not to the Intuition rastport */
+   /* If the current drawing is not to the Intuition rastport          */
+   if(rp != rp1)
    {
-      /* Swap to the Intuition rastport */
+      /* Swap to the Intuition rastport                                */
       SetView1();
       rp = rp1;
 
-      Erase(rp);              /* Erase the display on this rp              */
+      Erase(rp);  /* Erase the display on this rp                      */
       /* Don't bother with updating the mol[].disp(x|y) arrays as we just
          want to repeat the last display
       */
-      DrawIt(rp);             /* Do the actual drawing                     */
-      SwapView(MyScreen);     /* Swap the display buffers                  */
+      DrawIt(rp);  /* Do the actual drawing                            */
+      SwapView(MyScreen);  /* Swap the display buffers                 */
    }
-   
-   DisplayLabels();           /* Put up any atom labels                    */
-   
+
+   DisplayLabels();  /* Put up any atom labels                         */
+
    return(0);
 }
-/***************************************************************************/
-/*>RefreshDisplay(int flag)
-   ------------------------
+/************************************************************************/
+/*>int RefreshDisplay(int flag)
+   ----------------------------
+*//**
+
+   \param[in]     flag     Flag: erase the display first
+   \return                 Always 0
+
    This routine refreshes the display on the Intuition-based RastPort
    (after menus, file requesters, modifications to the structure, etc.)
    If flag is set the current view will be erased first. This is only
    necessary when things have been removed from display by the menu
    activity (e.g. Break Bond, Kill labels, etc.)
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-RefreshDisplay(int flag)
+int RefreshDisplay(int flag)
 {
 #ifdef TRACE
    printf("Entered RefreshDisplay()...\n");
 #endif
 
-   LxGLBake();            /* OpenGL: the atoms given the view */
+   LxGLBake();            /* OpenGL: the atoms given the view          */
    /* Linux: the sequence window, if open (30.12.26 By: CLAUDE)        */
    LxSequenceRefresh();
    if(flag) Erase(rp1);
@@ -272,153 +345,227 @@ RefreshDisplay(int flag)
    */
    if(DoGroups)   GroupMenusOff(1);
    if(DoTorsion)  GroupMenusOff(2);
-   
+
    return(0);
 }
 
-/***************************************************************************/
-/*>xrotate1(void)
-   --------------
+/************************************************************************/
+/*>int xrotate1(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
    Performs +ve x rotation of the whole structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-xrotate1(void)
+int xrotate1(void)
 {
    LxGLRotate('x',sinxrot,cosxrot);
    return(0);
 }
 
-/***************************************************************************/
-/*>xrotate2(void)
-   --------------
+/************************************************************************/
+/*>int xrotate2(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
    Performs -ve x rotation of the whole structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-xrotate2(void)
+int xrotate2(void)
 {
    LxGLRotate('x',-sinxrot,cosxrot);
    return(0);
 }
 
-/***************************************************************************/
-/*>yrotate1(void)
-   --------------
+/************************************************************************/
+/*>int yrotate1(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
    Performs +ve y rotation of the whole structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-yrotate1(void)
+int yrotate1(void)
 {
    LxGLRotate('y',sinyrot,cosyrot);
    return(0);
 }
 
-/***************************************************************************/
-/*>yrotate2(void)
-   --------------
+/************************************************************************/
+/*>int yrotate2(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
    Performs -ve y rotation of the whole structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-yrotate2(void)
+int yrotate2(void)
 {
    LxGLRotate('y',-sinyrot,cosyrot);
    return(0);
 }
 
 
-/***************************************************************************/
-/*>zrotate1(void)
-   --------------
+/************************************************************************/
+/*>int zrotate1(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
    Performs +ve z rotation of the whole structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-zrotate1(void)
+int zrotate1(void)
 {
    LxGLRotate('z',sinzrot,coszrot);
    return(0);
 }
 
-/***************************************************************************/
-/*>zrotate2(void)
-   --------------
+/************************************************************************/
+/*>int zrotate2(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
    Performs -ve z rotation of the whole structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL turns only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-zrotate2(void)
+int zrotate2(void)
 {
    LxGLRotate('z',-sinzrot,coszrot);
    return(0);
 }
 
-/***************************************************************************/
-/*>translate(int x, int y, int z)
-   ------------------------------
+/************************************************************************/
+/*>int translate(int x, int y, int z)
+   ----------------------------------
+*//**
+
+   \param[in]     x        1 or -1 to move along x (by transstep), else 0
+   \param[in]     y        The same for y
+   \param[in]     z        The same for z
+   \return                 Always 0
+
    Perform translation along one of the three axes
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL moves only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL moves only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-translate(int x,
-          int y,
-          int z)
+int translate(int x,
+              int y,
+              int z)
 {
    LxGLTranslate((REAL)x * transstep,(REAL)y * transstep,
                  (REAL)z * transstep);
    return(0);
-}   
-/***************************************************************************/
-/*>magnify(void)
-   -------------
+}
+/************************************************************************/
+/*>int magnify(void)
+   -----------------
+*//**
+
+   \return                 Always 0
+
    Magnify the structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL zooms only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL zooms only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-magnify(void)
+int magnify(void)
 {
    LxGLZoom(magstep);
    return(0);
-}   
+}
 
-/***************************************************************************/
-/*>reduce(void)
-   ------------
+/************************************************************************/
+/*>int reduce(void)
+   ----------------
+*//**
+
+   \return                 Always 0
+
    Reduce the structure
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: OpenGL zooms only the view (src/mogli/glview.c)
-            (By: CLAUDE)
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: OpenGL zooms only the view (src/mogli/glview.c) (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-reduce(void)
+int reduce(void)
 {
    LxGLZoom(1.0/magstep);
    return(0);
-}   
+}
 
-/*>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><
->                                                                           <
->     These routines are for use with group movement                        <
->                                                                           <
-><<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<*/
-
-
-/***************************************************************************/
-/*>xrotate1b(void)
-   ---------------
-   Performs +ve x rotation of the currently defined group
-   19.05.92 ANSIed and documented
+/*>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><
+>                                                                       <
+>     These routines are for use with group movement                    <
+>                                                                       <
+><<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 */
-xrotate1b(void)
+
+
+/************************************************************************/
+/*>int xrotate1b(void)
+   -------------------
+*//**
+
+   \return                 Always 0
+
+   Performs +ve x rotation of the currently defined group
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int xrotate1b(void)
 {
    REAL tempy,tempz;
    int counter;
@@ -438,13 +585,20 @@ xrotate1b(void)
    return(0);
 }
 
-/***************************************************************************/
-/*>xrotate2b(void)
-   ---------------
+/************************************************************************/
+/*>int xrotate2b(void)
+   -------------------
+*//**
+
+   \return                 Always 0
+
    Performs -ve x rotation of the currently defined group
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-xrotate2b(void)
+int xrotate2b(void)
 {
    REAL tempy,tempz;
    int counter;
@@ -464,13 +618,20 @@ xrotate2b(void)
    return(0);
 }
 
-/***************************************************************************/
-/*>yrotate1b(void)
-   ---------------
+/************************************************************************/
+/*>int yrotate1b(void)
+   -------------------
+*//**
+
+   \return                 Always 0
+
    Performs +ve y rotation of the currently defined group
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-yrotate1b(void)
+int yrotate1b(void)
 {
    REAL tempx,tempz;
    int counter;
@@ -490,13 +651,20 @@ yrotate1b(void)
    return(0);
 }
 
-/***************************************************************************/
-/*>yrotate2b(void)
-   ---------------
+/************************************************************************/
+/*>int yrotate2b(void)
+   -------------------
+*//**
+
+   \return                 Always 0
+
    Performs -ve y rotation of the currently defined group
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-yrotate2b(void)
+int yrotate2b(void)
 {
    REAL tempx,tempz;
    int counter;
@@ -517,13 +685,20 @@ yrotate2b(void)
 }
 
 
-/***************************************************************************/
-/*>zrotate1b(void)
-   ---------------
+/************************************************************************/
+/*>int zrotate1b(void)
+   -------------------
+*//**
+
+   \return                 Always 0
+
    Performs +ve z rotation of the currently defined group
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-zrotate1b(void)
+int zrotate1b(void)
 {
    REAL tempx,tempy;
    int counter;
@@ -543,13 +718,20 @@ zrotate1b(void)
    return(0);
 }
 
-/***************************************************************************/
-/*>zrotate2b(void)
-   ---------------
+/************************************************************************/
+/*>int zrotate2b(void)
+   -------------------
+*//**
+
+   \return                 Always 0
+
    Performs -ve z rotation of the currently defined group
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-zrotate2b(void)
+int zrotate2b(void)
 {
    REAL tempx,tempy;
    int counter;
@@ -569,18 +751,28 @@ zrotate2b(void)
    return(0);
 }
 
-/***************************************************************************/
-/*>translateb(int x, int y, int z)
-   -------------------------------
+/************************************************************************/
+/*>int translateb(int x, int y, int z)
+   -----------------------------------
+*//**
+
+   \param[in]     x        1 or -1 to move along x (by transstep), else 0
+   \param[in]     y        The same for y
+   \param[in]     z        The same for z
+   \return                 Always 0
+
    Translate a group along one of the three axes
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-translateb(int x,
-           int y,
-           int z)
+int translateb(int x,
+               int y,
+               int z)
 {
    int counter;
-   
+
    for (counter=0; counter<NAtom; counter++)
    {
       if(mol[counter].group == group)
@@ -599,37 +791,53 @@ translateb(int x,
 #endif
 
    return(0);
-}   
+}
 
-/***************************************************************************/
-/*>DrawIt(struct RastPort *ras_p)
-   ------------------------------
+/************************************************************************/
+/*>int DrawIt(struct RastPort *ras_p)
+   ----------------------------------
+*//**
+
+   \param[in]     ras_p    The RastPort
+   \return                 Always 0
+
    This routine does the hard work of drawing the molecule. If atoms are
-   unlinked, a cross is drawn, otherwise bonds are drawn. If either of the
-   global flags DoGroups or DoTorsions is defined, colouring is based on 
-   group number, else it is done on the stored colour number. The routine
-   also handles depth cueing, etc.
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: then the spheres of Display As > Ball and Stick
+   unlinked, a cross is drawn, otherwise bonds are drawn. If either of
+   the global flags DoGroups or DoTorsions is defined, colouring is based
+   on group number, else it is done on the stored colour number. The
+   routine also handles depth cueing, etc.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: then the spheres of Display As > Ball and Stick
             (LxDrawBalls()) (By: CLAUDE)
-   27.12.26 Linux: OpenGL draws it all, bonds, crosses and spheres
-            (LxGLDraw(), src/mogli/glview.c), and the torsion angle
-            (By: CLAUDE)
+-  27.12.26 Linux: OpenGL draws it all, bonds, crosses and spheres
+            (LxGLDraw(), src/mogli/glview.c), and the torsion angle (By:
+            CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DrawIt(struct RastPort *ras_p)
+int DrawIt(struct RastPort *ras_p)
 {
    LxGLDraw(ras_p);
    return(0);
 }
-/***************************************************************************/
-/*>ApplyMatrix(REAL matrix[3][3])
-   -------------------------------
-   This routine sets the display coordinates by applying a rotation matrix 
-   to the original true coordinate set. It then updates the scaling and
-   refreshed the display.
-   19.05.92 ANSIed and documented
+/************************************************************************/
+/*>int ApplyMatrix(REAL matrix[3][3])
+   ----------------------------------
+*//**
+
+   \param[in]     matrix   The rotation matrix
+   \return                 Always 0
+
+   This routine sets the display coordinates by applying a rotation
+   matrix to the original true coordinate set. It then updates the
+   scaling and refreshed the display.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-ApplyMatrix(REAL matrix[3][3])
+int ApplyMatrix(REAL matrix[3][3])
 {
    int j;
    REAL lxmin,lxmax,
@@ -638,8 +846,8 @@ ApplyMatrix(REAL matrix[3][3])
          xoff,
          yoff,
          zoff;
-   
-   /* Apply the matrix to the initial coordinates */
+
+   /* Apply the matrix to the initial coordinates                      */
    for(j=0;j<NAtom;j++)
    {
       mol[j].x =  mol[j].truex * matrix[0][0] +
@@ -653,7 +861,7 @@ ApplyMatrix(REAL matrix[3][3])
                   mol[j].truez * matrix[2][2];
    }
 
-   /* Calc. the new rotated max's & min's */
+   /* Calc. the new rotated max's & min's                              */
    lxmin = lxmax = mol[0].x;
    lymin = lymax = mol[0].y;
    lzmin = lzmax = mol[0].z;
@@ -666,13 +874,13 @@ ApplyMatrix(REAL matrix[3][3])
       lymax = (mol[j].y > lymax) ? mol[j].y : lymax;
       lzmax = (mol[j].z > lzmax) ? mol[j].z : lzmax;
    }
-   
-   /* Calc. the offsets */
+
+   /* Calc. the offsets                                                */
    xoff = lxmin + (lxmax-lxmin)/2.0;
    yoff = lymin + (lymax-lymin)/2.0;
    zoff = lzmin + (lzmax-lzmin)/2.0;
 
-   /* Apply these to the initial coordinates */
+   /* Apply these to the initial coordinates                           */
    for(j=0;j<NAtom;j++)
    {
       mol[j].x = mol[j].x-xoff;
@@ -680,35 +888,42 @@ ApplyMatrix(REAL matrix[3][3])
       mol[j].z = mol[j].z-zoff;
    }
 
-   /* Update the display */
+   /* Update the display                                               */
    MakeDispArray();
    RefreshDisplay(1);
 
    return(0);
 }
-/***************************************************************************/
-/*>DisplayLabels(void)
-   -------------------
+/************************************************************************/
+/*>int DisplayLabels(void)
+   -----------------------
+*//**
+
+   \return                 Always 0
+
    This routine displays any labels on atoms.
-   19.05.92 ANSIed and documented
-   30.12.26 Linux: each anchored to its atom: hidden whole if the atom
-            is not seen (LxLabelAnchor(): a CPK residue's, if none of
-            its atoms is)   By: CLAUDE
-   31.12.26 Linux: then the cartoon's dots, if any   By: CLAUDE
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  30.12.26 Linux: each anchored to its atom: hidden whole if the atom is
+            not seen (LxLabelAnchor(): a CPK residue's, if none of its
+            atoms is)   By: CLAUDE
+-  31.12.26 Linux: then the cartoon's dots, if any   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DisplayLabels(void)
+int DisplayLabels(void)
 {
    int j;
    char string[20];
 
    SetAPen(rp,labelpen);
-   
+
    for(j=0;j<NAtom;j++)
    {
-      if(mol[j].label && !LX_UNSEEN(j))   /* not outside the slab */
+      if(mol[j].label && !LX_UNSEEN(j))   /* not outside the slab      */
       {
-         LxAtomLabel(j,string,sizeof(string));  /* with chain, insert */
-         
+         LxAtomLabel(j,string,sizeof(string));  /* with chain, insert  */
+
          Move(rp1,mol[j].dispx+3,mol[j].dispy-3);
          LxLabelAnchor(j);                   /* gone if atom not seen  */
          Text(rp1,string,strlen(string));
@@ -718,30 +933,39 @@ DisplayLabels(void)
    LxCartoonDots(rp1);         /* Linux: the cartoon's dots (31.12.26) */
    return(0);
 }
-/***************************************************************************/
-/*>PickAtom(int mousex, int mousey)
-   --------------------------------
+/************************************************************************/
+/*>int PickAtom(int mousex, int mousey)
+   ------------------------------------
+*//**
+
+   \param[in]     mousex   The click's x in the display (pixels)
+   \param[in]     mousey   Its y
+   \return                 Always 0
+
    This routine identifies the atom nearest to the mouse click and labels
-   it. If the global showcoords flag is set, a requester is displayed 
+   it. If the global showcoords flag is set, a requester is displayed
    showing the coordinates of the atom.
-   19.05.92 ANSIed and documented
-   29.12.26 Linux: the coordinates a result (LxResult(): the status bar
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  29.12.26 Linux: the coordinates a result (LxResult(): the status bar
             or Display > Popout Results' window), with the atom's label
             By: CLAUDE
-   29.12.26 Linux: a click on an atom already labelled removes its
-            label (the coordinates still given)   By: CLAUDE
-   30.12.26 Linux: the atom seen there, not one behind a sphere
+-  29.12.26 Linux: a click on an atom already labelled removes its label
+            (the coordinates still given)   By: CLAUDE
+-  30.12.26 Linux: the atom seen there, not one behind a sphere
             (LxGLPick())   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-PickAtom(int mousex,
-         int mousey)
+int PickAtom(int mousex,
+             int mousey)
 {
    int   j;
    char  buffer[LX_RESULT_LEN];
-   
+
    if((j = LxGLPick(mousex,mousey)) >= 0)
    {
-      {  /* We've found an atom, so display its label */
+      {  /* We've found an atom, so display its label                  */
          mol[j].label = !mol[j].label;   /* Linux: clicked again, off  */
          RefreshDisplay(!mol[j].label);  /* erased first if it is off  */
 
@@ -759,20 +983,31 @@ PickAtom(int mousex,
    return(0);
 }
 
-/***************************************************************************/
-/*>WaitAndFindAtom(REAL *x, REAL *y, REAL *z)
-   ---------------------------------------------
+/************************************************************************/
+/*>int WaitAndFindAtom(REAL *x, REAL *y, REAL *z)
+   ----------------------------------------------
+*//**
+
+   \param[out]    x        The atom's x
+   \param[out]    y        Its y
+   \param[out]    z        Its z
+   \return                 The atom's index in mol[] (NAtom if none)
+
    This routine waits for a mouse click & outputs the coordinates of a
-   picked atom. Also returns the index in the mol[] array to the found atom.
-   19.05.92 ANSIed and documented
-   27.12.26 Linux: -1, and *x, *y, *z unset, if the Escape key cancels
-            it (By: CLAUDE)
-   30.12.26 Linux: the atom seen there (LxGLPick())   By: CLAUDE
-   31.12.26 Modify after, as LxModifyMenus() says   By: CLAUDE
+   picked atom. Also returns the index in the mol[] array to the found
+   atom.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  27.12.26 Linux: -1, and *x, *y, *z unset, if the Escape key cancels it
+            (By: CLAUDE)
+-  30.12.26 Linux: the atom seen there (LxGLPick())   By: CLAUDE
+-  31.12.26 Modify after, as LxModifyMenus() says   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-WaitAndFindAtom(REAL *x,
-                REAL *y,
-                REAL *z)
+int WaitAndFindAtom(REAL *x,
+                    REAL *y,
+                    REAL *z)
 {
    int      j=NAtom,
             mousex,
@@ -786,13 +1021,13 @@ WaitAndFindAtom(REAL *x,
    OffMenu(DWindow,MenuNumRender);
    OffMenu(DWindow,MenuNumSpaceFill);
 
-   /* GTK: wait for clicks in the display until one is on an atom */
+   /* GTK: wait for clicks in the display until one is on an atom      */
    do
    {
       j = NAtom;
       if(!lx_wait_click(&mousex, &mousey))
       {
-         j = -1;                             /* Escape: cancelled */
+         j = -1;                             /* Escape: cancelled      */
          break;
       }
       if((j = LxGLPick(mousex,mousey)) >= 0)
@@ -843,7 +1078,7 @@ int LxPickAtoms(int n, int *atoms)
         picked = TRUE;
    REAL x, y, z;
 
-   /* The labels as they are, to put back if cancelled */
+   /* The labels as they are, to put back if cancelled                 */
    labels = (int *)malloc((size_t)(NAtom > 0 ? NAtom : 1) *
                           sizeof(int));
    for(i = 0; labels && i < NAtom; i++)
@@ -868,69 +1103,95 @@ int LxPickAtoms(int n, int *atoms)
       {
          mol[i].label = labels[i];
       }
-      RefreshDisplay(TRUE);            /* erased: labels taken off */
+      RefreshDisplay(TRUE);            /* erased: labels taken off     */
    }
    free(labels);
    return(picked);
 }
 
 
-/***************************************************************************/
-/*>SetDCColours(struct Screen *Scrn)
-   ---------------------------------
-   This routine sets colours 7-12 to 2/3 brightness versions of 1-6
-   13, 14 & 15 are kept for text. The previous colour map is saved first
-   in the global Pen[] array.
-   19.05.92 ANSIed and documented
+/************************************************************************/
+/*>int SetDCColours(struct Screen *Scrn)
+   -------------------------------------
+*//**
+
+   \param[in]     Scrn     Unused
+   \return                 Always 0
+
+   This routine sets colours 7-12 to 2/3 brightness versions of 1-6 13,
+   14 & 15 are kept for text. The previous colour map is saved first in
+   the global Pen[] array.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-SetDCColours(struct Screen *Scrn)
+int SetDCColours(struct Screen *Scrn)
 {
 
-   /* Linux: no pens; DrawIt() darkens each colour itself (LxCue()) */
+   /* Linux: no pens; DrawIt() darkens each colour itself (LxCue())    */
    return(0);
 }
 
 
-/***************************************************************************/
-/*>ResetDCColours(struct Screen *Scrn)
-   -----------------------------------
-   This routine resets colours 7-12 from the global Pen[] array to turn off
-   depth cueing.
-   19.05.92 ANSIed and documented
-*/
-ResetDCColours(struct Screen *Scrn)
-{
-
-   /* Linux: no pens (SetDCColours() changed none) */
-   return(0);
-}
-
-
-/***************************************************************************/
-/*>SetAtomColour(char *atnam, int  colour)
+/************************************************************************/
+/*>int ResetDCColours(struct Screen *Scrn)
    ---------------------------------------
-   Sets bonds to atom type `atnam' to given colour. A trailing wildcard (*)
-   may be used.
-   19.05.92 ANSIed and documented
+*//**
+
+   \param[in]     Scrn     Unused
+   \return                 Always 0
+
+   This routine resets colours 7-12 from the global Pen[] array to turn
+   off depth cueing.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-SetAtomColour(char *atnam,
-              int  colour)
+int ResetDCColours(struct Screen *Scrn)
+{
+
+   /* Linux: no pens (SetDCColours() changed none)                     */
+   return(0);
+}
+
+
+/************************************************************************/
+/*>int SetAtomColour(char *atnam, int colour)
+   ------------------------------------------
+*//**
+
+   \param[in,out] atnam    The atom name (upper-cased here); a trailing *
+                           matches any
+   \param[in]     colour   The colour
+   \return                 Always 0
+
+   Sets bonds to atom type `atnam' to given colour. A trailing wildcard
+   (*) may be used.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SetAtomColour(char *atnam,
+                  int  colour)
 {
    int   j,
          k,
          offset,
          star_pos;
    char  temp[SMALLBUFF];
-   
+
    StringToUpper(atnam,temp);
    strcpy(atnam,temp);
-   
-   /* Search for a * */
+
+   /* Search for a *                                                   */
    star_pos = index(atnam,'*');
-   
-   /* If it wasn't found, we compare all 4 characters */
+
+   /* If it wasn't found, we compare all 4 characters                  */
    if(star_pos == -1) star_pos = 4;
-   /* If it was the first character, just return      */
+   /* If it was the first character, just return                       */
    if(star_pos == 0)  return(0);
    /* Otherwise we will compare a number of characters equal to the
       position of the *, i.e. all characters upto (not including)
@@ -939,7 +1200,7 @@ SetAtomColour(char *atnam,
 
    for(j=0;j<NAtom;j++)
    {
-      /* Check this atom */
+      /* Check this atom                                               */
       if(!strncmp(mol[j].atnam,atnam,star_pos))
       {
          mol[j].atcol = colour;
@@ -951,7 +1212,7 @@ SetAtomColour(char *atnam,
             k++;
          }
       }
-      /* Check connected atoms */
+      /* Check connected atoms                                         */
       k=0;
       while((offset=mol[j].link[k]) && k<MAXLINK)
       {
@@ -965,22 +1226,31 @@ SetAtomColour(char *atnam,
 
    return(0);
 }
-/***************************************************************************/
-/*>SetResColour(char *resnam, int colour)
-   --------------------------------------
+/************************************************************************/
+/*>int SetResColour(char *resnam, int colour)
+   ------------------------------------------
+*//**
+
+   \param[in]     resnam   The residue name
+   \param[in]     colour   The colour
+   \return                 Always 0
+
    Sets residue type `resnam' to a specified colour
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-SetResColour(char *resnam,
-             int  colour)
+int SetResColour(char *resnam,
+                 int  colour)
 {
    int   j,
          k;
    char  temp[SMALLBUFF];
-   
+
    StringToUpper(resnam,temp);
-   strcpy(resnam,temp);   
-       
+   strcpy(resnam,temp);
+
    for(j=0; j<NAtom; j++)
    {
       if(!strncmp(mol[j].resnam,resnam,3))
@@ -998,13 +1268,20 @@ SetResColour(char *resnam,
 
    return(0);
 }
-/***************************************************************************/
-/*>MakeGroups(void)
-   ----------------
+/************************************************************************/
+/*>int MakeGroups(void)
+   --------------------
+*//**
+
+   \return                 1 for success; 0 if there are too many groups
+
    Examines the link arrays and defines groups based on unlinked atoms.
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-MakeGroups(void)
+int MakeGroups(void)
 {
    int   j,
          k,
@@ -1013,14 +1290,14 @@ MakeGroups(void)
          groupnum = 0,
          oldgroup,
          merge[MAXGROUPS+1];
-   
-   /* First zero the current groups and initialise the merge array */
+
+   /* First zero the current groups and initialise the merge array     */
    for(j=0;j<NAtom;j++)       mol[j].group   = 0;
    for(j=0;j<=MAXGROUPS;j++)  merge[j]       = j;
-   
+
    for(j=0;j<NAtom;j++)
    {
-      /* See if it's start of new group */
+      /* See if it's start of new group                                */
       if(mol[j].group == 0) mol[j].group = ++groupnum;
       if (groupnum > MAXGROUPS)
       {
@@ -1030,21 +1307,23 @@ MakeGroups(void)
          return(0);
       }
 
-      /* Set atoms linked to this group */
+      /* Set atoms linked to this group                                */
       for(k=0;mol[j].link[k] && k<MAXLINK;k++)
       {
          offset = mol[j].link[k];
          if(offset > 0)
          {
-            if((mol[j+offset].group != 0) && (mol[j+offset].group != mol[j].group))
+            if((mol[j+offset].group != 0) &&
+               (mol[j+offset].group != mol[j].group))
             {
-               /* Merging groups */
+               /* Merging groups                                       */
                if(mol[j+offset].group > mol[j].group)
                {
                   oldgroup = merge[mol[j+offset].group];
                   for(l=0; l<MAXGROUPS; l++)
                   {
-                     if(merge[l] == oldgroup) merge[l] = merge[mol[j].group];
+                     if(merge[l] == oldgroup)
+                        merge[l] = merge[mol[j].group];
                   }
                }
                else
@@ -1052,7 +1331,8 @@ MakeGroups(void)
                   oldgroup = merge[mol[j].group] ;
                   for(l=0; l<MAXGROUPS; l++)
                   {
-                     if(merge[l] == oldgroup) merge[l] = merge[mol[j+offset].group];
+                     if(merge[l] == oldgroup)
+                        merge[l] = merge[mol[j+offset].group];
                   }
                }
             }
@@ -1064,31 +1344,35 @@ MakeGroups(void)
          else
          {
             /* This is a backward link, we must check whether groups
-               are being merged. */
-            if((mol[j+offset].group != 0) && (mol[j+offset].group != mol[j].group))
+               are being merged.
+            */
+            if((mol[j+offset].group != 0) &&
+               (mol[j+offset].group != mol[j].group))
             {
                /* This is a merge, so set the merge array to replace this
-                  group with the groupnum of the earlier atom */
+                  group with the groupnum of the earlier atom
+               */
                oldgroup = merge[mol[j].group];
                for(l=0; l<MAXGROUPS; l++)
                {
-                  if(merge[l] == oldgroup) merge[l] = merge[mol[j+offset].group];
+                  if(merge[l] == oldgroup)
+                     merge[l] = merge[mol[j+offset].group];
                }
             }
             else
             {
-               /* It's not a merge, so proceed as normal */
+               /* It's not a merge, so proceed as normal               */
                mol[j+offset].group = mol[j].group;
             }
          }
       }
    }
-   
-   /* Now go through the atoms again and update any merges */
+
+   /* Now go through the atoms again and update any merges             */
    for(j=0;j<NAtom;j++)
    {
       mol[j].group = merge[mol[j].group];
    }
-   
+
    return(1);
 }

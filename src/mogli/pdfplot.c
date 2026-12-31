@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   pdfplot.c: File > Plot > PDF (the GTK build only; README.linux).
+   Program:    MoGLi
+   \file       pdfplot.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      File > Plot > PDF
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   File > Plot > PDF (the GTK build only; README.linux).
 
    The plot is File > Plot > PostScript's (doPSPlot(), rou2b.c): the
    same picture, place and size on the page (File > Paper), line
@@ -25,41 +58,94 @@
    Amiga's plot (doPSPlot()). Both through PSPlot() (rou1.c), as
    gPSColour says.
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    16.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <dos.h>                   /* getcd() (SAS/C; the shim)        */
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 
 #include "includes.h"
 #include "mog.h"
-#include "mylib:AmigaSupp.h"
-#include "mylib:ps.h"
-#include "mylib:CSClip.h"
+#include "AmigaSupp.h"
+#include "ps.h"
+#include "CSClip.h"
 #include "mog_convert.h"
 #include "pdfplot.h"
 
-extern int ScaleForPlot(void);                   /* rou2b.c */
-extern int PSPlot(APTR object);                  /* rou1.c  */
+/************************************************************************/
+/* Globals
+*/
+extern int ScaleForPlot(void);                   /* rou2b.c            */
+extern int PSPlot(APTR object);                  /* rou1.c             */
 
 /* File > Plot > PostScript: Colour (LxColourPlot()) or Black & White
-   (doPSPlot()) */
+   (doPSPlot())
+*/
 int gPSColour = TRUE;
 
-/* LxColourPlot() is on white paper (PostScript > Colour) */
+/* LxColourPlot() is on white paper (PostScript > Colour)              */
 static int sPaper = FALSE;
 
-/* The screen's colour for an unlinked atom's cross, as DrawIt()
-   chooses it (src/mogli/colour.c) */
+/************************************************************************/
+/* Prototypes
+*/
+static int cross_colour(int j);
+static void ps_colour(int colour);
+static void ps_half(int a, int b);
+static void ps_square(void);
+static int ps_to_pdf(const char *ps, const char *pdf);
+
+/************************************************************************/
+/*>static int cross_colour(int j)
+   ------------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \return                 The colour (LX_RGB | 0xRRGGBB)
+
+   The screen's colour for an unlinked atom's cross, as DrawIt() chooses
+   it (src/mogli/colour.c)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static int cross_colour(int j)
 {
    return(LxHalfColour(j, DoGroups || DoTorsion));
 }
 
-/* setrgbcolor: a colour (LX_RGB | 0xRRGGBB, or a standard colour); on
-   white paper (sPaper) black if too light to see there */
+/************************************************************************/
+/*>static void ps_colour(int colour)
+   ---------------------------------
+*//**
+
+   \param[in]     colour   The colour (LX_RGB | 0xRRGGBB, or a standard
+                           colour)
+
+   setrgbcolor: a colour (LX_RGB | 0xRRGGBB, or a standard colour); on
+   white paper (sPaper) black if too light to see there
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void ps_colour(int colour)
 {
    char          buf[80];
@@ -74,8 +160,20 @@ static void ps_colour(int colour)
    myputs(PSFile, buf);
 }
 
-/* The half of the bond from atom a to atom b nearer a: to 5dp, clipped
-   to the picture, as doPSPlot() */
+/************************************************************************/
+/*>static void ps_half(int a, int b)
+   ---------------------------------
+*//**
+
+   \param[in]     a        The atom the half bond starts at (its index in
+                           mol[])
+   \param[in]     b        The atom at the bond's other end
+
+   The half of the bond from atom a to atom b nearer a: to 5dp, clipped
+   to the picture, as doPSPlot()
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void ps_half(int a, int b)
 {
    int groups = (DoGroups || DoTorsion),
@@ -92,7 +190,15 @@ static void ps_half(int a, int b)
    PSStroke();
 }
 
-/* The picture's square, (0,0) to (1,1) */
+/************************************************************************/
+/*>static void ps_square(void)
+   ---------------------------
+*//**
+
+   The picture's square, (0,0) to (1,1)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void ps_square(void)
 {
    myputs(PSFile, "newpath\n");
@@ -130,9 +236,9 @@ void LxColourPlot(char *FName, int paper)
    sPaper = paper;
    PSInit(FName, "MoG, Copyright SciTech Software, 1991", 0.0, 0.0);
    ScaleForPlot();
-   LxCueRange();                      /* Gradual dimming's depths */
+   LxCueRange();                      /* Gradual dimming's depths      */
 
-   /* The background (not on paper) */
+   /* The background (not on paper)                                    */
    if(!paper)
    {
       ps_colour(LxBackground);
@@ -148,7 +254,8 @@ void LxColourPlot(char *FName, int paper)
    }
 
    /* Display As > Ball and Stick or CPK, or Set Style's styles and CA
-      backbones: drawn by LxPSSpheres(); all Wireframe here */
+      backbones: drawn by LxPSSpheres(); all Wireframe here
+   */
    for(j = (LxPSSpheres(paper ? LX_PLOT_PAPER : LX_PLOT_SCREEN) ?
             NAtom : 0);
        j < NAtom; j++)
@@ -168,13 +275,14 @@ void LxColourPlot(char *FName, int paper)
          offset = mol[j].link[linknum];
          if(LX_HIDE(j) || LX_HIDE(j+offset)) continue;
          /* In halves, as on the screen (LxGLDraw()): each in its
-            nearer atom's colour, thinner if that atom is behind */
+            nearer atom's colour, thinner if that atom is behind
+         */
          ps_half(j, j+offset);
          ps_half(j+offset, j);
       }
    }
 
-   /* The labels, as doPSPlot() writes them */
+   /* The labels, as doPSPlot() writes them                            */
    ps_colour(labelpen);
    PSFont(labelfont, labelsize);
    for(j = 0; j < NAtom; j++)
@@ -191,8 +299,20 @@ void LxColourPlot(char *FName, int paper)
    sPaper = FALSE;
 }
 
-/* Ghostscript: PostScript file ps as PDF file pdf. 0: done; 1: no gs;
-   2: gs failed */
+/************************************************************************/
+/*>static int ps_to_pdf(const char *ps, const char *pdf)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     ps       The PostScript file's name
+   \param[in]     pdf      The PDF file's name
+   \return                 0 if done; 1 if there is no gs; 2 if gs failed
+
+   Ghostscript: PostScript file ps as PDF file pdf. 0: done; 1: no gs; 2:
+   gs failed
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static int ps_to_pdf(const char *ps, const char *pdf)
 {
    char  out[SMALLBUFF + 32];
@@ -217,13 +337,24 @@ static int ps_to_pdf(const char *ps, const char *pdf)
    if(pid == 0)
    {
       execvp("gs", (char *const *)argv);
-      _exit(127);                      /* no gs */
+      _exit(127);                      /* no gs                        */
    }
    if(waitpid(pid, &status, 0) < 0 || !WIFEXITED(status)) return(2);
    if(WEXITSTATUS(status) == 127) return(1);
    return(WEXITSTATUS(status) ? 2 : 0);
 }
 
+/************************************************************************/
+/*>void LxPDFPlot(void)
+   --------------------
+*//**
+
+   File > Plot > PDF: asks for a file's name, then plots the picture as
+   doPSPlot() does, into a temporary PostScript file which Ghostscript
+   makes the PDF file.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxPDFPlot(void)
 {
    static char fname[SMALLBUFF],

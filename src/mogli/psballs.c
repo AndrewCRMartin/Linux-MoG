@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.4.1
-   \date       29.12.26
+   \version    V1.4.2
+   \date       31.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -80,6 +80,9 @@
                       settings   By: CLAUDE
 -  V1.4.1    29.12.26 Each atom's bonds as wide as its own radius
                       (LxStickRadius())   By: CLAUDE
+-  V1.4.2    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -90,19 +93,19 @@
 
 #include "includes.h"
 #include "mog.h"
-#include "mylib:ps.h"
+#include "ps.h"
 
 /************************************************************************/
 /* Defines and macros
 */
-#define LX_PS_SPHERE 0             /* a sphere: one atom              */
-#define LX_PS_HALF   1             /* a bond's half: a's to b         */
-#define LX_PS_CROSS  2             /* an unbonded Wireframe atom      */
+#define LX_PS_SPHERE 0             /* a sphere: one atom               */
+#define LX_PS_HALF   1             /* a bond's half: a's to b          */
+#define LX_PS_CROSS  2             /* an unbonded Wireframe atom       */
 
 /************************************************************************/
 /* Globals
 */
-/* One thing to paint: a sphere or a bond's half, at depth z */
+/* One thing to paint: a sphere or a bond's half, at depth z           */
 typedef struct
 {
    REAL z;
@@ -114,6 +117,15 @@ typedef struct
 /************************************************************************/
 /* Prototypes
 */
+static double pointsPerAngstrom(void);
+static void atomPoints(int j, double *x, double *y);
+static int compareDepth(const void *p, const void *q);
+static void rgb(int colour, double c[3]);
+static void psSphere(int j, double ppa, int style);
+static void psHalf(int a, int b, double ppa, int style);
+static void psCross(int j, int style);
+static int addHalves(LXPSITEM *items, int n, int a, int b);
+static int collectItems(LXPSITEM *items);
 
 /************************************************************************/
 /*>static double pointsPerAngstrom(void)
@@ -290,7 +302,7 @@ static void psSphere(int j, double ppa, int style)
             hi[0], hi[1], hi[2], c[0], c[1], c[2],
             c[0], c[1], c[2], lo[0], lo[1], lo[2]);
    myputs(PSFile, buf);
-   if(style != LX_PLOT_SCREEN)       /* outlined, on white paper      */
+   if(style != LX_PLOT_SCREEN)       /* outlined, on white paper       */
    {
       snprintf(buf, sizeof(buf),
                "newpath 0 0 1 0 360 arc %.6g setlinewidth 0 setgray "
@@ -344,7 +356,7 @@ static void psHalf(int a, int b, double ppa, int style)
    if(style == LX_PLOT_MONO ||
       (style == LX_PLOT_PAPER && LxNearWhite(c)))
    {
-      c[0] = c[1] = c[2] = 0.0;      /* black (white on white)        */
+      c[0] = c[1] = c[2] = 0.0;      /* black (white on white)         */
    }
    width = (DepthCueFlag && mol[a].z < 0.0) ? 0.5 : 1.0;
    if(2.0 * LxStickRadius(a) * ppa > width)     /* Stick size          */
@@ -380,7 +392,7 @@ static void psCross(int j, int style)
    if(style == LX_PLOT_MONO ||
       (style == LX_PLOT_PAPER && LxNearWhite(c)))
    {
-      c[0] = c[1] = c[2] = 0.0;      /* black (white on white)        */
+      c[0] = c[1] = c[2] = 0.0;      /* black (white on white)         */
    }
    snprintf(buf, sizeof(buf),
             "%.6g %.6g %.6g setrgbcolor %.6g setlinewidth newpath\n",
@@ -503,10 +515,10 @@ int LxPSSpheres(int style)
 
    items = (LXPSITEM *)malloc((size_t)NAtom * (3 + 2 * MAXLINK) *
                               sizeof(LXPSITEM));
-   if(items == NULL) return(FALSE);   /* as Wireframe, then */
+   if(items == NULL) return(FALSE);   /* as Wireframe, then            */
    n   = collectItems(items);
    qsort(items, (size_t)n, sizeof(LXPSITEM), compareDepth);
-   LxCueRange();                         /* Gradual dimming's depths */
+   LxCueRange();                         /* Gradual dimming's depths   */
    ppa = pointsPerAngstrom();
 
    myputs(PSFile, "gsave newpath 0 xunits 0 yunits moveto "

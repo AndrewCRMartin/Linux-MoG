@@ -1,48 +1,66 @@
-/****************************************************************************
+/************************************************************************/
+/**
 
    Program:    MoGLi
-   File:       main.c
-   
-   Version:    V1.4
-   Date:       08.02.91
-   Function:   Main definitions and control loop
-   
-   Copyright:  1991
-   Author:     Andrew C. R. Martin
-   EMail:      andrew@andrew-martin.org
-               
-*****************************************************************************
+   \file       main.c
 
-   This program is copyright and is licenced under the GPL V3.0
-   Contact the author for any other licencing requirements.
+   \version    V1.4.1
+   \date       31.12.26
+   \brief      Main definitions and control loop
 
-*****************************************************************************
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
+   Main definitions and control loop.
 
-*****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-*****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.0  25.09.91 First full working version
-   V1.1  22.01.92 Added non-interlaced display mode
-   V1.2  06.03.92 Changed control window to SMART_REFRESH
-                  Added keyword for MAXBOND
-   V1.3  06.04.92 Under V2.0 now sets colours for AmigaDOS 3D effect.
-   V1.4  13.07.93 Compiles cleanly under SAS/C V6.3
+-  V1.0.0    25.09.91 First full working version
+-  V1.1.0    22.01.92 Added non-interlaced display mode
+-  V1.2.0    06.03.92 Changed control window to SMART_REFRESH
+                      Added keyword for MAXBOND
+-  V1.3.0    06.04.92 Under V2.0 now sets colours for AmigaDOS 3D effect.
+-  V1.4.0    13.07.93 Compiles cleanly under SAS/C V6.3
+-  V1.4.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
-****************************************************************************/
+*************************************************************************/
+
 /* This is used to define externals
 */
 #define MAIN 1
 
-/***************************************************************************/
+/************************************************************************/
 /* C includes
 */
 #include <string.h>
@@ -50,27 +68,27 @@
 #include <stdlib.h>
 #include <time.h>
 
-/***************************************************************************/
+/************************************************************************/
 /* Amiga system includes
 */
 #include "includes.h"
 
-/***************************************************************************/
+/************************************************************************/
 /* External definitions, structures, etc.
 */
 #include "mog.h"
 #include "menudefs.h"
 
-#include "MyLib:AmigaSupp.h"
+#include "AmigaSupp.h"
 
 #include "protos.h"
 
-/***************************************************************************/
+/************************************************************************/
 /* The graphics for the pretend gadgets and logo
 */
 #include "logo_graphics.h"
 
-/***************************************************************************/
+/************************************************************************/
 /* External gadget structure definitions
 */
 extern struct Gadget ReduceGadget,
@@ -101,14 +119,15 @@ extern struct Gadget ReduceGadget,
                      XRot2Gadget,
                      XRot1Gadget,
                      XRot1Gadget;
-/***************************************************************************/
-/* This puts borders around the control window gadgets so they can be seen
+/************************************************************************/
+/* This puts borders around the control window gadgets so they can be
+   seen
 */
-/***************************************************************************/
+/************************************************************************/
 /* Prototypes for functions used only in demo version
 */
 
-/***************************************************************************/
+/************************************************************************/
 /*>main(void)
    ----------
    The main program.
@@ -118,18 +137,18 @@ extern struct Gadget ReduceGadget,
    4. Reads defaults file
    5. Opens the display
    6. Checks menu items as appropriate
-   7. If its the DEMO version, prompts user for structure and disables 
+   7. If its the DEMO version, prompts user for structure and disables
       some menu items
    8. Starts the IDCMP event loop waiting for events from the 2 windows
 
    19.05.92 ANSIed and documented
    13.07.93 Changed to use library version of HandleMenu()
 */
-/* GTK: what the main window's menus, buttons and display call */
-#include "atomsel.h"                     /* src/mogli */
-#include "pdfplot.h"                     /* src/mogli */
-void HandleEvent(APTR object);           /* interface.c */
-int OpenFile(APTR object);               /* rou1.c */
+/* GTK: what the main window's menus, buttons and display call         */
+#include "atomsel.h"                     /* src/mogli                  */
+#include "pdfplot.h"                     /* src/mogli                  */
+void HandleEvent(APTR object);           /* interface.c                */
+int OpenFile(APTR object);               /* rou1.c                     */
 int Save(APTR object);
 int SaveAs(APTR object);
 int ImportStructure(int type);
@@ -159,14 +178,49 @@ LX_SUBMENU(LxSaveAsSub);
 
 /* Give Open, Export and Export As their sub-menus: an item's Amiga-key
    shortcut goes to its MoG File (but Export's Ctrl+S is dropped, its
-   MoG File being hidden: hideFileItems(); 28.12.26 By: CLAUDE) */
+   MoG File being hidden: hideFileItems(); 28.12.26 By: CLAUDE)
+*/
 extern struct MenuItem MenuItem15, MenuItem16, MenuItem17, MenuItem18;
+/************************************************************************/
+/* Prototypes
+*/
+static void LxAddConvertMenus(void);
+static void hideFileItems(void);
+static void LxMeasPrompt(void);
+static void LxMeasSet(int n);
+static int measResult(int n, REAL value);
+static void LxMeasPick(int mousex, int mousey);
+static void measCancel(void);
+static void measExclusive(void *item);
+static void LxMenu(void *item);
+static void LxTorsion(int dir);
+static void LxGadget(void *gadget);
+static void LxPick(int x, int y);
+static void LxRotate(int axis, double deg);
+static void LxTranslate(double x, double y, double z);
+static void LxDrag(int mode, double dx, double dy, int end);
+static void LxQuit(void);
+static void LxResized(int width, int height);
+static void LxArgs(int argc, char **argv);
+
+/************************************************************************/
+/*>static void LxAddConvertMenus(void)
+   -----------------------------------
+*//**
+
+   The menus' Linux additions: Render > Atom Selection, the ticks of
+   Calculate > Distance, Angle and Torsion, and File > Open's, Export's
+   and Export As' sub-menus (MoG, PDB and CSSR files), each taking its
+   item's shortcut.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxAddConvertMenus(void)
 {
    struct MenuItem *it, *sub;
-   /* Render > Atom Selection (src/mogli/atomsel.c) */
+   /* Render > Atom Selection (src/mogli/atomsel.c)                    */
    lx_sel_menus(&Menu1);
-   /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet) */
+   /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet)   */
    for(it = &MenuItem15; it && it != &MenuItem18; it = it->NextItem)
       it->Flags |= CHECKIT | MENUTOGGLE;
    for(it = Menu1.FirstItem; it; it = it->NextItem)
@@ -194,11 +248,13 @@ static void LxAddConvertMenus(void)
    then the result is shown, and the next clicks start a new one, until
    the item is chosen again (or another of the three), or the Escape key
    cancels it (measCancel()). The molecule can be turned and moved
-   meanwhile. */
-static struct MenuItem *LxMeasItem[3] = {&MenuItem15,&MenuItem16,&MenuItem17};
+   meanwhile.
+*/
+static struct MenuItem *LxMeasItem[3] =
+   {&MenuItem15,&MenuItem16,&MenuItem17};
 static const char      *LxMeasName[3] = {"Distance","Angle","Torsion"};
-static int LxMeasure = 0,        /* atoms a measurement takes; 0: off    */
-           LxMeasN   = 0,        /* how many picked so far               */
+static int LxMeasure = 0,  /* atoms a measurement takes; 0: off        */
+           LxMeasN   = 0,  /* how many picked so far                   */
            LxMeasAtom[4];
 /* The labels of the atoms picked so far as they were before (put back
    if the Escape key cancels the measurement: measCancel())
@@ -237,6 +293,17 @@ static void hideFileItems(void)
    }
 }
 
+/************************************************************************/
+/*>static void LxMeasPrompt(void)
+   ------------------------------
+*//**
+
+   The status bar's prompt while Calculate > Distance, Angle or Torsion
+   waits for atoms to be clicked: how many are still to be clicked
+   (nothing, the pointer as usual, when none is being measured).
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxMeasPrompt(void)
 {
    char buffer[SMALLBUFF];
@@ -255,7 +322,20 @@ static void LxMeasPrompt(void)
    lx_status(buffer);
 }
 
-static void LxMeasSet(int n)      /* n atoms: 2, 3 or 4; 0 for none   */
+/************************************************************************/
+/*>static void LxMeasSet(int n)
+   ----------------------------
+*//**
+
+   \param[in]     n        The number of atoms the measurement takes (2
+                           Distance, 3 Angle, 4 Torsion), or 0 for none
+
+   Starts (or stops) Calculate > Distance, Angle or Torsion: its tick on,
+   the others off, and no atom clicked yet.
+
+-  27.12.26 Original   By: CLAUDE
+*/
+static void LxMeasSet(int n)      /* n atoms: 2, 3 or 4; 0 for none    */
 {
    int i;
    LxMeasure = n;
@@ -297,6 +377,20 @@ static int measResult(int n, REAL value)
    return(LxResult(text));
 }
 
+/************************************************************************/
+/*>static void LxMeasPick(int mousex, int mousey)
+   ----------------------------------------------
+*//**
+
+   \param[in]     mousex   The click's x in the display (pixels)
+   \param[in]     mousey   Its y
+
+   An atom clicked for the measurement: the one seen there (each atom
+   once); when it has all its atoms, the distance, angle or torsion is
+   shown in the results, and the next measurement starts.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxMeasPick(int mousex, int mousey)
 {
    REAL value;
@@ -307,7 +401,7 @@ static void LxMeasPick(int mousex, int mousey)
    if((j = LxGLPick(mousex, mousey)) < 0) return;
    for(k=0; k<LxMeasN; k++)        /* each atom once in a measurement  */
       if(LxMeasAtom[k] == j) return;
-   sMeasLabel[LxMeasN] = mol[j].label;   /* for measCancel() */
+   sMeasLabel[LxMeasN] = mol[j].label;   /* for measCancel()           */
    mol[j].label = 1;
    RefreshDisplay(0);
    LxMeasAtom[LxMeasN++] = j;
@@ -316,9 +410,10 @@ static void LxMeasPick(int mousex, int mousey)
       for(k=0; k<LxMeasure; k++) a[k] = &mol[LxMeasAtom[k]];
       if(LxMeasure == 2)
       {
-         value = sqrt((a[0]->truex-a[1]->truex)*(a[0]->truex-a[1]->truex) +
-                      (a[0]->truey-a[1]->truey)*(a[0]->truey-a[1]->truey) +
-                      (a[0]->truez-a[1]->truez)*(a[0]->truez-a[1]->truez));
+         value =
+            sqrt((a[0]->truex-a[1]->truex)*(a[0]->truex-a[1]->truex) +
+                 (a[0]->truey-a[1]->truey)*(a[0]->truey-a[1]->truey) +
+                 (a[0]->truez-a[1]->truez)*(a[0]->truez-a[1]->truez));
       }
       else if(LxMeasure == 3)
       {
@@ -365,7 +460,7 @@ static void measCancel(void)
       mol[LxMeasAtom[k]].label = sMeasLabel[k];
    }
    LxMeasSet(0);
-   RefreshDisplay(TRUE);               /* erased: labels taken off */
+   RefreshDisplay(TRUE);               /* erased: labels taken off     */
 }
 
 /************************************************************************/
@@ -397,6 +492,18 @@ static void measExclusive(void *item)
 }
 
 static void LxMenuItem(void *item);
+/************************************************************************/
+/*>static void LxMenu(void *item)
+   ------------------------------
+*//**
+
+   \param[in]     item     The menu item chosen
+
+   What a menu item does: the Linux items, or, for the others, as the
+   Amiga's HandleEvent() did.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxMenu(void *item)
 {
    int i;
@@ -419,17 +526,65 @@ static void LxMenu(void *item)
       LxMeasPrompt();
    }
 }
+/************************************************************************/
+/*>static void LxMenuItem(void *item)
+   ----------------------------------
+*//**
+
+   \param[in]     item     The menu item chosen
+
+   The sub-menu items added for Linux (File > Open, Export and Export As:
+   MoG, PDB and CSSR); others to HandleEvent().
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxMenuItem(void *item)
 {
-   if(item == (void *)&LxOpenSub[0])   { OpenFile((APTR)item);    return; }
-   if(item == (void *)&LxOpenSub[1])   { ImportStructure(0);      return; }
-   if(item == (void *)&LxOpenSub[2])   { ImportStructure(1);      return; }
-   if(item == (void *)&LxSaveSub[0])   { Save((APTR)item);        return; }
-   if(item == (void *)&LxSaveSub[1])   { ExportStructure(0,FALSE); return; }
-   if(item == (void *)&LxSaveSub[2])   { ExportStructure(1,FALSE); return; }
-   if(item == (void *)&LxSaveAsSub[0]) { SaveAs((APTR)item);      return; }
-   if(item == (void *)&LxSaveAsSub[1]) { ExportStructure(0,TRUE);  return; }
-   if(item == (void *)&LxSaveAsSub[2]) { ExportStructure(1,TRUE);  return; }
+   if(item == (void *)&LxOpenSub[0])
+   {
+      OpenFile((APTR)item);
+      return;
+   }
+   if(item == (void *)&LxOpenSub[1])
+   {
+      ImportStructure(0);
+      return;
+   }
+   if(item == (void *)&LxOpenSub[2])
+   {
+      ImportStructure(1);
+      return;
+   }
+   if(item == (void *)&LxSaveSub[0])
+   {
+      Save((APTR)item);
+      return;
+   }
+   if(item == (void *)&LxSaveSub[1])
+   {
+      ExportStructure(0,FALSE);
+      return;
+   }
+   if(item == (void *)&LxSaveSub[2])
+   {
+      ExportStructure(1,FALSE);
+      return;
+   }
+   if(item == (void *)&LxSaveAsSub[0])
+   {
+      SaveAs((APTR)item);
+      return;
+   }
+   if(item == (void *)&LxSaveAsSub[1])
+   {
+      ExportStructure(0,TRUE);
+      return;
+   }
+   if(item == (void *)&LxSaveAsSub[2])
+   {
+      ExportStructure(1,TRUE);
+      return;
+   }
    HandleEvent((APTR)item);
 }
 /* The panel's Torsion buttons: spin the torsion group about its bond,
@@ -438,7 +593,8 @@ static void LxMenuItem(void *item)
    in Torsion mode. Steps of LX_TOR_STEP degrees (not Set Step's
    rotation), LX_TOR_SLOW a second, then, held LX_TOR_HOLD seconds,
    LX_TOR_FAST a second (steps at 0, 0.5, ... 2 seconds, then every
-   0.1), and, held LX_TOR_HOLD2 seconds, LX_TOR_BIG steps at a time */
+   0.1), and, held LX_TOR_HOLD2 seconds, LX_TOR_BIG steps at a time
+*/
 #define LX_TOR_STEP  1.0
 #define LX_TOR_SLOW  2
 #define LX_TOR_FAST  10
@@ -446,6 +602,18 @@ static void LxMenuItem(void *item)
 #define LX_TOR_HOLD2 10.0
 #define LX_TOR_BIG   20
 static struct Gadget LxTorMinusGadget, LxTorPlusGadget;
+/************************************************************************/
+/*>static void LxTorsion(int dir)
+   ------------------------------
+*//**
+
+   \param[in]     dir      1 or -1: the panel's Torsion + or - button
+
+   Turns the torsion while the button is held: slowly at first, then
+   faster.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxTorsion(int dir)
 {
    int    count = 0,                   /* steps of LX_TOR_STEP, in all */
@@ -453,17 +621,18 @@ static void LxTorsion(int dir)
    REAL   step  = rotstep;
    double start = lx_seconds(), held = 0.0;
    if(!DoTorsion) return;
-   rotstep = LX_TOR_STEP;              /* SpinTor()'s and SpinTorTrue()'s */
+   rotstep = LX_TOR_STEP;  /* SpinTor()'s and SpinTorTrue()'s          */
    lx_frame_rate(LX_TOR_SLOW);
-   do                                  /* until the button is let go */
+   do                                  /* until the button is let go   */
    {
-      /* the time held, as each step is taken */
+      /* the time held, as each step is taken                          */
       int n = (held >= LX_TOR_HOLD2) ? LX_TOR_BIG : 1;
       SpinTor(dir * n);
       Display(0);
       count += n;
       /* each poll waits for the next frame: LX_TOR_HOLD seconds of them
-         at LX_TOR_SLOW (from the first step), then faster */
+         at LX_TOR_SLOW (from the first step), then faster
+      */
       if(!fast && held >= LX_TOR_HOLD)
       {
          lx_frame_rate(LX_TOR_FAST);
@@ -477,24 +646,68 @@ static void LxTorsion(int dir)
    rotstep = step;
    EndDisplay();
 }
+/************************************************************************/
+/*>void LxTorsionButtons(void)
+   ---------------------------
+*//**
+
+   The panel's Torsion - and + buttons, greyed out unless in Torsion
+   mode; out of it, the torsion angle goes from the status bar.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 void LxTorsionButtons(void)
 {
    static int was = FALSE;
    lx_panel_sensitive(&LxTorMinusGadget, DoTorsion);
    lx_panel_sensitive(&LxTorPlusGadget,  DoTorsion);
    /* out of Torsion mode: its angle (rou2b.c's ShowTorAngle()) goes
-      from the status bar */
+      from the status bar
+   */
    if(was && !DoTorsion) lx_status(NULL);
    was = DoTorsion;
 }
+/************************************************************************/
+/*>static void LxGadget(void *gadget)
+   ----------------------------------
+*//**
+
+   \param[in]     gadget   The panel button pressed
+
+   What a panel button does: the Torsion and Slab buttons, or, for the
+   others, as the Amiga's HandleGadget() did.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxGadget(void *gadget)
 {
    LxGLBake();               /* OpenGL: the atoms given the view first */
-   if(gadget == (void *)&LxTorMinusGadget) { LxTorsion(-1); return; }
-   if(gadget == (void *)&LxTorPlusGadget)  { LxTorsion(1);  return; }
-   if(LxSlabGadget(gadget)) return;        /* Slab (29.12.26)       */
+   if(gadget == (void *)&LxTorMinusGadget)
+   {
+      LxTorsion(-1);
+      return;
+   }
+   if(gadget == (void *)&LxTorPlusGadget)
+   {
+      LxTorsion(1);
+      return;
+   }
+   if(LxSlabGadget(gadget)) return;        /* Slab (29.12.26)          */
    HandleGadget((APTR)gadget);
 }
+/************************************************************************/
+/*>static void LxPick(int x, int y)
+   --------------------------------
+*//**
+
+   \param[in]     x        The click's x in the display (pixels)
+   \param[in]     y        Its y
+
+   A click in the display: an atom for Calculate's measurement, or as
+   PickAtom() (rou2a.c).
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxPick(int x, int y)
 {
    LxGLBake();               /* OpenGL: the atoms given the view first */
@@ -503,12 +716,26 @@ static void LxPick(int x, int y)
 }
 /* GTK: dragging in the display turns, moves or zooms the molecule (the
    group in Move Group mode; the whole molecule in Torsion mode, whose
-   panel buttons spin the torsion) as the buttons do, by as much as the mouse has moved:
-   LX_DEG_PIXEL degrees, the display's own scale, or LX_ZOOM_PIXEL a
-   pixel. The buttons' step sizes are kept. +z is towards the viewer. */
+   panel buttons spin the torsion) as the buttons do, by as much as the
+   mouse has moved: LX_DEG_PIXEL degrees, the display's own scale, or
+   LX_ZOOM_PIXEL a pixel. The buttons' step sizes are kept. +z is towards
+   the viewer.
+*/
 #define LX_DEG_PIXEL  0.5
 #define LX_ZOOM_PIXEL 0.01
 #define LX_ANIM_FRAMES 10000  /* LxKeyAnimate()'s most (29.12.26)      */
+/************************************************************************/
+/*>static void LxRotate(int axis, double deg)
+   ------------------------------------------
+*//**
+
+   \param[in]     axis     'x', 'y' or 'z'
+   \param[in]     deg      The angle (degrees)
+
+   Turns the molecule (or, in Move Group mode, the group) about the axis.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxRotate(int axis, double deg)
 {
    REAL ss = sinxrot, cs = cosxrot,
@@ -533,6 +760,19 @@ static void LxRotate(int axis, double deg)
       break;
    }
 }
+/************************************************************************/
+/*>static void LxTranslate(double x, double y, double z)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     x        The distance along x
+   \param[in]     y        The distance along y
+   \param[in]     z        The distance along z
+
+   Moves the molecule (or, in Move Group mode, the group).
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxTranslate(double x, double y, double z)
 {
    REAL ts = transstep;
@@ -544,6 +784,25 @@ static void LxTranslate(double x, double y, double z)
    if(DoGroups) translateb(0,0,1); else translate(0,0,1);
    transstep = ts;
 }
+/************************************************************************/
+/*>static void LxDrag(int mode, double dx, double dy, int end)
+   -----------------------------------------------------------
+*//**
+
+   \param[in]     mode     What the drag does: LX_DRAG_ROTXY,
+                           LX_DRAG_ROTZ, LX_DRAG_TRANSXY, LX_DRAG_TRANSZ
+                           or LX_DRAG_ZOOM
+   \param[in]     dx       The pointer's movement in x since the last
+                           call (pixels)
+   \param[in]     dy       Its movement in y
+   \param[in]     end      Flag: the drag has ended
+
+   A drag in the display (mog_gtk.c says which button and keys): turns,
+   moves or zooms the molecule by the pointer's movement, and draws it;
+   at its end, a group moved is fitted (MakeTrueFit()).
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxDrag(int mode, double dx, double dy, int end)
 {
    static int fit = FALSE,             /* group moved: MakeTrueFit()   */
@@ -559,7 +818,8 @@ static void LxDrag(int mode, double dx, double dy, int end)
    }
    if(!NAtom) return;
    h = mol[0].h / LxGLScale();         /* molecule units a pixel (with
-                                          OpenGL, the zoom so far too) */
+                                          OpenGL, the zoom so far too)
+                                       */
    switch(mode)
    {
    case LX_DRAG_ROTXY:
@@ -710,11 +970,31 @@ void LxKeyAnimate(int kind, int axis, double amount)
    EndDisplay();
 }
 
+/************************************************************************/
+/*>static void LxQuit(void)
+   ------------------------
+*//**
+
+   The window's close button: as File > Quit, but asking first.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxQuit(void)
 {
    QuitProgram((APTR)1);
 }
-/* The display has been resized: draw the molecule again, centred */
+/************************************************************************/
+/*>static void LxResized(int width, int height)
+   --------------------------------------------
+*//**
+
+   \param[in]     width    The display's new width (pixels)
+   \param[in]     height   Its new height
+
+   The display has been resized: draw the molecule again, centred
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxResized(int width, int height)
 {
    ScrWidth      = width;
@@ -729,13 +1009,29 @@ static void LxResized(int width, int height)
    SwapView(MyScreen);
 }
 
-/* GTK: mog [FILE]: FILE (.mog, .pdb, .ent or .cssr) is read at the start */
+/* GTK: mog [FILE]: FILE (.mog, .pdb, .ent or .cssr) is read at the start
+*/
 int LxLoadFile(char *file);
 static char *LxStartFile = NULL;
 /* The display's size by default: what makes the whole window 800 x 600
-   on this screen (OpenDisplay(); File > Preferences' Reset) */
+   on this screen (OpenDisplay(); File > Preferences' Reset)
+*/
 int gDefaultDisplayWidth  = 800,
     gDefaultDisplayHeight = 600;
+/************************************************************************/
+/*>static void LxArgs(int argc, char **argv)
+   -----------------------------------------
+*//**
+
+   \param[in]     argc     The number of arguments
+   \param[in,out] argv     The arguments: -h or --help, and the file to
+                           read
+
+   The command line: -h or --help prints the usage and exits; any other
+   option is an error.
+
+-  27.12.26 Original   By: CLAUDE
+*/
 static void LxArgs(int argc, char **argv)
 {
    char *me = strrchr(argv[0],'/') ? strrchr(argv[0],'/') + 1 : argv[0];
@@ -745,7 +1041,8 @@ static void LxArgs(int argc, char **argv)
       if(!strcmp(argv[i],"-h") || !strcmp(argv[i],"--help"))
       {
          printf("Usage: %s [FILE]\n"
-                "MoGLi, molecular graphics. FILE, if given, is read at the "
+                "MoGLi, molecular graphics. FILE, if given, is read at "
+                "the "
                 "start:\n"
                 "a MoG (.mog), PDB (.pdb or .ent) or CSSR (.cssr) file, "
                 "as its\nextension says.\n", me);
@@ -766,12 +1063,28 @@ static void LxArgs(int argc, char **argv)
       LxStartFile = argv[i];
    }
 }
-main(int argc, char **argv)
+/************************************************************************/
+/*>int main(int argc, char **argv)
+   -------------------------------
+*//**
+
+   \param[in]     argc     The number of arguments
+   \param[in]     argv     The arguments
+   \return                 Always 0
+
+   Sets up MoGLi (its defaults, preferences and mog.def, the window and
+   its menus and panel), reads the file named on the command line, and
+   runs the window until it quits.
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int main(int argc, char **argv)
 {
 
-   /* Variables for IDCMP handling */
+   /* Variables for IDCMP handling                                     */
 
-   /* Set up variables */
+   /* Set up variables                                                 */
    strcpy(ConvertCommand,"mog:convert");
    rotstep = 15.0;
    sinxrot = sinyrot = sinzrot = sin(rotstep * PI / 180.0);
@@ -779,31 +1092,32 @@ main(int argc, char **argv)
    magstep = 1.1;
    transstep = 1.0;
    /* Linux: Courier, as the screen's labels (Display > Labels > Style;
-      Times-Roman before 28.12.26 By: CLAUDE) */
+      Times-Roman before 28.12.26 By: CLAUDE)
+   */
    strcpy(labelfont,"Courier");
    labelsize = 8;
 
    LxArgs(argc,argv);
    lx_init();
    lx_set_handlers(LxMenu, LxGadget, LxPick, LxResized, LxQuit);
-   LxOnEscape(measCancel);      /* Escape cancels a measurement */
+   LxOnEscape(measCancel);      /* Escape cancels a measurement        */
    /* A right click: the cartoon's dots (31.12.26)                     */
    LxOnRightClick(LxCartoonRightClick);
    lx_set_drag(LxDrag);
 
-   /* Setup the command parser */
+   /* Setup the command parser                                         */
    SetupParser();
 
-   /* Open libraries */
-   
-   /* Read the defaults file */
+   /* Open libraries                                                   */
+
+   /* Read the defaults file                                           */
    ReadDefaults();
    LxLabelFontApply();               /* mog.def's LABELFONT, LABELSIZE */
-   
-   /* Set up display */
+
+   /* Set up display                                                   */
    OpenDisplay();
 
-   /* Check any menu items set by the command file */
+   /* Check any menu items set by the command file                     */
    if(showcoords)    Check(&MenuShowCoords);
    if(DepthCueFlag)
    {
@@ -813,7 +1127,7 @@ main(int argc, char **argv)
 
    if(!PSOverride)
    {
-      /* Set default PS paper size to same aspect ratio as screen */
+      /* Set default PS paper size to same aspect ratio as screen      */
       PSxpicsize = 6.0;
       PSypicsize = 6.0 * ScrHeight / ScrWidth;
    }
@@ -835,13 +1149,15 @@ main(int argc, char **argv)
       lx_busy(FALSE);
    }
 
-   /* GTK runs the window: menus, buttons and clicks call LxMenu() etc. */
+   /* GTK runs the window: menus, buttons and clicks call LxMenu() etc.
+   */
    lx_main();
+   return(0);
 }
 
 
 
-/**************************************************************************/
+/************************************************************************/
 /* Default palette array
    Linux: the 16 standard colours (Groups' and Torsion's, and colour
    files' numbers 0-15), as S:mog.def's PEN lines made them, which is
@@ -852,39 +1168,46 @@ main(int argc, char **argv)
    0x00BA, 0x0B22, 0x00F7, 0x0D36, 0x03DF, 0x0999, 0x0FFF (By: CLAUDE)
 */
 USHORT Palette[] = {
-	0x0000,	            /* color #0    */
-	0x00F0,	            /* color #1    */
-	0x000F,	            /* color #2    */
-	0x0F00,	            /* color #3    */
-	0x0FF0,	            /* color #4    */
-	0x0F0F,	            /* color #5    */
-	0x00FF,	            /* color #6    */
-	0x0909,	            /* color #7    */
-	0x0F90,	            /* color #8    */
-	0x0777,	            /* color #9    */
-	0x0C95,	            /* color #10   */
-	0x0CCC,	            /* color #11   */
-	0x00AA,	            /* color #12   */
-	0x0FFF,	            /* color #13   */
-	0x044F,	            /* color #14   */
-	0x08BF 	            /* color #15   */
+        0x0000,             /* color #0                                */
+        0x00F0,             /* color #1                                */
+        0x000F,             /* color #2                                */
+        0x0F00,             /* color #3                                */
+        0x0FF0,             /* color #4                                */
+        0x0F0F,             /* color #5                                */
+        0x00FF,             /* color #6                                */
+        0x0909,             /* color #7                                */
+        0x0F90,             /* color #8                                */
+        0x0777,             /* color #9                                */
+        0x0C95,             /* color #10                               */
+        0x0CCC,             /* color #11                               */
+        0x00AA,             /* color #12                               */
+        0x0FFF,             /* color #13                               */
+        0x044F,             /* color #14                               */
+        0x08BF              /* color #15                               */
 };
 
 #include <intuition/intuitionbase.h>
 #include <graphics/display.h>
 
-/**************************************************************************/
-/*>OpenDisplay(void)
-   -----------------
+/************************************************************************/
+/*>int OpenDisplay(void)
+   ---------------------
+*//**
+
+   \return                 Always 0
+
    GTK: opens the main window, with the menus, the display (mog.def's
-   DISPLAY size, else what makes the whole window 800 x 600; less if
-   the whole window would not fit on the screen) and a panel
-   of buttons in place of the control window. Hold a button down to keep
-   rotating, moving or zooming.
-   29.12.26 The Slab buttons, below Torsion (slab.c; LX_MINUS now in
+   DISPLAY size, else what makes the whole window 800 x 600; less if the
+   whole window would not fit on the screen) and a panel of buttons in
+   place of the control window. Hold a button down to keep rotating,
+   moving or zooming.
+
+-  25.09.91 Original   By: ACRM
+-  29.12.26 The Slab buttons, below Torsion (slab.c; LX_MINUS now in
             mog.h)   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-OpenDisplay(void)
+int OpenDisplay(void)
 {
    if(!DispOverride)
    {
@@ -907,12 +1230,13 @@ OpenDisplay(void)
    */
    {
       int j;
-      for(j=0; j<16; j++) Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
+      for(j=0; j<16; j++)
+         Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
    }
 
    LxAddConvertMenus();
    lx_open_display("MoGLi", ScrWidth, ScrHeight, &Menu1);
-   LxGLStart();              /* OpenGL, if the display is (glview.c) */
+   LxGLStart();              /* OpenGL, if the display is (glview.c)   */
    rp1 = lx_rastport(1);
    rp2 = lx_rastport(2);
    DWindow->RPort = rp1;
@@ -953,12 +1277,13 @@ OpenDisplay(void)
                    "Reduce (hold to keep zooming)");
    lx_panel_button("Zoom", &MagnifyGadget, "zoom-in", NULL,
                    "Magnify (hold to keep zooming)");
-   lx_panel_logo(&logo_iff_data[0][0][0], logo_iff_width, logo_iff_height,
-                 logo_iff_num_planes);
+   lx_panel_logo(&logo_iff_data[0][0][0], logo_iff_width,
+                 logo_iff_height, logo_iff_num_planes);
 
    /* Without DISPLAY in mog.def the whole window (the panel too) is
       800 x 600; either way, no bigger than the screen has room for.
-      The default's size is kept for File > Preferences (28.12.26) */
+      The default's size is kept for File > Preferences (28.12.26)
+   */
    lx_window_size(800,600,&gDefaultDisplayWidth,&gDefaultDisplayHeight);
    if(DispOverride) lx_fit_display(&ScrWidth,&ScrHeight);
    else
@@ -969,7 +1294,7 @@ OpenDisplay(void)
    ScreenWidth   = ScrWidth + 100;
    HalfScrWidth  = ScrWidth/2.0;
    HalfScrHeight = ScrHeight/2.0;
-   /* File > Preferences, before Quit (prefs.c; 28.12.26 By: CLAUDE) */
+   /* File > Preferences, before Quit (prefs.c; 28.12.26 By: CLAUDE)   */
    lx_menu_add(MENU_FILE,"Quit","Preferences",LxPreferences);
    /* File: MoG exports, User, Convert and Defaults hidden (28.12.26)  */
    hideFileItems();
@@ -978,10 +1303,12 @@ OpenDisplay(void)
       after it (28.12.26 By: CLAUDE)
    */
    LxMenuPathAdd("File","Paper","Print",LxPrintPlot,"p");
-   /* The Macros menu, before Space Fill (macros.c; 28.12.26 By: CLAUDE) */
+   /* The Macros menu, before Space Fill (macros.c; 28.12.26 By: CLAUDE)
+   */
    LxMacrosMenu();
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
-      background's and labels' colours instead (src/mogli/colour.c) */
+      background's and labels' colours instead (src/mogli/colour.c)
+   */
    lx_menu_remove(MENU_RENDER,"Set Palette");
    lx_menu_remove(MENU_RENDER,"Save Palette");
    lx_menu_remove(MENU_RENDER,"Load Palette");
@@ -1000,19 +1327,23 @@ OpenDisplay(void)
    lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Sequence",
                   LxColourBySequence);
    /* Display > Background Colour (Render's, and Set Colours'
-      Background:, before 28.12.26 By: CLAUDE) */
+      Background:, before 28.12.26 By: CLAUDE)
+   */
    lx_menu_add(MENU_DISPLAY,"Depth Cue","Background Colour",
                LxBackgroundColour);
    /* Display > Labels > All residues: each amino acid's CA labelled
-      with its residue (atomlabel.c; 28.12.26 By: CLAUDE) */
+      with its residue (atomlabel.c; 28.12.26 By: CLAUDE)
+   */
    lx_submenu_add(MENU_DISPLAY,"Labels","Off","All residues",
                   LxLabelResidues);
    /* Display > Labels > Style: the labels' colour, font and size
       (labelstyle.c; Render > Label Colour, then Display > Labels >
-      Colour, before 28.12.26 By: CLAUDE) */
+      Colour, before 28.12.26 By: CLAUDE)
+   */
    lx_submenu_add(MENU_DISPLAY,"Labels",NULL,"Style",LxLabelStyle);
    /* Display > Recentre: on the centre of geometry, after Centre on
-      atom (src/mogli/recentre.c) */
+      atom (src/mogli/recentre.c)
+   */
    lx_menu_add(MENU_DISPLAY,"Set View","Recentre",LxRecentre);
    /* Display > Reset View: the view as when the molecule was read,
       after Recentre (recentre.c; 29.12.26 By: CLAUDE)
@@ -1038,7 +1369,8 @@ OpenDisplay(void)
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       before Atom Selection (ballstick.c; Display before 28.12.26
       By: CLAUDE); Cartoon (the secondary structure: cartoon.c;
-      31.12.26 By: CLAUDE) */
+      31.12.26 By: CLAUDE)
+   */
    lx_menu_add(MENU_RENDER,"Atom Selection","Display As",NULL);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Ball and Stick",
                   LxBallAndStick);
@@ -1047,7 +1379,8 @@ OpenDisplay(void)
                   LxWireframe);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Cartoon",LxCartoon);
    /* Display As > Worms: the cartoon's coil alone (31.12.26
-      By: CLAUDE) */
+      By: CLAUDE)
+   */
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Worms",LxWorms);
    /* Render > Style and Colours: a style, atoms shown and colour for
       chains, zones, residue types and atom types, after Display As
@@ -1071,13 +1404,21 @@ OpenDisplay(void)
    return(0);
 }
 
-/**************************************************************************/
-/*>Die(char *string)
-   -----------------
+/************************************************************************/
+/*>int Die(char *string)
+   ---------------------
+*//**
+
+   \param[in]     string   The message
+   \return                 Always 0
+
    Displays a failure message and calls QuitProgram() to exit.
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-Die(char *string)
+int Die(char *string)
 {
    ReqMessage2(NULL,"Program initialisation fails.",string,0);
 
@@ -1087,15 +1428,24 @@ Die(char *string)
 }
 
 
-/**************************************************************************/
-/*>QuitProgram(APTR object)
-   ------------------------
+/************************************************************************/
+/*>int QuitProgram(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   (APTR)1 from the window's close button (asks
+                           first); else anything
+   \return                 Always 0
+
    Frees memory and closes the display and libraries. If object is not
    NULL (i.e. this has come from the menu), displays an `Are You Sure?'
    requester.
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-QuitProgram(APTR object)
+int QuitProgram(APTR object)
 {
    /* Linux: only the window's close button asks (object (APTR)1, from
       LxQuit()); File > Quit, or Ctrl-Q, quits at once
@@ -1109,7 +1459,7 @@ QuitProgram(APTR object)
       }
    }
 
-   /* Linux: no UserCleanup() (UserSource.c is no more)             */
+   /* Linux: no UserCleanup() (UserSource.c is no more)                */
 
 
    if(mol)           free(mol);
@@ -1122,27 +1472,33 @@ QuitProgram(APTR object)
 
 
 
-/**************************************************************************/
-/*>ReadDefaults(void)
-   ------------------
+/************************************************************************/
+/*>int ReadDefaults(void)
+   ----------------------
+*//**
+
+   \return                 Always 0
+
    This routine attempts to open a defaults file from the current
    directory. If not found, looks in S: and then gives up. (Linux: not
-   S:, the preferences file first)
-   If a file is opened, it calls the interpreter with the setup flag set
-   and closes the file again.
-   19.05.92 ANSIed and documented
-   28.12.26 Linux: the preferences file first (File > Preferences;
+   S:, the preferences file first) If a file is opened, it calls the
+   interpreter with the setup flag set and closes the file again.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  28.12.26 Linux: the preferences file first (File > Preferences;
             prefs.c), which mog.def can override (By: CLAUDE)
-   28.12.26 Linux: not S:mog.def: the preferences file is in its place
+-  28.12.26 Linux: not S:mog.def: the preferences file is in its place
             (By: CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-ReadDefaults(void)
+int ReadDefaults(void)
 {
    struct FileHandle *fh = NULL;
 
    LxReadPreferences();
-   if(fh=(struct FileHandle *)Open("mog.def",MODE_OLDFILE))
-   {  /* Try this directory */
+   if((fh=(struct FileHandle *)Open("mog.def",MODE_OLDFILE)))
+   {  /* Try this directory                                            */
       Interpret(fh,1);
    }
 
@@ -1151,10 +1507,11 @@ ReadDefaults(void)
    return(0);
 }
 
-/**************************************************************************
- **************************************************************************
- **                                                                      **
- **      Routines used only by the Demo version of the software          **
- **                                                                      **
- **************************************************************************
- **************************************************************************/
+/************************************************************************
+ ************************************************************************
+ **                                                                    **
+ **      Routines used only by the Demo version of the software        **
+ **                                                                    **
+ ************************************************************************
+ ************************************************************************
+*/

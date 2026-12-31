@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       prefs.c
 
-   \version    V1.6.0
+   \version    V1.6.1
    \date       31.12.26
    \brief      File > Preferences: the defaults MoGLi starts with
 
@@ -99,6 +99,8 @@
                       By: CLAUDE
 -  V1.6.0    31.12.26 The Cartoon tab's Lower case e, h, g and b as
                       coil   By: CLAUDE
+-  V1.6.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -150,7 +152,8 @@ typedef struct
           lightLR, lightUD,          /* its light (degrees)            */
           cartoon[LX_NCARTOON],      /* hundredths of an A: a helix's
                                         radius, a strand's width and
-                                        thickness, a coil's radius     */
+                                        thickness, a coil's radius
+                                     */
           lowerCoil;                 /* lower case e, h, g, b as coil  */
    double rot, trans, mag;
 }  LXPREFS;
@@ -168,7 +171,8 @@ static LXPREFENTRIES sEntry;
 static int           sChanged;       /* a field differs from before    */
 
 /* The keywords File > Preferences writes: the file's lines with them
-   are replaced, its others kept */
+   are replaced, its others kept
+*/
 static const char *const sKeywords[] =
 {
    "ANIMSPEED", "DISPLAY", "BACKCOLOUR", "COLOUR", "LABELPEN",
@@ -670,8 +674,10 @@ static void addDisplayTab(LxDialog *d, LXPREFS *prefs, char *width,
 {
    static const int         sizes[2] = {6, 6};
    static const char *const names[2] = {"X", "Y"};
-   void *const              bufs[2]  = {width, height};
+   void                    *bufs[2];
 
+   bufs[0] = width;
+   bufs[1] = height;
    LxDialogTab(d, "Display");
    sEntry.width = LxDialogEntryCount(d);
    lx_dialog_entries(d, "Size:", 2, bufs, sizes, names);
@@ -699,11 +705,13 @@ static void addDisplayTab(LxDialog *d, LXPREFS *prefs, char *width,
 static void addLabelTab(LxDialog *d, LXPREFS *prefs)
 {
    static const char *const names[2] = {"", "Style"};
-   const char *const *const items[2] = {LxLabelFamilies(),
-                                        LxLabelStyles()};
-   int *const               values[2] = {&prefs->family,
-                                         &prefs->style};
+   const char *const       *items[2];
+   int                     *values[2];
 
+   items[0]  = LxLabelFamilies();
+   items[1]  = LxLabelStyles();
+   values[0] = &prefs->family;
+   values[1] = &prefs->style;
    LxDialogTab(d, "Labels");
    sEntry.label = LxDialogColour(d, "Colour:", &prefs->label);
    LxDialogResetButton(d, resetColour, GINT_TO_POINTER(sEntry.label));
@@ -767,9 +775,10 @@ static void addDepthTab(LxDialog *d, LXPREFS *prefs)
 {
    static const char *const labels[2] = {"On at the start",
                                          "Gradual dimming"};
-   int *const               values[2] = {&prefs->depthcue,
-                                         &prefs->gradual};
+   int                     *values[2];
 
+   values[0] = &prefs->depthcue;
+   values[1] = &prefs->gradual;
    LxDialogTab(d, "Depth cueing");
    LxDialogToggles(d, 2, labels, values);
    sEntry.dimming = lx_dialog_scale(d, "Dimming:", &prefs->dimming, 0,

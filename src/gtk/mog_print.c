@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_print.c
 
-   \version    V1.0.0
-   \date       28.12.26
+   \version    V1.0.1
+   \date       31.12.26
    \brief      File > Print: the system's print dialog
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -57,6 +57,8 @@
    Revision History:
    =================
 -  V1.0.0    28.12.26 Original   By: CLAUDE
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -95,6 +97,17 @@ typedef struct
 GtkWindow *LxMainWindow(void);         /* mog_gtk.c: or NULL           */
 int        LxScripted(void);            /* mog_gtk.c: under a script   */
 char      *LxScriptFile(void);          /* its next "file", or NULL    */
+static void jobDone(GtkPrintJob *job, gpointer data,
+                    const GError *error);
+static gboolean findFilePrinter(GtkPrinter *printer, gpointer data);
+static GtkPrinter *scriptPrinter(GtkPrintSettings **settings,
+                                 GtkPageSetup **page);
+static GtkPrinter *dialogPrinter(const char *title,
+                                 GtkPrintSettings **settings,
+                                 GtkPageSetup **page);
+static int sendJob(const char *title, GtkPrinter *printer,
+                   GtkPrintSettings *settings, GtkPageSetup *page,
+                   const char *pdf);
 
 /************************************************************************/
 /*>static void jobDone(GtkPrintJob *job, gpointer data,
@@ -309,11 +322,9 @@ static int sendJob(const char *title, GtkPrinter *printer,
 }
 
 /************************************************************************/
-/*>int LxPrint(const char *title,
-               int (*make)(const char *pdf, double width,
-                           double height, void *data),
-               void *data)
-   ------------------------------------------------------------------
+/*>int LxPrint(const char *title, int (*make)(const char *pdf,
+               double width, double height, void *data), void *data)
+   -----------------------------------------------------------------
 *//**
 
    \param[in]     title    The print dialog's title, and the job's

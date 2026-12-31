@@ -30,7 +30,10 @@
 /* Sleep ms milliseconds, through signals */
 static void sleep_ms(unsigned long ms)
 {
-   struct timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+   struct timespec ts;
+
+   ts.tv_sec  = (time_t)(ms / 1000);
+   ts.tv_nsec = (long)(ms % 1000) * 1000000L;
    while(nanosleep(&ts, &ts) == -1 && errno == EINTR)
       ;
 }

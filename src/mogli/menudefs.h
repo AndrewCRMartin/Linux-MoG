@@ -1,22 +1,35 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
    Program:    MoGLi
-   File:       menudefs.h
-   
-   Version:    V1.0
-   Date:       27.02.91
-   Function:   Translate menuitem names to PW generated names
-   
-   Copyright:  1991
-   Author:     Andrew C. R. Martin
-   EMail:      andrew@andrew-martin.org
+   \file       menudefs.h
 
-****************************************************************************
+   \version    V1.3.1
+   \date       31.12.26
+   \brief      Translate menuitem names to PW generated names
 
-   This program is copyright and is licenced under the GPL V3.0
-   Contact the author for any other licencing requirements.
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
 
-****************************************************************************
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
@@ -25,26 +38,29 @@
    that as menus are shuffled around and menu item numbers change, it is
    only necessary to alter this file.
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.0  15.10.91
-   First full working version.
-   V1.1  28.12.26 MENU_FILE ... MENU_SPACEFILL name the menus' numbers
-                  By: CLAUDE
-   V1.2  28.12.26 The Colour menu is now Render: MENU_RENDER and
-                  MenuNumRender   By: CLAUDE
-   V1.3  28.12.26 Add Fragment in Modify, Set View in Display (and
-                  Show Coordinates is Calculate > Coordinates)
-                  By: CLAUDE
+-  V1.0.0    15.10.91 First full working version.
+-  V1.1.0    28.12.26 MENU_FILE ... MENU_SPACEFILL name the menus'
+                      numbers
+                      By: CLAUDE
+-  V1.2.0    28.12.26 The Colour menu is now Render: MENU_RENDER and
+                      MenuNumRender   By: CLAUDE
+-  V1.3.0    28.12.26 Add Fragment in Modify, Set View in Display (and
+                      Show Coordinates is Calculate > Coordinates)
+                      By: CLAUDE
+-  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
-***************************************************************************/
+*************************************************************************/
+
 #define MenuShowCoords     SubItem1
 #define MenuDepthCue       MenuItem20
 #define MenuGroup          MenuItem9
@@ -85,7 +101,8 @@ extern struct MenuItem     MenuTorsion;
 #define MenuNumConvert     MENU_ITEM(MENU_FILE,6)
 #define MenuNumRunCPK      MENU_ITEM(MENU_SPACEFILL,1)
 /* GTK (main.c): Open, Export and Export As have sub-menus (MoG, PDB,
-   CSSR), enabled and disabled as a whole */
+   CSSR), enabled and disabled as a whole
+*/
 #undef  MenuNumOpen
 #undef  MenuNumSave
 #undef  MenuNumSaveAs

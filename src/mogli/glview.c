@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   glview.c: the view with OpenGL, which draws the molecule
+   Program:    MoGLi
+   \file       glview.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      The view with OpenGL, which draws the molecule
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   The view with OpenGL, which draws the molecule
    (README.linux).
 
    On the Amiga, MoG turned, moved and zoomed the molecule by changing
@@ -29,7 +62,23 @@
    MoGLi needs OpenGL: without it (GTK's broadway backend, say) it says
    so and stops (lx_open_display()).
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    16.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,17 +91,19 @@ int MakeDispArray(void);
 int ShowTorAngle(struct RastPort *ras_p);
 
 static double LxView[3][4] = {{1,0,0,0}, {0,1,0,0}, {0,0,1,0}};
-static double LxZoom = 1.0;                 /* h is LxZoom times smaller */
-static int    LxPending = FALSE;            /* LxView or LxZoom not none */
+static double LxZoom = 1.0;  /* h is LxZoom times smaller              */
+static int    LxPending = FALSE;  /* LxView or LxZoom not none         */
 
 static LxGLVertex *Verts = NULL;
 static int         NVerts = 0, Cap = 0;
 /* An unbonded atom's cross: how many times its 4 pixels across
-   (LxGLCrossScale(): a PNG bigger than the window; 28.12.26)          */
+   (LxGLCrossScale(): a PNG bigger than the window; 28.12.26)
+*/
 static float       sCross = 1.0f;
 /* OpenGL's depths: the view's z from -LX_GL_DEPTH_RANGE to it (A;
    mog_gl.c's LX_GL_DEPTH); a label just in front of its atom; no
-   sphere at a click; a pixel near enough a click (30.12.26) */
+   sphere at a click; a pixel near enough a click (30.12.26)
+*/
 #define LX_GL_DEPTH_RANGE 10000.0
 #define LX_LABEL_LIFT     0.05
 #define LX_NO_HIT         (-2.0 * LX_GL_DEPTH_RANGE)
@@ -65,14 +116,46 @@ static double atomSphere(int j, float *kind);
 static double frontDepth(int j);
 static double sphereHit(int j, int mousex, int mousey);
 
-/* The display is open (OpenDisplay()) */
+/************************************************************************/
+/* Prototypes
+*/
+static void Turn(double m[3][3]);
+static void Rgb(int colour, float c[3]);
+static void Vertex(int a, int b, int mid, float dx, float dy,
+                   int colour);
+static void ballVertices(int j, double radius, float kind);
+static void bondVertices(int a, int b, int colour, double radius);
+static void bondHalf(int a, int b, int trace);
+static void glBonds(void);
+static void glBalls(void);
+static void glCueRange(void);
+
+/************************************************************************/
+/*>void LxGLStart(void)
+   --------------------
+*//**
+
+   The display is open (OpenDisplay())
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxGLStart(void)
 {
    lx_set_view_report(LxGLReport);
 }
 
-/* m times the view: the view turned (m 3 x 3) about the centre, as MoGLi's
-   coordinates were */
+/************************************************************************/
+/*>static void Turn(double m[3][3])
+   --------------------------------
+*//**
+
+   \param[in]     m        The rotation matrix
+
+   m times the view: the view turned (m 3 x 3) about the centre, as
+   MoGLi's coordinates were
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Turn(double m[3][3])
 {
    double t[3][4];
@@ -87,9 +170,22 @@ static void Turn(double m[3][3])
    LxPending = TRUE;
 }
 
-/* xrotate1() ... zrotate2(): about axis 'x', 'y' or 'z' by the angle
+/************************************************************************/
+/*>int LxGLRotate(int axis, REAL s, REAL c)
+   ----------------------------------------
+*//**
+
+   \param[in]     axis     'x', 'y' or 'z'
+   \param[in]     s        The angle's sine
+   \param[in]     c        Its cosine
+   \return                 Always TRUE
+
+   xrotate1() ... zrotate2(): about axis 'x', 'y' or 'z' by the angle
    whose sine and cosine are s and c, as those turned the coordinates
-   (xrotate1(): y' = c y - s z, z' = s y + c z; the 2s: -s). TRUE */
+   (xrotate1(): y' = c y - s z, z' = s y + c z; the 2s: -s). TRUE
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxGLRotate(int axis, REAL s, REAL c)
 {
    double m[3][3] = {{1,0,0}, {0,1,0}, {0,0,1}};
@@ -107,7 +203,20 @@ int LxGLRotate(int axis, REAL s, REAL c)
    return(TRUE);
 }
 
-/* translate(): moved by x, y, z, as the coordinates were */
+/************************************************************************/
+/*>int LxGLTranslate(REAL x, REAL y, REAL z)
+   -----------------------------------------
+*//**
+
+   \param[in]     x        The distance along x
+   \param[in]     y        The distance along y
+   \param[in]     z        The distance along z
+   \return                 Always TRUE
+
+   translate(): moved by x, y, z, as the coordinates were
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxGLTranslate(REAL x, REAL y, REAL z)
 {
    LxView[0][3] += x;
@@ -118,7 +227,18 @@ int LxGLTranslate(REAL x, REAL y, REAL z)
    return(TRUE);
 }
 
-/* magnify(), reduce(): f times larger (h divided by f) */
+/************************************************************************/
+/*>int LxGLZoom(REAL f)
+   --------------------
+*//**
+
+   \param[in]     f        The factor
+   \return                 Always TRUE
+
+   magnify(), reduce(): f times larger (h divided by f)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxGLZoom(REAL f)
 {
    LxZoom *= f;
@@ -127,8 +247,18 @@ int LxGLZoom(REAL f)
    return(TRUE);
 }
 
-/* How many times larger than the atoms' h says (1 once baked): for a
-   drag, which moves by the pixel */
+/************************************************************************/
+/*>REAL LxGLScale(void)
+   --------------------
+*//**
+
+   \return                 The zoom not yet baked into the atoms
+
+   How many times larger than the atoms' h says (1 once baked): for a
+   drag, which moves by the pixel
+
+-  31.12.26 Original   By: CLAUDE
+*/
 REAL LxGLScale(void)
 {
    return(LxZoom);
@@ -149,9 +279,17 @@ void LxGLCrossScale(double scale)
    sCross = (float)scale;
 }
 
-/* The view given to the atoms, as MoGLi's own routines would have, and
-   started again from none; then their pixels. At the end of a turn,
-   move or zoom, before a menu or click */
+/************************************************************************/
+/*>void LxGLBake(void)
+   -------------------
+*//**
+
+   The view given to the atoms, as MoGLi's own routines would have, and
+   started again from none; then their pixels. At the end of a turn, move
+   or zoom, before a menu or click
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxGLBake(void)
 {
    int j;
@@ -176,7 +314,19 @@ void LxGLBake(void)
    MakeDispArray();
 }
 
-/* Atom j's pixel as it is shown now (MakeDispArray()'s, in the view) */
+/************************************************************************/
+/*>void LxGLProject(int j, int *x, int *y)
+   ---------------------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \param[out]    x        Its pixel's x in the display
+   \param[out]    y        Its pixel's y
+
+   Atom j's pixel as it is shown now (MakeDispArray()'s, in the view)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxGLProject(int j, int *x, int *y)
 {
    REAL vx = mol[j].x, vy = mol[j].y, vz = mol[j].z, h = mol[j].h;
@@ -242,9 +392,22 @@ double LxGLDepth(int j)
           LxView[2][2] * mol[j].z + LxView[2][3]);
 }
 
-/* ---------------------------------------------------------------- */
-/* The scene: what DrawIt() draws                                   */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
+/* The scene: what DrawIt() draws                                      */
+/* ----------------------------------------------------------------    */
+/************************************************************************/
+/*>static void Rgb(int colour, float c[3])
+   ---------------------------------------
+*//**
+
+   \param[in]     colour   A colour (LX_RGB | 0xRRGGBB, or a standard
+                           colour)
+   \param[out]    c        Its red, green and blue (0.0 to 1.0)
+
+   A colour as OpenGL takes it.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Rgb(int colour, float c[3])
 {
    unsigned long v = lx_rgb(colour);
@@ -255,16 +418,34 @@ static void Rgb(int colour, float c[3])
 
 /* What Vertex() makes: a line's (LX_GL_LINE), a sphere's
    (LX_GL_SPHERE, ballVertices(): off in A) or a cylinder's
-   (LX_GL_CYLINDER, bondVertices()), and the cylinder's radius (A) */
+   (LX_GL_CYLINDER, bondVertices()), and the cylinder's radius (A)
+*/
 #define LX_GL_LINE     0.0f
 #define LX_GL_SPHERE   1.0f
 #define LX_GL_CYLINDER 2.0f
-#define LX_GL_CAP      3.0f   /* a sphere, unless under 3 pixels   */
+#define LX_GL_CAP      3.0f   /* a sphere, unless under 3 pixels       */
 static float sKind   = LX_GL_LINE,
              sRadius = 0.0f;
 
-/* One vertex: atom a (or the middle of a and b), off pixels away; in
-   colour (darker, LxCue(), if a is behind) */
+/************************************************************************/
+/*>static void Vertex(int a, int b, int mid, float dx, float dy,
+                      int colour)
+   -------------------------------------------------------------
+*//**
+
+   \param[in]     a        The atom's index in mol[]
+   \param[in]     b        The other atom of a bond (for mid)
+   \param[in]     mid      Flag: the vertex is at the middle of the bond
+                           a to b
+   \param[in]     dx       The vertex's offset in x (pixels)
+   \param[in]     dy       Its offset in y
+   \param[in]     colour   The colour
+
+   One vertex: atom a (or the middle of a and b), off pixels away; in
+   colour (darker, LxCue(), if a is behind)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
 {
    LxGLVertex *v;
@@ -272,7 +453,11 @@ static void Vertex(int a, int b, int mid, float dx, float dy, int colour)
    {
       Cap   = Cap ? 2 * Cap : 1024;
       Verts = realloc(Verts, (size_t)Cap * sizeof(LxGLVertex));
-      if(!Verts) { Cap = NVerts = 0; return; }
+      if(!Verts)
+      {
+         Cap = NVerts = 0;
+         return;
+      }
    }
    v = &Verts[NVerts++];
    v->a[0] = (float)mol[a].x; v->a[1] = (float)mol[a].y;
@@ -678,12 +863,22 @@ static void glCueRange(void)
    lx_gl_depth_cue(gGradualDim && DepthCueFlag, zNear, zFar);
 }
 
-/* DrawIt(): a cross (lines) for each unbonded atom, the bonds as
+/************************************************************************/
+/*>int LxGLDraw(struct RastPort *ras_p)
+   ------------------------------------
+*//**
+
+   \param[in]     ras_p    The RastPort (unused: the GL area is drawn)
+   \return                 Always TRUE
+
+   DrawIt(): a cross (lines) for each unbonded atom, the bonds as
    cylinders (glBonds()) and the spheres of Display As (glBalls());
-   hidden atoms (Atom Selection) left out; Render > Surface's
-   triangles (LxSurfaceScene()). TRUE
-   27.12.26 The bonds cylinders, not lines (By: CLAUDE)
-   29.12.26 Render > Surface (By: CLAUDE) */
+   hidden atoms (Atom Selection) left out; Render > Surface's triangles
+   (LxSurfaceScene()). TRUE 27.12.26 The bonds cylinders, not lines (By:
+   CLAUDE) 29.12.26 Render > Surface (By: CLAUDE)
+
+-  27.12.26 Original   By: CLAUDE
+*/
 int LxGLDraw(struct RastPort *ras_p)
 {
    int groups = DoGroups || DoTorsion, j, c, lines;
@@ -701,9 +896,9 @@ int LxGLDraw(struct RastPort *ras_p)
       }
    }
    lines = NVerts;
-   glBonds();                    /* cylinders                     */
-   glBalls();                    /* Display As's spheres; joints  */
-   glCueRange();                 /* Gradual dimming               */
+   glBonds();                    /* cylinders                          */
+   glBalls();                    /* Display As's spheres; joints       */
+   glCueRange();                 /* Gradual dimming                    */
    LxCartoonScene();             /* Display As > Cartoon (31.12.26)    */
    LxSurfaceScene();             /* Render > Surface (29.12.26)        */
    lx_gl_slab(LxSlabDepth());    /* the panel's Slab (29.12.26)        */
@@ -716,15 +911,23 @@ int LxGLDraw(struct RastPort *ras_p)
    return(TRUE);
 }
 
-/* For test scripts (MOG_GTK_SCRIPT's "view"): each atom as seen, its
-   coordinates, h and pixel (the view given to the atoms first) */
+/************************************************************************/
+/*>void LxGLReport(void)
+   ---------------------
+*//**
+
+   For test scripts (MOG_GTK_SCRIPT's "view"): each atom as seen, its
+   coordinates, h and pixel (the view given to the atoms first)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxGLReport(void)
 {
    int j;
    LxGLBake();
    printf("VIEW: OpenGL, %d atoms\n", NAtom);
    for(j = 0; j < NAtom; j++)
-      printf("VIEW: %d %.4f %.4f %.4f %.6f %d %d\n", j, mol[j].x, mol[j].y,
-             mol[j].z, mol[j].h, mol[j].dispx, mol[j].dispy);
+      printf("VIEW: %d %.4f %.4f %.4f %.6f %d %d\n", j, mol[j].x,
+             mol[j].y, mol[j].z, mol[j].h, mol[j].dispx, mol[j].dispy);
    fflush(stdout);
 }

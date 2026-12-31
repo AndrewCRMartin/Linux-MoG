@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       labelstyle.c
 
-   \version    V1.3.0
-   \date       29.12.26
+   \version    V1.3.1
+   \date       31.12.26
    \brief      Display > Labels > Style: the labels' colour, font,
                style and size
 
@@ -65,6 +65,8 @@
 -  V1.2.0    30.12.26 "Hide labels of hidden atoms" (gLabelHide)
                       By: CLAUDE
 -  V1.3.0    31.12.26 Cancel undoes Apply   By: CLAUDE
+-  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -108,7 +110,7 @@ static const LXLABELFONT sFonts[LX_NFAMILY] =
                   "Courier-BoldOblique"}}
 };
 
-/* The families' and styles' names, as the requesters list them */
+/* The families' and styles' names, as the requesters list them        */
 static const char *const sFamilyNames[LX_NFAMILY + 1] =
 {
    "Sans (Helvetica)", "Serif (Times)", "Monospace (Courier)", NULL
@@ -211,7 +213,7 @@ void LxLabelFontApply(void)
 /************************************************************************/
 /*>static LxDialog *labelStyleDialog(int *colour, int *family,
                                      int *style, int *size, int *hide)
-   -----------------------------------------------------------------------
+   ----------------------------------------------------------------------
 *//**
 
    \param[in,out] colour   The labels' colour
@@ -233,9 +235,14 @@ static LxDialog *labelStyleDialog(int *colour, int *family,
                                   int *style, int *size, int *hide)
 {
    static const char *const names[]  = {"", "Style"};
-   const char *const *const items[]  = {sFamilyNames, sStyleNames};
-   int *const               values[] = {family, style};
+   const char *const       *items[2];
+   int                     *values[2];
    LxDialog *dialog;
+
+   items[0]  = sFamilyNames;
+   items[1]  = sStyleNames;
+   values[0] = family;
+   values[1] = style;
 
    dialog = lx_dialog_new("Label Style",
                      "The atom labels' (and torsion angle's) colour, "

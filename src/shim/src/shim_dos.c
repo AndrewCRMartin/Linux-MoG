@@ -34,6 +34,7 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <limits.h>
+#include <stdint.h>
 #include <spawn.h>
 #include <stdio.h>
 #include <sys/stat.h>
@@ -476,7 +477,10 @@ LONG Rename(CONST_STRPTR oldName, CONST_STRPTR newName)
 /* Sleep ms milliseconds, through signals */
 static void sleep_ms(unsigned long ms)
 {
-   struct timespec ts = {(time_t)(ms / 1000), (long)(ms % 1000) * 1000000L};
+   struct timespec ts;
+
+   ts.tv_sec  = (time_t)(ms / 1000);
+   ts.tv_nsec = (long)(ms % 1000) * 1000000L;
    while(nanosleep(&ts, &ts) == -1 && errno == EINTR)
       ;
 }
@@ -728,10 +732,10 @@ static void to_datestamp(const struct timespec *t, struct DateStamp *ds)
 {
    struct tm tm;
    time_t    secs = t->tv_sec;
-   long long local;
+   int64_t   local;
 
    localtime_r(&secs, &tm);
-   local = (long long)secs + tm.tm_gmtoff - 252460800LL;  /* 1970 -> 1978 */
+   local = (int64_t)secs + tm.tm_gmtoff - 252460800L;  /* 1970 -> 1978 */
    if(local < 0) local = 0;
    ds->ds_Days   = (LONG)(local / 86400);
    ds->ds_Minute = (LONG)((local % 86400) / 60);

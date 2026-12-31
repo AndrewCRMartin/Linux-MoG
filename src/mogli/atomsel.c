@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   atomsel.c: MoGLi's atom selections, Render > Atom Selection (the GTK
+   Program:    MoGLi
+   \file       atomsel.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      MoGLi's atom selections, Render > Atom Selection
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   MoGLi's atom selections, Render > Atom Selection (the GTK
    build only; README.linux).
 
    A MoG or PDB file, when it is read, is kept as it always was (mol and
@@ -8,10 +41,10 @@
    are made from it with Convert's own atom selections (the ones in its
    window and -c, -b, -m), each its own atom array:
 
-      CA atoms           C-alpha atoms, each bonded to the next residue's
-                         in the same chain
-      N, CA, C atoms     the backbone, bonded by distance, C to next N
-      N, CA, C, O atoms  the same with the carbonyl O
+   CA atoms           C-alpha atoms, each bonded to the next residue's
+   in the same chain
+   N, CA, C atoms     the backbone, bonded by distance, C to next N
+   N, CA, C, O atoms  the same with the carbonyl O
 
    Choosing one of the four ticks only points mol and NAtom at that
    version (the view goes with it: see Enter() and Leave()). They are
@@ -27,7 +60,24 @@
    Open does. Each reduced atom is matched to its full atom by name and
    position.
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    14.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -36,7 +86,7 @@
 #include "includes.h"
 #include "mog.h"
 #include "menudefs.h"
-#include "mylib:AmigaSupp.h"
+#include "AmigaSupp.h"
 #include "mog_convert.h"
 #include "atomsel.h"
 
@@ -49,7 +99,8 @@ static void Report(void);
 #define NSEL 4
 static const int   SelCode[NSEL] = {MC_ALL, MC_CA, MC_NCAC, MC_NCACO};
 static const char *SelText[NSEL] = {"All atoms", "CA atoms",
-                                    "N, CA, C atoms", "N, CA, C, O atoms"};
+                                    "N, CA, C atoms",
+                                    "N, CA, C, O atoms"};
 
 static ENTRY *Var[NSEL];          /* the reduced versions (1 to 3)     */
 static int    NVar[NSEL],
@@ -61,11 +112,12 @@ static int    Active   = 0,       /* the version shown: 0 the full one */
               Building = 0;
 static ENTRY *Full     = NULL;    /* the full version, while reduced   */
 static int    NFull    = 0;
-static unsigned long FullSum = 0; /* the full version when they were made */
+/* the full version when they were made                                */
+static unsigned long FullSum = 0;
 static REAL  *Entry    = NULL,    /* reduced x,y,z on entry, and h     */
               EntryH   = 1.0;
 
-/* The menu: Render > Atom Selection, its four ticks */
+/* The menu: Render > Atom Selection, its four ticks                   */
 static struct IntuiText SelIText[NSEL+1], HIText;
 static struct MenuItem  SelSub[NSEL], SelItem, HItem;
 
@@ -73,15 +125,47 @@ static struct MenuItem  SelSub[NSEL], SelItem, HItem;
    name starting H, as Convert's -h tells them) are not drawn, labelled
    or picked, nor their bonds (an H has only one) drawn. Only the
    drawing changes (LX_HIDE() in mog.h: DrawIt(), DisplayLabels(),
-   PickAtom(), WaitAndFindAtom(), the PostScript and HPGL plots) */
+   PickAtom(), WaitAndFindAtom(), the PostScript and HPGL plots)
+*/
 int LxShowH = TRUE;
 
 /* Render > Waters: the same for waters, any atom of a residue named
-   below */
+   below
+*/
 static struct IntuiText WIText;
 static struct MenuItem  WItem;
 int LxShowWater = TRUE;
 
+/************************************************************************/
+/* Prototypes
+*/
+static unsigned long Sum(ENTRY *m, int n);
+static void FreeVariants(void);
+static void MenuState(void);
+static void ReadVariant(char *file, ENTRY **out, int *n);
+static int MakeMap(ENTRY *v, int n, int **out);
+static void Build(void);
+static int *BondColour(ENTRY *m, int a, int b);
+static void Frame(REAL *p, int a, int b, int c, int flat, REAL f[3][3]);
+static void ViewChange(REAL r[3][3], REAL t[3]);
+static int Enter(int s);
+static void Leave(void);
+static char *ItemText(struct MenuItem *it);
+static struct Menu *FindMenu(struct Menu *menus, const char *name,
+                             int *num);
+
+/************************************************************************/
+/*>int LxIsWater(char *resnam)
+   ---------------------------
+*//**
+
+   \param[in]     resnam   A residue name
+   \return                 TRUE if it is a water's (HOH, WAT, ...)
+
+   Is the residue a water?
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxIsWater(char *resnam)
 {
    static const char *const water[] = {"HOH", "OH2", "OHH", "DOD", "OD2",
@@ -91,13 +175,24 @@ int LxIsWater(char *resnam)
       if(!strcmp(resnam,water[i])) return(TRUE);
    return(FALSE);
 }
-static unsigned         SelNum   = 0,   /* Atom Selection's menu number */
-                        ModNum[8];      /* the Modify items greyed      */
+static unsigned         SelNum   = 0,  /* Atom Selection's menu number */
+                        ModNum[8];  /* the Modify items greyed         */
 static int              NMod     = 0,
                         HaveMenu = FALSE;
 
-/*************************************************************************/
-/* A checksum of the full molecule's atoms, positions and bonds */
+/************************************************************************/
+/*>static unsigned long Sum(ENTRY *m, int n)
+   -----------------------------------------
+*//**
+
+   \param[in]     m        The atoms
+   \param[in]     n        The number of them
+   \return                 The checksum
+
+   A checksum of the full molecule's atoms, positions and bonds
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static unsigned long Sum(ENTRY *m, int n)
 {
    unsigned long h = 2166136261UL;
@@ -117,6 +212,15 @@ static unsigned long Sum(ENTRY *m, int n)
    return(h);
 }
 
+/************************************************************************/
+/*>static void FreeVariants(void)
+   ------------------------------
+*//**
+
+   Frees the reduced versions.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void FreeVariants(void)
 {
    int s;
@@ -130,8 +234,16 @@ static void FreeVariants(void)
    }
 }
 
-/* Menu state: the ticks, which selections can be chosen, and the Modify
-   items, greyed while a reduced version is shown */
+/************************************************************************/
+/*>static void MenuState(void)
+   ---------------------------
+*//**
+
+   Menu state: the ticks, which selections can be chosen, and the Modify
+   items, greyed while a reduced version is shown
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void MenuState(void)
 {
    int s, i;
@@ -146,9 +258,20 @@ static void MenuState(void)
    LxModifyMenus();      /* Move Group, Torsion: not CPK... (31.12.26) */
 }
 
-/*************************************************************************/
-/* Reads a MoG file as Open does, into its own array, leaving the
-   molecule shown as it was */
+/************************************************************************/
+/*>static void ReadVariant(char *file, ENTRY **out, int *n)
+   --------------------------------------------------------
+*//**
+
+   \param[in]     file     The MoG file's name
+   \param[out]    out      The atoms read (malloc()'d)
+   \param[out]    n        The number of them
+
+   Reads a MoG file as Open does, into its own array, leaving the
+   molecule shown as it was
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void ReadVariant(char *file, ENTRY **out, int *n)
 {
    struct FileHandle *fh;
@@ -159,7 +282,8 @@ static void ReadVariant(char *file, ENTRY **out, int *n)
 
    *out = NULL;
    *n   = 0;
-   if((fh = (struct FileHandle *)Open(file,MODE_OLDFILE)) == NULL) return;
+   if((fh = (struct FileHandle *)Open(file,MODE_OLDFILE)) == NULL)
+      return;
    lim[0] = xmin; lim[1] = xmax; lim[2] = ymin;
    lim[3] = ymax; lim[4] = zmin; lim[5] = zmax;
    mol      = NULL;
@@ -185,7 +309,21 @@ static void ReadVariant(char *file, ENTRY **out, int *n)
    ymax = lim[3]; zmin = lim[4]; zmax = lim[5];
 }
 
-/* Each atom of v, its full atom (in mol): FALSE if one has none */
+/************************************************************************/
+/*>static int MakeMap(ENTRY *v, int n, int **out)
+   ----------------------------------------------
+*//**
+
+   \param[in]     v        The reduced version's atoms
+   \param[in]     n        The number of them
+   \param[out]    out      For each, its full atom's index in mol
+                           (malloc()'d)
+   \return                 TRUE if every atom has its full atom
+
+   Each atom of v, its full atom (in mol): FALSE if one has none
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static int MakeMap(ENTRY *v, int n, int **out)
 {
    int *m = (int *)malloc((n > 0 ? n : 1) * sizeof(int));
@@ -210,7 +348,15 @@ static int MakeMap(ENTRY *v, int n, int **out)
    return(TRUE);
 }
 
-/* Makes the reduced versions of the full molecule (mol) */
+/************************************************************************/
+/*>static void Build(void)
+   -----------------------
+*//**
+
+   Makes the reduced versions of the full molecule (mol)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Build(void)
 {
    struct FileHandle *fh;
@@ -251,9 +397,22 @@ static void Build(void)
    if(sel[0]) remove(sel);
 }
 
-/*************************************************************************/
-/* The colour of the bond between atoms a and b of m (-1: no bond), and
-   setting it */
+/************************************************************************/
+/*>static int *BondColour(ENTRY *m, int a, int b)
+   ----------------------------------------------
+*//**
+
+   \param[in,out] m        The atoms
+   \param[in]     a        The first atom's index
+   \param[in]     b        The second's
+   \return                 The bond's colour (to read or set), or NULL if
+                           there is no bond
+
+   The colour of the bond between atoms a and b of m (-1: no bond), and
+   setting it
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static int *BondColour(ENTRY *m, int a, int b)
 {
    int k;
@@ -264,7 +423,24 @@ static int *BondColour(ENTRY *m, int a, int b)
    return(NULL);
 }
 
-/* An orthonormal frame from points a, b, c of p (x,y,z each) */
+/************************************************************************/
+/*>static void Frame(REAL *p, int a, int b, int c, int flat,
+                     REAL f[3][3])
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     p        The points (x, y, z each)
+   \param[in]     a        The first point's index
+   \param[in]     b        The second's
+   \param[in]     c        The third's
+   \param[in]     flat     Flag: a, b and c are in a line (any frame
+                           about a to b)
+   \param[out]    f        The frame
+
+   An orthonormal frame from points a, b, c of p (x,y,z each)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Frame(REAL *p, int a, int b, int c, int flat, REAL f[3][3])
 {
    REAL u[3], w[3], l;
@@ -273,7 +449,7 @@ static void Frame(REAL *p, int a, int b, int c, int flat, REAL f[3][3])
    for(i=0; i<3; i++) u[i] = p[3*b+i] - p[3*a+i];
    l = sqrt(u[0]*u[0] + u[1]*u[1] + u[2]*u[2]);
    for(i=0; i<3; i++) f[0][i] = u[i] / l;
-   if(flat)          /* in a line: any perpendicular (the same for both) */
+   if(flat)  /* in a line: any perpendicular (the same for both)       */
    {
       i = (fabs(f[0][0]) < fabs(f[0][1]))
           ? (fabs(f[0][0]) < fabs(f[0][2]) ? 0 : 2)
@@ -294,12 +470,24 @@ static void Frame(REAL *p, int a, int b, int c, int flat, REAL f[3][3])
    f[2][2] = f[0][0]*f[1][1] - f[0][1]*f[1][0];
 }
 
-/* The rotation r and shift t that took the reduced atoms from where they
+/************************************************************************/
+/*>static void ViewChange(REAL r[3][3], REAL t[3])
+   -----------------------------------------------
+*//**
+
+   \param[out]    r        The rotation
+   \param[out]    t        The shift
+
+   The rotation r and shift t that took the reduced atoms from where they
    were on entry (Entry) to where they are now (mol): the view has
-   changed only by turning, moving and zooming the whole molecule */
+   changed only by turning, moving and zooming the whole molecule
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void ViewChange(REAL r[3][3], REAL t[3])
 {
-   REAL *now = (REAL *)malloc(3 * (NAtom > 0 ? NAtom : 1) * sizeof(REAL));
+   REAL *now =
+      (REAL *)malloc(3 * (NAtom > 0 ? NAtom : 1) * sizeof(REAL));
    REAL  fe[3][3], fn[3][3], d, best, v[3], u[3];
    int   i, j, k, b = 0, c = 0, flat;
 
@@ -321,7 +509,11 @@ static void ViewChange(REAL r[3][3], REAL t[3])
    {
       for(k=0, d=0.0; k<3; k++)
          d += (Entry[3*i+k]-Entry[k]) * (Entry[3*i+k]-Entry[k]);
-      if(d > best) { best = d; b = i; }
+      if(d > best)
+      {
+         best = d;
+         b = i;
+      }
    }
    if(best > 1.0e-8)
    {
@@ -333,7 +525,11 @@ static void ViewChange(REAL r[3][3], REAL t[3])
          x = (u[1]*v[2]-u[2]*v[1]) * (u[1]*v[2]-u[2]*v[1]) +
              (u[2]*v[0]-u[0]*v[2]) * (u[2]*v[0]-u[0]*v[2]) +
              (u[0]*v[1]-u[1]*v[0]) * (u[0]*v[1]-u[1]*v[0]);
-         if(x > d) { d = x; c = i; }
+         if(x > d)
+         {
+            d = x;
+            c = i;
+         }
       }
       flat = (d < 1.0e-6 * best * best);
       Frame(Entry,0,b,c,flat,fe);
@@ -349,14 +545,25 @@ static void ViewChange(REAL r[3][3], REAL t[3])
    free(now);
 }
 
-/* Show reduced version s: its atoms take their full atoms' view,
-   labels, colours and Set Style styles */
+/************************************************************************/
+/*>static int Enter(int s)
+   -----------------------
+*//**
+
+   \param[in]     s        The reduced version (1 to NSEL-1)
+   \return                 TRUE if it is shown
+
+   Show reduced version s: its atoms take their full atoms' view, labels,
+   colours and Set Style styles
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static int Enter(int s)
 {
    ENTRY *v;
    int    i, k, n, *m, *c;
 
-   if(Sum(mol,NAtom) != FullSum) Build();       /* the molecule changed */
+   if(Sum(mol,NAtom) != FullSum) Build();  /* the molecule changed     */
    if(!Allowed || NVar[s] == 0) return(FALSE);
    v = Var[s];
    n = NVar[s];
@@ -375,7 +582,7 @@ static int Enter(int s)
       v[i].label = f->label;
       v[i].atcol = f->atcol;
       v[i].ss    = f->ss;  /* DSSP's, from all the atoms (31.12.26)    */
-      v[i].style  = f->style;           /* Render > Set Style */
+      v[i].style  = f->style;           /* Render > Set Style          */
       v[i].sel    = f->sel;
       v[i].hidden = f->hidden;
       for(k=0; k<MAXLINK && v[i].link[k]; k++)
@@ -384,7 +591,11 @@ static int Enter(int s)
    }
    EntryH = v[0].h;
    for(i=0, k=0; i<n; i++)
-      if(m[i] == centreatom) { k = i; break; }
+      if(m[i] == centreatom)
+      {
+         k = i;
+         break;
+      }
    centreatom = k;
    Full   = mol;
    NFull  = NAtom;
@@ -394,8 +605,16 @@ static int Enter(int s)
    return(TRUE);
 }
 
-/* Back to the full version, in the view the reduced one had, with the
-   labels, colours and Set Style styles set on it */
+/************************************************************************/
+/*>static void Leave(void)
+   -----------------------
+*//**
+
+   Back to the full version, in the view the reduced one had, with the
+   labels, colours and Set Style styles set on it
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Leave(void)
 {
    ENTRY *v = mol;
@@ -416,7 +635,7 @@ static void Leave(void)
    {
       Full[m[i]].label  = v[i].label;
       Full[m[i]].atcol  = v[i].atcol;
-      Full[m[i]].style  = v[i].style;   /* Render > Set Style */
+      Full[m[i]].style  = v[i].style;   /* Render > Set Style          */
       Full[m[i]].sel    = v[i].sel;
       Full[m[i]].hidden = v[i].hidden;
       for(k=0; k<MAXLINK && v[i].link[k]; k++)
@@ -429,9 +648,11 @@ static void Leave(void)
    Full   = NULL;
    NFull  = 0;
    Active = 0;
-   /* Calculate > View's arrays: room for all the atoms again */
-   if(fit_true) fit_true = (COOR *)realloc(fit_true, NAtom * sizeof(COOR));
-   if(fit_disp) fit_disp = (COOR *)realloc(fit_disp, NAtom * sizeof(COOR));
+   /* Calculate > View's arrays: room for all the atoms again          */
+   if(fit_true)
+      fit_true = (COOR *)realloc(fit_true, NAtom * sizeof(COOR));
+   if(fit_disp)
+      fit_disp = (COOR *)realloc(fit_disp, NAtom * sizeof(COOR));
 }
 
 /************************************************************************/
@@ -447,7 +668,7 @@ static void Leave(void)
    \param[out]    rot      The turn and ...
    \param[out]    shift    ... shift that put full[]'s atoms where the
                            shown ones are now (rot x + shift)
-   
+
 eturn                 TRUE if a reduced version is shown (else
                            nothing is set)
 
@@ -484,7 +705,20 @@ int LxAtomSelReduced(void)
    return(Active != 0);
 }
 
-/*************************************************************************/
+/************************************************************************/
+/*>void lx_sel_load_start(int addcoords)
+   -------------------------------------
+*//**
+
+   \param[in]     addcoords Flag: the file adds to the atoms there (else
+                            it replaces them)
+
+   ReadCoord() (FileIO.c) calls this at the start of a read: the full
+   version back in mol (for Add, with the reduced one's view), and the
+   reduced versions freed.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_sel_load_start(int addcoords)
 {
    if(Building) return;
@@ -506,6 +740,17 @@ void lx_sel_load_start(int addcoords)
    MenuState();
 }
 
+/************************************************************************/
+/*>void lx_sel_load_end(void)
+   --------------------------
+*//**
+
+   ReadCoord() calls this at the end of a read: the reduced versions made
+   from the molecule read (unless lx_sel_source() said not), and the one
+   chosen before shown.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_sel_load_end(void)
 {
    int j;
@@ -515,7 +760,8 @@ void lx_sel_load_end(void)
    Source  = TRUE;
    if(NAtom > 0 && mol)
    {
-      /* a view to start from (the caller scales it: DoInitialScaling()) */
+      /* a view to start from (the caller scales it: DoInitialScaling())
+      */
       for(j=0; j<NAtom; j++)
       {
          mol[j].x = mol[j].truex;
@@ -530,11 +776,37 @@ void lx_sel_load_end(void)
    MenuState();
 }
 
+/************************************************************************/
+/*>void lx_sel_source(int variants)
+   --------------------------------
+*//**
+
+   \param[in]     variants Flag: make the reduced versions (TRUE for MoG
+                           and PDB files, FALSE for CSSR files)
+
+   Whether the next read makes the reduced versions.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_sel_source(int variants)
 {
    Source = variants;
 }
 
+/************************************************************************/
+/*>void lx_sel_full(ENTRY **m, int *n)
+   -----------------------------------
+*//**
+
+   \param[out]    m        The whole molecule's atoms (mol, if it is
+                           shown)
+   \param[out]    n        The number of them
+
+   The whole molecule, in whichever version is shown: for WriteCoords().
+   m and n are left as they are if the full version is shown.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_sel_full(ENTRY **m, int *n)
 {
    if(Active)
@@ -544,7 +816,19 @@ void lx_sel_full(ENTRY **m, int *n)
    }
 }
 
-/*************************************************************************/
+/************************************************************************/
+/*>static char *ItemText(struct MenuItem *it)
+   ------------------------------------------
+*//**
+
+   \param[in]     it       The menu item
+   \return                 Its text, less leading and trailing spaces (a
+                           static buffer)
+
+   A menu item's text.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static char *ItemText(struct MenuItem *it)
 {
    static char buf[64];
@@ -559,7 +843,24 @@ static char *ItemText(struct MenuItem *it)
    return(buf);
 }
 
-static struct Menu *FindMenu(struct Menu *menus, const char *name, int *num)
+/************************************************************************/
+/*>static struct Menu *FindMenu(struct Menu *menus, const char *name,
+                                int *num)
+   ------------------------------------------------------------------
+*//**
+
+   \param[in]     menus    The menus
+   \param[in]     name     A menu's name (or the start of it)
+   \param[out]    num      Its number
+   \return                 The menu, or NULL if there is none of that
+                           name
+
+   Finds a menu by its name.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static struct Menu *FindMenu(struct Menu *menus, const char *name,
+                             int *num)
 {
    struct Menu *m;
    int          n;
@@ -576,6 +877,18 @@ static struct Menu *FindMenu(struct Menu *menus, const char *name, int *num)
    return(NULL);
 }
 
+/************************************************************************/
+/*>void lx_sel_menus(struct Menu *menus)
+   -------------------------------------
+*//**
+
+   \param[in]     menus    The menus (before they are built)
+
+   Adds Render > Atom Selection, Hydrogens and Waters to MoGLi's menus,
+   and notes the Modify items to grey while a reduced version is shown.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_sel_menus(struct Menu *menus)
 {
    static const char *const modify[] = {"Torsion", "Move Group",
@@ -639,18 +952,41 @@ void lx_sel_menus(struct Menu *menus)
    HaveMenu = TRUE;
 }
 
-/* For test scripts (MOG_GTK_SCRIPT): the version shown, its atoms and
-   bonds */
+/************************************************************************/
+/*>static void Report(void)
+   ------------------------
+*//**
+
+   For test scripts (MOG_GTK_SCRIPT): the version shown, its atoms and
+   bonds
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void Report(void)
 {
    int j, k, nb = 0;
    if(!getenv("MOG_GTK_SCRIPT")) return;
    for(j=0; j<NAtom; j++)
       for(k=0; k<MAXLINK && mol[j].link[k]; k++) nb++;
-   printf("SELECTION: %s, %d atoms, %d bonds\n",SelText[Active],NAtom,nb);
+   printf("SELECTION: %s, %d atoms, %d bonds\n",SelText[Active],NAtom,
+          nb);
    fflush(stdout);
 }
 
+/************************************************************************/
+/*>int lx_sel_menu(void *item)
+   ---------------------------
+*//**
+
+   \param[in]     item     The menu item chosen
+   \return                 TRUE if it was one of Atom Selection's,
+                           Hydrogens or Waters
+
+   A menu item chosen: Atom Selection's shows the version chosen;
+   Hydrogens and Waters show or hide them.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int lx_sel_menu(void *item)
 {
    int s;

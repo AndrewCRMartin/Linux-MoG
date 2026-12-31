@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.5.0
-   \date       28.12.26
+   \version    V0.5.1
+   \date       31.12.26
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -73,6 +73,8 @@
                       By: CLAUDE
 -  V0.4.0    28.12.26 Lua macros run (luamacro.c)   By: CLAUDE
 -  V0.5.0    29.12.26 Escape stops a macro   By: CLAUDE
+-  V0.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -850,19 +852,75 @@ static void runDefault(void)
 }
 
 /************************************************************************/
-/*>static void runMenu1(void) ... static void runMenu5(void)
-   ---------------------------------------------------------
+/*>static void runMenu1(void)
+   --------------------------
 *//**
 
-   The Macros menu's macros: each runs its link, m1 to m5.
+   The Macros menu's first macro: runs its link, m1 (the others,
+   runMenu2() to runMenu5(), m2 to m5).
 
 -  28.12.26 Original   By: CLAUDE
 */
-static void runMenu1(void) { runLink("m1"); }
-static void runMenu2(void) { runLink("m2"); }
-static void runMenu3(void) { runLink("m3"); }
-static void runMenu4(void) { runLink("m4"); }
-static void runMenu5(void) { runLink("m5"); }
+static void runMenu1(void)
+{
+   runLink("m1");
+}
+/************************************************************************/
+/*>static void runMenu2(void)
+   --------------------------
+*//**
+
+   As runMenu1(): runs m2.
+
+-  28.12.26 Original   By: CLAUDE
+-  31.12.26 m2 to m5 each with its own header
+*/
+static void runMenu2(void)
+{
+   runLink("m2");
+}
+/************************************************************************/
+/*>static void runMenu3(void)
+   --------------------------
+*//**
+
+   As runMenu1(): runs m3.
+
+-  28.12.26 Original   By: CLAUDE
+-  31.12.26 m2 to m5 each with its own header
+*/
+static void runMenu3(void)
+{
+   runLink("m3");
+}
+/************************************************************************/
+/*>static void runMenu4(void)
+   --------------------------
+*//**
+
+   As runMenu1(): runs m4.
+
+-  28.12.26 Original   By: CLAUDE
+-  31.12.26 m2 to m5 each with its own header
+*/
+static void runMenu4(void)
+{
+   runLink("m4");
+}
+/************************************************************************/
+/*>static void runMenu5(void)
+   --------------------------
+*//**
+
+   As runMenu1(): runs m5.
+
+-  28.12.26 Original   By: CLAUDE
+-  31.12.26 m2 to m5 each with its own header
+*/
+static void runMenu5(void)
+{
+   runLink("m5");
+}
 
 /************************************************************************/
 /*>static void rebuildMenu(void)

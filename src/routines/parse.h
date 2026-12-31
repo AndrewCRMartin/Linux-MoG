@@ -1,80 +1,76 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
-   Program:    
-   File:       Parse.h
-   
-   Version:    V1.1
-   Date:       11.07.90
-   Function:   Include file for the command parser
-   
-   Copyright:  SciTech Software 1991
-   Author:     Andrew C. R. Martin
-   Address:    SciTech Software
-               23, Stag Leys,
-               Ashtead,
-               Surrey,
-               KT21 2TD.
-   Phone:      +44 (0372) 275775
-   EMail:      UUCP: cbmuk!cbmuka!scitec!amartin
-               JANET: andrew@uk.ac.ox.biop
-   Written while at:
-               Laboratory of Mathematical Biology
-               National Institue for Medical Research,
-               The Ridgeway,
-               Mill Hill,
-               London,
-               NW7 1AA
-               
-****************************************************************************
+   Program:    MoGLi
+   \file       parse.h
 
-   This program is not in the public domain, but it may be freely copied
-   and distributed for no charge providing this header is included.
+   \version    V1.1.1
+   \date       31.12.26
+   \brief      Include file for the command parser
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
    The code may be modified as required, but any modifications must be
-   documented so that the person responsible can be identified. If someone
-   else breaks this code, I don't want to be blamed for code that does not
-   work! The code may not be sold commercially without prior permission from
-   the author, although it may be given away free with commercial products,
-   providing it is made clear that this program is free and that the source
-   code is provided with the program.
+   documented so that the person responsible can be identified.
 
-****************************************************************************
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
    Here are defined the MAKEKEY macro, STRING and NUMBER defines, the
    KeyWd structure and return values for the parser.
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.1     08.12.92
-   Defines prototypes
+-  V1.1.0    08.12.92 Defines prototypes
+-  V1.1.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; an include guard;
+                      conventional #includes   By: CLAUDE
 
-***************************************************************************/
+*************************************************************************/
+#ifndef ROUTINES_PARSE_H
+#define ROUTINES_PARSE_H
 
-/* Defines used for the MAKEKEY macro */
+/* Defines used for the MAKEKEY macro                                  */
 #define STRING 1
 #define NUMBER 0
 
-/* Return values from parse() */
+/* Return values from parse()                                          */
 #define PARSE_ERRC    -1
 #define PARSE_ERRP    -2
 #define PARSE_COMMENT -3
 
-/* Definition of the KeyWd structure in which we store keywords */
+/* Definition of the KeyWd structure in which we store keywords        */
 typedef struct
 {
    char  *name;
    int   string, nparam;
 }  KeyWd;
 
-/* Macro to create a keyword */
+/* Macro to create a keyword                                           */
 #define MAKEKEY(x,w,v,z) \
         (x).name = (char *)malloc((strlen(w)+2) * sizeof(char)); \
         strcpy((x).name,w); \
@@ -82,7 +78,7 @@ typedef struct
         (x).nparam = z
 
 
-/* Prototypes */
+/* Prototypes                                                          */
 char *KillLeadSpaces(char *string);
 int parse(char  *comline,
           int   nkeys,
@@ -98,3 +94,4 @@ int GetParam(char  *command,
              double *value,
              int   *nletters);
 
+#endif /* ROUTINES_PARSE_H                                             */

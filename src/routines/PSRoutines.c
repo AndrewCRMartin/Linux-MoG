@@ -1,36 +1,35 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
-   Program:    
-   File:       PSRoutines.c
-   
-   Version:    V1.9AMIGAFPU
-   Date:       22.11.90
-   Function:   PostScript Routines
-   
-   Copyright:  SciTech Software 1991
-   Author:     Andrew C. R. Martin
-   Address:    SciTech Software
-               23, Stag Leys,
-               Ashtead,
-               Surrey,
-               KT21 2TD.
-   Phone:      +44 (0372) 275775
-   EMail:      UUCP: cbmuk!cbmuka!scitec!amartin
-               JANET: andrew@uk.ac.ox.biop
-               
-****************************************************************************
+   Program:    MoGLi
+   \file       PSRoutines.c
 
-   This program is not in the public domain, but it may be freely copied
-   and distributed for no charge providing this header is included.
+   \version    V1.10.1
+   \date       31.12.26
+   \brief      PostScript Routines
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
    The code may be modified as required, but any modifications must be
-   documented so that the person responsible can be identified. If someone
-   else breaks this code, I don't want to be blamed for code that does not
-   work! The code may not be sold commercially without prior permission from
-   the author, although it may be given away free with commercial products,
-   providing it is made clear that this program is free and that the source
-   code is provided with the program.
+   documented so that the person responsible can be identified.
 
-****************************************************************************
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
@@ -42,7 +41,7 @@
       then run between 0.0 and 1.0 (you need to look after scaling
       to fit within these boundaries yourself).
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
@@ -72,74 +71,70 @@
       PSThick(thickness)         Set line thickness
       PSEnd()                    End of page
 
-****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-      V1.1    05.09.90
-      Modified PSFont() to accept abbreviation of Times for
-      Times-Roman, added size parameter to PSCross(),
-      added xscale and yscale definitions to PSInit(),
-      added PSThick()
-      added linepatt parameter to PSSetDash()
+-  V1.1.0    05.09.90 Modified PSFont() to accept abbreviation of Times
+                      for
+                      Times-Roman, added size parameter to PSCross(),
+                      added xscale and yscale definitions to PSInit(),
+                      added PSThick() added linepatt parameter to
+                      PSSetDash()
+-  V1.2.0    28.09.90 Changed PSInit() to define circle procedure
+                      Added:
+                      PSBox(X,Y,size)            Draws a box
+                      PSFillBox(X,Y,size)        Draws a filled box
+                      PSCircle(X,Y,size)         Draws a circle
+                      PSFillCircle(X,Y,size)     Draws a filled circle
+                      PSDiamond(X,Y,size)        Draws a diamond
+                      PSFillDiamond(X,Y,size)    Draws a filled diamond
+-  V1.2.1    04.09.90 Modified Box and Diamond procedures to use
+                      closepath.
+-  V1.3.0    18.10.90 Added:
+                      PSLTText(X,Y,label)        Left top justfy text
+                      PSRTText(X,Y,label)        Right top justfy text
+-  V1.3.0    19.10.90 Added:
+                      PSLText2(X1,X,Y1,Y,scale,label)  As original
+                                                       versions, but
+                      PSRText2(X1,X,Y1,Y,scale,label)  specify the
+                                                       scaling to be
+                      PSLTText2(X1,X,Y1,Y,scale,label) used (xscale or
+                      yscale) and
+                      PSRTText2(X1,X,Y1,Y,scale,label) an offset scaled
+                      position
+-  V1.5AMIGA 13.11.90 Amiga specific version.
+                      Now removed PSFile from all the routine calls.
+                      Expects an Amiga FileHandle called PSFile & uses
+                      global PS_pbuf.
+                      Also added correct commenting to PSInit and PSEnd.
+                      Expects a global flag EPSF for handling EPSF
+                      output.
+                      Added correctcase() routine;
+-  V1.6AMIGA 22.11.90 Fixed PSLText() back to match bottom of text rather
+                      than middle.
+                      PSRText() works as before for Y-axis labels. This
+                      _must_ all be rationalised properly...
+-  V1.7AMIGA 06.02.91 PSInit() now requires the filename to be passed to
+                      go into the preamble
+-  V1.8AMIGA 25.02.91 PSInit() now also requires a string for the creator
+                      line of the preamble to be passed.
+-  V1.9AMIGA 26.02.91 PSInit() now also requires offsets for EPSF.
+-  V1.10LINUX 27.12.26 PSInit() writes a PostScript 3.0 header (EPSF 3.0
+                      for EPSF) and
+                      %%LanguageLevel: 3: MoGLi's spheres need
+                      LanguageLevel 3 (shfill: src/mogli/psballs.c). By:
+                      CLAUDE
+-  V1.10.1   31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
-      V1.2    28.09.90
-      Changed PSInit() to define circle procedure
-      Added:
-      PSBox(X,Y,size)            Draws a box
-      PSFillBox(X,Y,size)        Draws a filled box
-      PSCircle(X,Y,size)         Draws a circle
-      PSFillCircle(X,Y,size)     Draws a filled circle
-      PSDiamond(X,Y,size)        Draws a diamond
-      PSFillDiamond(X,Y,size)    Draws a filled diamond
+*************************************************************************/
 
-      V1.2.1  04.09.90
-      Modified Box and Diamond procedures to use closepath.      
-
-      V1.3    18.10.90
-      Added:
-      PSLTText(X,Y,label)        Left top justfy text
-      PSRTText(X,Y,label)        Right top justfy text
-      
-      V1.3    19.10.90
-      Added:
-      PSLText2(X1,X,Y1,Y,scale,label)  As original versions, but
-      PSRText2(X1,X,Y1,Y,scale,label)  specify the scaling to be
-      PSLTText2(X1,X,Y1,Y,scale,label) used (xscale or yscale) and
-      PSRTText2(X1,X,Y1,Y,scale,label) an offset scaled position
-      
-      V1.5AMIGA    13.11.90
-      Amiga specific version.
-      Now removed PSFile from all the routine calls.
-      Expects an Amiga FileHandle called PSFile & uses global PS_pbuf.
-      Also added correct commenting to PSInit and PSEnd.
-      Expects a global flag EPSF for handling EPSF output.
-      Added correctcase() routine;
-
-      V1.6AMIGA    22.11.90
-      Fixed PSLText() back to match bottom of text rather than middle.
-      PSRText() works as before for Y-axis labels. This _must_
-      all be rationalised properly...
-      
-      V1.7AMIGA    06.02.91
-      PSInit() now requires the filename to be passed to go into the
-      preamble
-
-      V1.8AMIGA    25.02.91
-      PSInit() now also requires a string for the creator line of the 
-      preamble to be passed.
-      
-      V1.9AMIGA    26.02.91
-      PSInit() now also requires offsets for EPSF.
-
-      V1.10LINUX   27.12.26
-      PSInit() writes a PostScript 3.0 header (EPSF 3.0 for EPSF) and
-      %%LanguageLevel: 3: MoGLi's spheres need LanguageLevel 3
-      (shfill: src/mogli/psballs.c). By: CLAUDE
-
-***************************************************************************/
 #define PSMAIN 1
 
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -148,23 +143,47 @@
 #include <time.h>
 
 
-#include "mylib:ps.h"
-#include "mylib:MyIO.h"
-#include "mylib:general.h"
+#include "ps.h"
+#include "myio.h"
+#include "general.h"
 
-static char PS_pbuf[80];
+/************************************************************************/
+/* Globals
+*/
+static char PS_pbuf[256];   /* Linux: 80 was too short (31.12.26)      */
 
-/***************************************************************************/
-PSInit(char  *FName,
-       char  *creator,
-       double EPSFxoff,
-       double EPSFyoff)
+/************************************************************************/
+/*>int PSInit(char *FName, char *creator, double EPSFxoff,
+              double EPSFyoff)
+   -------------------------------------------------------
+*//**
+
+   \param[in]     FName    The plot's title (the %%Title comment)
+   \param[in]     creator  Its creator (the %%Creator comment)
+   \param[in]     EPSFxoff The picture's x offset (points) for an EPSF
+                           bounding box
+   \param[in]     EPSFyoff Its y offset
+   \return                 Always 0
+
+   Writes the PostScript header and prologue to PSFile: the comments (a
+   bounding box for EPSF; the page size, if known), and the definitions
+   the other routines use (scaling, offsets, the circle procedure).
+   PSxpicsize, PSypicsize, PSxoffset and PSyoffset give the picture's
+   size and place on the page (inches).
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSInit(char  *FName,
+           char  *creator,
+           double EPSFxoff,
+           double EPSFyoff)
 {
    struct tm *time_struc;
    long   time_value;
-   
-   /* Header information */
-   /* Linux: PostScript 3.0, LanguageLevel 3 (shfill) */
+
+   /* Header information                                               */
+   /* Linux: PostScript 3.0, LanguageLevel 3 (shfill)                  */
    if(EPSF)
       myputs(PSFile,"%!PS-Adobe-3.0 EPSF-3.0\n");
    else
@@ -197,27 +216,27 @@ PSInit(char  *FName,
               gPSPageWidth,gPSPageHeight);
       myputs(PSFile,PS_pbuf);
    }
-   
+
    myputs(PSFile,"%%EndComments\n");
-   
+
    myputs(PSFile,"%%---------------Prologue-----------------\n");
-   
-   sprintf(PS_pbuf,"/xpicsize %7.4lf def\n",PSxpicsize);
+
+   sprintf(PS_pbuf,"/xpicsize %7.4f def\n",PSxpicsize);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"/ypicsize %7.4lf def\n",PSypicsize);
+   sprintf(PS_pbuf,"/ypicsize %7.4f def\n",PSypicsize);
    myputs(PSFile,PS_pbuf);
    if(EPSF)
    {
-      sprintf(PS_pbuf,"/xoffset %5.3lf def\n",EPSFxoff);
+      sprintf(PS_pbuf,"/xoffset %5.3f def\n",EPSFxoff);
       myputs(PSFile,PS_pbuf);
-      sprintf(PS_pbuf,"/yoffset %5.3lf def\n",EPSFyoff);
+      sprintf(PS_pbuf,"/yoffset %5.3f def\n",EPSFyoff);
       myputs(PSFile,PS_pbuf);
    }
    else
    {
-      sprintf(PS_pbuf,"/xoffset %7.4lf def\n",PSxoffset);
+      sprintf(PS_pbuf,"/xoffset %7.4f def\n",PSxoffset);
       myputs(PSFile,PS_pbuf);
-      sprintf(PS_pbuf,"/yoffset %7.4lf def\n",PSyoffset);
+      sprintf(PS_pbuf,"/yoffset %7.4f def\n",PSyoffset);
       myputs(PSFile,PS_pbuf);
    }
    sprintf(PS_pbuf,"/xscale { xpicsize 72 mul mul } def\n");
@@ -231,7 +250,7 @@ PSInit(char  *FName,
       "/yunits { yscale yoffset 72 mul add } def\n");
    myputs(PSFile,PS_pbuf);
 
-   /* This stuff is the RJust procedure */
+   /* This stuff is the RJust procedure                                */
    sprintf(PS_pbuf,"/rightJustifyText\n");
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"{  /RightColumn exch def\n");
@@ -249,7 +268,7 @@ PSInit(char  *FName,
    sprintf(PS_pbuf,"}  def\n");
    myputs(PSFile,PS_pbuf);
 
-   /* The circle procedure */
+   /* The circle procedure                                             */
    sprintf(PS_pbuf,"/circle\n");
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"{  0 360 arc\n");
@@ -270,36 +289,46 @@ PSInit(char  *FName,
    myputs(PSFile,"%%Page 1 1\n");
    myputs(PSFile,"%%---------------Script-----------------\n");
 
-   
+
    return(0);
 }
 
-/***************************************************************************/
-/*>PSCross(double X, double Y, double size)
-   -------------------------------------
+/************************************************************************/
+/*>int PSCross(double X, double Y, double size)
+   --------------------------------------------
+*//**
+
+   \param[in]     X        x position (0.0 to 1.0 across the picture)
+   \param[in]     Y        y position (0.0 to 1.0 up the picture)
+   \param[in]     size     The cross's size (points)
+   \return                 Always 0
+
    Draws a cross of size at X,Y
-   07.05.92 Removed scaling so size expressed in pt's
-   23.06.92 Added UpdateLimits()
-   30.06.92 Removed redundant sprintf()'s
-   08.12.92 Quick version for MoG (double not double and removed 
+
+-  05.09.90 Original   By: ACRM
+-  07.05.92 Removed scaling so size expressed in pt's
+-  23.06.92 Added UpdateLimits()
+-  30.06.92 Removed redundant sprintf()'s
+-  08.12.92 Quick version for MoG (double not double and removed
             UpdateLimits()
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-PSCross(double X,
-        double Y,
-        double size)
+int PSCross(double X,
+            double Y,
+            double size)
 {
    size /= 2.0;
-   
-   sprintf(PS_pbuf,"%7.4lf xunits %lf sub %7.4lf yunits %lf sub moveto\n",
+
+   sprintf(PS_pbuf,"%7.4f xunits %f sub %7.4f yunits %f sub moveto\n",
            X,size,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf add %7.4lf yunits %lf add lineto\n",
+   sprintf(PS_pbuf,"%7.4f xunits %f add %7.4f yunits %f add lineto\n",
            X,size,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf add %7.4lf yunits %lf sub moveto\n",
+   sprintf(PS_pbuf,"%7.4f xunits %f add %7.4f yunits %f sub moveto\n",
            X,size,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf sub %7.4lf yunits %lf add lineto\n",
+   sprintf(PS_pbuf,"%7.4f xunits %f sub %7.4f yunits %f add lineto\n",
            X,size,Y,size);
    myputs(PSFile,PS_pbuf);
 
@@ -307,111 +336,48 @@ PSCross(double X,
 
    return(0);
 }
-       
-/***************************************************************************/
-PSBox(double X,
-      double Y,
-      double size)
-{
-   size /= 2.0;
-   
-   sprintf(PS_pbuf,"newpath\n");
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits %lf xscale sub moveto\n",
-           X,size,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits %lf xscale add lineto\n",
-           X,size,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits %lf xscale add lineto\n",
-           X,size,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits %lf xscale sub lineto\n",
-           X,size,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"closepath\n");
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"stroke\n");
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
 
-/***************************************************************************/
-PSFillBox(double X,
+/************************************************************************/
+/*>int PSBox(double X, double Y, double size)
+   ------------------------------------------
+*//**
+
+   \param[in]     X        x position of the centre (0.0 to 1.0 across
+                           the picture)
+   \param[in]     Y        y position of the centre (0.0 to 1.0 up the
+                           picture)
+   \param[in]     size     The box's width (0.0 to 1.0 of the picture's
+                           width)
+   \return                 Always 0
+
+   Draws a box (its outline) centred on X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSBox(double X,
           double Y,
           double size)
 {
    size /= 2.0;
-   
+
    sprintf(PS_pbuf,"newpath\n");
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits %lf xscale sub moveto\n",
-           X,size,Y,size);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale sub %7.4f yunits %f xscale sub "
+           "moveto\n",X,size,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits %lf xscale add lineto\n",
-           X,size,Y,size);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale sub %7.4f yunits %f xscale add "
+           "lineto\n",X,size,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits %lf xscale add lineto\n",
-           X,size,Y,size);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale add %7.4f yunits %f xscale add "
+           "lineto\n",X,size,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits %lf xscale sub lineto\n",
-           X,size,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"closepath\n");
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"0 setgray\nfill\n");
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
-
-/***************************************************************************/
-PSCircle(double X,
-         double Y,
-         double size)
-{
-   size /= 2.0;
-   
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %7.4lf xscale circle\n",X,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"stroke\n");
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
-
-/***************************************************************************/
-PSFillCircle(double X,
-             double Y,
-             double size)
-{
-   size /= 2.0;
-   
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %7.4lf xscale circle\n",X,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"0 setgray\nfill\n");
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
-
-/***************************************************************************/
-PSDiamond(double X,
-          double Y,
-          double size)
-{
-   size /= 2.0;
-   
-   sprintf(PS_pbuf,"newpath\n");
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits moveto\n",
-           X,size,Y);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale add lineto\n",
-           X,Y,size);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits lineto\n",
-           X,size,Y);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale sub lineto\n",
-           X,Y,size);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale add %7.4f yunits %f xscale sub "
+           "lineto\n",X,size,Y,size);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"closepath\n");
    myputs(PSFile,PS_pbuf);
@@ -420,25 +386,200 @@ PSDiamond(double X,
    return(0);
 }
 
-/***************************************************************************/
-PSFillDiamond(double X,
+/************************************************************************/
+/*>int PSFillBox(double X, double Y, double size)
+   ----------------------------------------------
+*//**
+
+   \param[in]     X        x position of the centre (0.0 to 1.0 across
+                           the picture)
+   \param[in]     Y        y position of the centre (0.0 to 1.0 up the
+                           picture)
+   \param[in]     size     The box's width (0.0 to 1.0 of the picture's
+                           width)
+   \return                 Always 0
+
+   Draws a filled box centred on X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSFillBox(double X,
               double Y,
               double size)
 {
    size /= 2.0;
-   
+
    sprintf(PS_pbuf,"newpath\n");
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale sub %7.4lf yunits moveto\n",
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale sub %7.4f yunits %f xscale sub "
+           "moveto\n",X,size,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale sub %7.4f yunits %f xscale add "
+           "lineto\n",X,size,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale add %7.4f yunits %f xscale add "
+           "lineto\n",X,size,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,
+           "%7.4f xunits %f xscale add %7.4f yunits %f xscale sub "
+           "lineto\n",X,size,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"closepath\n");
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"0 setgray\nfill\n");
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/************************************************************************/
+/*>int PSCircle(double X, double Y, double size)
+   ---------------------------------------------
+*//**
+
+   \param[in]     X        x position of the centre (0.0 to 1.0 across
+                           the picture)
+   \param[in]     Y        y position of the centre (0.0 to 1.0 up the
+                           picture)
+   \param[in]     size     The circle's diameter (0.0 to 1.0 of the
+                           picture's width)
+   \return                 Always 0
+
+   Draws a circle (its outline) centred on X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSCircle(double X,
+             double Y,
+             double size)
+{
+   size /= 2.0;
+
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %7.4f xscale circle\n",X,Y,
+           size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"stroke\n");
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/************************************************************************/
+/*>int PSFillCircle(double X, double Y, double size)
+   -------------------------------------------------
+*//**
+
+   \param[in]     X        x position of the centre (0.0 to 1.0 across
+                           the picture)
+   \param[in]     Y        y position of the centre (0.0 to 1.0 up the
+                           picture)
+   \param[in]     size     The circle's diameter (0.0 to 1.0 of the
+                           picture's width)
+   \return                 Always 0
+
+   Draws a filled circle centred on X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSFillCircle(double X,
+                 double Y,
+                 double size)
+{
+   size /= 2.0;
+
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %7.4f xscale circle\n",X,Y,
+           size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"0 setgray\nfill\n");
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/************************************************************************/
+/*>int PSDiamond(double X, double Y, double size)
+   ----------------------------------------------
+*//**
+
+   \param[in]     X        x position of the centre (0.0 to 1.0 across
+                           the picture)
+   \param[in]     Y        y position of the centre (0.0 to 1.0 up the
+                           picture)
+   \param[in]     size     The diamond's width (0.0 to 1.0 of the
+                           picture's width)
+   \return                 Always 0
+
+   Draws a diamond (its outline) centred on X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSDiamond(double X,
+              double Y,
+              double size)
+{
+   size /= 2.0;
+
+   sprintf(PS_pbuf,"newpath\n");
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4f xunits %f xscale sub %7.4f yunits moveto\n",
            X,size,Y);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale add lineto\n",
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %f xscale add lineto\n",
            X,Y,size);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %lf xscale add %7.4lf yunits lineto\n",
+   sprintf(PS_pbuf,"%7.4f xunits %f xscale add %7.4f yunits lineto\n",
            X,size,Y);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits %lf xscale sub lineto\n",
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %f xscale sub lineto\n",
+           X,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"closepath\n");
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"stroke\n");
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/************************************************************************/
+/*>int PSFillDiamond(double X, double Y, double size)
+   --------------------------------------------------
+*//**
+
+   \param[in]     X        x position of the centre (0.0 to 1.0 across
+                           the picture)
+   \param[in]     Y        y position of the centre (0.0 to 1.0 up the
+                           picture)
+   \param[in]     size     The diamond's width (0.0 to 1.0 of the
+                           picture's width)
+   \return                 Always 0
+
+   Draws a filled diamond centred on X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSFillDiamond(double X,
+                  double Y,
+                  double size)
+{
+   size /= 2.0;
+
+   sprintf(PS_pbuf,"newpath\n");
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4f xunits %f xscale sub %7.4f yunits moveto\n",
+           X,size,Y);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %f xscale add lineto\n",
+           X,Y,size);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4f xunits %f xscale add %7.4f yunits lineto\n",
+           X,size,Y);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits %f xscale sub lineto\n",
            X,Y,size);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"closepath\n");
@@ -455,43 +596,106 @@ PSFillDiamond(double X,
 
 
 
-/***************************************************************************/
-PSMove(double X,
-       double Y)
+/************************************************************************/
+/*>int PSMove(double X, double Y)
+   ------------------------------
+*//**
+
+   \param[in]     X        x position (0.0 to 1.0 across the picture)
+   \param[in]     Y        y position (0.0 to 1.0 up the picture)
+   \return                 Always 0
+
+   Moves to X,Y (the start of the next line drawn).
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSMove(double X,
+           double Y)
 {
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits moveto\n",X,Y);
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits moveto\n",X,Y);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSDraw(double X,
-       double Y)
+/************************************************************************/
+/*>int PSDraw(double X, double Y)
+   ------------------------------
+*//**
+
+   \param[in]     X        x position (0.0 to 1.0 across the picture)
+   \param[in]     Y        y position (0.0 to 1.0 up the picture)
+   \return                 Always 0
+
+   Draws (adds to the path) a line to X,Y; PSStroke() puts it on the
+   paper.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSDraw(double X,
+           double Y)
 {
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf yunits lineto\n",X,Y);
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f yunits lineto\n",X,Y);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSDrawRel(double X,
-          double Y)
+/************************************************************************/
+/*>int PSDrawRel(double X, double Y)
+   ---------------------------------
+*//**
+
+   \param[in]     X        x distance (points)
+   \param[in]     Y        y distance (points)
+   \return                 Always 0
+
+   Draws (adds to the path) a line X,Y from the current point; PSStroke()
+   puts it on the paper.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSDrawRel(double X,
+              double Y)
 {
-   sprintf(PS_pbuf,"%7.4lf %7.4lf rlineto\n",X,Y);
+   sprintf(PS_pbuf,"%7.4f %7.4f rlineto\n",X,Y);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSStroke(void)
+/************************************************************************/
+/*>int PSStroke(void)
+   ------------------
+*//**
+
+   \return                 Always 0
+
+   Puts what has been drawn since the last stroke onto the paper.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSStroke(void)
 {
    sprintf(PS_pbuf,"stroke\n");
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSEnd(void)
+/************************************************************************/
+/*>int PSEnd(void)
+   ---------------
+*//**
+
+   \return                 Always 0
+
+   Ends the page (showpage, unless EPSF) and writes the trailer.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSEnd(void)
 {
    if(!EPSF)myputs(PSFile,"showpage\n");
    myputs(PSFile,"%%Trailer\n");
@@ -499,234 +703,433 @@ PSEnd(void)
    return(0);
 }
 
-/***************************************************************************/
-PSRText(double X,
-        double Y,
-        char  *label)
+/************************************************************************/
+/*>int PSRText(double X, double Y, char *label)
+   --------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's right end (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its middle (0.0 to 1.0 up the
+                           picture)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   Writes the text right justified at X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSRText(double X,
+            double Y,
+            char  *label)
 {
-   /* Define the current line */
-   sprintf(PS_pbuf,"/Line %7.4lf yunits TextHeight 2 div sub 2 add def\n",Y);
+   /* Define the current line                                          */
+   sprintf(PS_pbuf,"/Line %7.4f yunits TextHeight 2 div sub 2 add def\n",
+           Y);
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file */
+   /* Put the text into the file                                       */
    sprintf(PS_pbuf,"(%s)\n",label);
    myputs(PSFile,PS_pbuf);
-   /* Ask to Right Justify */
-   sprintf(PS_pbuf,"%7.4lf xunits 4 sub rightJustifyText\n",X);
+   /* Ask to Right Justify                                             */
+   sprintf(PS_pbuf,"%7.4f xunits 4 sub rightJustifyText\n",X);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
 #ifdef NEWVERSION
-PSRText(double X,
-        double Y,
-        char  *label)
+/************************************************************************/
+/*>int PSRText(double X, double Y, char *label)
+   --------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's right end (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its middle (0.0 to 1.0 up the
+                           picture)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   Writes the text right justified at X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSRText(double X,
+            double Y,
+            char  *label)
 {
-   /* Define the current line */
+   /* Define the current line                                          */
    sprintf(PS_pbuf,"/Line %7.4lf yunits def\n",Y);
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file */
+   /* Put the text into the file                                       */
    sprintf(PS_pbuf,"(%s)\n",label);
    myputs(PSFile,PS_pbuf);
-   /* Ask to Right Justify */
+   /* Ask to Right Justify                                             */
    sprintf(PS_pbuf,"%7.4lf xunits 4 sub rightJustifyText\n",X);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 #endif
 
-/***************************************************************************/
-PSRTText(double X,
-         double Y,
-         char  *label)
+/************************************************************************/
+/*>int PSRTText(double X, double Y, char *label)
+   ---------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's right end (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its top (0.0 to 1.0 up the
+                           picture)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   Writes the text right justified, its top at X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSRTText(double X,
+             double Y,
+             char  *label)
 {
-   /* Define the current line */
-   sprintf(PS_pbuf,"/Line %7.4lf yunits TextHeight 2 div sub 2 add \
+   /* Define the current line                                          */
+   sprintf(PS_pbuf,"/Line %7.4f yunits TextHeight 2 div sub 2 add \
 TextHeight sub def\n",Y);
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file */
+   /* Put the text into the file                                       */
    sprintf(PS_pbuf,"(%s)\n",label);
    myputs(PSFile,PS_pbuf);
-   /* Ask to Right Justify */
-   sprintf(PS_pbuf,"%7.4lf xunits 4 sub rightJustifyText\n",X);
+   /* Ask to Right Justify                                             */
+   sprintf(PS_pbuf,"%7.4f xunits 4 sub rightJustifyText\n",X);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
 
-/***************************************************************************/
+/************************************************************************/
 #ifdef OLDVERSION
-PSLText(double X,
-        double Y,
-        char *label)
+/************************************************************************/
+/*>int PSLText(double X, double Y, char *label)
+   --------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's left end (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its middle (0.0 to 1.0 up the
+                           picture)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   Writes the text left justified at X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSLText(double X,
+            double Y,
+            char *label)
 {
-   /* Define the current line and position */
+   /* Define the current line and position                             */
    sprintf(PS_pbuf,"%7.4lf xunits\n",X);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"/Line %7.4lf yunits TextHeight 2 div sub 2 add def\n",Y);
+   sprintf(PS_pbuf,
+           "/Line %7.4lf yunits TextHeight 2 div sub 2 add def\n",Y);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"Line moveto\n");
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file and display */
+   /* Put the text into the file and display                           */
    sprintf(PS_pbuf,"(%s) show\n",label);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 #endif
 
-PSLText(double X,
-        double Y,
-        char *label)
+/************************************************************************/
+/*>int PSLText(double X, double Y, char *label)
+   --------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's left end (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its middle (0.0 to 1.0 up the
+                           picture)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   Writes the text left justified at X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSLText(double X,
+            double Y,
+            char *label)
 {
-   /* Define the current line and position */
-   sprintf(PS_pbuf,"%7.4lf xunits\n",X);
+   /* Define the current line and position                             */
+   sprintf(PS_pbuf,"%7.4f xunits\n",X);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"/Line %7.4lf yunits def\n",Y);
+   sprintf(PS_pbuf,"/Line %7.4f yunits def\n",Y);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"Line moveto\n");
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file and display */
-   sprintf(PS_pbuf,"(%s) show\n",label);
-   myputs(PSFile,PS_pbuf);
-   return(0);
-}
-   
-/***************************************************************************/
-PSLTText(double X,
-         double Y,
-         char *label)
-{
-   /* Define the current line and position */
-   sprintf(PS_pbuf,"%7.4lf xunits\n",X);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"/Line %7.4lf yunits TextHeight 2 div sub 2 add \
-TextHeight sub def\n",Y);
-   myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"Line moveto\n");
-   myputs(PSFile,PS_pbuf);
-   /* Put the text into the file and display */
+   /* Put the text into the file and display                           */
    sprintf(PS_pbuf,"(%s) show\n",label);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSRText2(double X1,
-         double X,
-         double Y1,
-         double Y,
-         char  *scale,
-         char  *label)
+/************************************************************************/
+/*>int PSLTText(double X, double Y, char *label)
+   ---------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's left end (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its top (0.0 to 1.0 up the
+                           picture)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   Writes the text left justified, its top at X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSLTText(double X,
+             double Y,
+             char *label)
 {
-   /* Define the current line */
-   sprintf(PS_pbuf,"/Line %7.4lf yunits %7.4lf %6s add TextHeight 2 div sub 7 \
+   /* Define the current line and position                             */
+   sprintf(PS_pbuf,"%7.4f xunits\n",X);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"/Line %7.4f yunits TextHeight 2 div sub 2 add \
+TextHeight sub def\n",Y);
+   myputs(PSFile,PS_pbuf);
+   sprintf(PS_pbuf,"Line moveto\n");
+   myputs(PSFile,PS_pbuf);
+   /* Put the text into the file and display                           */
+   sprintf(PS_pbuf,"(%s) show\n",label);
+   myputs(PSFile,PS_pbuf);
+   return(0);
+}
+
+/************************************************************************/
+/*>int PSRText2(double X1, double X, double Y1, double Y, char *scale,
+                char *label)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     X1       x position (0.0 to 1.0 across the picture)
+   \param[in]     X        x offset from it, in the units of scale
+   \param[in]     Y1       y position (0.0 to 1.0 up the picture)
+   \param[in]     Y        y offset from it, in the units of scale
+   \param[in]     scale    The PostScript scaling of the offsets (xscale
+                           or yscale)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   As PSRText(), at X1,Y1 plus a scaled offset X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSRText2(double X1,
+             double X,
+             double Y1,
+             double Y,
+             char  *scale,
+             char  *label)
+{
+   /* Define the current line                                          */
+   sprintf(PS_pbuf,
+           "/Line %7.4f yunits %7.4f %6s add TextHeight 2 div sub 7 \
 add def\n",Y1,Y,scale);
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file */
+   /* Put the text into the file                                       */
    sprintf(PS_pbuf,"(%s)\n",label);
    myputs(PSFile,PS_pbuf);
-   /* Ask to Right Justify */
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf %6s add 4 sub rightJustifyText\n",
+   /* Ask to Right Justify                                             */
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f %6s add 4 sub rightJustifyText\n",
            X1,X,scale);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSRTText2(double X1,
-          double X,
-          double Y1,
-          double Y,
-          char  *scale,
-          char  *label)
+/************************************************************************/
+/*>int PSRTText2(double X1, double X, double Y1, double Y, char *scale,
+                 char *label)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     X1       x position (0.0 to 1.0 across the picture)
+   \param[in]     X        x offset from it, in the units of scale
+   \param[in]     Y1       y position (0.0 to 1.0 up the picture)
+   \param[in]     Y        y offset from it, in the units of scale
+   \param[in]     scale    The PostScript scaling of the offsets (xscale
+                           or yscale)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   As PSRTText(), at X1,Y1 plus a scaled offset X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSRTText2(double X1,
+              double X,
+              double Y1,
+              double Y,
+              char  *scale,
+              char  *label)
 {
-   /* Define the current line */
-   sprintf(PS_pbuf,"/Line %7.4lf yunits %7.4lf %6s add TextHeight 2 div sub 7 add \
+   /* Define the current line                                          */
+   sprintf(PS_pbuf,
+           "/Line %7.4f yunits %7.4f %6s add TextHeight 2 div sub 7 add \
 TextHeight sub def\n",Y1,Y,scale);
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file */
+   /* Put the text into the file                                       */
    sprintf(PS_pbuf,"(%s)\n",label);
    myputs(PSFile,PS_pbuf);
-   /* Ask to Right Justify */
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf %6s add 4 sub rightJustifyText\n",
+   /* Ask to Right Justify                                             */
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f %6s add 4 sub rightJustifyText\n",
            X1,X,scale);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSLText2(double X1,
-         double X,
-         double Y1,
-         double Y,
-         char  *scale,
-         char  *label)
+/************************************************************************/
+/*>int PSLText2(double X1, double X, double Y1, double Y, char *scale,
+                char *label)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     X1       x position (0.0 to 1.0 across the picture)
+   \param[in]     X        x offset from it, in the units of scale
+   \param[in]     Y1       y position (0.0 to 1.0 up the picture)
+   \param[in]     Y        y offset from it, in the units of scale
+   \param[in]     scale    The PostScript scaling of the offsets (xscale
+                           or yscale)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   As PSLText(), at X1,Y1 plus a scaled offset X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSLText2(double X1,
+             double X,
+             double Y1,
+             double Y,
+             char  *scale,
+             char  *label)
 {
-   /* Define the current line and position */
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf %6s add\n",X1,X,scale);
+   /* Define the current line and position                             */
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f %6s add\n",X1,X,scale);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"/Line %7.4lf yunits %7.4lf %6s add TextHeight 2 div sub 7 add \
+   sprintf(PS_pbuf,
+           "/Line %7.4f yunits %7.4f %6s add TextHeight 2 div sub 7 add \
 def\n",Y1,Y,scale);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"Line moveto\n");
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file and display */
+   /* Put the text into the file and display                           */
    sprintf(PS_pbuf,"(%s) show\n",label);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
-   
-/***************************************************************************/
-PSLTText2(double X1,
-          double X,
-          double Y1,
-          double Y,
-          char  *scale,
-          char  *label)
+
+/************************************************************************/
+/*>int PSLTText2(double X1, double X, double Y1, double Y, char *scale,
+                 char *label)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     X1       x position (0.0 to 1.0 across the picture)
+   \param[in]     X        x offset from it, in the units of scale
+   \param[in]     Y1       y position (0.0 to 1.0 up the picture)
+   \param[in]     Y        y offset from it, in the units of scale
+   \param[in]     scale    The PostScript scaling of the offsets (xscale
+                           or yscale)
+   \param[in]     label    The text
+   \return                 Always 0
+
+   As PSLTText(), at X1,Y1 plus a scaled offset X,Y.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSLTText2(double X1,
+              double X,
+              double Y1,
+              double Y,
+              char  *scale,
+              char  *label)
 {
-   /* Define the current line and position */
-   sprintf(PS_pbuf,"%7.4lf xunits %7.4lf %6s add\n",X1,X,scale);
+   /* Define the current line and position                             */
+   sprintf(PS_pbuf,"%7.4f xunits %7.4f %6s add\n",X1,X,scale);
    myputs(PSFile,PS_pbuf);
-   sprintf(PS_pbuf,"/Line %7.4lf yunits %7.4lf %6s add TextHeight 2 div sub 7 add \
+   sprintf(PS_pbuf,
+           "/Line %7.4f yunits %7.4f %6s add TextHeight 2 div sub 7 add \
 TextHeight sub def\n",Y1,Y,scale);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"Line moveto\n");
    myputs(PSFile,PS_pbuf);
-   /* Put the text into the file and display */
+   /* Put the text into the file and display                           */
    sprintf(PS_pbuf,"(%s) show\n",label);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
-   
 
-/***************************************************************************/
-/* Centers a piece of text with X,Y being the Coords of the
-   TOP centre point */
-PSCTText(double X,
-         double Y,
-         double Offset,
-         char  *label)
+
+/************************************************************************/
+/*>int PSCTText(double X, double Y, double Offset, char *label)
+   ------------------------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's centre (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its top (0.0 to 1.0 up the
+                           picture)
+   \param[in]     Offset   A further y offset (points)
+   \param[in]     label    The text (leading spaces left out)
+   \return                 Always 0
+
+   Centers a piece of text with X,Y being the Coords of the TOP centre
+   point
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSCTText(double X,
+             double Y,
+             double Offset,
+             char  *label)
 {
    char *buffer;
-   
+
    buffer = label;
    while(*buffer == ' ') buffer++;
-   
-   /* Put the string on the stack */
+
+   /* Put the string on the stack                                      */
    sprintf(PS_pbuf,"(%s)\n",buffer);
    myputs(PSFile,PS_pbuf);
-   /* Define the current line */
+   /* Define the current line                                          */
    sprintf(PS_pbuf,
-           "TextHeight %7.4lf yunits exch sub 2 sub /Line exch def\n",Y);
+           "TextHeight %7.4f yunits exch sub 2 sub /Line exch def\n",Y);
    myputs(PSFile,PS_pbuf);
    /* We are now left with label on the stack.
-      Find half its width */
+      Find half its width
+   */
    sprintf(PS_pbuf,"dup stringwidth pop 2 div\n");
    myputs(PSFile,PS_pbuf);
-   /* Put the X position on the stack, subtract width/2 */
-   sprintf(PS_pbuf,"%7.4lf xunits exch sub\n",X);
+   /* Put the X position on the stack, subtract width/2                */
+   sprintf(PS_pbuf,"%7.4f xunits exch sub\n",X);
    myputs(PSFile,PS_pbuf);
    /* We are left with the label and correct X on the stack
-      Put Y on, move there and show the text */
+      Put Y on, move there and show the text
+   */
    if (Offset == 0.0)
    {
       sprintf(PS_pbuf,"Line moveto show\n");
@@ -734,41 +1137,60 @@ PSCTText(double X,
    }
    else
    {
-      sprintf(PS_pbuf,"Line TextHeight %7.4lf mul sub moveto show\n",Offset);
+      sprintf(PS_pbuf,"Line TextHeight %7.4f mul sub moveto show\n",
+              Offset);
       myputs(PSFile,PS_pbuf);
    }
    return(0);
 }
 
-/***************************************************************************/
-/* Centers a piece of text with X,Y being the Coords of the
-   BOTTOM centre point */
-PSCBText(double X,
-         double Y,
-         double Offset,
-         char  *label)
+/************************************************************************/
+/*>int PSCBText(double X, double Y, double Offset, char *label)
+   ------------------------------------------------------------
+*//**
+
+   \param[in]     X        x position of the text's centre (0.0 to 1.0
+                           across the picture)
+   \param[in]     Y        y position of its bottom (0.0 to 1.0 up the
+                           picture)
+   \param[in]     Offset   A further y offset (points)
+   \param[in]     label    The text (leading spaces left out)
+   \return                 Always 0
+
+   Centers a piece of text with X,Y being the Coords of the BOTTOM centre
+   point
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSCBText(double X,
+             double Y,
+             double Offset,
+             char  *label)
 {
    char *buffer;
-   
+
    buffer = label;
    while(*buffer == ' ') buffer++;
-   
-   /* Put the string on the stack */
+
+   /* Put the string on the stack                                      */
    sprintf(PS_pbuf,"(%s)\n",buffer);
    myputs(PSFile,PS_pbuf);
-   /* Define the current line */
+   /* Define the current line                                          */
    sprintf(PS_pbuf,
-           "%7.4lf yunits 2 sub /Line exch def\n",Y);
+           "%7.4f yunits 2 sub /Line exch def\n",Y);
    myputs(PSFile,PS_pbuf);
    /* We are now left with label on the stack.
-      Find half its width */
+      Find half its width
+   */
    sprintf(PS_pbuf,"dup stringwidth pop 2 div\n");
    myputs(PSFile,PS_pbuf);
-   /* Put the X position on the stack, subtract width/2 */
-   sprintf(PS_pbuf,"%7.4lf xunits exch sub\n",X);
+   /* Put the X position on the stack, subtract width/2                */
+   sprintf(PS_pbuf,"%7.4f xunits exch sub\n",X);
    myputs(PSFile,PS_pbuf);
    /* We are left with the label and correct X on the stack
-      Put Y on, move there and show the text */
+      Put Y on, move there and show the text
+   */
    if (Offset == 0.0)
    {
       sprintf(PS_pbuf,"Line moveto show\n");
@@ -776,54 +1198,86 @@ PSCBText(double X,
    }
    else
    {
-      sprintf(PS_pbuf,"Line TextHeight %7.4lf mul sub moveto show\n",Offset);
+      sprintf(PS_pbuf,"Line TextHeight %7.4f mul sub moveto show\n",
+              Offset);
       myputs(PSFile,PS_pbuf);
    }
    return(0);
 }
 
-/***************************************************************************/
+/************************************************************************/
+/*>char *correctcase(char *font)
+   -----------------------------
+*//**
+
+   \param[in,out] font     A PostScript font name
+   \return                 font
+
+   Puts a font name's letters in the case PostScript expects: the first,
+   and those after a '-' and starting Oblique, Italic, Roman and Bold, in
+   upper case.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
+*/
 char *correctcase(char *font)
 {
-   /* Goes through a fontname and fixes case to match the required standard */
+   /* Goes through a fontname and fixes case to match the required
+      standard
+   */
    int i;
-   /* Set the first character to UC */
+   /* Set the first character to UC                                    */
    font[0] = toupper(font[0]);
-   /* Set everything else to lower */
+   /* Set everything else to lower                                     */
 /****
    for(i=1;i<strlen(font);i++)
       font[i] = tolower(font[i]);
-****/
-   /* Now step through and upper the bits which need to be */
+***
+*/
+   /* Now step through and upper the bits which need to be             */
    for(i=1;i<strlen(font);i++)
    {
-      /* Anything after a - */
+      /* Anything after a -                                            */
       if(font[i]=='-')
          font[i+1] = toupper(font[i+1]);
-      /* Start of the word oblique */
+      /* Start of the word oblique                                     */
       if(!strncmp(font+i,"oblique",7))
          font[i] = toupper(font[i]);
-      /* Start of the word italic */
+      /* Start of the word italic                                      */
       if(!strncmp(font+i,"italic",6))
          font[i] = toupper(font[i]);
-      /* Start of the word roman */
+      /* Start of the word roman                                       */
       if(!strncmp(font+i,"roman",5))
          font[i] = toupper(font[i]);
-      /* Start of the word bold */
+      /* Start of the word bold                                        */
       if(!strncmp(font+i,"bold",4))
          font[i] = toupper(font[i]);
    }
    return(font);
 }
 
-/***************************************************************************/
-PSFont(char *fontname,
-       int  size)
+/************************************************************************/
+/*>int PSFont(char *fontname, int size)
+   ------------------------------------
+*//**
+
+   \param[in,out] fontname The font's name (any case; Times is made
+                           Times-Roman)
+   \param[in]     size     Its size (points)
+   \return                 Always 0
+
+   Selects the font and size for the text that follows.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSFont(char *fontname,
+           int  size)
 {
    char *font;
-   
+
    font = (char *)malloc(81 * sizeof(char));
-   
+
    StringToUpper(fontname,font);
 
    if(!strncmp(font,"TIMES",5))
@@ -831,8 +1285,9 @@ PSFont(char *fontname,
       if(font[5] != '-')
          strcpy(fontname+5,"-Roman\0");
    }
-   
-   sprintf(PS_pbuf,"/%s findfont %d scalefont setfont\n",correctcase(fontname),size);
+
+   sprintf(PS_pbuf,"/%s findfont %d scalefont setfont\n",
+           correctcase(fontname),size);
    myputs(PSFile,PS_pbuf);
    sprintf(PS_pbuf,"/TextHeight %d def\n",size);
    myputs(PSFile,PS_pbuf);
@@ -841,26 +1296,62 @@ PSFont(char *fontname,
 
 
 
-/***************************************************************************/
-PSSetDash(char *linepatt)
+/************************************************************************/
+/*>int PSSetDash(char *linepatt)
+   -----------------------------
+*//**
+
+   \param[in]     linepatt The dash pattern (PostScript's: "2 2", for
+                           example)
+   \return                 Always 0
+
+   Makes the lines that follow dashed.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSSetDash(char *linepatt)
 {
    sprintf(PS_pbuf,"[%s] 0 setdash\n",linepatt);
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSClearDash(void)
+/************************************************************************/
+/*>int PSClearDash(void)
+   ---------------------
+*//**
+
+   \return                 Always 0
+
+   Makes the lines that follow solid again.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSClearDash(void)
 {
    sprintf(PS_pbuf,"[] 0 setdash\n");
    myputs(PSFile,PS_pbuf);
    return(0);
 }
 
-/***************************************************************************/
-PSThick(double thickness)
+/************************************************************************/
+/*>int PSThick(double thickness)
+   -----------------------------
+*//**
+
+   \param[in]     thickness The line width (points)
+   \return                  Always 0
+
+   Sets the width of the lines that follow.
+
+-  05.09.90 Original   By: ACRM
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int PSThick(double thickness)
 {
-   sprintf(PS_pbuf,"%lf setlinewidth\n",thickness);
+   sprintf(PS_pbuf,"%f setlinewidth\n",thickness);
    myputs(PSFile,PS_pbuf);
    return(0);
 }

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.8.0
+   \version    V1.8.1
    \date       31.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -82,6 +82,9 @@
                       COILRADIUS: the cartoon's sizes   By: CLAUDE
 -  V1.7.0    31.12.26 LOWERCOIL and NOLOWERCOIL   By: CLAUDE
 -  V1.8.0    31.12.26 SLEEP   By: CLAUDE
+-  V1.8.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -std=c11 -pedantic -Wall; conventional
+                      #includes   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -96,12 +99,12 @@
 #include "includes.h"
 #include "mog.h"
 #include "menudefs.h"
-#include "M:MyIO.h"
+#include "myio.h"
 
 /************************************************************************/
 /* Defines and macros
 */
-/* The keywords' numbers: their places in keywords[] and sActions[]  */
+/* The keywords' numbers: their places in keywords[] and sActions[]    */
 enum
 {
    KW_SIZE, KW_OFFSET, KW_EPSF, KW_OUTLINE, KW_NOOUTLINE, KW_CONVERT,
@@ -938,7 +941,8 @@ static void makeKeywords(void)
 >>>>> Each keyword: a KW_ number, a MAKEKEY() here, a line in     <<<<<
 >>>>> sActions[], NCOMM in mog.h and a line in docs/macros.md.    <<<<<
 >>>>> Its Lua function (luamacro.c) is made from keywords[].      <<<<<
-***********************/
+**********************
+*/
    MAKEKEY(keywords[KW_SIZE],          "SIZE",           NUMBER,2);
    MAKEKEY(keywords[KW_OFFSET],        "OFFSET",         NUMBER,2);
    MAKEKEY(keywords[KW_EPSF],          "EPSF",           NUMBER,0);

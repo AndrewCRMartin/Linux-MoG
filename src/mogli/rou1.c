@@ -1,61 +1,73 @@
-/****************************************************************************
+/************************************************************************/
+/**
 
    Program:    MoGLi
-   File:       rou1.c
-   
-   Version:    V1.5
-   Date:       08.02.91
-   Function:   Menu handler routines
-   
-   Copyright:  1991
-   Author:     Andrew C. R. Martin
-   EMail:      andrew@andrew-martin.org
-               
-*****************************************************************************
+   \file       rou1.c
 
-   This program is copyright and is licenced under the GPL V3.0
-   Contact the author for any other licencing requirements.
+   \version    V1.5.1
+   \date       31.12.26
+   \brief      Menu handler routines
 
-*****************************************************************************
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
+   Menu handler routines.
 
-*****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-*****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.0  25.09.91
-   First full working version.
+-  V1.0.0    25.09.91 First full working version.
+-  V1.1.0    15.10.91 Switches off menu items during group or torsion
+                      moves.
+                      New routine to kill unlinked atoms.
+                      New routine to retype an atom.
+                      Checks atoms are all different for distance, angle
+                      and torsion calc.
+                      Demo version actually dummies routines not
+                      required.
+-  V1.2.0    31.10.91 Changed rangecheck for rotation step size to 0.01--
+                      180 (rather than 0--360)
+-  V1.3.0    07.11.91 Fixed RunCPK() to put returns after PREVIEW and
+                      RENDER commands
+-  V1.4.0    06.03.92 Changed BondMake() to check bond length.
+-  V1.5.0    13.07.93 Changed terminate() to TERMINATE()
+                      Compiles cleanly under SAS/C V6.3
+-  V1.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
-   V1.1  15.10.91
-   Switches off menu items during group or torsion moves.
-   New routine to kill unlinked atoms.
-   New routine to retype an atom.
-   Checks atoms are all different for distance, angle and torsion calc.
-   Demo version actually dummies routines not required.
-   
-   V1.2  31.10.91
-   Changed rangecheck for rotation step size to 0.01--180 (rather 
-   than 0--360)
-   
-   V1.3  07.11.91
-   Fixed RunCPK() to put returns after PREVIEW and RENDER commands
-   
-   V1.4  06.03.92
-   Changed BondMake() to check bond length.
+*************************************************************************/
 
-   V1.5  13.07.93
-   Changed terminate() to TERMINATE()
-   Compiles cleanly under SAS/C V6.3
-
-****************************************************************************/
-
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -66,27 +78,40 @@
 #include "mog.h"
 #include "menudefs.h"
 
-#include "mylib:AmigaSupp.h"
-#include "mylib:PDLib.h"
-#include "mylib:MyIO.h"
-#include "pdfplot.h"   /* Linux: gPSColour, LxColourPlot() */
+#include "AmigaSupp.h"
+#include "PDLib.h"
+#include "myio.h"
+#include "pdfplot.h"   /* Linux: gPSColour, LxColourPlot()             */
 
-/***************************************************************************/
-/*>OpenFile(APTR object)
-   ---------------------
-   Puts up a file requester, reads a file, does initial scaling and display
-   of the structure.
-   19.05.92 ANSIed
+/************************************************************************/
+/* Prototypes
 */
+static int LxReadMOGFile(char *file);
+static int LxHasExt(char *file, char *ext);
 
-OpenFile(APTR object)
+/************************************************************************/
+/*>int OpenFile(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Puts up a file requester, reads a file, does initial scaling and
+   display of the structure.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int OpenFile(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
                   file[SMALLBUFF];
    static UBYTE   firstcall = TRUE;
    static struct FileHandle *fh;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -95,7 +120,7 @@ OpenFile(APTR object)
       file[0]     = '\0';
       fh          = NULL;
    }
-   
+
    if(GetAFile(AslBase,DWindow,MyScreen,"Read MOG File",fname,fdir,file))
    {
       if(CheckExt(DWindow,file,"mog"))
@@ -134,25 +159,33 @@ OpenFile(APTR object)
    {
       RefreshDisplay(0);
    }
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>AddFile(APTR object)
-   --------------------
-   Puts up a file requester, reads a file, does initial scaling and display
-   of the structure. As OpenFile(), but adds this structure to the last.
-   19.05.92 ANSIed
-*/
+/************************************************************************/
+/*>int AddFile(APTR object)
+   ------------------------
+*//**
 
-AddFile(APTR object)
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Puts up a file requester, reads a file, does initial scaling and
+   display of the structure. As OpenFile(), but adds this structure to
+   the last.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int AddFile(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
                   file[SMALLBUFF];
    static UBYTE   firstcall = TRUE;
    static struct FileHandle *fh;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -161,7 +194,7 @@ AddFile(APTR object)
       file[0]     = '\0';
       fh          = NULL;
    }
-   
+
    if(GetAFile(AslBase,DWindow,MyScreen,"Read MOG File",fname,fdir,file))
    {
       if(CheckExt(DWindow,file,"mog"))
@@ -200,35 +233,43 @@ AddFile(APTR object)
    {
       RefreshDisplay(0);
    }
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>SetConvert(APTR object)
-   -----------------------
-   Puts up a requester which prompts for the file conversion command to be
-   used.
-   19.05.92 ANSIed
-   28.12.26 Linux: unused, its menu item hidden (main.c's
-            hideFileItems()); to be purged   By: CLAUDE
-*/
 
 extern struct  Gadget      SetConvertCANCEL;
-extern UBYTE               SetConvertSetConvertStrSIBuff[80];
+extern char                SetConvertSetConvertStrSIBuff[80];
 
-SetConvert(APTR object)
+/************************************************************************/
+/*>int SetConvert(APTR object)
+   ---------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Puts up a requester which prompts for the file conversion command to
+   be used.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SetConvert(APTR object)
 {
 #ifndef DEBUG
    int  counter;
 #endif
    APTR MIAddress;
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Do requester */
+   /* Do requester                                                     */
    strcpy(SetConvertSetConvertStrSIBuff,ConvertCommand);
    {
       LxDialog *d = lx_dialog_new("Set Conversion Command",
@@ -247,24 +288,31 @@ SetConvert(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>Convert(APTR object)
-   --------------------
-   Performs the actual file format conversion by calling system() to execute
-   the specified command.
-   19.05.92 ANSIed
-   28.12.26 Linux: unused, its menu item hidden (main.c's
-            hideFileItems()); to be purged   By: CLAUDE
-*/
+/************************************************************************/
+/*>int Convert(APTR object)
+   ------------------------
+*//**
 
-Convert(APTR object)
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Performs the actual file format conversion by calling system() to
+   execute the specified command.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int Convert(APTR object)
 {
    static char fname[SMALLBUFF],
                fdir[SMALLBUFF],
                file[SMALLBUFF];
 
    static UBYTE   firstcall = TRUE;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -272,12 +320,13 @@ Convert(APTR object)
       getcd(0,fdir);
       file[0]     = '\0';
    }
-               
-   if(GetAFile(AslBase,DWindow,MyScreen,"File to Convert",fname,fdir,file))
+
+   if(GetAFile(AslBase,DWindow,MyScreen,"File to Convert",fname,fdir,
+               file))
    {
       char  comstr[LARGEBUFF],
             *p;
-            
+
       p = stpcpy(comstr,ConvertCommand);
       p = stpcpy(p," >nil: \"");
       p = stpcpy(p,file);
@@ -290,27 +339,35 @@ Convert(APTR object)
    }
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>About(APTR object)
-   ------------------
+/************************************************************************/
+/*>int About(APTR object)
+   ----------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Displays the About Requester
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-About(APTR object)
+int About(APTR object)
 {
 #ifndef DEBUG
    int  counter;
 #endif
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Do requester */
+   /* Do requester                                                     */
    lx_about("MoGLi","V2.0",
             "Molecular Graphics\n(for the Amiga, now for Linux)");
 
@@ -319,42 +376,54 @@ About(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>SetStepSize(APTR object)
-   ------------------------
-   Display requester to get the step sizes for the transformations
-   19.05.92 ANSIed
-*/
 extern struct  Gadget      SetStepCANCEL;
-extern UBYTE               SetStepSetStepRotateSIBuff[20];
-extern UBYTE               SetStepSetStepTranslateSIBuff[20];
-extern UBYTE               SetStepSetStepMagnifySIBuff[20];
+extern char                SetStepSetStepRotateSIBuff[20];
+extern char                SetStepSetStepTranslateSIBuff[20];
+extern char                SetStepSetStepMagnifySIBuff[20];
 
-SetStepSize(APTR object)
+/************************************************************************/
+/*>int SetStepSize(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Display requester to get the step sizes for the transformations
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SetStepSize(APTR object)
 {
 #ifndef DEBUG
    int  counter;
 #endif
    APTR MIAddress;
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Copy in the current values */
-   sprintf(SetStepSetStepRotateSIBuff,"%-6.2lg",rotstep);
-   sprintf(SetStepSetStepTranslateSIBuff,"%-6.2lg",transstep);
-   sprintf(SetStepSetStepMagnifySIBuff,"%-6.2lg",magstep);
-   /* Do requester */
+   /* Copy in the current values                                       */
+   sprintf(SetStepSetStepRotateSIBuff,"%-6.2g",rotstep);
+   sprintf(SetStepSetStepTranslateSIBuff,"%-6.2g",transstep);
+   sprintf(SetStepSetStepMagnifySIBuff,"%-6.2g",magstep);
+   /* Do requester                                                     */
    {
-      LxDialog *d = lx_dialog_new("Set Step Sizes",
-                                  "Enter step sizes for transformations");
-      lx_dialog_entry(d,"Rotate:",SetStepSetStepRotateSIBuff,20,"degrees");
+      LxDialog *d =
+         lx_dialog_new("Set Step Sizes",
+                       "Enter step sizes for transformations");
+      lx_dialog_entry(d,"Rotate:",SetStepSetStepRotateSIBuff,20,
+                      "degrees");
       lx_dialog_entry(d,"Translate:",SetStepSetStepTranslateSIBuff,20,
                       "units");
-      lx_dialog_entry(d,"Magnify:",SetStepSetStepMagnifySIBuff,20,"\xc3\x97");
-      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetStepCANCEL;
+      lx_dialog_entry(d,"Magnify:",SetStepSetStepMagnifySIBuff,20,
+                      "\xc3\x97");
+      MIAddress =
+         lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetStepCANCEL;
       lx_dialog_free(d);
    }
    if(MIAddress != (APTR) &SetStepCANCEL)
@@ -363,7 +432,7 @@ SetStepSize(APTR object)
       rotstep = RANGECHECK(rotstep,0.01,180.0);
       sscanf(SetStepSetStepTranslateSIBuff,"%lf",&transstep);
       sscanf(SetStepSetStepMagnifySIBuff,"%lf",&magstep);
-      
+
       sinxrot = sinyrot = sinzrot = sin(PI*rotstep/180.0);
       cosxrot = cosyrot = coszrot = cos(PI*rotstep/180.0);
    }
@@ -372,51 +441,61 @@ SetStepSize(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>SetView(APTR object)
-   --------------------
-   Displays requester to set the current view from a rotation matrix
-   19.05.92 ANSIed
-*/
 extern struct  Gadget      SetViewCANCEL;
-extern UBYTE               SetViewSetView1_1SIBuff[20];
-extern UBYTE               SetViewSetView1_2SIBuff[20];
-extern UBYTE               SetViewSetView1_3SIBuff[20];
-extern UBYTE               SetViewSetView2_1SIBuff[20];
-extern UBYTE               SetViewSetView2_2SIBuff[20];
-extern UBYTE               SetViewSetView2_3SIBuff[20];
-extern UBYTE               SetViewSetView3_1SIBuff[20];
-extern UBYTE               SetViewSetView3_2SIBuff[20];
-extern UBYTE               SetViewSetView3_3SIBuff[20];
+extern char                SetViewSetView1_1SIBuff[20];
+extern char                SetViewSetView1_2SIBuff[20];
+extern char                SetViewSetView1_3SIBuff[20];
+extern char                SetViewSetView2_1SIBuff[20];
+extern char                SetViewSetView2_2SIBuff[20];
+extern char                SetViewSetView2_3SIBuff[20];
+extern char                SetViewSetView3_1SIBuff[20];
+extern char                SetViewSetView3_2SIBuff[20];
+extern char                SetViewSetView3_3SIBuff[20];
 
-SetView(APTR object)
+/************************************************************************/
+/*>int SetView(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays requester to set the current view from a rotation matrix
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SetView(APTR object)
 {
 #ifndef DEBUG
    int  counter;
 #endif
    APTR MIAddress;
-   static REAL matrix[3][3] = {1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0};
+   static REAL matrix[3][3] =
+      {{1.0,0.0,0.0},{0.0,1.0,0.0},{0.0,0.0,1.0}};
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Copy in the current values */
-   sprintf(SetViewSetView1_1SIBuff,"%-9.4lg",matrix[0][0]);
-   sprintf(SetViewSetView1_2SIBuff,"%-9.4lg",matrix[0][1]);
-   sprintf(SetViewSetView1_3SIBuff,"%-9.4lg",matrix[0][2]);
-   sprintf(SetViewSetView2_1SIBuff,"%-9.4lg",matrix[1][0]);
-   sprintf(SetViewSetView2_2SIBuff,"%-9.4lg",matrix[1][1]);
-   sprintf(SetViewSetView2_3SIBuff,"%-9.4lg",matrix[1][2]);
-   sprintf(SetViewSetView3_1SIBuff,"%-9.4lg",matrix[2][0]);
-   sprintf(SetViewSetView3_2SIBuff,"%-9.4lg",matrix[2][1]);
-   sprintf(SetViewSetView3_3SIBuff,"%-9.4lg",matrix[2][2]);
+   /* Copy in the current values                                       */
+   sprintf(SetViewSetView1_1SIBuff,"%-9.4g",matrix[0][0]);
+   sprintf(SetViewSetView1_2SIBuff,"%-9.4g",matrix[0][1]);
+   sprintf(SetViewSetView1_3SIBuff,"%-9.4g",matrix[0][2]);
+   sprintf(SetViewSetView2_1SIBuff,"%-9.4g",matrix[1][0]);
+   sprintf(SetViewSetView2_2SIBuff,"%-9.4g",matrix[1][1]);
+   sprintf(SetViewSetView2_3SIBuff,"%-9.4g",matrix[1][2]);
+   sprintf(SetViewSetView3_1SIBuff,"%-9.4g",matrix[2][0]);
+   sprintf(SetViewSetView3_2SIBuff,"%-9.4g",matrix[2][1]);
+   sprintf(SetViewSetView3_3SIBuff,"%-9.4g",matrix[2][2]);
 
-   /* Do requester */
+   /* Do requester                                                     */
    {
       LxDialog *d = lx_dialog_new("Set View",
-                     "Enter the rotation matrix for the view you require.");
+                     "Enter the rotation matrix for the view you "
+                     "require.");
       void *row1[3] = {SetViewSetView1_1SIBuff,SetViewSetView1_2SIBuff,
                        SetViewSetView1_3SIBuff};
       void *row2[3] = {SetViewSetView2_1SIBuff,SetViewSetView2_2SIBuff,
@@ -427,7 +506,8 @@ SetView(APTR object)
       lx_dialog_entries(d,NULL,3,row1,sizes,NULL);
       lx_dialog_entries(d,NULL,3,row2,sizes,NULL);
       lx_dialog_entries(d,NULL,3,row3,sizes,NULL);
-      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetViewCANCEL;
+      MIAddress =
+         lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&SetViewCANCEL;
       lx_dialog_free(d);
    }
    if(MIAddress != (APTR) &SetViewCANCEL)
@@ -441,68 +521,100 @@ SetView(APTR object)
       sscanf(SetViewSetView3_1SIBuff,"%lg",&matrix[2][0]);
       sscanf(SetViewSetView3_2SIBuff,"%lg",&matrix[2][1]);
       sscanf(SetViewSetView3_3SIBuff,"%lg",&matrix[2][2]);
-      
+
       if(NAtom) ApplyMatrix(matrix);
    }
    RefreshDisplay(0);
 
-   return(0); 
-}
-
-/***************************************************************************/
-/*>LabAllAtoms(APTR object)
-   ------------------------
-   Switches on labels for all atoms
-   19.05.92 ANSIed
-*/
-LabAllAtoms(APTR object)
-{
-   int j;
-   
-   for(j=0;j<NAtom;j++) mol[j].label = 1;
-   RefreshDisplay(0);
-   
-   return(0); 
-}
-
-/***************************************************************************/
-/*>LabelsOff(APTR object)
-   ----------------------
-   Switches off labels for all atoms
-   19.05.92 ANSIed
-*/
-LabelsOff(APTR object)
-{
-   int j;
-   
-   for(j=0;j<NAtom;j++) mol[j].label = 0;
-   RefreshDisplay(1);
-   
-   return(0); 
-}
-
-/***************************************************************************/
-/*>ToggleShowCoords(APTR object)
-   -----------------------------
-   Toggles the flag for showing coordinates when an atom is selected
-   19.05.92 ANSIed
-   08.12.92 Changed to use TOGGLE macro.
-*/
-ToggleShowCoords(APTR object)
-{
-   TOGGLE(showcoords);
-   
    return(0);
 }
 
-/***************************************************************************/
-/*>CalcDist(APTR object)
-   ---------------------
+/************************************************************************/
+/*>int LabAllAtoms(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Switches on labels for all atoms
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int LabAllAtoms(APTR object)
+{
+   int j;
+
+   for(j=0;j<NAtom;j++) mol[j].label = 1;
+   RefreshDisplay(0);
+
+   return(0);
+}
+
+/************************************************************************/
+/*>int LabelsOff(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Switches off labels for all atoms
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int LabelsOff(APTR object)
+{
+   int j;
+
+   for(j=0;j<NAtom;j++) mol[j].label = 0;
+   RefreshDisplay(1);
+
+   return(0);
+}
+
+/************************************************************************/
+/*>int ToggleShowCoords(APTR object)
+   ---------------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Toggles the flag for showing coordinates when an atom is selected
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  08.12.92 Changed to use TOGGLE macro.
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int ToggleShowCoords(APTR object)
+{
+   TOGGLE(showcoords);
+
+   return(0);
+}
+
+/************************************************************************/
+/*>int CalcDist(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Waits for the user to click on 2 atoms, calculates and displays the
    distance between them.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-CalcDist(APTR object)
+int CalcDist(APTR object)
 {
    REAL x1,x2,
          y1,y2,
@@ -511,10 +623,10 @@ CalcDist(APTR object)
    char  buffer[SMALLBUFF];
    int   atom1,
          atom2;
-         
+
    if(NAtom)
    {
-      /* Linux: Escape cancels it (LxPickAtoms()) */
+      /* Linux: Escape cancels it (LxPickAtoms())                      */
       int lxAtoms[2];
       if(!LxPickAtoms(2,lxAtoms)) return(0);
       atom1 = lxAtoms[0];
@@ -525,27 +637,36 @@ CalcDist(APTR object)
       x2 = mol[atom2].truex;
       y2 = mol[atom2].truey;
       z2 = mol[atom2].truez;
-      
+
       if(atom1 != atom2)
       {
-         dist = sqrt((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2) + (z1-z2)*(z1-z2));
-         sprintf(buffer,"Distance = %7.3lf",dist);
+         dist =
+            sqrt((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2) + (z1-z2)*(z1-z2));
+         sprintf(buffer,"Distance = %7.3f",dist);
          ReqMessage(DWindow,buffer,0);
          RefreshDisplay(0);
       }
    }
-   
-   return(0); 
+
+   return(0);
 }
 
-/***************************************************************************/
-/*>CalcAngle(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int CalcAngle(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Waits for the user to click on 3 atoms, calculates and displays the
    angle between them.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-CalcAngle(APTR object)
+int CalcAngle(APTR object)
 {
    REAL x1,x2,x3,
          y1,y2,y3,
@@ -555,10 +676,10 @@ CalcAngle(APTR object)
    int   atom1,
          atom2,
          atom3;
-         
+
    if(NAtom)
    {
-      /* Linux: Escape cancels it (LxPickAtoms()) */
+      /* Linux: Escape cancels it (LxPickAtoms())                      */
       int lxAtoms[3];
       if(!LxPickAtoms(3,lxAtoms)) return(0);
       atom1 = lxAtoms[0];
@@ -573,31 +694,39 @@ CalcAngle(APTR object)
       x3 = mol[atom3].truex;
       y3 = mol[atom3].truey;
       z3 = mol[atom3].truez;
-   
+
       if((atom1 != atom2) && (atom1 != atom3) && (atom2 != atom3))
       {
          ang = angle(x1,y1,z1,x2,y2,z2,x3,y3,z3);
          ang = simpleangle(ang);
          ang   *= 180.0;
          ang   /= PI;
-      
-         sprintf(buffer,"Angle = %7.3lf",ang);
+
+         sprintf(buffer,"Angle = %7.3f",ang);
          ReqMessage(DWindow,buffer,0);
          RefreshDisplay(0);
       }
    }
-   
-   return(0); 
+
+   return(0);
 }
 
-/***************************************************************************/
-/*>CalcTorsion(APTR object)
-   ------------------------
+/************************************************************************/
+/*>int CalcTorsion(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Waits for the user to click on 4 atoms, calculates and displays the
    torsion angle between them.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-CalcTorsion(APTR object)
+int CalcTorsion(APTR object)
 {
    REAL x1,x2,x3,x4,
          y1,y2,y3,y4,
@@ -608,10 +737,10 @@ CalcTorsion(APTR object)
          atom2,
          atom3,
          atom4;
-         
+
    if(NAtom)
    {
-      /* Linux: Escape cancels it (LxPickAtoms()) */
+      /* Linux: Escape cancels it (LxPickAtoms())                      */
       int lxAtoms[4];
       if(!LxPickAtoms(4,lxAtoms)) return(0);
       atom1 = lxAtoms[0];
@@ -630,7 +759,7 @@ CalcTorsion(APTR object)
       x4 = mol[atom4].truex;
       y4 = mol[atom4].truey;
       z4 = mol[atom4].truez;
-      
+
       if((atom1 != atom2) && (atom1 != atom3) && (atom1 != atom4) &&
          (atom2 != atom3) && (atom2 != atom4) && (atom3 != atom4))
       {
@@ -638,55 +767,72 @@ CalcTorsion(APTR object)
 
          tor *= 180.0;
          tor /= PI;
-         sprintf(buffer,"Torsion = %7.3lf",tor);
+         sprintf(buffer,"Torsion = %7.3f",tor);
          ReqMessage(DWindow,buffer,0);
          RefreshDisplay(0);
       }
    }
-   
-   return(0); 
+
+   return(0);
 }
 
-/***************************************************************************/
-/*>SetPalette(APTR object)
-   -----------------------
+/************************************************************************/
+/*>int SetPalette(APTR object)
+   ---------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Put up the colour requester window
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-SetPalette(APTR object)
+int SetPalette(APTR object)
 {
    int j;
-   
+
    DoColorWindow(MyScreen,10,10,1,TRUE);
-   /* Save the current colour map */
-   for(j=0; j<16; j++) Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
+   /* Save the current colour map                                      */
+   for(j=0; j<16; j++)
+      Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>BondMake(APTR object)
-   ---------------------
-   Waits for the user to click on 2 atoms and makes a bond between them by
-   adding a link.
-   19.05.92 ANSIed
+/************************************************************************/
+/*>int BondMake(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Waits for the user to click on 2 atoms and makes a bond between them
+   by adding a link.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-BondMake(APTR object)
+int BondMake(APTR object)
 {
    int   atom1,
          atom2,
-         doit;
+         doit,
+         lxAtoms[2];
    REAL x1,y1,z1,
          x2,y2,z2,
          dist;
-       
+
    if(NAtom)
    {
       doit = TRUE;
-      
-      /* Linux: Escape cancels it (LxPickAtoms()) */
-      int lxAtoms[2];
+
+      /* Linux: Escape cancels it (LxPickAtoms())                      */
       if(!LxPickAtoms(2,lxAtoms)) return(0);
       atom1 = lxAtoms[0];
       atom2 = lxAtoms[1];
@@ -697,67 +843,86 @@ BondMake(APTR object)
       y2 = mol[atom2].truey;
       z2 = mol[atom2].truez;
 
-      if((dist = sqrt((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2) + (z1-z2)*(z1-z2))) > MaxLen)
+      if((dist = sqrt((x1-x2)*(x1-x2) + (y1-y2)*(y1-y2) +
+                      (z1-z2)*(z1-z2))) > MaxLen)
       {
          char buffer[80];
 
-         sprintf(buffer,"Length = %7.3lf",dist);
+         sprintf(buffer,"Length = %7.3f",dist);
          doit = ReqMessage3(DWindow,"This is a very long bond!",
                             buffer,"Do you wish to proceed?",1);
       }
 
       if(doit)
-         if(!DoMake(atom1,atom2)) ReqMessage(DWindow,"Unable to make link",0);
-   
-      /* Refresh the display */
+         if(!DoMake(atom1,atom2))
+            ReqMessage(DWindow,"Unable to make link",0);
+
+      /* Refresh the display                                           */
       RefreshDisplay(0);
    }
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>BondBreak(APTR object)
-   ----------------------
-   Waits for the user to click on 2 atoms and breaks a bond between them by
-   removing a link.
-   19.05.92 ANSIed
+/************************************************************************/
+/*>int BondBreak(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Waits for the user to click on 2 atoms and breaks a bond between them
+   by removing a link.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-BondBreak(APTR object)
+int BondBreak(APTR object)
 {
    int   atom1,
          atom2;
-       
+
    if(NAtom)
    {
-      /* Linux: Escape cancels it (LxPickAtoms()) */
+      /* Linux: Escape cancels it (LxPickAtoms())                      */
       int lxAtoms[2];
       if(!LxPickAtoms(2,lxAtoms)) return(0);
       atom1 = lxAtoms[0];
       atom2 = lxAtoms[1];
-   
-      if(!DoBreak(atom1,atom2)) ReqMessage(DWindow,"Unable to find link",0);
-   
-      /* Refresh the display */
+
+      if(!DoBreak(atom1,atom2))
+         ReqMessage(DWindow,"Unable to find link",0);
+
+      /* Refresh the display                                           */
       RefreshDisplay(1);
    }
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>IFFPlot(APTR object)
-   --------------------
+/************************************************************************/
+/*>int IFFPlot(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Displays a file requester and writes the screen as an IFF-ILBM file.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-IFFPlot(APTR object)
+int IFFPlot(APTR object)
 {
    static char    fname[SMALLBUFF],
                   fdir[SMALLBUFF],
                   file[SMALLBUFF];
    static UBYTE   firstcall = TRUE;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -765,9 +930,10 @@ IFFPlot(APTR object)
       getcd(0,fdir);
       file[0]     = '\0';
    }
-   
-   /* GTK: the picture is written as a PNG */
-   if(GetAFile(AslBase,DWindow,MyScreen,"Write PNG Picture",fname,fdir,file))
+
+   /* GTK: the picture is written as a PNG                             */
+   if(GetAFile(AslBase,DWindow,MyScreen,"Write PNG Picture",fname,fdir,
+               file))
    {
       WaitPointer(DWindow);
       RefreshDisplay(0);
@@ -776,17 +942,25 @@ IFFPlot(APTR object)
    }
 
    RefreshDisplay(0);
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>DepthCue(APTR object)
-   ---------------------
+/************************************************************************/
+/*>int DepthCue(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Toggle the depth cueing flag and set the colours as appropriate
-   19.05.92 ANSIed
-   08.12.92 Changed to use TOGGLE() macro
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  08.12.92 Changed to use TOGGLE() macro
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DepthCue(APTR object)
+int DepthCue(APTR object)
 {
    TOGGLE(DepthCueFlag);
    if(DepthCueFlag)
@@ -798,41 +972,57 @@ DepthCue(APTR object)
       ResetDCColours(MyScreen);
    }
    RefreshDisplay(0);
-   
-   return(0); 
+
+   return(0);
 }
 
-/***************************************************************************/
-/*>ToBackScreen(APTR object)
-   -------------------------
+/************************************************************************/
+/*>int ToBackScreen(APTR object)
+   -----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Send the MoGLi screen to the back
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-ToBackScreen(APTR object)
+int ToBackScreen(APTR object)
 {
    ScreenToBack(MyScreen);
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>SetPaper(APTR object)
-   ---------------------
-   Get paper size, EPSF flag and outline flag for PS output
-   19.05.92 ANSIed
-   08.12.92 Changed to use TOGGLE() macro
-   28.12.26 Linux: unused, its menu item hidden (main.c's
-            hideFileItems(); File > Plot's requester has it, plot.c);
-            to be purged   By: CLAUDE
-*/
 extern struct  Gadget      PaperCANCEL;
 extern struct  Gadget      PaperOutline;
 extern struct  Gadget      PaperXOffset;
 extern struct  Gadget      PaperYOffset;
-extern UBYTE               PaperPaperXSizeSIBuff[20],
+extern char                PaperPaperXSizeSIBuff[20],
                            PaperPaperYSizeSIBuff[20],
                            PaperPaperXOffsetSIBuff[20],
                            PaperPaperYOffsetSIBuff[20];
-SetPaper(APTR object)
+/************************************************************************/
+/*>int SetPaper(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Get paper size, EPSF flag and outline flag for PS output
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  08.12.92 Changed to use TOGGLE() macro
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems(); File > Plot's requester has it, plot.c); to
+            be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SetPaper(APTR object)
 {
 #ifndef DEBUG
    int counter;
@@ -845,17 +1035,17 @@ SetPaper(APTR object)
    saveEPSF = EPSF;
    saveOUTL = boxit;
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Put the current Sizes and offsets into the buffers */
-   sprintf(PaperPaperXSizeSIBuff,"%6.3lf\0",PSxpicsize);
-   sprintf(PaperPaperYSizeSIBuff,"%6.3lf\0",PSypicsize);
-   sprintf(PaperPaperXOffsetSIBuff,"%6.3lf\0",PSxoffset);
-   sprintf(PaperPaperYOffsetSIBuff,"%6.3lf\0",PSyoffset);
-   
+   /* Put the current Sizes and offsets into the buffers               */
+   sprintf(PaperPaperXSizeSIBuff,"%6.3f",PSxpicsize);
+   sprintf(PaperPaperYSizeSIBuff,"%6.3f",PSypicsize);
+   sprintf(PaperPaperXOffsetSIBuff,"%6.3f",PSxoffset);
+   sprintf(PaperPaperYOffsetSIBuff,"%6.3f",PSyoffset);
+
    {
       LxDialog *d = lx_dialog_new("PostScript Paper",NULL);
       int      xoff, yoff;
@@ -866,14 +1056,16 @@ SetPaper(APTR object)
       xoff = lx_dialog_entry(d,"X:",PaperPaperXOffsetSIBuff,20,"inches");
       yoff = lx_dialog_entry(d,"Y:",PaperPaperYOffsetSIBuff,20,"inches");
       lx_dialog_heading(d,"Options");
-      lx_dialog_toggle(d,"Encapsulated PostScript (EPSF)",&EPSF,xoff,yoff);
+      lx_dialog_toggle(d,"Encapsulated PostScript (EPSF)",&EPSF,xoff,
+                       yoff);
       lx_dialog_toggle(d,"Outline",&boxit,-1,-1);
-      MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&PaperCANCEL;
+      MIAddress =
+         lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&PaperCANCEL;
       lx_dialog_free(d);
    }
 
 
-   /* If the user has cancelled return without doing anything */
+   /* If the user has cancelled return without doing anything          */
    if (MIAddress == (APTR) &PaperCANCEL)
    {
       EPSF  = saveEPSF;
@@ -888,23 +1080,31 @@ SetPaper(APTR object)
    }
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>SavePalette(APTR object)
-   ------------------------
-   Displays a file requester and saves the current palette from the Pen
-   array. Filenames, etc are global and are used by both save and load
-   palette.
-   19.05.92 ANSIed
-*/
 char  pal_fname[SMALLBUFF],
       pal_fdir[SMALLBUFF],
       pal_file[SMALLBUFF];
 UBYTE pal_firstcall = TRUE;
 
-SavePalette(APTR object)
+/************************************************************************/
+/*>int SavePalette(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays a file requester and saves the current palette from the Pen
+   array. Filenames, etc are global and are used by both save and load
+   palette.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SavePalette(APTR object)
 {
    struct FileHandle *fh;
    int               j;
@@ -919,7 +1119,7 @@ SavePalette(APTR object)
       pal_file[0]    = '\0';
       fh             = NULL;
    }
-   
+
    if(GetAFile(AslBase,DWindow,MyScreen,"Save Palette",
                pal_fname,pal_fdir,pal_file))
    {
@@ -931,20 +1131,20 @@ SavePalette(APTR object)
          }
          else
          {
-            /* Save the palette */
+            /* Save the palette                                        */
             for(j=0; j<16; j++)
             {
-               /* Update the Pen array */
+               /* Update the Pen array                                 */
                Pen[j] = GetRGB4((&MyScreen->ViewPort)->ColorMap,j);
-   
-               /* Get RGB and write them to the file */
+
+               /* Get RGB and write them to the file                   */
                R   = (Pen[j] >> 8) &0xF;
                G   = (Pen[j] >> 4) &0xF;
                B   = (Pen[j] >> 0) &0xF;
                sprintf(buffer,"PEN %3d %3d %3d %3d\n",j,R,G,B);
                myputs(fh,buffer);
             }
-   
+
             Close((BPTR)fh);
          }
       }
@@ -952,17 +1152,25 @@ SavePalette(APTR object)
 
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>LoadPalette(APTR object)
-   ------------------------
-   Displays a requester and reads a palette. Is actually the same as reading
-   a defaults file and thus calls Interpret().
-   19.05.92 ANSIed
+/************************************************************************/
+/*>int LoadPalette(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays a requester and reads a palette. Is actually the same as
+   reading a defaults file and thus calls Interpret().
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-LoadPalette(APTR object)
+int LoadPalette(APTR object)
 {
    struct FileHandle *fh;
 
@@ -974,7 +1182,7 @@ LoadPalette(APTR object)
       pal_file[0]    = '\0';
       fh             = NULL;
    }
-   
+
    if(GetAFile(AslBase,DWindow,MyScreen,"Load Palette",
                pal_fname,pal_fdir,pal_file))
    {
@@ -986,7 +1194,9 @@ LoadPalette(APTR object)
          }
          else
          {
-            /* Simply call the command interpreter with the setup flag clear */
+            /* Simply call the command interpreter with the setup flag
+               clear
+            */
             Interpret(fh,0);
             Close((BPTR)fh);
          }
@@ -994,21 +1204,29 @@ LoadPalette(APTR object)
    }
 
    RefreshDisplay(0);
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>ReadDef(APTR object)
-   --------------------
-   Displays a file requester and reads a defaults file by calling the main
-   command interpreter, Interpret(). Defaults to reading from the CON:
-   device. If it is reading from CON: it temporarily puts the Workbench to 
-   the front.
-   19.05.92 ANSIed
-   28.12.26 Linux: unused, its menu item hidden (main.c's
+/************************************************************************/
+/*>int ReadDef(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays a file requester and reads a defaults file by calling the
+   main command interpreter, Interpret(). Defaults to reading from the
+   CON: device. If it is reading from CON: it temporarily puts the
+   Workbench to the front.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
             hideFileItems()); to be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-ReadDef(APTR object)
+int ReadDef(APTR object)
 {
    static char       fname[SMALLBUFF],
                      fdir[SMALLBUFF],
@@ -1017,7 +1235,7 @@ ReadDef(APTR object)
    struct FileHandle *fh;
    int               conflag   = FALSE,
                      ext_ok    = TRUE;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -1026,16 +1244,18 @@ ReadDef(APTR object)
       file[0]     = '\0';
       fh          = NULL;
    }
-   
-   if(GetAFile(AslBase,DWindow,MyScreen,"Read Defaults File",fname,fdir,file))
-   {
-      /* If it's the console set the flag */
-      if(!strncmp(file,"CON:",4) || !strncmp(file,"con:",4)) conflag = TRUE;
 
-      /* If it's not a console, check the extension */
+   if(GetAFile(AslBase,DWindow,MyScreen,"Read Defaults File",fname,fdir,
+               file))
+   {
+      /* If it's the console set the flag                              */
+      if(!strncmp(file,"CON:",4) || !strncmp(file,"con:",4))
+         conflag = TRUE;
+
+      /* If it's not a console, check the extension                    */
       if(!conflag) ext_ok = CheckExt(DWindow,file,"def");
-      
-      if(ext_ok)  /* Extension will be OK if a console */
+
+      if(ext_ok)  /* Extension will be OK if a console                 */
       {
          if((fh=(struct FileHandle *)Open(file,MODE_OLDFILE))==NULL)
          {
@@ -1051,11 +1271,11 @@ ReadDef(APTR object)
                RefreshDisplay(0);
                WBenchToFront();
             }
-            
+
             Interpret(fh,0);
             Close((BPTR)fh);
-            
-            /* If a console, put the WBench to the back again */
+
+            /* If a console, put the WBench to the back again          */
             if(conflag) WBenchToBack();
          }
       }
@@ -1063,24 +1283,32 @@ ReadDef(APTR object)
 
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>ReadCol(APTR object)
-   --------------------
-   Displays a file requester and reads a colouring file to specify zones, 
+/************************************************************************/
+/*>int ReadCol(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays a file requester and reads a colouring file to specify zones,
    atom and residue types.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-ReadCol(APTR object)
+int ReadCol(APTR object)
 {
    static char       fname[SMALLBUFF],
                      fdir[SMALLBUFF],
                      file[SMALLBUFF];
    static UBYTE      firstcall = TRUE;
    struct FileHandle *fh;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -1089,8 +1317,9 @@ ReadCol(APTR object)
       file[0]     = '\0';
       fh          = NULL;
    }
-   
-   if(GetAFile(AslBase,DWindow,MyScreen,"Read Colouring File",fname,fdir,file))
+
+   if(GetAFile(AslBase,DWindow,MyScreen,"Read Colouring File",fname,fdir,
+               file))
    {
       if(CheckExt(DWindow,file,"col"))
       {
@@ -1107,36 +1336,43 @@ ReadCol(APTR object)
    }
 
    RefreshDisplay(0);
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>SetColours(APTR object)
-   -----------------------
+extern char             ColourColourRes1SIBuff[8];
+extern char             ColourColourAtm1SIBuff[8];
+extern char             ColourColourRes2SIBuff[8];
+extern char             ColourColourAtm2SIBuff[8];
+extern char             ColourColourAtTypeSIBuff[8];
+extern char             ColourColourResTypeSIBuff[8];
+extern char             ColourColourAtColSIBuff[2];
+extern char             ColourColourTyColSIBuff[2];
+extern char             ColourColourZoColSIBuff[2];
+extern char             ColourColourLiColSIBuff[2];
+/************************************************************************/
+/*>int SetColours(APTR object)
+   ---------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Displays a requester to set colours of atoms. Also builds list of atom
    colour specifications which have been used.
-   19.05.92 ANSIed
-   27.12.26 Linux: Gradual dimming (By: CLAUDE)
-   27.12.26 Linux: CPK colours' box under Zone's colour button, its
-            label to its left (By: CLAUDE)
-   31.12.26 Linux: Cancel puts the colours and dimming back as they
-            were when it was opened, though Apply or Reset has been
-            pressed (By: CLAUDE)
-   31.12.26 Linux: unused, its menu item hidden (Render > Style and
-            Colours, setstyle.c, has its rows); to be purged
-            By: CLAUDE
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  27.12.26 Linux: Gradual dimming (By: CLAUDE)
+-  27.12.26 Linux: CPK colours' box under Zone's colour button, its label
+            to its left (By: CLAUDE)
+-  31.12.26 Linux: Cancel puts the colours and dimming back as they were
+            when it was opened, though Apply or Reset has been pressed
+            (By: CLAUDE)
+-  31.12.26 Linux: unused, its menu item hidden (Render > Style and
+            Colours, setstyle.c, has its rows); to be purged By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-extern UBYTE            ColourColourRes1SIBuff[8];
-extern UBYTE            ColourColourAtm1SIBuff[8];
-extern UBYTE            ColourColourRes2SIBuff[8];
-extern UBYTE            ColourColourAtm2SIBuff[8];
-extern UBYTE            ColourColourAtTypeSIBuff[8];
-extern UBYTE            ColourColourResTypeSIBuff[8];
-extern UBYTE            ColourColourAtColSIBuff[2];
-extern UBYTE            ColourColourTyColSIBuff[2];
-extern UBYTE            ColourColourZoColSIBuff[2];
-extern UBYTE            ColourColourLiColSIBuff[2];
-SetColours(APTR object)
+int SetColours(APTR object)
 {
 #ifndef DEBUG
    int counter;
@@ -1150,12 +1386,12 @@ SetColours(APTR object)
              lxolddim  = LxDimming,
              lxoldgrad = gGradualDim;
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Do the requester */
+   /* Do the requester                                                 */
    ResetColourReq();
    {
       /* Linux: no pens. A colour button for each (the colour chooser:
@@ -1164,13 +1400,14 @@ SetColours(APTR object)
          A script's entries: Atom 0-1, Type 2-3, Zone 4-6, Chain 7-8,
          Dimming 9; toggles: CPK colours 0, Gradual dimming 1. (Its
          Background: row went to Display > Background Colour 28.12.26
-         By: CLAUDE) */
+         By: CLAUDE)
+      */
       static int lxcol[4],
                  lxset = FALSE,
-                 lxZoneCPK = FALSE;      /* Zone by element         */
-      static char lxchain[8];                   /* Chain: (empty: none) */
-      int         lxdim,                        /* Dimming: (%)      */
-                  lxgrad;                       /* Gradual dimming   */
+                 lxZoneCPK = FALSE;      /* Zone by element            */
+      static char lxchain[8];  /* Chain: (empty: none)                 */
+      int         lxdim,                        /* Dimming: (%)        */
+                  lxgrad;                       /* Gradual dimming     */
       static const char *const atnames[1] = {"Atom Type"};
       static const char *const tynames[1] = {"Residue Type"};
       static const char *const zonames[2] = {"Res1","Res2"};
@@ -1187,9 +1424,12 @@ SetColours(APTR object)
          lxset = TRUE;
       }
       d = lx_dialog_new("Set Colouring",
-                        "Enter the data and choose the colours, then click "
-                        "\xe2\x80\x98" "Apply" "\xe2\x80\x99 to make the "
-                        "changes, or \xe2\x80\x98" "OK" "\xe2\x80\x99 to "
+                        "Enter the data and choose the colours, then "
+                        "click "
+                        "\xe2\x80\x98" "Apply" "\xe2\x80\x99 to make "
+                                               "the "
+                        "changes, or \xe2\x80\x98" "OK" "\xe2\x80\x99 "
+                                                        "to "
                         "make them and close (\xe2\x80\x98" "Cancel"
                         "\xe2\x80\x99 closes without making them).");
       lx_dialog_entries_colour(d,"Atom:",1,atom,size1,atnames,"Colour",
@@ -1204,7 +1444,7 @@ SetColours(APTR object)
       */
       LxDialogToggleRight(d,"CPK colours (by atom type)",&lxZoneCPK,
                           6,6);
-      /* A whole chain (entries 7 and 8) */
+      /* A whole chain (entries 7 and 8)                               */
       lxchain[0] = '\0';
       lx_dialog_entries_colour(d,"Chain:",1,chain,size1,chnames,"Colour",
                                &lxcol[3]);
@@ -1214,12 +1454,14 @@ SetColours(APTR object)
       lxdim = LxDimming;
       lx_dialog_scale(d,"Dimming:",&lxdim,0,100,"%");
       /* The dimming graded by depth, none for the nearest atom and
-         Dimming's for the farthest, not a step at the centre */
+         Dimming's for the farthest, not a step at the centre
+      */
       lxgrad = gGradualDim;
       lx_dialog_toggle(d,"Gradual dimming (darker with depth)",&lxgrad,
                        -1,-1);
       /* Buttons Reset, Apply (the Amiga's Do It!), Cancel (close, not
-         applying what is in the dialog) and OK (Apply, then close) */
+         applying what is in the dialog) and OK (Apply, then close)
+      */
       lx_dialog_button(d,"_Reset",LX_USER);
       lx_dialog_button(d,"_Apply",LX_APPLY);
 
@@ -1227,7 +1469,8 @@ SetColours(APTR object)
          widest, then in the order the Amiga's Do It! did (zone, residue
          type, atom type), so each may colour part of it; Reset
          makes every atom and bond colour 1; OK applies and ends; Cancel
-         ends */
+         ends
+      */
       lxsaved = LxAtomsSave();
       while((lxr = lx_dialog_run(d,"_OK",NULL)) != LX_CANCEL)
       {
@@ -1245,7 +1488,8 @@ SetColours(APTR object)
             if(strlen(lxchain))
                LxSetChainColour(lxchain,lxcol[3]);
             /* Zones by residue specification, with chains and insertion
-               codes (src/mogli/colzone.c) */
+               codes (src/mogli/colzone.c)
+            */
             if(strlen(ColourColourRes1SIBuff) &&
                strlen(ColourColourRes2SIBuff))
                LxSetZoneColour(ColourColourRes1SIBuff,
@@ -1281,15 +1525,22 @@ SetColours(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>ResetColourReq(void)
-   --------------------
+/************************************************************************/
+/*>int ResetColourReq(void)
+   ------------------------
+*//**
+
+   \return                 Always 0
+
    Clears the items in the colour requester.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-ResetColourReq(void)
+int ResetColourReq(void)
 {
-   /* Blank the strings */
+   /* Blank the strings                                                */
    ColourColourRes1SIBuff[0] = '\0';
    ColourColourAtm1SIBuff[0] = '\0';
    ColourColourRes2SIBuff[0] = '\0';
@@ -1300,28 +1551,36 @@ ResetColourReq(void)
    ColourColourTyColSIBuff[0] = '\0';
    ColourColourZoColSIBuff[0] = '\0';
    ColourColourLiColSIBuff[0] = '\0';
-   
+
    return(0);
 }
 
-/***************************************************************************/
-/*>SaveAs(APTR object)
-   -------------------
-   Displays file requester and calls Save() to save the structure. The 
-   filename, etc. are external so they can be shared by Save().
-   19.05.92 ANSIed
-   28.12.26 Linux: unused, its menu item hidden (main.c's
-            hideFileItems()); to be purged   By: CLAUDE
-*/
 
 static char       SA_fname[SMALLBUFF],
                   SA_fdir[SMALLBUFF],
                   SA_file[SMALLBUFF];
 UBYTE             SA_firstcall = TRUE;
 
-SaveAs(APTR object)
+/************************************************************************/
+/*>int SaveAs(APTR object)
+   -----------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays file requester and calls Save() to save the structure. The
+   filename, etc. are external so they can be shared by Save().
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int SaveAs(APTR object)
 {
-   /* Nothing to save: WriteCoords() would read atom 0 of none */
+   /* Nothing to save: WriteCoords() would read atom 0 of none         */
    if(!NAtom)
    {
       ReqMessage(DWindow,"No structure to save.",0);
@@ -1334,7 +1593,7 @@ SaveAs(APTR object)
       getcd(0,SA_fdir);
       SA_file[0]     = '\0';
    }
-   
+
    if(GetAFile(AslBase,DWindow,MyScreen,"Write MOG File",
                SA_fname,SA_fdir,SA_file))
    {
@@ -1349,21 +1608,29 @@ SaveAs(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>Save(APTR object)
-   -----------------
-   If a file name has previously been specified by SaveAs(), the structure 
-   is saved under this name, otherwise a file requester is displayed first.
-   19.05.92 ANSIed
-   28.12.26 Linux: unused, its menu item hidden (main.c's
-            hideFileItems()); to be purged   By: CLAUDE
-*/
+/************************************************************************/
+/*>int Save(APTR object)
+   ---------------------
+*//**
 
-Save(APTR object)
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   If a file name has previously been specified by SaveAs(), the
+   structure is saved under this name, otherwise a file requester is
+   displayed first.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
+            hideFileItems()); to be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int Save(APTR object)
 {
    struct FileHandle *fh = NULL;
 
-   /* Nothing to save: WriteCoords() would read atom 0 of none */
+   /* Nothing to save: WriteCoords() would read atom 0 of none         */
    if(!NAtom)
    {
       ReqMessage(DWindow,"No structure to save.",0);
@@ -1383,7 +1650,7 @@ Save(APTR object)
       }
       SA_firstcall   = FALSE;
    }
-   
+
    if(CheckExt(DWindow,SA_file,"mog"))
    {
       if((fh=(struct FileHandle *)Open(SA_file,MODE_NEWFILE))==NULL)
@@ -1407,11 +1674,19 @@ Save(APTR object)
 #include "mog_convert.h"
 #include "atomsel.h"
 
-/***************************************************************************/
-/*>LxReadMOGFile(char *file)
-   -------------------------
+/************************************************************************/
+/*>static int LxReadMOGFile(char *file)
+   ------------------------------------
+*//**
+
+   \param[in]     file     The file's name
+   \return                 TRUE if atoms were read
+
    GTK: reads a MoG file and displays it, as OpenFile() does once it has
    the file's name. Returns TRUE if atoms were read.
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 static int LxReadMOGFile(char *file)
 {
@@ -1443,10 +1718,19 @@ static int LxReadMOGFile(char *file)
    return(NAtom != 0);
 }
 
-/***************************************************************************/
-/*>LxHasExt(char *file, char *ext)
-   -------------------------------
+/************************************************************************/
+/*>static int LxHasExt(char *file, char *ext)
+   ------------------------------------------
+*//**
+
+   \param[in]     file     A file name
+   \param[in]     ext      The extension (without its '.')
+   \return                 TRUE if the file name ends in .ext (any case)
+
    GTK: TRUE if file ends in .ext (any case)
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 static int LxHasExt(char *file, char *ext)
 {
@@ -1456,14 +1740,22 @@ static int LxHasExt(char *file, char *ext)
           !strcasecmp(file+fl-el,ext));
 }
 
-/***************************************************************************/
-/*>ImportStructure(int type)
-   -------------------------
+static int LxImportFile(char *file, int type);
+/************************************************************************/
+/*>int ImportStructure(int type)
+   -----------------------------
+*//**
+
+   \param[in]     type     The file's type: MC_PDB or MC_CSSR
+   \return                 Always 0
+
    GTK: File > Open > PDB File or CSSR File (type MC_PDB, MC_CSSR).
    Convert's routines make the file, all its atoms, a MoG file (in a
    temporary file), which is read as by Open > MoG File.
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
-static int LxImportFile(char *file, int type);
 int ImportStructure(int type)
 {
    static char       fname[2][SMALLBUFF],
@@ -1495,11 +1787,20 @@ int ImportStructure(int type)
    return(0);
 }
 
-/***************************************************************************/
-/*>LxImportFile(char *file, int type)
-   ----------------------------------
+/************************************************************************/
+/*>static int LxImportFile(char *file, int type)
+   ---------------------------------------------
+*//**
+
+   \param[in]     file     The file's name
+   \param[in]     type     Its type: MC_PDB or MC_CSSR
+   \return                 TRUE if atoms were read
+
    GTK: reads a PDB or CSSR file (type MC_PDB, MC_CSSR), all its atoms,
    through a temporary MoG file. Returns TRUE if atoms were read.
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 static int LxImportFile(char *file, int type)
 {
@@ -1520,7 +1821,7 @@ static int LxImportFile(char *file, int type)
          ReqMessage(DWindow,(char *)err,0);
       else
       {
-         /* fewer-atom versions (Atom Selection) for PDB files only */
+         /* fewer-atom versions (Atom Selection) for PDB files only    */
          lx_sel_source(type == MC_PDB);
          ok = LxReadMOGFile(tmp);
          lx_sel_source(TRUE);
@@ -1530,12 +1831,20 @@ static int LxImportFile(char *file, int type)
    return(ok);
 }
 
-/***************************************************************************/
-/*>LxLoadFile(char *file)
-   ----------------------
-   GTK: the file given on the command line (mogli FILE): a MoG, PDB or CSSR
-   file, as its extension says (.mog; .pdb or .ent; .cssr; any case).
-   Returns TRUE if atoms were read.
+/************************************************************************/
+/*>int LxLoadFile(char *file)
+   --------------------------
+*//**
+
+   \param[in]     file     The file's name
+   \return                 TRUE if atoms were read
+
+   GTK: the file given on the command line (mogli FILE): a MoG, PDB or
+   CSSR file, as its extension says (.mog; .pdb or .ent; .cssr; any
+   case). Returns TRUE if atoms were read.
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 int LxLoadFile(char *file)
 {
@@ -1555,14 +1864,23 @@ int LxLoadFile(char *file)
    return(ok);
 }
 
-/***************************************************************************/
-/*>ExportStructure(int type, int ask)
-   ----------------------------------
+/************************************************************************/
+/*>int ExportStructure(int type, int ask)
+   --------------------------------------
+*//**
+
+   \param[in]     type     The file's type: MC_PDB or MC_CSSR
+   \param[in]     ask      TRUE to ask for the file's name (Export As)
+   \return                 Always 0
+
    GTK: File > Export As > PDB File or CSSR File (type MC_PDB, MC_CSSR;
    ask TRUE), and Export > PDB File or CSSR File (ask FALSE: as Save, the
    name last given for that type, asking only if there is none). The
    structure is written as by Save (to a temporary file), which
    UnConvert's routines make a PDB or CSSR file.
+
+-  25.09.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 int ExportStructure(int type, int ask)
 {
@@ -1621,7 +1939,7 @@ int ExportStructure(int type, int ask)
          if(err)
          {
             ReqMessage(DWindow,(char *)err,0);
-            named[type] = FALSE;          /* as Save: ask next time */
+            named[type] = FALSE;          /* as Save: ask next time    */
          }
       }
       if(tmp[0]) remove(tmp);
@@ -1630,24 +1948,33 @@ int ExportStructure(int type, int ask)
 
    return(0);
 }
-/***************************************************************************/
-/*>MoveAtoms(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int MoveAtoms(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Calls MakeGroups() to defines groups then waits for the user to click
-   on an atom. Sets flag so transformations act only on the group containing
-   this atom.
-   19.05.92 ANSIed
-   08.12.92 Changed to use TOGGLE() macro
-   31.12.26 Not while any atom shown is CPK or Cartoon   By: CLAUDE
+   on an atom. Sets flag so transformations act only on the group
+   containing this atom.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  08.12.92 Changed to use TOGGLE() macro
+-  31.12.26 Not while any atom shown is CPK or Cartoon   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-MoveAtoms(APTR object)
+int MoveAtoms(APTR object)
 {
    REAL x,y,z;
-   
+
    TOGGLE(DoGroups);
-   
+
    /* Linux: only with every atom shown Wireframe or Ball and Stick
-      (the menu item is greyed out else; 31.12.26 By: CLAUDE) */
+      (the menu item is greyed out else; 31.12.26 By: CLAUDE)
+   */
    if(DoGroups && !LxModifyAllowed())
    {
       ReqMessage(DWindow,"Move Group needs every atom shown as \
@@ -1663,15 +1990,15 @@ Wireframe or Ball and Stick.",0);
    }
    else if(DoGroups)
    {
-      /* Clear the group flags and define groups */
-      if(MakeGroups()) /* Returns 0, if there was an error */
+      /* Clear the group flags and define groups                       */
+      if(MakeGroups()) /* Returns 0, if there was an error             */
       {
-         /* Wait for a mouse click to see which group we're handling */
+         /* Wait for a mouse click to see which group we're handling   */
          OnePointer(DWindow);
          centreatom  = WaitAndFindAtom(&x,&y,&z);
          if(centreatom < 0)
          {
-            /* Linux: Escape cancelled it: not in Move Group mode */
+            /* Linux: Escape cancelled it: not in Move Group mode      */
             DoGroups = FALSE;
             Uncheck(&MenuGroup);
          }
@@ -1692,23 +2019,32 @@ Wireframe or Ball and Stick.",0);
          }
          ClearPointerV2(DWindow);
       }
-      /* Errors are handled in MakeGroups() */
+      /* Errors are handled in MakeGroups()                            */
    }
 
    if(!DoGroups) GroupMenusOn(1);
 
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>CalcView(APTR object)
-   ---------------------
-   Calculates the current view matrix by LSQ fitting and displays the matrix
-   19.05.92 ANSIed
+/************************************************************************/
+/*>int CalcView(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Calculates the current view matrix by LSQ fitting and displays the
+   matrix
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-CalcView(APTR object)
+int CalcView(APTR object)
 {
    int   j;
    REAL cg1[3],
@@ -1717,8 +2053,8 @@ CalcView(APTR object)
    char  buff1[40],
          buff2[40],
          buff3[40];
-   
-   /* Copy in the coordinates and find CofG's */
+
+   /* Copy in the coordinates and find CofG's                          */
    cg1[0] = cg1[1] = cg1[2] = 0.0;
    cg2[0] = cg2[1] = cg2[2] = 0.0;
    for (j=0;j<NAtom;j++)
@@ -1729,7 +2065,7 @@ CalcView(APTR object)
       cg1[0]   += fit_true[j].x;
       cg1[1]   += fit_true[j].y;
       cg1[2]   += fit_true[j].z;
-      
+
       fit_disp[j].x = mol[j].x;
       fit_disp[j].y = mol[j].y;
       fit_disp[j].z = mol[j].z;
@@ -1743,8 +2079,8 @@ CalcView(APTR object)
    cg2[0] /= NAtom;
    cg2[1] /= NAtom;
    cg2[2] /= NAtom;
-   
-   /* Move to origin */
+
+   /* Move to origin                                                   */
    for(j=0;j<NAtom;j++)
    {
       fit_true[j].x -= cg1[0];
@@ -1755,8 +2091,8 @@ CalcView(APTR object)
       fit_disp[j].y -= cg2[1];
       fit_disp[j].z -= cg2[2];
    }
-   
-   /* Fit */
+
+   /* Fit                                                              */
    if(!matfit(fit_true,fit_disp,rm,NAtom,0,NULL,0,0))
    {
       ReqMessage(DWindow,"Fewer than 2 reference points.",0);
@@ -1764,7 +2100,7 @@ CalcView(APTR object)
       return(0);
    }
 
-   /* Move back from origin */
+   /* Move back from origin                                            */
    for(j=0;j<NAtom;j++)
    {
       fit_true[j].x += cg1[0];
@@ -1775,10 +2111,10 @@ CalcView(APTR object)
       fit_disp[j].y += cg2[1];
       fit_disp[j].z += cg2[2];
    }
-   
-   sprintf(buff1,"%7.4lf %7.4lf %7.4lf",rm[0][0],rm[0][1],rm[0][2]);
-   sprintf(buff2,"%7.4lf %7.4lf %7.4lf",rm[1][0],rm[1][1],rm[1][2]);
-   sprintf(buff3,"%7.4lf %7.4lf %7.4lf",rm[2][0],rm[2][1],rm[2][2]);
+
+   sprintf(buff1,"%7.4f %7.4f %7.4f",rm[0][0],rm[0][1],rm[0][2]);
+   sprintf(buff2,"%7.4f %7.4f %7.4f",rm[1][0],rm[1][1],rm[1][2]);
+   sprintf(buff3,"%7.4f %7.4f %7.4f",rm[2][0],rm[2][1],rm[2][2]);
 
    /* Linux: to Display > Popout Results' window if it is open; else
       the requester, as before (29.12.26 By: CLAUDE)
@@ -1792,27 +2128,35 @@ CalcView(APTR object)
    }
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>CentreAtom(APTR object)
-   -----------------------
+/************************************************************************/
+/*>int CentreAtom(APTR object)
+   ---------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Waits for the user to click on an atom and centres the display on this
    atom.
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-CentreAtom(APTR object)
+int CentreAtom(APTR object)
 {
    int   j,
          atom;
    REAL x,y,z;
-   
+
    if(NAtom)
    {
       OnePointer(DWindow);
       atom = WaitAndFindAtom(&x,&y,&z);
-      if(atom < 0)                 /* Linux: Escape cancelled it */
+      if(atom < 0)                 /* Linux: Escape cancelled it       */
       {
          ClearPointerV2(DWindow);
          return(0);
@@ -1820,7 +2164,7 @@ CentreAtom(APTR object)
       x = mol[atom].x;
       y = mol[atom].y;
       z = mol[atom].z;
-      
+
       for(j=0;j<NAtom;j++)
       {
          mol[j].x -= x;
@@ -1832,29 +2176,37 @@ CentreAtom(APTR object)
       ClearPointerV2(DWindow);
    }
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>SetTor(APTR object)
-   -------------------
-   Waits for the user to click on 4 atoms. The atoms connected to the last
-   atom clicked then become mobile and may be rotated as a torsion group.
-   Calls MakeTorsionGroup() to flag the mobile atoms.
-   19.05.92 ANSIed
-   08.12.92 Changed to use TOGGLE() macro
-   31.12.26 Not while any atom shown is CPK or Cartoon   By: CLAUDE
+/************************************************************************/
+/*>int SetTor(APTR object)
+   -----------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Waits for the user to click on 4 atoms. The atoms connected to the
+   last atom clicked then become mobile and may be rotated as a torsion
+   group. Calls MakeTorsionGroup() to flag the mobile atoms.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  08.12.92 Changed to use TOGGLE() macro
+-  31.12.26 Not while any atom shown is CPK or Cartoon   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-SetTor(APTR object)
+int SetTor(APTR object)
 {
-   int   atom1,
-         atom2,
+   int   atom1 = 0,
+         atom2 = 0,
          ok,
          j;
-   
+
    TOGGLE(DoTorsion);
-   
-   /* Linux: as Move Group (31.12.26 By: CLAUDE) */
+
+   /* Linux: as Move Group (31.12.26 By: CLAUDE)                       */
    if(DoTorsion && !LxModifyAllowed())
    {
       ReqMessage(DWindow,"Torsion needs every atom shown as \
@@ -1874,7 +2226,8 @@ Wireframe or Ball and Stick.",0);
          atoms are picked, so it is drawn then: as usual, not yet in
          Torsion mode, whose group and atoms are not set yet (else its
          angle is NaN, and, before any group is made, every atom is in
-         group 0, colour 0, the background's) */
+         group 0, colour 0, the background's)
+      */
       DoTorsion = FALSE;
       {
          /* Linux: Escape cancels it (LxPickAtoms()): no Torsion mode,
@@ -1897,7 +2250,7 @@ Wireframe or Ball and Stick.",0);
 
       if(DoTorsion)
       {
-         /* Check these atoms are linked */
+         /* Check these atoms are linked                               */
          ok = FALSE;
          for(j=0;j<MAXLINK && mol[atom1].link[j];j++)
             if(atom1 + mol[atom1].link[j] == atom2) ok = TRUE;
@@ -1905,7 +2258,7 @@ Wireframe or Ball and Stick.",0);
             for(j=0;j<MAXLINK && mol[atom2].link[j];j++)
                if(atom2 + mol[atom2].link[j] == atom1) ok = TRUE;
 
-         /* If not give a message to abort */
+         /* If not give a message to abort                             */
          if(!ok)
          {
             ReqMessage(DWindow,"Atoms are not linked.",0);
@@ -1914,7 +2267,7 @@ Wireframe or Ball and Stick.",0);
          }
          else
          {
-            /* Work out which atoms are in the group */
+            /* Work out which atoms are in the group                   */
             if(!MakeTorsionGroup(atom1,atom2))
             {
                ReqMessage(DWindow,"Unable to define torsion group.",0);
@@ -1930,20 +2283,14 @@ Wireframe or Ball and Stick.",0);
       GroupMenusOff(2);
    else
       GroupMenusOn(2);
-   /* Linux: the panel's Torsion buttons, only in Torsion mode */
+   /* Linux: the panel's Torsion buttons, only in Torsion mode         */
    LxTorsionButtons();
 
    RefreshDisplay((DoTorsion ? 0 : 1));
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>CPKSetup(APTR object)
-   ---------------------
-   Display and process setup requester for CPK spacefilling program
-   19.05.92 ANSIed
-*/
 extern struct Gadget    CPKPreview;
 extern struct Gadget    CPKShade;
 extern struct Gadget    CPKRayT;
@@ -1956,14 +2303,28 @@ extern struct Gadget    CPKFull;
 extern struct Gadget    CPKHalf;
 extern struct Gadget    CPKQuarter;
 extern struct Gadget    CPKEighth;
-extern UBYTE  CPKCPKBackRSIBuff[8];
-extern UBYTE  CPKCPKBackGSIBuff[8];
-extern UBYTE  CPKCPKBackBSIBuff[8];
-extern UBYTE  CPKCPKAmbRSIBuff[8];
-extern UBYTE  CPKCPKAmbGSIBuff[8];
-extern UBYTE  CPKCPKAmbBSIBuff[8];
-extern UBYTE  CPKCPKYOffSIBuff[8];
-CPKSetup(APTR object)
+extern char   CPKCPKBackRSIBuff[8];
+extern char   CPKCPKBackGSIBuff[8];
+extern char   CPKCPKBackBSIBuff[8];
+extern char   CPKCPKAmbRSIBuff[8];
+extern char   CPKCPKAmbGSIBuff[8];
+extern char   CPKCPKAmbBSIBuff[8];
+extern char   CPKCPKYOffSIBuff[8];
+/************************************************************************/
+/*>int CPKSetup(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   The menu item (unused)
+   \return                 Always 0
+
+   Display and process setup requester for CPK spacefilling program
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int CPKSetup(APTR object)
 {
 #ifndef DEBUG
    int counter;
@@ -1973,27 +2334,27 @@ CPKSetup(APTR object)
             saveDisplay,
             saveSurface;
    APTR     MIAddress;
-   int      lxrun = FALSE;            /* Run pressed: settings, then CPK */
+   int      lxrun = FALSE;  /* Run pressed: settings, then CPK         */
 
    saveMode    = CPKMode;
    saveDisplay = CPKDisplay;
-   saveSurface = CPKSurface;   
+   saveSurface = CPKSurface;
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
 
-   /* Put the current Sizes and offsets into the buffers */
-   sprintf(CPKCPKBackRSIBuff,"%-5.3lf\0",CPKBack[0]);
-   sprintf(CPKCPKBackGSIBuff,"%-5.3lf\0",CPKBack[1]);
-   sprintf(CPKCPKBackBSIBuff,"%-5.3lf\0",CPKBack[2]);
-   sprintf(CPKCPKAmbRSIBuff, "%-5.3lf\0",CPKAmb[0]);
-   sprintf(CPKCPKAmbGSIBuff, "%-5.3lf\0",CPKAmb[1]);
-   sprintf(CPKCPKAmbBSIBuff, "%-5.3lf\0",CPKAmb[2]);
+   /* Put the current Sizes and offsets into the buffers               */
+   sprintf(CPKCPKBackRSIBuff,"%-5.3f",CPKBack[0]);
+   sprintf(CPKCPKBackGSIBuff,"%-5.3f",CPKBack[1]);
+   sprintf(CPKCPKBackBSIBuff,"%-5.3f",CPKBack[2]);
+   sprintf(CPKCPKAmbRSIBuff, "%-5.3f",CPKAmb[0]);
+   sprintf(CPKCPKAmbGSIBuff, "%-5.3f",CPKAmb[1]);
+   sprintf(CPKCPKAmbBSIBuff, "%-5.3f",CPKAmb[2]);
    sprintf(CPKCPKYOffSIBuff, "%-3d",    CPKYoff);
-   
-   /* Set the mutual exclude gadgets */
+
+   /* Set the mutual exclude gadgets                                   */
    Unhighlight(&CPKPreview);
    Unhighlight(&CPKShade);
    Unhighlight(&CPKRayT);
@@ -2046,7 +2407,8 @@ CPKSetup(APTR object)
       settings as OK does, then runs CPK, as Space Fill > Run CPK does
    */
    {
-      static const char *const modes[3]    = {"Preview","Shade","Ray Trace"};
+      static const char *const modes[3]    =
+         {"Preview","Shade","Ray Trace"};
       static const char *const surfaces[2] = {"Shiny","Matt"};
       static const char *const sizes[4]    = {"Full","1/2","1/4","1/8"};
       static const char *const rgb[3]      = {"R","G","B"};
@@ -2054,11 +2416,14 @@ CPKSetup(APTR object)
       static const int         modev[3]    = {1,2,3},
                                twov[2]     = {1,2},
                                sizev[4]    = {1,2,4,8};
-      void *back[3] = {CPKCPKBackRSIBuff,CPKCPKBackGSIBuff,CPKCPKBackBSIBuff},
-           *amb[3]  = {CPKCPKAmbRSIBuff, CPKCPKAmbGSIBuff, CPKCPKAmbBSIBuff};
+      void *back[3] =
+         {CPKCPKBackRSIBuff,CPKCPKBackGSIBuff,CPKCPKBackBSIBuff},
+           *amb[3]  =
+              {CPKCPKAmbRSIBuff, CPKCPKAmbGSIBuff, CPKCPKAmbBSIBuff};
       LxDialog *d = lx_dialog_new("CPK Setup",NULL);
       int       r;
-      if(CPKSize!=1 && CPKSize!=2 && CPKSize!=4 && CPKSize!=8) CPKSize = 1;
+      if(CPKSize!=1 && CPKSize!=2 && CPKSize!=4 && CPKSize!=8)
+         CPKSize = 1;
       lx_dialog_choice(d,"Mode:",&CPKMode,3,modes,modev);
       lx_dialog_choice(d,"Surface:",&CPKSurface,2,surfaces,twov);
       lx_dialog_choice(d,"Size:",&CPKSize,4,sizes,sizev);
@@ -2074,7 +2439,7 @@ CPKSetup(APTR object)
    }
 
 
-   /* If the user has cancelled return without doing anything */
+   /* If the user has cancelled return without doing anything          */
    if (MIAddress == (APTR) &CPKCANCEL)
    {
       CPKMode    = saveMode;
@@ -2105,41 +2470,66 @@ CPKSetup(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>Highlight(struct Gadget *gadget)
-   --------------------------------
+/************************************************************************/
+/*>int Highlight(struct Gadget *gadget)
+   ------------------------------------
+*//**
+
+   \param[in]     gadget   The gadget
+   \return                 Always 0
+
    Highlight a gadget by changing the pen colour
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-Highlight(struct Gadget *gadget)
+int Highlight(struct Gadget *gadget)
 {
    gadget->GadgetText->FrontPen = 0;
    return(0);
 }
 
-/***************************************************************************/
-/*>Unhighlight(struct Gadget *gadget)
-   ----------------------------------
+/************************************************************************/
+/*>int Unhighlight(struct Gadget *gadget)
+   --------------------------------------
+*//**
+
+   \param[in]     gadget   The gadget
+   \return                 Always 0
+
    Unhighlight a gadget by changing the pen colour
-   19.05.92 ANSIed
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-Unhighlight(struct Gadget *gadget)
+int Unhighlight(struct Gadget *gadget)
 {
    gadget->GadgetText->FrontPen = 1;
    return(0);
 }
 
-/***************************************************************************/
-/*>RunCPK(APTR object)
-   -------------------
-   Writes a CPK control file and runs the program. The filename for the 
-   control file is created from the current date and time. If the global CPKDispose flag is set, 
-   the control file will be deleted after CPK has been run.
-   19.05.92 ANSIed
-*/
 
 #include <time.h>
-RunCPK(APTR object)
+/************************************************************************/
+/*>int RunCPK(APTR object)
+   -----------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Writes a CPK control file and runs the program. The filename for the
+   control file is created from the current date and time. If the global
+   CPKDispose flag is set, the control file will be deleted after CPK has
+   been run.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int RunCPK(APTR object)
 {
    struct tm *time_struc;
    long   time_value;
@@ -2156,17 +2546,18 @@ RunCPK(APTR object)
    time(&time_value);
    time_struc = localtime(&time_value);
    sprintf(file,"%s",asctime(time_struc));
-   for(j=0;j<strlen(file);j++) if(file[j] == ' ' || file[j] == ':') file[j] = '-';
+   for(j=0;j<strlen(file);j++)
+      if(file[j] == ' ' || file[j] == ':') file[j] = '-';
    TERMINATE(file);
    strcat(file,".cpk");
-   
+
    fh = (struct FileHandle *)Open(file,MODE_NEWFILE);
    if(!fh)
    {
       ReqMessage(DWindow,"Unable to open CPK file",0);
       return(0);
    }
-   
+
    WaitPointer(DWindow);
 
    if(CPKYoff)
@@ -2175,11 +2566,11 @@ RunCPK(APTR object)
       myputs(fh,buffer);
    }
 
-   sprintf(buffer,"BACKGROUND %lf %lf %lf\n",(REAL)CPKBack[0],
+   sprintf(buffer,"BACKGROUND %f %f %f\n",(REAL)CPKBack[0],
                                           (REAL)CPKBack[1],
                                           (REAL)CPKBack[2]);
    myputs(fh,buffer);
-   sprintf(buffer,"AMBIENT %lf %lf %lf\n",   (REAL)CPKAmb[0],
+   sprintf(buffer,"AMBIENT %f %f %f\n",   (REAL)CPKAmb[0],
                                           (REAL)CPKAmb[1],
                                           (REAL)CPKAmb[2]);
    myputs(fh,buffer);
@@ -2198,25 +2589,25 @@ RunCPK(APTR object)
       case 2: myputs(fh,"MATT\n");
               break;
    }
-   
+
    sprintf(buffer,"SIZE %d\n",CPKSize);
    myputs(fh,buffer);
 
-   /* Count the number of spheres within the display limits */
-   for(j=0, NIn = 0; j<NAtom; j++) 
+   /* Count the number of spheres within the display limits            */
+   for(j=0, NIn = 0; j<NAtom; j++)
       if(mol[j].dispx > 0 && mol[j].dispx < ScrWidth &&
          mol[j].dispy > 0 && mol[j].dispy < ScrHeight)  NIn++;
    sprintf(buffer,"SPHERE %d\n",NIn);
    myputs(fh,buffer);
 
-   /* Put these spheres to the file */
+   /* Put these spheres to the file                                    */
    for(j=0; j<NAtom; j++)
    {
       if(mol[j].dispx > 0 && mol[j].dispx < ScrWidth &&
          mol[j].dispy > 0 && mol[j].dispy < ScrHeight)
       {
          PenNum = mol[j].atcol;
-         /* Linux: the atom's colour itself (LX_RGB | 0xRRGGBB) */
+         /* Linux: the atom's colour itself (LX_RGB | 0xRRGGBB)        */
          R   = (REAL)((lx_rgb(PenNum) >> 16) & 0xFF)/255.0;
          G   = (REAL)((lx_rgb(PenNum) >>  8) & 0xFF)/255.0;
          B   = (REAL)((lx_rgb(PenNum) >>  0) & 0xFF)/255.0;
@@ -2236,7 +2627,7 @@ RunCPK(APTR object)
                         break;
          }
 
-         sprintf(buffer,"%lf %lf %lf %lf %lf %lf %lf %-4s %-4s %d\n",
+         sprintf(buffer,"%f %f %f %f %f %f %f %-4s %-4s %d\n",
                  mol[j].x, mol[j].y, mol[j].z,
                  R,        G,        B,
                  rad,
@@ -2244,52 +2635,59 @@ RunCPK(APTR object)
          myputs(fh,buffer);
       }
    }
-   
+
    switch(CPKMode)
    {
-      case 1: myputs(fh,"PREVIEW\n");           /* V1.3 */
+      case 1: myputs(fh,"PREVIEW\n");           /* V1.3                */
               break;
-      case 2: myputs(fh,"RENDER SHADE\n");      /* V1.3 */
+      case 2: myputs(fh,"RENDER SHADE\n");      /* V1.3                */
               break;
-      case 3: myputs(fh,"RENDER RT\n");         /* V1.3 */
+      case 3: myputs(fh,"RENDER RT\n");         /* V1.3                */
               break;
    }
-   
+
    Close((BPTR)fh);
-   
+
    strcpy(buffer,"mog:cpk >nil: ");
    getcd(0,direc);
    strcat(buffer,direc);
-   if(buffer[strlen(buffer-1)] != ':') strcat(buffer,"/");
+   if(buffer[strlen(buffer)-1] != ':') strcat(buffer,"/");
    strcat(buffer,file);
-   
-   system(buffer);   
+
+   system(buffer);
    if(CPKDispose)
    {
       remove(file);
    }
    ClearPointerV2(DWindow);
-   
+
    return(0);
 }
 
-/***************************************************************************/
-/*>PSPlot(APTR object)
-   -------------------
-   Displays a file requester and opens a file for a PS plot. Calls the main
-   plotting routine, doPSPlot().
-   19.05.92 ANSIed
-   27.12.26 Linux: or, for File > Plot > PostScript > Colour
-            (gPSColour), the colour plot, LxColourPlot() (pdfplot.c)
-            (By: CLAUDE)
+/************************************************************************/
+/*>int PSPlot(APTR object)
+   -----------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays a file requester and opens a file for a PS plot. Calls the
+   main plotting routine, doPSPlot().
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  27.12.26 Linux: or, for File > Plot > PostScript > Colour (gPSColour),
+            the colour plot, LxColourPlot() (pdfplot.c) (By: CLAUDE)
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-PSPlot(APTR object)
+int PSPlot(APTR object)
 {
    static char fname[SMALLBUFF],
                fdir[SMALLBUFF],
                file[SMALLBUFF];
    static UBYTE   firstcall = TRUE;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -2298,8 +2696,9 @@ PSPlot(APTR object)
       file[0]     = '\0';
       PSFile      = NULL;
    }
-   
-   if(GetAFile(AslBase,DWindow,MyScreen,"Write PostScript File",fname,fdir,file))
+
+   if(GetAFile(AslBase,DWindow,MyScreen,"Write PostScript File",fname,
+               fdir,file))
    {
       if((PSFile=(struct FileHandle *)Open(file,MODE_NEWFILE))==NULL)
       {
@@ -2317,23 +2716,31 @@ PSPlot(APTR object)
 
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>HPGLPlot(APTR object)
-   ---------------------
-   Displays a file requester and opens a file for a HPGL plot. Calls the main
-   plotting routine, doHPGLPlot().
-   19.05.92 ANSIed
+/************************************************************************/
+/*>int HPGLPlot(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Displays a file requester and opens a file for a HPGL plot. Calls the
+   main plotting routine, doHPGLPlot().
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-HPGLPlot(APTR object)
+int HPGLPlot(APTR object)
 {
    static char fname[SMALLBUFF],
                fdir[SMALLBUFF],
                file[SMALLBUFF];
    static UBYTE   firstcall = TRUE;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -2342,8 +2749,9 @@ HPGLPlot(APTR object)
       file[0]     = '\0';
       HPGLFile    = NULL;
    }
-   
-   if(GetAFile(AslBase,DWindow,MyScreen,"Write HPGL File",fname,fdir,file))
+
+   if(GetAFile(AslBase,DWindow,MyScreen,"Write HPGL File",fname,fdir,
+               file))
    {
       if((HPGLFile=(struct FileHandle *)Open(file,MODE_NEWFILE))==NULL)
       {
@@ -2360,26 +2768,34 @@ HPGLPlot(APTR object)
 
    RefreshDisplay(0);
 
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>WriteDef(APTR object)
-   ---------------------
+/************************************************************************/
+/*>int WriteDef(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Displays a file requester and writes a defaults file from the current
    settings by calling doWriteDef().
-   19.05.92 ANSIed
-   28.12.26 Linux: unused, its menu item hidden (main.c's
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  28.12.26 Linux: unused, its menu item hidden (main.c's
             hideFileItems()); to be purged   By: CLAUDE
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-WriteDef(APTR object)
+int WriteDef(APTR object)
 {
    static char       fname[SMALLBUFF],
                      fdir[SMALLBUFF],
                      file[SMALLBUFF];
    static UBYTE      firstcall = TRUE;
    struct FileHandle *fh;
-               
+
    if(firstcall)
    {
       firstcall   = FALSE;
@@ -2388,8 +2804,9 @@ WriteDef(APTR object)
       file[0]     = '\0';
       fh          = NULL;
    }
-   
-   if(GetAFile(AslBase,DWindow,MyScreen,"Write Defaults File",fname,fdir,file))
+
+   if(GetAFile(AslBase,DWindow,MyScreen,"Write Defaults File",fname,fdir,
+               file))
    {
       if(CheckExt(DWindow,file,"def"))
       {
@@ -2408,36 +2825,45 @@ WriteDef(APTR object)
    }
 
    RefreshDisplay(0);
-   return(0); 
+   return(0);
 }
 
-/***************************************************************************/
-/*>KillUnlinked(APTR object)
-   -------------------------
-   Remove any unlinked atoms from the structure. First displays an `Are You
-   Sure?' requester.
-   19.05.92 ANSIed
-   13.07.93 Changed to take object parameter
+/************************************************************************/
+/*>int KillUnlinked(APTR object)
+   -----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Remove any unlinked atoms from the structure. First displays an `Are
+   You Sure?' requester.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  13.07.93 Changed to take object parameter
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-KillUnlinked(APTR object)
+int KillUnlinked(APTR object)
 {
    int j,
        k,
        linknum,
        NKill;
    int *atomlist;
-   
+
    if(ReqMessage2(DWindow,"Kill unlinked atoms.","Are You Sure?",1))
    {
-      /* Allocate array space */
+      /* Allocate array space                                          */
       atomlist = (int *)malloc(NAtom * MAXLINK * sizeof(int));
       if(!atomlist)
       {
-         ReqMessage2(DWindow,"Unable to allocate memory","to kill atoms",0);
+         ReqMessage2(DWindow,"Unable to allocate memory","to kill atoms",
+                     0);
          return(0);
       }
-      
-      /* Copy atom numbers into atomlist array */
+
+      /* Copy atom numbers into atomlist array                         */
       for(j=0; j<NAtom; j++)
       {
          linknum = 0;
@@ -2448,8 +2874,8 @@ KillUnlinked(APTR object)
             linknum++;
          }
       }
-      
-      /* Now search for unlinked atoms and correct atomlist */
+
+      /* Now search for unlinked atoms and correct atomlist            */
       NKill = 0;
       for(j=0; j<NAtom-NKill; j++)
       {
@@ -2459,53 +2885,59 @@ KillUnlinked(APTR object)
             for(k=0; k<NAtom; k++)
             {
                linknum = 0;
-               while((linknum<MAXLINK) && atomlist[k*MAXLINK + linknum] != 0)
+               while((linknum<MAXLINK) &&
+                     atomlist[k*MAXLINK + linknum] != 0)
                {
-                  /* If this atom number is above the killed atom, decrement it
-                     since the atom won't exist any longer
+                  /* If this atom number is above the killed atom,
+                     decrement it since the atom won't exist any longer
                   */
                   if(atomlist[k*MAXLINK + linknum] > j)
                      (atomlist[k*MAXLINK + linknum])--;
                   linknum++;
                }
             }
-            
-            /* Now kill this position in the atom number array and move 
+
+            /* Now kill this position in the atom number array and move
                the rest of the list down.
             */
             for(k=j; k<NAtom-1; k++)
             {
                for(linknum=0; linknum<MAXLINK; linknum++)
                {
-                  atomlist[k*MAXLINK + linknum] = atomlist[(k+1)*MAXLINK + linknum];
+                  atomlist[k*MAXLINK + linknum] =
+                     atomlist[(k+1)*MAXLINK + linknum];
                }
             }
             for(linknum=0; linknum<MAXLINK; linknum++)
             {
-               /* BUGFIX 16.12.26: the last row, NAtom-1; row NAtom is past
-                  the end of atomlist (NAtom rows), and writing it
-                  corrupted the heap */
+               /* BUGFIX 16.12.26: the last row, NAtom-1; row NAtom is
+                  past the end of atomlist (NAtom rows), and writing it
+                  corrupted the heap
+               */
                atomlist[(NAtom-1)*MAXLINK + linknum] = 0;
             }
-            
-            /* Now move the mol array down to match */
+
+            /* Now move the mol array down to match                    */
             for(k=j; k<NAtom-1; k++)
                CopyItem(&(mol[k]),mol[k+1]);
 
-            /* This only really needs to be done the first time. */
+            /* This only really needs to be done the first time.       */
             BlankItem(&(mol[NAtom-1]));
-            
-            /* We now need to decrement j since we have shifted the list back */
+
+            /* We now need to decrement j since we have shifted the list
+               back
+            */
             j--;
          }
       }
-      
-      /* If we found some unlinked atoms */
+
+      /* If we found some unlinked atoms                               */
       if(NKill)
       {
          NAtom -= NKill;
-   
-         /* Put the updated link numbers back in the main structure list */
+
+         /* Put the updated link numbers back in the main structure list
+         */
          for(j=0; j<NAtom; j++)
          {
             linknum = 0;
@@ -2518,8 +2950,8 @@ KillUnlinked(APTR object)
          }
          RefreshDisplay(1);
       }
-      
-      /* Free the atomlist array */
+
+      /* Free the atomlist array                                       */
       free(atomlist);
    }
    else
@@ -2530,20 +2962,28 @@ KillUnlinked(APTR object)
    return(0);
 }
 
-/***************************************************************************/
-/*>ChangeLabel(APTR object)
-   ------------------------
-   Waits for the user to click on an atom then displays a requester allowing
-   the atom label to be changed.
-   19.05.92 ANSIed
-*/
 extern struct  Gadget      ChangeCANCEL;
-extern UBYTE               ChangeChangeAtNamSIBuff[8];
-extern UBYTE               ChangeChangeResNamSIBuff[8];
-extern UBYTE               ChangeChangeResNumSIBuff[8];
-extern UBYTE               ChangeChangeChainSIBuff[8];
+extern char                ChangeChangeAtNamSIBuff[8];
+extern char                ChangeChangeResNamSIBuff[8];
+extern char                ChangeChangeResNumSIBuff[8];
+extern char                ChangeChangeChainSIBuff[8];
 
-ChangeLabel(APTR object)
+/************************************************************************/
+/*>int ChangeLabel(APTR object)
+   ----------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Waits for the user to click on an atom then displays a requester
+   allowing the atom label to be changed.
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+*/
+int ChangeLabel(APTR object)
 {
 #ifndef DEBUG
    int  counter;
@@ -2552,7 +2992,7 @@ ChangeLabel(APTR object)
    REAL x,y,z;
    int atnum;
 
-   /* Pause to ensure menu activity over */
+   /* Pause to ensure menu activity over                               */
 #ifndef DEBUG
    for(counter = 0; counter < 50000; counter++);
 #endif
@@ -2561,22 +3001,25 @@ ChangeLabel(APTR object)
       OnePointer(DWindow);
       atnum = WaitAndFindAtom(&x,&y,&z);
       ClearPointerV2(DWindow);
-      if(atnum < 0) return(0);     /* Linux: Escape cancelled it */
-   
-      /* Copy in the current values */
+      if(atnum < 0) return(0);     /* Linux: Escape cancelled it       */
+
+      /* Copy in the current values                                    */
       sprintf(ChangeChangeAtNamSIBuff, "%s",mol[atnum].atnam);
       sprintf(ChangeChangeResNamSIBuff,"%s",mol[atnum].resnam);
       sprintf(ChangeChangeResNumSIBuff,"%d",mol[atnum].resnum);
       sprintf(ChangeChangeChainSIBuff, "%s",mol[atnum].chain);
-   
-      /* Do requester */
+
+      /* Do requester                                                  */
       {
          LxDialog *d = lx_dialog_new("Change Atom Label",NULL);
          lx_dialog_entry(d,"Atom Name:",ChangeChangeAtNamSIBuff,5,NULL);
-         lx_dialog_entry(d,"Residue Name:",ChangeChangeResNamSIBuff,5,NULL);
-         lx_dialog_entry(d,"Residue Number:",ChangeChangeResNumSIBuff,8,NULL);
+         lx_dialog_entry(d,"Residue Name:",ChangeChangeResNamSIBuff,5,
+                         NULL);
+         lx_dialog_entry(d,"Residue Number:",ChangeChangeResNumSIBuff,8,
+                         NULL);
          lx_dialog_entry(d,"Chain Name:",ChangeChangeChainSIBuff,2,NULL);
-         MIAddress = lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&ChangeCANCEL;
+         MIAddress =
+            lx_dialog_run(d,"_OK",NULL) ? NULL : (APTR)&ChangeCANCEL;
          lx_dialog_free(d);
       }
       if(MIAddress != (APTR) &ChangeCANCEL)

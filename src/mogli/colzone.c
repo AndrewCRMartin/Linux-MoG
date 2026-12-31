@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   colzone.c: Render > Set Colours' Zone: with chains and insertion
+   Program:    MoGLi
+   \file       colzone.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      Render > Set Colours' Zone
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   Render > Set Colours' Zone: with chains and insertion
    codes (the GTK build only; README.linux).
 
    Res1 and Res2 are residue specifications, read by bioplib's
@@ -15,19 +48,59 @@
    Style's Zone and Chain read them the same way (LxZoneForEach(),
    LxChainName()).
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    16.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 
 #include "includes.h"
 #include "mog.h"
-#include "mylib:AmigaSupp.h"
+#include "AmigaSupp.h"
 
-/* bioplib (src/bioplib/ParseRes.c; BOOL is a short) */
+/************************************************************************/
+/* Globals
+*/
+/* bioplib (src/bioplib/ParseRes.c; BOOL is a short)                   */
 short blParseResSpec(char *spec, char *chain, int *resnum, char *insert);
 
-/* (resnum, insert) of atom j against (resnum, insert): <0, 0 or >0. A
-   blank insertion code comes before any other */
+/************************************************************************/
+/* Prototypes
+*/
+static int ResCompare(int j, int resnum, char insert);
+static void zoneAtomColour(int j, void *colour);
+
+/************************************************************************/
+/*>static int ResCompare(int j, int resnum, char insert)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \param[in]     resnum   A residue number
+   \param[in]     insert   An insertion code (' ' for none)
+   \return                 Below 0, 0 or above 0 as atom j's residue is
+                           before, the same as or after the one given
+
+   (resnum, insert) of atom j against (resnum, insert): <0, 0 or >0. A
+   blank insertion code comes before any other
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static int ResCompare(int j, int resnum, char insert)
 {
    char ins = mol[j].insert[0] ? mol[j].insert[0] : ' ';
@@ -39,9 +112,9 @@ static int ResCompare(int j, int resnum, char insert)
 }
 
 /************************************************************************/
-/*>int LxZoneForEach(char *spec1, char *spec2,
-                     void (*fn)(int j, void *data), void *data)
-   ---------------------------------------------------------------
+/*>int LxZoneForEach(char *spec1, char *spec2, void (*fn)(int j,
+                     void *data), void *data)
+   -------------------------------------------------------------
 *//**
 
    \param[in]     spec1    The zone's first residue ("24", "L24",
@@ -81,8 +154,19 @@ int LxZoneForEach(char *spec1, char *spec2,
    return(0);
 }
 
-/* One atom of LxZoneColour()'s zone: coloured as SetZoneColour()
-   (rou2a.c) colours an atom, in *(int *)colour */
+/************************************************************************/
+/*>static void zoneAtomColour(int j, void *colour)
+   -----------------------------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \param[in]     colour   The colour (an int)
+
+   One atom of LxZoneColour()'s zone: coloured as SetZoneColour()
+   (rou2a.c) colours an atom, in *(int *)colour
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void zoneAtomColour(int j, void *colour)
 {
    int c = *(int *)colour, k;
@@ -92,11 +176,24 @@ static void zoneAtomColour(int j, void *colour)
       mol[j].colour[k] = mol[j].atcol;
 }
 
-/* Colour the zone spec1 to spec2 in colour, or with LX_ATOMTYPE each
+/************************************************************************/
+/*>int LxZoneColour(char *spec1, char *spec2, int colour)
+   ------------------------------------------------------
+*//**
+
+   \param[in]     spec1    The zone's first residue ("L24", "L24A")
+   \param[in]     spec2    Its last residue
+   \param[in]     colour   The colour, or LX_ATOMTYPE
+   \return                 0 if coloured; 1 if either is not a residue
+                           specification; 2 if they give different chains
+
+   Colour the zone spec1 to spec2 in colour, or with LX_ATOMTYPE each
    atom by its element (CPK colours): 0, or 1 (nothing coloured) if
    either is not a residue specification, 2 if they give different
-   chains. (mog.def's and colour files' ZONE: keywords.c)
-   27.12.26 By LxZoneForEach() (By: CLAUDE)
+   chains. (mog.def's and colour files' ZONE: keywords.c) 27.12.26 By
+   LxZoneForEach() (By: CLAUDE)
+
+-  27.12.26 Original   By: CLAUDE
 */
 int LxZoneColour(char *spec1, char *spec2, int colour)
 {
@@ -126,9 +223,21 @@ void LxChainName(const char *chain, char *name, int size)
       name[j-1] = '\0';
 }
 
-/* Colour every atom of chain (as given, less spaces), and its bonds, as
+/************************************************************************/
+/*>int LxChainColour(char *chain, int colour)
+   ------------------------------------------
+*//**
+
+   \param[in]     chain    The chain's name
+   \param[in]     colour   The colour, or LX_ATOMTYPE
+   \return                 The number of atoms coloured
+
+   Colour every atom of chain (as given, less spaces), and its bonds, as
    SetZoneColour() colours a zone's: the number of atoms coloured.
-   (mog.def's and colour files' CHAIN: keywords.c) */
+   (mog.def's and colour files' CHAIN: keywords.c)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxChainColour(char *chain, int colour)
 {
    char name[16];
@@ -145,31 +254,59 @@ int LxChainColour(char *chain, int colour)
    return(n);
 }
 
-/* The same, from Set Colours: FALSE, and a message, if no atom is in
-   the chain */
+/************************************************************************/
+/*>int LxSetChainColour(char *chain, int colour)
+   ---------------------------------------------
+*//**
+
+   \param[in]     chain    The chain's name
+   \param[in]     colour   The colour, or LX_ATOMTYPE
+   \return                 TRUE if any atom was coloured
+
+   The same, from Set Colours: FALSE, and a message, if no atom is in the
+   chain
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxSetChainColour(char *chain, int colour)
 {
    if(!LxChainColour(chain, colour))
    {
       char msg[64];
       while(*chain == ' ' || *chain == '\t') chain++;
-      snprintf(msg, sizeof(msg), "Chain: no atoms in chain %.40s", chain);
+      snprintf(msg, sizeof(msg), "Chain: no atoms in chain %.40s",
+               chain);
       ReqMessage(DWindow, msg, 0);
       return(FALSE);
    }
    return(TRUE);
 }
 
-/* The same, from Set Colours: FALSE, and a message, if not coloured */
+/************************************************************************/
+/*>int LxSetZoneColour(char *spec1, char *spec2, int colour)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     spec1    The zone's first residue ("L24", "L24A")
+   \param[in]     spec2    Its last residue
+   \param[in]     colour   The colour, or LX_ATOMTYPE
+   \return                 TRUE if coloured
+
+   The same, from Set Colours: FALSE, and a message, if not coloured
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxSetZoneColour(char *spec1, char *spec2, int colour)
 {
    switch(LxZoneColour(spec1, spec2, colour))
    {
    case 1:
-      ReqMessage(DWindow, "Zone: not a residue (24, L24, 1.24, L24B)", 0);
+      ReqMessage(DWindow, "Zone: not a residue (24, L24, 1.24, L24B)",
+                 0);
       return(FALSE);
    case 2:
-      ReqMessage(DWindow, "Zone: Res1 and Res2 are in different chains", 0);
+      ReqMessage(DWindow, "Zone: Res1 and Res2 are in different chains",
+                 0);
       return(FALSE);
    }
    return(TRUE);

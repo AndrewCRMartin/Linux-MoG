@@ -1,67 +1,72 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
-   Program:    
-   File:       fit.h
-   
-   Version:    V1.1
-   Date:       04.02.91
-   Function:   Include file for least-squares fitting
-   
-   Copyright:  SciTech Software 1991
-   Author:     Andrew C. R. Martin
-   Address:    SciTech Software
-               23, Stag Leys,
-               Ashtead,
-               Surrey,
-               KT21 2TD.
-   Phone:      +44 (0372) 275775
-   EMail:      UUCP: cbmuk!cbmuka!scitec!amartin
-               JANET: andrew@uk.ac.ox.biop
-               
-****************************************************************************
+   Program:    MoGLi
+   \file       fit.h
 
-   This program is not in the public domain, but it may be freely copied
-   and distributed for no charge providing this header is included.
+   \version    V1.1.1
+   \date       31.12.26
+   \brief      Include file for least-squares fitting
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
    The code may be modified as required, but any modifications must be
-   documented so that the person responsible can be identified. If someone
-   else breaks this code, I don't want to be blamed for code that does not
-   work! The code may not be sold commercially without prior permission from
-   the author, although it may be given away free with commercial products,
-   providing it is made clear that this program is free and that the source
-   code is provided with the program.
+   documented so that the person responsible can be identified.
 
-****************************************************************************
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
+   Include file for least-squares fitting.
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.1  08.12.92
-   Removed qikfit() prototype as is static
+-  V1.1.0    08.12.92 Removed qikfit() prototype as is static
+-  V1.1.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; an include guard;
+                      conventional #includes   By: CLAUDE
 
-***************************************************************************/
+*************************************************************************/
+#ifndef ROUTINES_FIT_H
+#define ROUTINES_FIT_H
 
-typedef struct 
+typedef struct
 {
    double x,y,z;
 } COOR ;
 
 
-/* Prototypes for functions defined in fit.c */
+/* Prototypes for functions defined in fit.c                           */
 int matfit(COOR *x1,
            COOR *x2,
-           double (*rm)[],
+           double rm[3][3],
            int n,
            int iw,
            double *wt1,
            int flag,
            int column);
 
+#endif /* ROUTINES_FIT_H                                               */

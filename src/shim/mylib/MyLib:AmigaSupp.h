@@ -1,22 +1,5 @@
-/* "MyLib:AmigaSupp.h" -> src/routines/AmigaSupp.h (the original library header).
- * The original headers have no include guards; this wrapper adds one,
- * shared by every alias of the same header. */
-#ifndef SHIM_REAL_AMIGASUPP_H
-#define SHIM_REAL_AMIGASUPP_H
-#include <graphics/gfxbase.h>
-#include <intuition/intuition.h>
-
-/*
- * 64-bit fix: AmigaSupp.h declares InitDBuff() K&R-style with no return
- * type, so callers would treat the struct RastPort * it returns as a
- * 32-bit int and truncate it (src/mogli/main.c:532). Rename that one
- * declaration out of the way and declare the real signature instead.
- * The implementation is src/shim/src/moglib_dbuff.c, because
- * src/routines/DBuff.c itself ends with return((int)rport2).
- */
-#define InitDBuff InitDBuff_KR_decl_from_AmigaSupp_h
+/* "mylib:AmigaSupp.h" -> src/routines/AmigaSupp.h, for the code that
+ * still includes it by AmigaDOS assign (Convert, UnConvert, src/cpk);
+ * MoGLi itself has #include "AmigaSupp.h". The header has its own
+ * include guard and gives InitDBuff() its 64-bit return type. */
 #include "../../routines/AmigaSupp.h"
-#undef  InitDBuff
-struct RastPort *InitDBuff(struct GfxBase *GfxBase, struct Screen *screen,
-                           int depth, struct Window *window);
-#endif

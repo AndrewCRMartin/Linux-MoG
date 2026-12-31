@@ -2,8 +2,8 @@
  * and that the keyword no-ops and type widths behave as intended. */
 #include <exec/types.h>
 #include <proto/all.h>
-#include "mylib:amihelp.h"
-#include "MyLib:AmigaSupp.h"
+#include "AmiHelp.h"
+#include "AmigaSupp.h"
 
 /* Every SAS/C keyword must vanish (except __asm, which GCC and glibc
  * use themselves; MoGLi never uses it). */

@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       luamacro.c
 
-   \version    V1.3.0
-   \date       28.12.26
+   \version    V1.3.1
+   \date       31.12.26
    \brief      Lua macros: the keywords of .def files as Lua functions
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -77,6 +77,8 @@
                       error is a Lua error   By: CLAUDE
 -  V1.2.0    29.12.26 Escape stops a macro (stopHook())   By: CLAUDE
 -  V1.3.0    29.12.26 A keyword with no parameters, given none: on
+-  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -97,7 +99,8 @@
 #define LX_LUA_TABLE "mog"          /* the functions' table            */
 #define LX_LUA_NAME  32             /* a function's name               */
 #define LX_LUA_EVERY 10000          /* instructions between Escape
-                                       checks (stopHook())             */
+                                       checks (stopHook())
+                                    */
 #define LX_LUA_STOP  "stopped (Escape)"  /* stopHook()'s error         */
 
 /************************************************************************/

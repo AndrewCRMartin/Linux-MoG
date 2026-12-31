@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       ballstick.c
 
-   \version    V1.10.0
+   \version    V1.10.1
    \date       31.12.26
    \brief      Render > Display As: Wireframe, Ball and Stick, CPK or
                Cartoon
@@ -75,6 +75,8 @@
 -  V1.9.0    31.12.26 Display As > Cartoon (LxCartoon(); cartoon.c)
                       By: CLAUDE
 -  V1.10.0   31.12.26 Display As > Worms (LxWorms())   By: CLAUDE
+-  V1.10.1   31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -88,7 +90,7 @@
 /************************************************************************/
 /* Defines and macros
 */
-/* Display As > CPK: van der Waals radii (A), by element */
+/* Display As > CPK: van der Waals radii (A), by element               */
 #define LX_CPK_RADIUS_C     1.80
 #define LX_CPK_RADIUS_N     1.65
 #define LX_CPK_RADIUS_O     1.40
@@ -98,7 +100,8 @@
 /* Globals
 */
 /* Display As: LX_WIREFRAME, LX_BALLSTICK, LX_CPK, LX_CARTOON or
-   LX_WORMS */
+   LX_WORMS
+*/
 int gDisplayAs = LX_WIREFRAME;
 
 /* The radius (A) of the bonds' cylinders: Ball and Stick's,
@@ -108,7 +111,7 @@ int gDisplayAs = LX_WIREFRAME;
 double gStickRadius[LX_NSTICK] = {LX_BOND_RADIUS, LX_BOND_RADIUS,
                                   LX_BOND_RADIUS};
 
-/* Ball and Stick's spheres' radius (A) */
+/* Ball and Stick's spheres' radius (A)                                */
 double gBallRadius = LX_BALL_RADIUS;
 
 /************************************************************************/
@@ -196,7 +199,7 @@ double LxVdwRadius(int j)
 *//**
 
    \param[in]     atnam    An atom's name
-   
+
 eturn                 Its van der Waals radius (A)
 
    LxVdwRadius()'s radius from the atom's name alone, for an atom not
@@ -261,7 +264,7 @@ double LxBallRadius(int j)
 void LxBallAndStick(void)
 {
    gDisplayAs = LX_BALLSTICK;
-   LxClearStyles();                 /* the whole molecule */
+   LxClearStyles();                 /* the whole molecule              */
    RefreshDisplay(TRUE);
 }
 
@@ -279,7 +282,7 @@ void LxBallAndStick(void)
 void LxCPK(void)
 {
    gDisplayAs = LX_CPK;
-   LxClearStyles();                 /* the whole molecule */
+   LxClearStyles();                 /* the whole molecule              */
    RefreshDisplay(TRUE);
 }
 
@@ -298,7 +301,7 @@ void LxCPK(void)
 void LxWireframe(void)
 {
    gDisplayAs = LX_WIREFRAME;
-   LxClearStyles();                 /* the whole molecule */
+   LxClearStyles();                 /* the whole molecule              */
    RefreshDisplay(TRUE);
 }
 

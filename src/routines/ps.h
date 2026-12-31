@@ -1,36 +1,35 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
-   Program:    
-   File:       ps.h
-   
-   Version:    V1.9AMIGA
-   Date:       06.02.91
-   Function:   Include file for PostScript
-   
-   Copyright:  SciTech Software 1991
-   Author:     Andrew C. R. Martin
-   Address:    SciTech Software
-               23, Stag Leys,
-               Ashtead,
-               Surrey,
-               KT21 2TD.
-   Phone:      +44 (0372) 275775
-   EMail:      UUCP: cbmuk!cbmuka!scitec!amartin
-               JANET: andrew@uk.ac.ox.biop
-               
-****************************************************************************
+   Program:    MoGLi
+   \file       ps.h
 
-   This program is not in the public domain, but it may be freely copied
-   and distributed for no charge providing this header is included.
+   \version    V1.9.1
+   \date       31.12.26
+   \brief      Include file for PostScript
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
    The code may be modified as required, but any modifications must be
-   documented so that the person responsible can be identified. If someone
-   else breaks this code, I don't want to be blamed for code that does not
-   work! The code may not be sold commercially without prior permission from
-   the author, although it may be given away free with commercial products,
-   providing it is made clear that this program is free and that the source
-   code is provided with the program.
+   documented so that the person responsible can be identified.
 
-****************************************************************************
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
@@ -38,21 +37,25 @@
    Variables are defined only from the main program. Otherwise they
    are referenced as external.
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
    Expects MAIN to be defined in the main program file
    Expects PSMAIN to be defined in PSRoutines.c
 
-****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.7AMIGA   25.02.91
-   Fixed prototypes and definition of PSFile.
+-  V1.7AMIGA 25.02.91 Fixed prototypes and definition of PSFile.
+-  V1.9.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; an include guard;
+                      conventional #includes   By: CLAUDE
 
-***************************************************************************/
+*************************************************************************/
+#ifndef ROUTINES_PS_H
+#define ROUTINES_PS_H
 
 #include <exec/types.h>
 #include <intuition/intuition.h>
@@ -66,11 +69,12 @@
    int    EPSF       = 0;
    struct FileHandle *PSFile;
    /* Linux: the page's size (points), given in the PostScript (not an
-      EPSF's) when not 0 (MoGLi's File > Plot; 28.12.26 By: CLAUDE) */
+      EPSF's) when not 0 (MoGLi's File > Plot; 28.12.26 By: CLAUDE)
+   */
    double gPSPageWidth  = 0.0,
           gPSPageHeight = 0.0;
 
-#else /* Not PSMAIN */
+#else /* Not PSMAIN                                                    */
    extern double   PSxpicsize,
                   PSypicsize,
                   PSxoffset,
@@ -79,9 +83,9 @@
    extern struct  FileHandle *PSFile;
    extern double  gPSPageWidth,
                   gPSPageHeight;
-#endif /* !PSMAIN */
+#endif /* !PSMAIN                                                      */
 
-/* Prototypes for functions defined in psroutines.c */
+/* Prototypes for functions defined in psroutines.c                    */
 
 int PSInit(char *FName,
            char *creator,
@@ -166,3 +170,5 @@ int PSFont(char *fontname,
 int PSSetDash(char *linepatt);
 int PSClearDash(void);
 int PSThick(double thickness);
+
+#endif /* ROUTINES_PS_H                                                */

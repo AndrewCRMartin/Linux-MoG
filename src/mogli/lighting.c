@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       lighting.c
 
-   \version    V1.3.1
+   \version    V1.3.2
    \date       31.12.26
    \brief      Render > Spacefill Style: how the spheres are lit
 
@@ -77,6 +77,8 @@
 -  V1.2.0    31.12.26 The cartoon's sizes   By: CLAUDE
 -  V1.3.0    31.12.26 Lower case e, h and g as coil   By: CLAUDE
 -  V1.3.1    31.12.26 Lower case b too   By: CLAUDE
+-  V1.3.2    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -309,12 +311,12 @@ static void setSettings(const LXSETTINGS *settings)
 static void resetSettings(LxDialog *dialog, void *data)
 {
    const int values[LX_NSETTINGS] =
-      {LX_CENTI(LX_BALL_RADIUS), LX_CENTI(LX_BOND_RADIUS),
-       LX_CENTI(LX_BOND_RADIUS), LX_CENTI(LX_BOND_RADIUS),
+      {LX_CENTI_CONST(LX_BALL_RADIUS), LX_CENTI_CONST(LX_BOND_RADIUS),
+       LX_CENTI_CONST(LX_BOND_RADIUS), LX_CENTI_CONST(LX_BOND_RADIUS),
        LX_SHININESS_DEFAULT, LX_AMBIENT_DEFAULT, LX_LIGHT_LR_DEFAULT,
-       LX_LIGHT_UD_DEFAULT, LX_CENTI(LX_HELIX_RADIUS),
-       LX_CENTI(LX_STRAND_WIDTH), LX_CENTI(LX_STRAND_THICK),
-       LX_CENTI(LX_COIL_RADIUS)};
+       LX_LIGHT_UD_DEFAULT, LX_CENTI_CONST(LX_HELIX_RADIUS),
+       LX_CENTI_CONST(LX_STRAND_WIDTH), LX_CENTI_CONST(LX_STRAND_THICK),
+       LX_CENTI_CONST(LX_COIL_RADIUS)};
    char text[16];
    int  i;
 

@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.3.0
-   \date       29.12.26
+   \version    V1.3.1
+   \date       31.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
 
@@ -97,6 +97,8 @@
 -  V1.2.1    29.12.26 The requester stays open on Apply   By: CLAUDE
 -  V1.3.0    31.12.26 Cancel undoes Apply (applySurface())
                       By: CLAUDE
+-  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -132,7 +134,7 @@
 #define LX_SURF_PROBE_LEN 16         /* the probe field's text         */
 #define LX_SURF_COLOUR    (LX_RGB | 0xC0C0C0) /* one colour: grey      */
 
-/* A grid point's index from its place (i, j, k) */
+/* A grid point's index from its place (i, j, k)                       */
 #define GRIDINDEX(grid, i, j, k)                                        \
    ((((size_t)(k) * (size_t)(grid)->ny) + (size_t)(j)) *                \
     (size_t)(grid)->nx + (size_t)(i))
@@ -150,7 +152,7 @@ typedef struct
    unsigned char *open;              /* outside, reached from the edge */
 }  SURFGRID;
 
-/* The requester's settings */
+/* The requester's settings                                            */
 static int    sType         = LX_SURF_NONE,
               sTransparency = LX_SURF_CLEAR;
 static double sProbe        = LX_SURF_PROBE;

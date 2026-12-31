@@ -1,55 +1,72 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
    Program:    MoGLi
-   File:       includes.h
-   
-   Version:    V1.0
-   Date:       08.02.91
-   Function:   Includes other include files
-   
-   Copyright:  1991
-   Author:     Andrew C. R. Martin
-   EMail:      andrew@andrew-martin.org
+   \file       includes.h
 
-****************************************************************************
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      Includes other include files
 
-   This program is copyright and is licenced under the GPL V3.0
-   Contact the author for any other licencing requirements.
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
 
-****************************************************************************
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
+   Includes other include files.
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
    13.07.93 Includes <proto/all.h>
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
-***************************************************************************/
+*************************************************************************/
 
 #include <proto/all.h>
-#include "mylib:amihelp.h"
-#include "mylib:amlib.h"
-#include "mylib:biop.h"
-#include "mylib:macros.h"
-#include "mylib:fit.h"
-#include "mylib:hpgl.h"
+#include "AmiHelp.h"
+#include "AMLib.h"
+#include "biop.h"
+#include "macros.h"
+#include "fit.h"
+#include "HPGL.h"
 
 /* The GTK3 version: the library headers MoGLi's files include after this
    one, then the GTK interface (src/gtk/mog_gtk.h), which turns the
    Amiga user-interface calls declared in them into GTK ones
 */
-#include "mylib:AmigaSupp.h"
-#include "mylib:MyIO.h"
-#include "mylib:chresize.h"
-#include "mylib:PDLib.h"
+#include "AmigaSupp.h"
+#include "myio.h"
+#include "chresize.h"
+#include "PDLib.h"
 #include <intuition/intuitionbase.h>
 #include <graphics/display.h>
 #include "mog_gtk.h"

@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   atomlabel.c: an atom's label, as a click on it shows it (the GTK
+   Program:    MoGLi
+   \file       atomlabel.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      An atom's label, as a click on it shows it
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   An atom's label, as a click on it shows it (the GTK
    build only; README.linux).
 
    MoGLi labels an atom with its residue name, residue number and atom
@@ -18,7 +51,23 @@
    LX_LABEL_RESIDUE, where a click or All Atoms makes it
    LX_LABEL_ATOM. 28.12.26 By: CLAUDE
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    16.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
@@ -29,17 +78,40 @@
 /************************************************************************/
 /* Prototypes
 */
-static int sameResidue(int a, int b);                     /* 30.12.26 */
+static int sameResidue(int a, int b);                     /* 30.12.26  */
 
-/* Has atom j a chain or an insertion code? */
+/************************************************************************/
+/*>int LxHasChainOrInsert(int j)
+   -----------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \return                 TRUE if it has a chain or an insertion code
+
+   Has atom j a chain or an insertion code?
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int LxHasChainOrInsert(int j)
 {
    return((mol[j].chain[0]  && mol[j].chain[0]  != ' ') ||
           (mol[j].insert[0] && mol[j].insert[0] != ' '));
 }
 
-/* Atom j's residue: chain, number and insertion code ("L215A"); a
-   numeric chain with a '.' after it ("1.214A") */
+/************************************************************************/
+/*>void LxResidueSpec(int j, char *buf, int size)
+   ----------------------------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \param[out]    buf      The residue
+   \param[in]     size     The size of buf
+
+   Atom j's residue: chain, number and insertion code ("L215A"); a
+   numeric chain with a '.' after it ("1.214A")
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxResidueSpec(int j, char *buf, int size)
 {
    int chain = (mol[j].chain[0] && mol[j].chain[0] != ' ');
@@ -50,9 +122,21 @@ void LxResidueSpec(int j, char *buf, int size)
             mol[j].insert[0] == ' ' ? "" : mol[j].insert);
 }
 
-/* Atom j's label: "HIS  215-CA", or with a chain or insertion code
-   "HIS L215A-CA"; a residue's label (LX_LABEL_RESIDUE) without the
-   atom: "HIS  215", "HIS L215A" (28.12.26 By: CLAUDE) */
+/************************************************************************/
+/*>void LxAtomLabel(int j, char *buf, int size)
+   --------------------------------------------
+*//**
+
+   \param[in]     j        The atom's index in mol[]
+   \param[out]    buf      The label
+   \param[in]     size     The size of buf
+
+   Atom j's label: "HIS  215-CA", or with a chain or insertion code "HIS
+   L215A-CA"; a residue's label (LX_LABEL_RESIDUE) without the atom: "HIS
+   215", "HIS L215A"
+
+-  28.12.26 Original   By: CLAUDE
+*/
 void LxAtomLabel(int j, char *buf, int size)
 {
    char res[24];
@@ -191,12 +275,22 @@ void LxLabelAnchor(int j)
    }
 }
 
-/* The atom labels, as DisplayLabels() (rou2a.c) puts them up on rp1, on
+/************************************************************************/
+/*>void LxDisplayLabels(struct RastPort *r)
+   ----------------------------------------
+*//**
+
+   \param[in]     r        The RastPort
+
+   The atom labels, as DisplayLabels() (rou2a.c) puts them up on rp1, on
    the rastport r a frame is being drawn on: Display() calls it, so that
    they stay on while the molecule turns or moves. By their atoms as
-   OpenGL shows them (the atoms' own pixels wait for the turn
-   to end: glview.c); each gone while its atom is hidden behind
-   another's sphere or a bond (LxTextAnchor(); 30.12.26 By: CLAUDE) */
+   OpenGL shows them (the atoms' own pixels wait for the turn to end:
+   glview.c); each gone while its atom is hidden behind another's sphere
+   or a bond (LxTextAnchor())
+
+-  30.12.26 Original   By: CLAUDE
+*/
 void LxDisplayLabels(struct RastPort *r)
 {
    char string[20];

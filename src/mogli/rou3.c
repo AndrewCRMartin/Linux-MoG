@@ -1,42 +1,60 @@
-/****************************************************************************
+/************************************************************************/
+/**
 
    Program:    MoGLi
-   File:       rou3.c
-   
-   Version:    V1.2
-   Date:       12.02.91
-   Function:   Gadget handler routines
-   
-   Copyright:  1991
-   Author:     Andrew C. R. Martin
-   EMail:      andrew@andrew-martin.org
-               
-*****************************************************************************
+   \file       rou3.c
 
-   This program is copyright and is licenced under the GPL V3.0
-   Contact the author for any other licencing requirements.
+   \version    V1.2.1
+   \date       31.12.26
+   \brief      Gadget handler routines
 
-*****************************************************************************
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
+   Gadget handler routines.
 
-*****************************************************************************
+**************************************************************************
 
    Usage:
    ======
 
-*****************************************************************************
+**************************************************************************
 
    Revision History:
    =================
-   V1.0  25.09.91 First full working version
-   V1.1  16.10.91 Move group rotations didn't work (at all!!!). 
-                  Changed calls to MakeTrue() to MakeTrueFit().
-   V1.2  17.07.93 Compiles cleanly under SAS/C V6.3
+-  V1.0.0    25.09.91 First full working version
+-  V1.1.0    16.10.91 Move group rotations didn't work (at all!!!).
+                      Changed calls to MakeTrue() to MakeTrueFit().
+-  V1.2.0    17.07.93 Compiles cleanly under SAS/C V6.3
+-  V1.2.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
-****************************************************************************/
+*************************************************************************/
 
+/* Includes
+*/
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -49,16 +67,27 @@
 */
 #undef  GetMsg
 #undef  ReplyMsg
+/************************************************************************/
+/* Defines and macros
+*/
 #define GetMsg(port)  lx_control_poll()
 #define ReplyMsg(msg) ((void)0)
 
-/***************************************************************************/
-/*>DoXRot1(APTR object)
-   --------------------
+/************************************************************************/
+/*>int DoXRot1(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform +ve x rotation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoXRot1(APTR object)
+int DoXRot1(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -72,9 +101,10 @@ DoXRot1(APTR object)
          xrotate1b();
          Display(0);
          count++;
-      } while(!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
-/*      MakeTrue(count,0,0); */
-/*    V1.1: */
+      } while(!(message=(struct IntuiMessage *)
+                GetMsg(CWindow->UserPort)));
+/*      MakeTrue(count,0,0);                                           */
+/*    V1.1:                                                            */
       MakeTrueFit();
    }
    else
@@ -83,20 +113,29 @@ DoXRot1(APTR object)
       {
          xrotate1();
          Display(0);
-      } while(!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while(!(message=(struct IntuiMessage *)
+                GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoXRot2(APTR object)
-   --------------------
+/************************************************************************/
+/*>int DoXRot2(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform -ve x rotation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoXRot2(APTR object)
+int DoXRot2(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -110,9 +149,10 @@ DoXRot2(APTR object)
          xrotate2b();
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
-/*      MakeTrue(-count,0,0); */
-/*    V1.1: */
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
+/*      MakeTrue(-count,0,0);                                          */
+/*    V1.1:                                                            */
       MakeTrueFit();
    }
    else
@@ -121,20 +161,29 @@ DoXRot2(APTR object)
       {
          xrotate2();
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoYRot1(APTR object)
-   --------------------
+/************************************************************************/
+/*>int DoYRot1(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform +ve y rotation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoYRot1(APTR object)
+int DoYRot1(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -148,9 +197,10 @@ DoYRot1(APTR object)
          yrotate1b();
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
-/*      MakeTrue(0,count,0);  */
-/*    V1.1: */
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
+/*      MakeTrue(0,count,0);                                           */
+/*    V1.1:                                                            */
       MakeTrueFit();
    }
    else
@@ -159,20 +209,29 @@ DoYRot1(APTR object)
       {
          yrotate1();
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoYRot2(APTR object)
-   --------------------
+/************************************************************************/
+/*>int DoYRot2(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform -ve y rotation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoYRot2(APTR object)
+int DoYRot2(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -186,9 +245,10 @@ DoYRot2(APTR object)
          yrotate2b();
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
-/*      MakeTrue(0,-count,0); */
-/*    V1.1: */
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
+/*      MakeTrue(0,-count,0);                                          */
+/*    V1.1:                                                            */
       MakeTrueFit();
    }
    else
@@ -197,20 +257,29 @@ DoYRot2(APTR object)
       {
          yrotate2();
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoZRot1(APTR object)
-   --------------------
+/************************************************************************/
+/*>int DoZRot1(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform +ve z rotation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoZRot1(APTR object)
+int DoZRot1(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -224,9 +293,10 @@ DoZRot1(APTR object)
          zrotate2b();
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
-/*      MakeTrue(0,0,count);  */
-/*    V1.1: */
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
+/*      MakeTrue(0,0,count);                                           */
+/*    V1.1:                                                            */
       MakeTrueFit();
    }
    else
@@ -235,20 +305,29 @@ DoZRot1(APTR object)
       {
          zrotate2();
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoZRot2(APTR object)
-   --------------------
+/************************************************************************/
+/*>int DoZRot2(APTR object)
+   ------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform -ve z rotation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoZRot2(APTR object)
+int DoZRot2(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -262,9 +341,10 @@ DoZRot2(APTR object)
          zrotate1b();
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
-/*      MakeTrue(0,0,-count); */
-/*    V1.1: */
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
+/*      MakeTrue(0,0,-count);                                          */
+/*    V1.1:                                                            */
       MakeTrueFit();
    }
    else
@@ -273,20 +353,29 @@ DoZRot2(APTR object)
       {
          zrotate1();
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoXTrans1(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int DoXTrans1(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform -ve x translation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoXTrans1(APTR object)
+int DoXTrans1(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -298,7 +387,8 @@ DoXTrans1(APTR object)
       {
          translateb(-1,0,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
       MakeTrueFit();
    }
    else
@@ -307,20 +397,29 @@ DoXTrans1(APTR object)
       {
          translate(-1,0,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoXTrans2(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int DoXTrans2(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform +ve x translation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoXTrans2(APTR object)
+int DoXTrans2(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -332,7 +431,8 @@ DoXTrans2(APTR object)
       {
          translateb(1,0,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
       MakeTrueFit();
    }
    else
@@ -341,21 +441,29 @@ DoXTrans2(APTR object)
       {
          translate(1,0,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoYTrans1(APTR object)
-   ----------------------
-   Handles gadget to perform +ve y translation
-   19.05.92 ANSIed and documented
+/************************************************************************/
+/*>int DoYTrans1(APTR object)
+   --------------------------
+*//**
 
+   \param[in]     object   Unused
+   \return                 Always 0
+
+   Handles gadget to perform +ve y translation
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoYTrans1(APTR object)
+int DoYTrans1(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -367,7 +475,8 @@ DoYTrans1(APTR object)
       {
          translateb(0,1,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
       MakeTrueFit();
    }
    else
@@ -376,20 +485,29 @@ DoYTrans1(APTR object)
       {
          translate(0,1,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoYTrans2(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int DoYTrans2(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform -ve y translation
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoYTrans2(APTR object)
+int DoYTrans2(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -401,7 +519,8 @@ DoYTrans2(APTR object)
       {
          translateb(0,-1,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
       MakeTrueFit();
    }
    else
@@ -410,27 +529,37 @@ DoYTrans2(APTR object)
       {
          translate(0,-1,0);
          Display(0);
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
    }
    ReplyMsg((struct Message *)message);
 
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoZTrans1(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int DoZTrans1(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform +ve z translation or +ve torsion spin
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoZTrans1(APTR object)
+int DoZTrans1(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
    printf("Entered DoZTrans1()\n");
 #endif
    /* Linux: Z+ moves the structure, in Torsion mode too: the panel's
-      Torsion buttons spin the torsion (main.c's LxTorsion()) */
+      Torsion buttons spin the torsion (main.c's LxTorsion())
+   */
    if(FALSE)
    {
       int count = 0;
@@ -439,7 +568,8 @@ DoZTrans1(APTR object)
          SpinTor(1);
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
       SpinTorTrue(count);
    }
    else
@@ -450,7 +580,8 @@ DoZTrans1(APTR object)
          {
             translateb(0,0,1);
             Display(0);
-         } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+         } while (!(message=(struct IntuiMessage *)
+                    GetMsg(CWindow->UserPort)));
          MakeTrueFit();
       }
       else
@@ -459,7 +590,8 @@ DoZTrans1(APTR object)
          {
             translate(0,0,1);
             Display(0);
-         } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+         } while (!(message=(struct IntuiMessage *)
+                    GetMsg(CWindow->UserPort)));
       }
    }
    ReplyMsg((struct Message *)message);
@@ -467,19 +599,27 @@ DoZTrans1(APTR object)
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoZTrans2(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int DoZTrans2(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform -ve z translation or -ve torsion spin
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoZTrans2(APTR object)
+int DoZTrans2(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
    printf("Entered DoZTrans2()\n");
 #endif
-   /* Linux: Z- moves the structure, in Torsion mode too (as Z+) */
+   /* Linux: Z- moves the structure, in Torsion mode too (as Z+)       */
    if(FALSE)
    {
       int count = 0;
@@ -488,7 +628,8 @@ DoZTrans2(APTR object)
          SpinTor(-1);
          Display(0);
          count++;
-      } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+      } while (!(message=(struct IntuiMessage *)
+                 GetMsg(CWindow->UserPort)));
       SpinTorTrue(-count);
    }
    else
@@ -499,7 +640,8 @@ DoZTrans2(APTR object)
          {
             translateb(0,0,-1);
             Display(0);
-         } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+         } while (!(message=(struct IntuiMessage *)
+                    GetMsg(CWindow->UserPort)));
          MakeTrueFit();
       }
       else
@@ -508,7 +650,8 @@ DoZTrans2(APTR object)
          {
             translate(0,0,-1);
             Display(0);
-         } while (!(message=(struct IntuiMessage *)GetMsg(CWindow->UserPort)));
+         } while (!(message=(struct IntuiMessage *)
+                    GetMsg(CWindow->UserPort)));
       }
    }
    ReplyMsg((struct Message *)message);
@@ -516,13 +659,21 @@ DoZTrans2(APTR object)
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoMagnify(APTR object)
-   ----------------------
+/************************************************************************/
+/*>int DoMagnify(APTR object)
+   --------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform magnification
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoMagnify(APTR object)
+int DoMagnify(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE
@@ -538,13 +689,21 @@ DoMagnify(APTR object)
    EndDisplay();
    return(0);
 }
-/***************************************************************************/
-/*>DoReduce(APTR object)
-   ---------------------
+/************************************************************************/
+/*>int DoReduce(APTR object)
+   -------------------------
+*//**
+
+   \param[in]     object   Unused
+   \return                 Always 0
+
    Handles gadget to perform reduction
-   19.05.92 ANSIed and documented
+
+-  25.09.91 Original   By: ACRM
+-  19.05.92 ANSIed and documented
+-  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 */
-DoReduce(APTR object)
+int DoReduce(APTR object)
 {
    struct IntuiMessage *message;
 #ifdef TRACE

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       secstruc.c
 
-   \version    V1.1.1
+   \version    V1.1.2
    \date       31.12.26
    \brief      Each residue's secondary structure, by BiopLib's
                Kabsch and Sander (DSSP) calculation, for the cartoon
@@ -73,6 +73,7 @@
 -  V1.1.0    31.12.26 Lower case e, h and g as coil, if chosen
                       By: CLAUDE
 -  V1.1.1    31.12.26 Lower case b too   By: CLAUDE
+-  V1.1.2    31.12.26 Conventional #includes   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -83,7 +84,7 @@
 
 #include "includes.h"
 #include "mog.h"
-#include "mylib:pdb.h"
+#include "moglib_pdb.h"
 #include "../bioplib/secstr.h"
 #include "atomsel.h"
 

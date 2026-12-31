@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.4.0
+   \version    V1.4.1
    \date       31.12.26
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
@@ -97,6 +97,8 @@
                       (LxCartoonRightClick())   By: CLAUDE
 -  V1.3.0    31.12.26 Worms: every residue as coil   By: CLAUDE
 -  V1.4.0    31.12.26 LxCartoonRemake()   By: CLAUDE
+-  V1.4.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -122,7 +124,7 @@
 #define LX_SIDES        16          /* a tube's sides                  */
 #define LX_STEPS        6           /* a curve's samples per residue   */
 #define LX_DOT_RADIUS   4           /* a CA's dot (pixels)             */
-#define LX_DOT_REACH    3           /* pixels a right click may miss by*/
+#define LX_DOT_REACH    3 /* pixels a right click may miss by          */
 
 /************************************************************************/
 /* Globals
@@ -178,14 +180,15 @@ static int                sNVerts  = 0,
                           sMaxTri  = 0,
                           sChanged = TRUE;
 static unsigned long      sSum     = 0;
-/* The parts, which is being made, and each triangle's part */
+/* The parts, which is being made, and each triangle's part            */
 static CTELEMENT         *sElem    = NULL;
 static int                sNElem   = 0,
                           sMaxElem = 0,
                           sCurElem = -1,
                          *sTriElem = NULL;
 /* The dots a right click put up: their CAs (index into mol[]) and
-   pixels then */
+   pixels then
+*/
 static int               *sDotAtom = NULL,
                          *sDotX    = NULL,
                          *sDotY    = NULL,
@@ -706,7 +709,11 @@ static void blend(int from, double u, float col[3], float dim[3])
    int    a = from + (int)floor(u), b, c;
    double f = u - floor(u);
 
-   if(a >= sNRes - 1) { a = sNRes - 1; f = 0.0; }
+   if(a >= sNRes - 1)
+   {
+      a = sNRes - 1;
+      f = 0.0;
+   }
    b = (a + 1 < sNRes) ? a + 1 : a;
    for(c = 0; c < 3; c++)
    {
@@ -754,7 +761,7 @@ static void splineAt(const double q[4][3], const double knot[4],
 /************************************************************************/
 /*>static void splinePoint(const double (*p)[3], int n, double u,
                            double pos[3], double tan[3])
-   -------------------------------------------------------------
+   --------------------------------------------------------------
 *//**
 
    \param[in]     p        Points the curve passes through
@@ -941,7 +948,12 @@ static void coil(int from, int to, const CTEND *start, const CTEND *end)
    if(n < 2) return;
    points = (double (*)[3])malloc((size_t)(n + 2) * sizeof(*points));
    place  = (double *)malloc((size_t)(n + 2) * sizeof(double));
-   if(!points || !place) { free(points); free(place); return; }
+   if(!points || !place)
+   {
+      free(points);
+      free(place);
+      return;
+   }
    if(start)
    {
       for(c = 0; c < 3; c++)
@@ -1103,7 +1115,7 @@ static void project(const double point[3], const double centre[3],
 /************************************************************************/
 /*>static void fitControl(const double (*axis)[3], int nAxis,
                           double bez[3][3])
-   --------------------------------------------------------
+   ----------------------------------------------------------
 *//**
 
    \param[in]     axis     Points on a helix's axis
@@ -1397,10 +1409,10 @@ static int strandSamples(int s, int e)
    ----------------------------------------------------------------
 *//**
 
-   \param[in]     from     The first sample (index into sSample)
-   \param[in]     to       The last
+   \param[in]     from      The first sample (index into sSample)
+   \param[in]     to        The last
    \param[in]     halfWidth Half the arrow's width at each sample
-                           (indexed as sSample)
+                            (indexed as sSample)
 
    The arrow's four long faces from sample from to to: its top and
    bottom (facing along its normal, and against it) and its edges
@@ -1456,9 +1468,9 @@ static void slabFaces(int from, int to, const double *halfWidth)
    ---------------------------------------------------------------------
 *//**
 
-   \param[in]     s        A sample of the arrow
+   \param[in]     s         A sample of the arrow
    \param[in]     halfWidth Half its width there
-   \param[in]     forward  TRUE: facing on along it, else back
+   \param[in]     forward   TRUE: facing on along it, else back
 
    A flat rectangle across the arrow there: its start, or the back of
    its head.

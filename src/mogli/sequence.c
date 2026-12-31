@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       sequence.c
 
-   \version    V1.2.0
+   \version    V1.2.1
    \date       31.12.26
    \brief      Display > Window > Sequence: the protein chains shown
 
@@ -61,6 +61,8 @@
                       By: CLAUDE
 -  V1.2.0    31.12.26 Each residue's secondary structure, for the
                       scripts (SEQSS)   By: CLAUDE
+-  V1.2.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -98,7 +100,11 @@ static int       sNChains = 0,
                  sMaxChains = 0;
 
 /* The 20 amino acids' 1-letter codes                                  */
-static const struct { const char *resnam; char code; } sCodes[] =
+static const struct
+{
+   const char *resnam;
+   char code;
+} sCodes[] =
 {
    {"ALA", 'A'}, {"ARG", 'R'}, {"ASN", 'N'}, {"ASP", 'D'},
    {"CYS", 'C'}, {"GLN", 'Q'}, {"GLU", 'E'}, {"GLY", 'G'},

@@ -1,41 +1,35 @@
-/***************************************************************************
+/************************************************************************/
+/**
 
-   Program:    
-   File:       angle.c
-   
-   Version:    V1.4FPU
-   Date:       07.02.89
-   Function:   Calculates angles and torsions in 3D
-   
-   Copyright:  SciTech Software 1991
-   Author:     Andrew C. R. Martin
-   Address:    SciTech Software
-               23, Stag Leys,
-               Ashtead,
-               Surrey,
-               KT21 2TD.
-   Phone:      +44 (0372) 275775
-   EMail:      UUCP: cbmuk!cbmuka!scitec!amartin
-               JANET: andrew@uk.ac.ox.biop
-   Written:    While at:
-               Laboratory of Molecular Biophysics
-               South Parks Road
-               Oxford
-               OX1 3QU
-               
-****************************************************************************
+   Program:    MoGLi
+   \file       angle.c
 
-   This program is not in the public domain, but it may be freely copied
-   and distributed for no charge providing this header is included.
+   \version    V1.4.1
+   \date       31.12.26
+   \brief      Calculates angles and torsions in 3D
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 1991
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
    The code may be modified as required, but any modifications must be
-   documented so that the person responsible can be identified. If someone
-   else breaks this code, I don't want to be blamed for code that does not
-   work! The code may not be sold commercially without prior permission from
-   the author, although it may be given away free with commercial products,
-   providing it is made clear that this program is free and that the source
-   code is provided with the program.
+   documented so that the person responsible can be identified.
 
-****************************************************************************
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
 
    Description:
    ============
@@ -47,7 +41,7 @@
                 |              |
             D---C              C---D
 
-****************************************************************************
+**************************************************************************
 
    Usage:
    ======
@@ -69,36 +63,52 @@
    double simpleang(ang)
    Input:   double    ang         An angle
    Returns: double                Simplified angle
-   
+
    Simplifies a signed angle to an unsigned angle <=2*PI
-****************************************************************************
+
+**************************************************************************
 
    Revision History:
    =================
-   V1.1     17.02.91
-   Corrected comments to new standard and added phi()
-   V1.2     04.03.91
-   angle() and phi() now return _correct_ values!
-   V1.3     01.06.92
-   ANSIed
-   V1.4     08.12.92
-   Changed abs() to ABS() from macros.h
+-  V1.1.0    17.02.91 Corrected comments to new standard and added phi()
+-  V1.2.0    04.03.91 angle() and phi() now return _correct_ values!
+-  V1.3.0    01.06.92 ANSIed
+-  V1.4.0    08.12.92 Changed abs() to ABS() from macros.h
+-  V1.4.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
-***************************************************************************/
+*************************************************************************/
+
+/* Includes
+*/
 #include <math.h>
 
 
-#include "mylib:biop.h"
-#include "mylib:macros.h"
+#include "biop.h"
+#include "macros.h"
 
-/***************************************************************************/
-/*>double angle(double xi,double yi,double zi,double xj,double yj,
-               double zj,double xk,double yk,double zk)
-   ---------------------------------------------------------
-   Input:   double    xi,yi,zi    Input coordinates
-                     xj,yj,zj
-                     xk,yk,zk
-   Returns: double                The angle between the 3 atoms
+/************************************************************************/
+/*>double angle(double xi, double yi, double zi, double xj, double yj,
+                double zj, double xk, double yk, double zk)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     xi       ,yi,zi    Input coordinates
+   \param[in]     yi       y of atom i
+   \param[in]     zi       z of atom i
+   \param[in]     xj       ,yj,zj
+   \param[in]     yj       y of atom j
+   \param[in]     zj       z of atom j
+   \param[in]     xk       ,yk,zk
+   \param[in]     yk       y of atom k
+   \param[in]     zk       z of atom k
+   \return                 The angle between the 3 atoms
+
+   The angle i-j-k (radians).
+
+-  17.02.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 double angle(double xi,
             double yi,
@@ -128,15 +138,31 @@ double angle(double xi,
    return(a2);
 }
 
-/**************************************************************************/
-/*>double phi(double xi,double yi,double zi,double xj,double yj,double zj,
-             double xk,double yk,double zk,double xl,double yl,double zl)
-   ----------------------------------------------------------------
-   Input:   double    xi,yi,zi    Input coordinates
-                     xj,yj,zj
-                     xk,yk,zk
-                     xl,yl,zl
-   Returns: double                The torsion angle between the 4 atoms
+/************************************************************************/
+/*>double phi(double xi, double yi, double zi, double xj, double yj,
+              double zj, double xk, double yk, double zk, double xl,
+              double yl, double zl)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in]     xi       ,yi,zi    Input coordinates
+   \param[in]     yi       y of atom i
+   \param[in]     zi       z of atom i
+   \param[in]     xj       ,yj,zj
+   \param[in]     yj       y of atom j
+   \param[in]     zj       z of atom j
+   \param[in]     xk       ,yk,zk
+   \param[in]     yk       y of atom k
+   \param[in]     zk       z of atom k
+   \param[in]     xl       ,yl,zl
+   \param[in]     yl       y of atom l
+   \param[in]     zl       z of atom l
+   \return                 The torsion angle between the 4 atoms
+
+   The torsion angle i-j-k-l (radians).
+
+-  17.02.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 double phi(double xi,
           double yi,
@@ -157,9 +183,7 @@ double phi(double xi,
          dxi,dyi,dzi,
          gxi,gyi,gzi,
          bi,bk,ct,
-         boi2,boj2,
-         z1,z2,ap,s,
-         bioj,bjoi;
+         z1,z2,ap,s;
 
 
    xij = xi - xj;
@@ -183,14 +207,12 @@ double phi(double xi,
    bk = gxi * gxi + gyi * gyi + gzi * gzi;
    ct = dxi * gxi + dyi * gyi + dzi * gzi;
 
-   boi2 = 1./bi;
-   boj2 = 1./bk;
+   /* boi2 = 1./bi; boj2 = 1./bk; (unused)                             */
    bi  = sqrt(bi);
    bk  = sqrt(bk);
    z1  = 1./bi;
    z2  = 1./bk;
-   bioj = bi * z2;
-   bjoi = bk * z1;
+   /* bioj = bi * z2; bjoi = bk * z1; (unused)                         */
    ct  = ct * z1 * z2;
    if (ct >  1.0)   ct = 1.0;
    if (ct < (-1.0)) ct = -1.0;
@@ -207,27 +229,32 @@ double phi(double xi,
    return(ap);
 }
 
-/**************************************************************************/
+/************************************************************************/
 /*>double simpleangle(double ang)
-   ----------------------------
-   Input:   double    ang         An angle
-   Returns: double                Simplified angle
-   
+   ------------------------------
+*//**
+
+   \param[in]     ang      An angle
+   \return                 Simplified angle
+
    Simplifies a signed angle to an unsigned angle <=2*PI
+
+-  17.02.91 Original   By: ACRM
+-  31.12.26 Header to CLAUDE.md   By: CLAUDE
 */
 double simpleangle(double ang)
 {
-   /* Reduce to less than 360 degrees */
+   /* Reduce to less than 360 degrees                                  */
    while(ang > 2*PI) ang -= 2*PI;
-   
-   if(ang >= 0.0 && ang <= PI)         /* 1st & 2nd quadrant +ve  */
+
+   if(ang >= 0.0 && ang <= PI)         /* 1st & 2nd quadrant +ve       */
       return(ang);
-   else if(ang > PI)                   /* 3rd & 4th quadrant +ve  */
+   else if(ang > PI)                   /* 3rd & 4th quadrant +ve       */
       ang = 2*PI - ang;
-   else if(ang < 0.0 && ang > -PI)     /* 1st & 2nd quadrant -ve  */
+   else if(ang < 0.0 && ang > -PI)     /* 1st & 2nd quadrant -ve       */
       ang = ABS(ang);
-   else                                /* 3rd & 4th quadrant -ve  */
+   else                                /* 3rd & 4th quadrant -ve       */
       ang = 2*PI + ang;
-   
+
    return(ang);
 }

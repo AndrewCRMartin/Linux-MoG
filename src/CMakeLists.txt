@@ -33,10 +33,14 @@ set(UNCONVERT_SRC_DIR ${TOP_SRC_DIR}/Unconvert)
 set(CPK_SRC_DIR       ${TOP_SRC_DIR}/cpk)
 set(SHIM_INC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/include)
 set(SHIM_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/shim/mylib)  # "mylib:*.h" stand-ins
+set(MOGLIB_DIR   ${CMAKE_CURRENT_SOURCE_DIR}/moglib)
 
-# The sources include headers by AmigaDOS assign name, e.g.
-# #include "mylib:amihelp.h", so the stand-ins in shim/mylib have colons in
-# their file names. Make cannot take such paths as dependencies ("multiple
+# MoGLi's own code includes src/routines' headers by name ("AmigaSupp.h",
+# with ${ROUTINES_DIR} and ${MOGLIB_DIR} on the include path). Convert,
+# UnConvert, mogconvert and src/cpk, left as they were, still include
+# them by AmigaDOS assign name, e.g. #include "mylib:amihelp.h": for
+# them only (original_sasc_code()), the stand-ins in shim/mylib, which
+# have colons in their file names. Make cannot take such paths as dependencies ("multiple
 # target patterns"); GCC writes them unescaped into -MD depfiles, and
 # CMake's depfile reader mangles a "\:" escape. So:
 #   - GCC depfiles are switched off (CMAKE_DEPFILE_FLAGS_C);
@@ -71,7 +75,7 @@ endfunction()
 # (BPTR, APTR, ULONG tag data) on LP64.
 # ---------------------------------------------------------------------
 add_library(amiga_compat INTERFACE)
-target_include_directories(amiga_compat INTERFACE ${SHIM_INC_DIR} ${SHIM_LIB_DIR})
+target_include_directories(amiga_compat INTERFACE ${SHIM_INC_DIR})
 target_compile_options(amiga_compat INTERFACE
     "SHELL:-include ${SHIM_INC_DIR}/amiga_compat.h"
     # Exec lists are walked through overlaid Node/List pointers.
@@ -85,6 +89,41 @@ find_package(Threads REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
 message(STATUS "Using GTK ${GTK3_VERSION}")
+
+# ---------------------------------------------------------------------
+# The C standard and warnings for all of MoGLi's own code (all but
+# BiopLib, Convert, UnConvert, src/cpk and src/rt): ISO C90 (-std=c90, as -ansi) with -Wall
+# and -pedantic, the POSIX and BSD functions declared (_DEFAULT_SOURCE).
+# A file that needs C11 (designated initialisers, a string longer than
+# C90 allows) has it from mog_c11() (31.12.26); Convert, UnConvert and
+# CPK are left as they were (original_sasc_code()). COMMON: the 1991-94
+# SAS/C code, whose headers define its globals (-fcommon). FPU is
+# deliberately left undefined (it selects the 68881 code paths).
+# ---------------------------------------------------------------------
+function(mog_c_code target)
+  set_target_properties(${target} PROPERTIES C_STANDARD 90
+                        C_EXTENSIONS OFF)
+  target_compile_options(${target} PRIVATE -Wall -pedantic)
+  target_compile_definitions(${target} PRIVATE _DEFAULT_SOURCE)
+  if(ARGV1 STREQUAL "COMMON")
+    target_compile_options(${target} PRIVATE -fcommon)
+  endif()
+endfunction()
+
+function(mog_c11)
+  set_source_files_properties(${ARGV} PROPERTIES COMPILE_OPTIONS
+                              -std=c11)
+endfunction()
+
+# Convert, UnConvert (with mogconvert, their conversions) and src/cpk
+# (SciTech's CPK, to be replaced) as they were: SAS/C's implicit int
+# and undeclared functions, so gnu89, without -pedantic
+function(original_sasc_code target)
+  set_target_properties(${target} PROPERTIES C_STANDARD 90 C_EXTENSIONS ON)
+  target_compile_options(${target} PRIVATE -fcommon -Wno-implicit-int
+                         -Wno-implicit-function-declaration)
+  target_include_directories(${target} PRIVATE ${SHIM_LIB_DIR})
+endfunction()
 
 # ---------------------------------------------------------------------
 # The AmigaOS compatibility layer: exec (memory, lists, messages, tasks),
@@ -105,6 +144,7 @@ target_link_libraries(amigashim PUBLIC amiga_compat Threads::Threads m)
 # line because amiga_compat.h is force-included before any source line.
 target_compile_definitions(amigashim PRIVATE _GNU_SOURCE)
 target_compile_options(amigashim PRIVATE -Wextra -Wno-unused-parameter)
+mog_c_code(amigashim)
 # system() in MoGLi's code takes AmigaDOS command lines (SAS/C): route
 # every call through shim_system.c's __wrap_system.
 target_link_options(amigashim INTERFACE -Wl,--wrap=system)
@@ -115,6 +155,7 @@ target_link_options(amigashim INTERFACE -Wl,--wrap=system)
 enable_testing()
 add_executable(compat_test tests/compat_test.c)
 target_link_libraries(compat_test PRIVATE amiga_compat m)
+target_include_directories(compat_test PRIVATE ${ROUTINES_DIR})
 add_test(NAME compat_test COMMAND compat_test)
 
 # The POSIX exec.library and dos.library.
@@ -131,6 +172,11 @@ add_test(NAME dos_test COMMAND dos_test)
 add_executable(timer_test tests/timer_test.c)
 target_link_libraries(timer_test PRIVATE amigashim)
 add_test(NAME timer_test COMMAND timer_test)
+foreach(_t compat_test exec_test dos_test timer_test)
+  mog_c_code(${_t})
+endforeach()
+# C11: their CHECK(cond, format, ...) (a variadic macro)
+mog_c11(tests/exec_test.c tests/dos_test.c)
 
 # 64-bit truncation audit of every source in the build (tools/check64.py):
 # pointer/int casts, 64->32-bit narrowing, and pointer- or BPTR-returning
@@ -143,16 +189,6 @@ if(Python3_Interpreter_FOUND)
                    ${CMAKE_CURRENT_BINARY_DIR})
 endif()
 
-
-# ---------------------------------------------------------------------
-# Settings for MoGLi's 1991-94 SAS/C code (src/): implicit int, so gnu89.
-# FPU is deliberately left undefined (it selects the 68881 code paths).
-# ---------------------------------------------------------------------
-function(original_sasc_code target)
-  set_target_properties(${target} PROPERTIES C_STANDARD 90 C_EXTENSIONS ON)
-  target_compile_options(${target} PRIVATE -fcommon -Wno-implicit-int
-                         -Wno-implicit-function-declaration)
-endfunction()
 
 # ---------------------------------------------------------------------
 # moglib: MoGLi's support routines (src/routines): maths, parsing, text
@@ -172,15 +208,16 @@ add_library(moglib STATIC
     ${ROUTINES_DIR}/PSRoutines.c
     moglib/moglib_amlib.c
     moglib/moglib_scanf_double.c)
-target_include_directories(moglib PRIVATE shim/src)
+target_include_directories(moglib PRIVATE shim/src ${ROUTINES_DIR})
 target_link_libraries(moglib PUBLIC amigashim)
-original_sasc_code(moglib)
+mog_c_code(moglib COMMON)
 
 # ---------------------------------------------------------------------
 # PDB and CSSR files: read and written with BiopLib (bioplib, only
 # the files these need): blReadPDB(), blReadCSSR() and blReadCSSRasPDB()
 # return the list they allocate; blWritePDB() and blWriteCSSR() write.
-# (shim/mylib's "mylib:pdb.h" and "mylib:cssr.h" bring in its headers.)
+# (moglib/moglib_pdb.h brings in its headers; for Convert and the
+# others, shim/mylib's "mylib:pdb.h" and "mylib:cssr.h".)
 # ---------------------------------------------------------------------
 add_library(bioplib STATIC
     ${BIOPLIB_DIR}/BuildConect.c
@@ -230,7 +267,10 @@ pkg_check_modules(GTKPRINT REQUIRED IMPORTED_TARGET gtk+-unix-print-3.0)
 add_library(moggtk STATIC gtk/mog_gtk.c gtk/mog_gl.c gtk/mog_print.c
             gtk/mog_seq.c)
 target_include_directories(moggtk PRIVATE ${SHIM_INC_DIR} PUBLIC gtk)
-target_compile_options(moggtk PRIVATE -Wall -Wextra)
+target_compile_options(moggtk PRIVATE -Wextra)
+mog_c_code(moggtk)
+# C11: mog_gl.c's shaders, each a string longer than C90 allows
+mog_c11(gtk/mog_gl.c)
 target_link_libraries(moggtk PUBLIC PkgConfig::GTK3 PkgConfig::EPOXY
                       PkgConfig::GTKPRINT m)
 
@@ -307,10 +347,13 @@ add_executable(mogli
     ${MOG_SRC_DIR}/slab.c
     ${MOG_SRC_DIR}/lighting.c
     ${MOG_SRC_DIR}/glview.c)
-target_include_directories(mogli PRIVATE ${MOG_SRC_DIR})
+target_include_directories(mogli PRIVATE ${MOG_SRC_DIR} ${ROUTINES_DIR}
+                           ${MOGLIB_DIR})
 # Lua macros (luamacro.c)
 pkg_check_modules(LUA REQUIRED IMPORTED_TARGET lua)
 target_link_libraries(mogli PRIVATE PkgConfig::LUA)
+# C11: keywords.c's table by keyword (designated initialisers)
+mog_c11(${MOG_SRC_DIR}/keywords.c)
 
 # ---------------------------------------------------------------------
 # Convert (PDB/CSSR -> MoG) and UnConvert (MoG -> PDB): a dialog, or with
@@ -340,7 +383,11 @@ foreach(_p mogli convert unconvert cpk)
   set_target_properties(${_p} PROPERTIES
       RUNTIME_OUTPUT_DIRECTORY ${MOG_BIN_DIR})
   target_link_libraries(${_p} PRIVATE mogconvert moggtk bioplib moglib amigashim)
-  original_sasc_code(${_p})
+  if(_p STREQUAL "mogli")
+    mog_c_code(${_p} COMMON)
+  else()
+    original_sasc_code(${_p})
+  endif()
 endforeach()
 
 # End to end on a headless X server with OpenGL (tests/xvnc.sh; no desktop

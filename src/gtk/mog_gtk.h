@@ -1,21 +1,73 @@
-/* The GTK3 user interface of the Linux MoGLi, Convert, UnConvert and CPK
- * (src/gtk/mog_gtk.c).
- *
- * Their sources include this from includes.h (CPK defining LX_CPK
- * first: its drawing calls go to the picture window). The functions
- * below are what their Linux code calls; the macros at the end send the
- * Amiga user-interface calls MoGLi makes all over (requesters, pointers,
- * menu on/off, pens, lines and text) to them.
- *
- * The window: a GTK menu bar built from MoGLi's own Intuition menus
- * (interface.c), the molecule in a drawing area, the rotation /
- * translation / zoom buttons beside it, and a status bar. Requesters are
- * GTK dialogs, file requesters GtkFileChooser, messages GtkMessageDialog.
- *
- * Drawing keeps the Amiga model: two buffers of 16-colour pens (the
- * double buffer), shown through a palette, so changing a colour
- * (depth cueing, Set Palette) recolours what is on screen at once. Lines
- * and text are drawn at the window's device resolution. */
+/************************************************************************/
+/**
+
+   Program:    MoGLi
+   \file       mog_gtk.h
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      The GTK3 user interface of the Linux MoGLi, Convert
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   The GTK3 user interface of the Linux MoGLi, Convert, UnConvert and CPK
+   (src/gtk/mog_gtk.c).
+
+   Their sources include this from includes.h (CPK defining LX_CPK
+   first: its drawing calls go to the picture window). The functions
+   below are what their Linux code calls; the macros at the end send the
+   Amiga user-interface calls MoGLi makes all over (requesters, pointers,
+   menu on/off, pens, lines and text) to them.
+
+   The window: a GTK menu bar built from MoGLi's own Intuition menus
+   (interface.c), the molecule in a drawing area, the rotation /
+   translation / zoom buttons beside it, and a status bar. Requesters are
+   GTK dialogs, file requesters GtkFileChooser, messages
+   GtkMessageDialog.
+
+   Drawing keeps the Amiga model: two buffers of 16-colour pens (the
+   double buffer), shown through a palette, so changing a colour
+   (depth cueing, Set Palette) recolours what is on screen at once. Lines
+   and text are drawn at the window's device resolution.
+
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    13.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
+
+*************************************************************************/
+
 #ifndef MOG_GTK_H
 #define MOG_GTK_H
 
@@ -26,25 +78,36 @@ struct Gadget;
 struct Window;
 struct Screen;
 
-/* ---------------------------------------------------------------- */
-/* Start-up, main loop                                               */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
+/* Start-up, main loop                                                 */
+/* ----------------------------------------------------------------    */
 /* Open the display (exits if there is none); before it, the program's
- * name for messages */
+ * name for messages
+*/
 void             lx_init(void);
 void             lx_set_program(const char *name);
 /* What MoGLi does on: a menu item (HandleEvent), a control button being
  * pressed (HandleGadget), a click in the display (PickAtom), the display
  * changing size (after ScrWidth/ScrHeight... are set), the window's
- * close button (QuitProgram) */
+ * close button (QuitProgram)
+*/
 /* Dragging in the display (see mog_gtk.c): fn gets the mode, the
  * movement in pixels since its last call, and end TRUE (no movement)
- * when the button is let go */
-#define LX_DRAG_ROTXY    0   /* left: dx about Y, dy about X            */
-#define LX_DRAG_ROTZ     1   /* left + Shift: dx about Z                */
-#define LX_DRAG_TRANSXY  2   /* right: dx along X, dy along Y           */
-#define LX_DRAG_TRANSZ   3   /* right + Shift: dy along Z               */
-#define LX_DRAG_ZOOM     4   /* middle, right + Ctrl, the wheel: dy     */
+ * when the button is let go
+*/
+#define LX_DRAG_ROTXY \
+   0   /* left: dx about Y, dy about X                                 */
+#define LX_DRAG_ROTZ     1   /* left + \
+   Shift: dx about Z
+                             */
+#define LX_DRAG_TRANSXY \
+   2   /* right: dx along X, dy along Y                                */
+#define LX_DRAG_TRANSZ   3   /* right + \
+   Shift: dy along Z
+                             */
+#define LX_DRAG_ZOOM     4   /* middle, right + \
+   Ctrl, the wheel: dy
+                             */
 void             lx_set_drag(void (*fn)(int mode, double dx, double dy,
                                         int end));
 void             lx_set_handlers(void (*menu)(void *item),
@@ -52,93 +115,103 @@ void             lx_set_handlers(void (*menu)(void *item),
                                  void (*pick)(int x, int y),
                                  void (*resized)(int width, int height),
                                  void (*quit)(void));
-/* The main window: the display width x height (logical pixels) */
-void             lx_open_display(const char *title, int width, int height,
-                                 struct Menu *menu);
-/* A button in the control panel, in a section ("Rotate", ...) */
-void             lx_panel_button(const char *section, struct Gadget *gadget,
+/* The main window: the display width x height (logical pixels)        */
+void             lx_open_display(const char *title, int width,
+                                 int height, struct Menu *menu);
+/* A button in the control panel, in a section ("Rotate", ...)         */
+void             lx_panel_button(const char *section,
+                                 struct Gadget *gadget,
                                  const char *icon, const char *label,
                                  const char *tooltip);
-/* A panel button active (on) or greyed out (off) */
+/* A panel button active (on) or greyed out (off)                      */
 void             lx_panel_sensitive(struct Gadget *gadget, int on);
 /* The next section of the panel columns buttons a row (2 as usual;
-   Slab's 3: 29.12.26 By: CLAUDE) */
+   Slab's 3: 29.12.26 By: CLAUDE)
+*/
 void             LxPanelColumns(int columns);
 /* The logo under the panel: MoGLi's icon in black and white (its
  * molecule in colour); the Amiga's
- * MoGLi logo (planar UWORD data, as ILBM2C wrote it) if there is no icon */
+ * MoGLi logo (planar UWORD data, as ILBM2C wrote it) if there is no icon
+*/
 void             lx_panel_logo(const unsigned short *data, int width,
                                int height, int depth);
 /* The display at most *w x *h, smaller if the window would not fit on
- * the screen (call before lx_show) */
+ * the screen (call before lx_show)
+*/
 void             lx_fit_display(int *w, int *h);
 /* The display the size that makes the whole window (menus, display,
- * panel, status bar) win_w x win_h, or as big as fits on the screen */
+ * panel, status bar) win_w x win_h, or as big as fits on the screen
+*/
 void             lx_window_size(int win_w, int win_h, int *w, int *h);
 void             lx_show(void);
-/* Or a window of menus (from Intuition's) and a table of settings */
+/* Or a window of menus (from Intuition's) and a table of settings     */
 void             lx_open_control(const char *title, struct Menu *menu);
 void             lx_info(int row, const char *label, const char *value);
 
-/* ---------------------------------------------------------------- */
-/* A picture window (CPK): 24-bit colour, fitted to the window       */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
+/* A picture window (CPK): 24-bit colour, fitted to the window         */
+/* ----------------------------------------------------------------    */
 struct RastPort *lx_image_open(const char *title, int width, int height);
 void             lx_image_close(void);
-void             lx_image_rgb(int x, int y, const double *brite);  /* 0-1 */
-void             lx_image_rgb4(int n, int r, int g, int b); /* palette   */
+/* 0-1                                                                 */
+void             lx_image_rgb(int x, int y, const double *brite);
+void             lx_image_rgb4(int n, int r, int g, int b); /* palette */
 void             lx_image_pen(int pen);
 void             lx_image_circle(int x, int y, int r);
-int              lx_image_poll(void);  /* show; TRUE: user asks to stop */
+int              lx_image_poll(void); /* show; TRUE: user asks to stop */
 void             lx_image_show(void);
-void             lx_image_wait(void);  /* until clicked or closed       */
+void             lx_image_wait(void);  /* until clicked or closed      */
 int              lx_image_save(const char *file);
-/* format: "iff" (24-bit ILBM), "png" or "jpeg" */
+/* format: "iff" (24-bit ILBM), "png" or "jpeg"                        */
 int              lx_image_export(const char *file, const char *format);
-void             lx_main(void);                  /* never returns */
+void             lx_main(void);                  /* never returns      */
 
-/* Stand-ins for MoGLi's Screen and Windows, which nothing should use */
+/* Stand-ins for MoGLi's Screen and Windows, which nothing should use  */
 struct Screen   *lx_screen(void);
 struct Window   *lx_window(void);
 
-/* ---------------------------------------------------------------- */
-/* Drawing: two rastports (1 = shown at start, 2 = the other buffer) */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
+/* Drawing: two rastports (1 = shown at start, 2 = the other buffer)   */
+/* ----------------------------------------------------------------    */
 struct RastPort *lx_rastport(int n);
 void             lx_set_pen(struct RastPort *rp, int pen);
 void             lx_move(struct RastPort *rp, int x, int y);
-void             lx_clip_draw(struct RastPort *rp, int x0, int y0, int x1,
+void             lx_clip_draw(struct RastPort *rp, int x0, int y0,
+                              int x1,
                               int y1, int left, int top, int right,
                               int bottom);
-void             lx_rect_fill(struct RastPort *rp, int x0, int y0, int x1,
-                              int y1);
+void             lx_rect_fill(struct RastPort *rp, int x0, int y0,
+                              int x1, int y1);
 void             lx_text(struct RastPort *rp, const char *s, int n);
 /* lx_text()'s font from now on: family "Sans", "Serif" or "Monospace",
-   bold, italic, the size in points (Display > Labels > Style) */
+   bold, italic, the size in points (Display > Labels > Style)
+*/
 void             LxTextFont(const char *family, int bold, int italic,
                             double points);
 /* lx_text() from now on draws the label of the atom at pixel x, y and
    depth (OpenGL's): hidden whole if anything is nearer there; none if
-   depth < 0 (30.12.26)                                               */
+   depth < 0 (30.12.26)
+*/
 void             LxTextAnchor(int x, int y, double depth);
-/* Another atom for it: the label shown if any is seen (30.12.26)     */
+/* Another atom for it: the label shown if any is seen (30.12.26)      */
 void             LxTextAnchorAdd(int x, int y, double depth);
-void             lx_view(int n);           /* SetView1/2: show it next   */
-void             lx_swap(void);            /* SwapView: show it now      */
+void             lx_view(int n);  /* SetView1/2: show it next          */
+void             lx_swap(void);  /* SwapView: show it now              */
 void             lx_set_rgb4(int n, int r, int g, int b);
 unsigned short   lx_get_rgb4(int n);
 void             lx_load_rgb4(const unsigned short *colours, int n);
 int              lx_save_png(const char *file);
 
-/* ---------------------------------------------------------------- */
-/* Interaction                                                       */
-/* ---------------------------------------------------------------- */
-/* Has the control button that started this operation been let go? */
+/* ----------------------------------------------------------------    */
+/* Interaction                                                         */
+/* ----------------------------------------------------------------    */
+/* Has the control button that started this operation been let go?     */
 void            *lx_control_poll(void);
 /* The frames a second of a held button (each lx_control_poll() waits
- * for its frame) from now: fps, or 0 for the preference's */
+ * for its frame) from now: fps, or 0 for the preference's
+*/
 void             lx_frame_rate(int fps);
-/* Seconds from some fixed time (monotonic): how long things take */
+/* Seconds from some fixed time (monotonic): how long things take      */
 double           lx_seconds(void);
 /* Wait for a click in the display; FALSE (and -1, -1) if the Escape
    key cancelled it
@@ -147,22 +220,25 @@ int              lx_wait_click(int *x, int *y);
 /* What the Escape key does when no click is waited for (NULL: nothing)
 */
 void             LxOnEscape(void (*fn)(void));
-/* A right click in the display (31.12.26) */
+/* A right click in the display (31.12.26)                             */
 void             LxOnRightClick(void (*fn)(int x, int y));
 int              LxScripted(void);          /* under a test's script   */
 /* A macro running (macros.c): from LxMacroStart() to LxMacroEnd()
    (TRUE if stopped), Escape stops it: LxMacroStopped() TRUE, once it
-   has been pressed (29.12.26 By: CLAUDE) */
+   has been pressed (29.12.26 By: CLAUDE)
+*/
 void             LxMacroStart(void);
 int              LxMacroEnd(void);
 int              LxMacroStopped(void);
 /* SLEEP: a wait of seconds, which Escape stops in a macro (TRUE if it
-   did; 31.12.26 By: CLAUDE) */
+   did; 31.12.26 By: CLAUDE)
+*/
 int              LxSleep(double seconds);
-/* The status bar's text (NULL: none) */
+/* The status bar's text (NULL: none)                                  */
 void             lx_status(const char *text);
 /* A status bar message until a mouse button is next pressed
-   (29.12.26 By: CLAUDE) */
+   (29.12.26 By: CLAUDE)
+*/
 void             LxStatusUntilPress(const char *text);
 /* Results (Calculate > Distance and the like; 29.12.26 By: CLAUDE):
    to Display > Window > Results' window while it is open (TRUE), else
@@ -190,7 +266,8 @@ typedef struct
    const int  *resnum;            /* their residue numbers             */
    const char *insert;            /* insertion codes (' ': none)       */
    const char *ss;                /* secondary structure: H, E or -,
-                                     for the scripts (31.12.26)       */
+                                     for the scripts (31.12.26)
+                                  */
 }  LXSEQROW;
 typedef struct
 {
@@ -216,7 +293,8 @@ int              LxSeqScript(const char *cmd, const char *arg);
  * ball 2, a corner of the cylinder of radius (A) from a to the middle
  * of a and b's pixels: off[0] 0 at a, 1 at the middle; off[1] -1 or 1
  * its side (at least a pixel across). The first lines vertices are
- * GL_LINES, the rest GL_TRIANGLES */
+ * GL_LINES, the rest GL_TRIANGLES
+*/
 typedef struct
 {
    float a[3], ha, b[3], hb, mid, off[2], col[3], dim[3], ball, radius;
@@ -225,12 +303,14 @@ void             lx_gl_scene(const LxGLVertex *v, int n, int lines,
                              unsigned long background);
 /* The view: MoGLi's coordinates turned and moved by m (3 x 4: rotation,
  * then translation in column 3), zoom times larger; the pixel as
- * MakeDispArray() makes it, with half the display's size and Aspect */
+ * MakeDispArray() makes it, with half the display's size and Aspect
+*/
 void             lx_gl_view(const double m[3][4], double zoom,
                             double halfw, double halfh, double aspect);
 /* Depth cueing graded by depth (gradual TRUE: col at zNear to dim at
    zFar, the view's depths of the nearest and farthest atoms) or a
-   step at the centre */
+   step at the centre
+*/
 void             lx_gl_depth_cue(int gradual, double zNear,
                                  double zFar);
 /* Render > Surface (src/mogli/surface.c; 29.12.26 By: CLAUDE): its n
@@ -270,92 +350,104 @@ void             lx_gl_slab(double depth);
 void             lx_gl_lighting(double ambient, double shine,
                                 double exponent, const double light[3]);
 /* The script command "view" (MOG_GTK_SCRIPT) calls fn: MoGLi prints its
- * view coordinates */
+ * view coordinates
+*/
 void             lx_set_view_report(void (*fn)(void));
 /* Work outside a menu, button or click (a file read at the start):
- * while on, as during those, a resize does not redraw until it ends */
+ * while on, as during those, a resize does not redraw until it ends
+*/
 void             lx_busy(int on);
-/* Pointer: -1 busy, 0 normal, 1-4 pick that many more atoms */
+/* Pointer: -1 busy, 0 normal, 1-4 pick that many more atoms           */
 void             lx_pointer(int n);
-void             lx_menu_enable(unsigned num, int on);   /* OnMenu/OffMenu */
-void             lx_check(struct MenuItem *item, int on);  /* Check/Uncheck */
+/* OnMenu/OffMenu                                                      */
+void             lx_menu_enable(unsigned num, int on);
+/* Check/Uncheck                                                       */
+void             lx_check(struct MenuItem *item, int on);
 void             lx_iconify(void);
 
-/* ---------------------------------------------------------------- */
-/* Requesters                                                        */
-/* ---------------------------------------------------------------- */
-/* A message: up to 4 lines; question: OK/Cancel (returns 1 for OK) */
+/* ----------------------------------------------------------------    */
+/* Requesters                                                          */
+/* ----------------------------------------------------------------    */
+/* A message: up to 4 lines; question: OK/Cancel (returns 1 for OK)    */
 int              lx_message(int question, const char *s1, const char *s2,
                             const char *s3, const char *s4);
 int              lx_check_ext(const char *file, const char *ext);
 /* A file chooser: TRUE with file (full path), fdir and fname set; each
- * buffer's size given */
+ * buffer's size given
+*/
 int              lx_get_file(const char *title, char *fname, int nfname,
-                             char *fdir, int nfdir, char *file, int nfile);
+                             char *fdir, int nfdir, char *file,
+                             int nfile);
 void             lx_palette_dialog(void);
 void             lx_about(const char *name, const char *version,
                           const char *comments);
 
 /* Colours: LX_RGB | 0xRRGGBB, a colour itself (any of 16.7M); without
  * LX_RGB, 0-15, one of the 16 standard colours (the Amiga palette's,
- * which SetRGB4() and LoadRGB4() still set) */
+ * which SetRGB4() and LoadRGB4() still set)
+*/
 #define LX_RGB    0x01000000
-/* 0xRRGGBB of a colour, either kind */
+/* 0xRRGGBB of a colour, either kind                                   */
 unsigned long    lx_rgb(int colour);
 /* The colour chooser, titled title, starting at *colour: TRUE, and
  * *colour (LX_RGB | 0xRRGGBB) the colour chosen, unless cancelled. The
- * script answers it as a dialog with one colour field, entry 0 */
+ * script answers it as a dialog with one colour field, entry 0
+*/
 int              lx_choose_colour(const char *title, int *colour);
 
 /* Dialogs built field by field: the fields are copied back into the
- * buffers / ints given to them when the dialog ends with OK or Apply. */
+ * buffers / ints given to them when the dialog ends with OK or Apply.
+*/
 typedef struct LxDialog LxDialog;
 #define LX_CANCEL 0
 #define LX_OK     1
 #define LX_APPLY  2
-#define LX_ACTIVATE 3      /* a check list's row double-clicked       */
-#define LX_MAXACTION 8     /* LxDialogAction() buttons in a dialog    */
-#define LX_USER   10       /* lx_dialog_button ids: LX_USER and up */
+#define LX_ACTIVATE 3      /* a check list's row double-clicked        */
+#define LX_MAXACTION 8     /* LxDialogAction() buttons in a dialog     */
+#define LX_USER   10       /* lx_dialog_button ids: LX_USER and up     */
 LxDialog        *lx_dialog_new(const char *title, const char *text);
-/* The rows after it in a new tab (29.12.26)                          */
+/* The rows after it in a new tab (29.12.26)                           */
 void             LxDialogTab(LxDialog *d, const char *label);
-/* A horizontal line across, and check boxes in one row (30.12.26)    */
+/* A horizontal line across, and check boxes in one row (30.12.26)     */
 void             LxDialogSeparator(LxDialog *d);
 void             LxDialogToggles(LxDialog *d, int n,
                                  const char *const *labels,
                                  int *const *values);
-/* A button at the bottom left, as LxDialogAction()'s (29.12.26)      */
+/* A button at the bottom left, as LxDialogAction()'s (29.12.26)       */
 int              LxDialogFootAction(LxDialog *d, const char *label,
                                     void (*fn)(LxDialog *d, void *data),
                                     void *data);
-/* Ticks or clears a check box, as the user would (29.12.26)          */
+/* Ticks or clears a check box, as the user would (29.12.26)           */
 void             LxDialogSetToggle(LxDialog *d, int toggle, int on);
-/* A requester or popup opens where the last of its title was closed  */
+/* A requester or popup opens where the last of its title was closed   */
 void             LxRememberPlace(void *window);   /* a GtkWidget       */
 void             lx_dialog_heading(LxDialog *d, const char *text);
-/* A labelled text field (row), followed by `after` (units), if given */
-int              lx_dialog_entry(LxDialog *d, const char *label, void *buf,
-                                 int size, const char *after);
-/* Several text fields in one row: buffer i holds sizes[i] bytes */
+/* A labelled text field (row), followed by `after` (units), if given  */
+int              lx_dialog_entry(LxDialog *d, const char *label,
+                                 void *buf, int size, const char *after);
+/* Several text fields in one row: buffer i holds sizes[i] bytes       */
 void             lx_dialog_entries(LxDialog *d, const char *label, int n,
                                    void *const *bufs, const int *sizes,
                                    const char *const *names);
 /* The same (at most 2 fields), then cname and a colour button (the
  * colour chooser) for *colour, which ends as LX_RGB | 0xRRGGBB: each in
  * a column of its own, so the fields, cnames and buttons of such rows
- * line up (a later lx_dialog_scale() is as wide). The button is numbered as
- * an entry, after the text fields: the script sets it with #RRGGBB, or
- * 0-15 for a standard colour */
+ * line up (a later lx_dialog_scale() is as wide). The button is numbered
+ * as an entry, after the text fields: the script sets it with #RRGGBB,
+ * or 0-15 for a standard colour
+*/
 void             lx_dialog_entries_colour(LxDialog *d, const char *label,
                                           int n, void *const *bufs,
                                           const int *sizes,
                                           const char *const *names,
-                                          const char *cname, int *colour);
+                                          const char *cname,
+                                          int *colour);
 /* A row as lx_dialog_entries_colour()'s, its fields lined up with
    theirs, then nChoice drop-down lists in place of the colour, each
    after its name, of items (NULL after the last), *values[c] the item
    chosen (from 0). Each list is numbered as an entry, after the text
-   fields: the script sets it with the item's number */
+   fields: the script sets it with the item's number
+*/
 void             LxDialogEntriesChoices(LxDialog *d, const char *label,
                                         int n, void *const *bufs,
                                         const int *sizes,
@@ -369,7 +461,8 @@ void             LxDialogEntriesChoices(LxDialog *d, const char *label,
    columns headed by LxDialogColumnHeads() (in the row before), then a
    check box (a toggle) and a colour button (an entry, after the
    lists); a slider in such a dialog with a check box beside it; and
-   lx_dialog_button() at the bottom left */
+   lx_dialog_button() at the bottom left
+*/
 void             LxDialogEntriesChoicesColour(LxDialog *d,
                                   const char *label, int n,
                                   void *const *bufs, const int *sizes,
@@ -387,53 +480,64 @@ void             LxDialogButtonLeft(LxDialog *d, const char *label,
                                     int id);
 /* A row of n drop-down lists side by side, each after its name, of
    items (NULL after the last), *values[i] the item chosen (from 0);
-   each numbered as an entry (28.12.26 By: CLAUDE) */
+   each numbered as an entry (28.12.26 By: CLAUDE)
+*/
 void             LxDialogLists(LxDialog *d, const char *label, int n,
                                const char *const *names,
                                const char *const *const *items,
                                int *const *values);
-/* One of n choices (radio buttons) */
+/* One of n choices (radio buttons)                                    */
 void             lx_dialog_choice(LxDialog *d, const char *label,
                                   int *value, int n,
                                   const char *const *names,
                                   const int *values);
 /* A check box; while it is on, fields from..to (lx_dialog_entry's
- * numbers; -1 for none) are greyed out */
-void             lx_dialog_toggle(LxDialog *d, const char *label, int *value,
-                                  int from, int to);
-/* A text field with a Browse button (the file chooser, titled title) */
-int              lx_dialog_file(LxDialog *d, const char *label, void *buf,
-                                int size, const char *title);
-/* A value shown, not edited */
-void             lx_dialog_value(LxDialog *d, const char *label, void *buf);
+ * numbers; -1 for none) are greyed out
+*/
+void             lx_dialog_toggle(LxDialog *d, const char *label,
+                                  int *value, int from, int to);
+/* A text field with a Browse button (the file chooser, titled title)  */
+int              lx_dialog_file(LxDialog *d, const char *label,
+                                void *buf, int size, const char *title);
+/* A value shown, not edited                                           */
+void             lx_dialog_value(LxDialog *d, const char *label,
+                                 void *buf);
 /* Another button, before the others: lx_dialog_run returns id (LX_APPLY:
- * an Apply placed before Close, which Enter presses) */
-void             lx_dialog_button(LxDialog *d, const char *label, int id);
+ * an Apply placed before Close, which Enter presses)
+*/
+void             lx_dialog_button(LxDialog *d, const char *label,
+                                  int id);
 /* Run it: buttons are Cancel, apply_label if not NULL and ok_label;
- * with no ok_label, Cancel is called Close */
+ * with no ok_label, Cancel is called Close
+*/
 int              lx_dialog_run(LxDialog *d, const char *ok_label,
                                const char *apply_label);
-void             lx_dialog_reload(LxDialog *d);   /* buffers -> fields   */
+void             lx_dialog_reload(LxDialog *d);  /* buffers -> fields  */
 /* lx_dialog_toggle(), in a dialog of colour rows: the box under their
-   colour buttons, its label to its left */
+   colour buttons, its label to its left
+*/
 void             LxDialogToggleRight(LxDialog *d, const char *label,
                                      int *value, int from, int to);
 /* A slider, min to max: the script sets it as entry (the number it
- * returns) */
-int              lx_dialog_scale(LxDialog *d, const char *label, int *value,
+ * returns)
+*/
+int              lx_dialog_scale(LxDialog *d, const char *label,
+                                 int *value,
                                  int min, int max, const char *unit);
-/* The same, each step 10^-places, shown with those decimal places */
+/* The same, each step 10^-places, shown with those decimal places     */
 /* A field set as the user might (a text field's text, a slider's
    value, a list's item number, a colour as #RRGGBB); a colour
    button's row; a Reset button at the right of the last row, its
    function setting the row's fields (a script's reset N); TRUE if any
    field shows other than it was filled from; OK's label changed
-   (28.12.26 By: CLAUDE) */
+   (28.12.26 By: CLAUDE)
+*/
 void             LxDialogSet(LxDialog *d, int entry, const char *text);
 int              LxDialogColour(LxDialog *d, const char *label,
                                 int *colour);
 /* A check box with a colour button to its right, greyed out while the
-   box is ticked; the button's entry number (29.12.26 By: CLAUDE) */
+   box is ticked; the button's entry number (29.12.26 By: CLAUDE)
+*/
 int              LxDialogToggleColour(LxDialog *d, const char *label,
                                       int *value, int *colour);
 int              LxDialogResetButton(LxDialog *d,
@@ -446,7 +550,8 @@ int              LxDialogEntryCount(LxDialog *d);
    double-click on a row ends the dialog, lx_dialog_run() returning
    LX_ACTIVATE, after LxDialogOnActivate()'s function); and buttons in
    a row that do not end it (LxDialogAction()). Scripts: "check ROW
-   0|1", "activate ROW", "action LABEL" (28.12.26 By: CLAUDE) */
+   0|1", "activate ROW", "action LABEL" (28.12.26 By: CLAUDE)
+*/
 void             LxDialogCheckList(LxDialog *d, int height);
 void             LxDialogCheckListFill(LxDialog *d, int n,
                                        const char *const *names,
@@ -462,11 +567,12 @@ int              LxDialogAction(LxDialog *d, const char *label,
                                 void *data);
 void             LxDialogActionSensitive(LxDialog *d, int action,
                                          int on);
-/* A Ctrl shortcut (key "m") for fn, with no menu item */
+/* A Ctrl shortcut (key "m") for fn, with no menu item                 */
 void             LxShortcut(const char *key, void (*fn)(void));
 /* After each frame of ANIMROTATE and the like: until the next is due,
    at the animation's speed (28.12.26 By: CLAUDE; 29.12.26 in place of
-   LxControlHold()) */
+   LxControlHold())
+*/
 void             LxFrameWait(void);
 void             LxDialogSetOkLabel(LxDialog *d, const char *label);
 int              LxDialogScalePlaces(LxDialog *d, const char *label,
@@ -477,7 +583,8 @@ int              LxDialogScalePlaces(LxDialog *d, const char *label,
    MOG_DATA's, or MOG_GTK_PREFS's) to read (saving FALSE) or write,
    to g_free(); TRUE if a file is in the .ini form of before; and the
    animation speed, frames a second while a panel button is held
-   (ANIMSPEED) */
+   (ANIMSPEED)
+*/
 #define LX_FPS_MIN     2
 #define LX_FPS_MAX     50
 #define LX_FPS_DEFAULT 10
@@ -485,16 +592,18 @@ char            *LxPrefsFile(int saving);
 int              LxPrefsOld(const char *file);
 int              LxAnimSpeed(void);
 void             LxSetAnimSpeed(int fps);
-/* The display made width x height now, the window resized around it */
+/* The display made width x height now, the window resized around it   */
 void             LxSetDisplaySize(int width, int height);
-/* The display's size as it is shown now (29.12.26)                   */
+/* The display's size as it is shown now (29.12.26)                    */
 void             LxDisplaySize(int *width, int *height);
 /* A GTK-only item in menu number menu, before the item labelled before
  * (NULL: at the end); the Amiga menus' item numbers stay as they were.
- * With fn NULL, the item has a sub-menu, which lx_submenu_add() fills */
-void             lx_menu_add(int menu, const char *before, const char *label,
-                             void (*fn)(void));
-/* The same in the sub-menu of menu number menu's item whose text is item */
+ * With fn NULL, the item has a sub-menu, which lx_submenu_add() fills
+*/
+void             lx_menu_add(int menu, const char *before,
+                             const char *label, void (*fn)(void));
+/* The same in the sub-menu of menu number menu's item whose text is item
+*/
 void             lx_submenu_add(int menu, const char *item,
                                 const char *before, const char *label,
                                 void (*fn)(void));
@@ -507,7 +616,8 @@ void             LxSubmenuAddTick(int menu, const char *item,
                                   void (*close)(void));
 void             LxMenuTickFor(void (*open)(void), int on);
 /* Hide menu number menu's item labelled label (the Amiga's item
- * numbers stay as they were) */
+ * numbers stay as they were)
+*/
 void             lx_menu_remove(int menu, const char *label);
 /* The same at any depth, by the item's path ("File/Plot/PostScript"):
    an item added to the sub-menu of the item at path, before the item
@@ -521,12 +631,14 @@ void             LxMenuPathRemove(const char *path);
 /* The item at path greyed out (on FALSE) or not (29.12.26)            */
 void             LxMenuPathSensitive(const char *path, int on);
 /* A GTK-only menu in the menu bar, before the menu labelled before
-   (NULL: at the end), for LxMenuPathAdd() to fill (28.12.26) */
+   (NULL: at the end), for LxMenuPathAdd() to fill (28.12.26)
+*/
 void             LxMenuBarAdd(const char *before, const char *label);
 /* LxMenuPathAdd() returns the item it adds (NULL: no menu at path);
    LxMenuItemDelete() removes it (not hiding it: for items made as
    MoGLi runs, the Macros menu's); LxMenuPathSeparator() adds a line
-   at the end of the menu at path (28.12.26 By: CLAUDE) */
+   at the end of the menu at path (28.12.26 By: CLAUDE)
+*/
 void             LxMenuItemDelete(void *item);
 void            *LxMenuPathSeparator(const char *path);
 void             lx_dialog_free(LxDialog *d);
@@ -534,10 +646,12 @@ void             lx_dialog_free(LxDialog *d);
    PNG (src/mogli/plot.c): MoGLi draws it after LxRenderBegin(), at
    width x height pixels, its text and lines scale times the window's;
    LxRenderSave() writes it; LxRenderEnd() goes back to the window
-   (28.12.26 By: CLAUDE) */
+   (28.12.26 By: CLAUDE)
+*/
 /* File > Print (mog_print.c): the print dialog; make(pdf, width,
    height, data) writes the picture as a PDF of that page (points);
-   1 printed, 0 cancelled, -1 not (28.12.26 By: CLAUDE) */
+   1 printed, 0 cancelled, -1 not (28.12.26 By: CLAUDE)
+*/
 int              LxPrint(const char *title,
                          int (*make)(const char *pdf, double width,
                                      double height, void *data),
@@ -549,7 +663,8 @@ void             LxRenderEnd(void);
    fn(d, data) when a field changes (and as the dialog opens); the
    fields as they are now; and greying fields out. Entries are
    numbered as a script's entry numbers them, choices and toggles as
-   its choice and toggle do (from 0) */
+   its choice and toggle do (from 0)
+*/
 void             LxDialogOnChange(LxDialog *d,
                                   void (*fn)(LxDialog *d, void *data),
                                   void *data);
@@ -565,32 +680,37 @@ void             LxDialogEntriesSensitive(LxDialog *d, int from, int to,
 void             LxDialogToggleSensitive(LxDialog *d, int toggle,
                                          int on);
 
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
 /* The Amiga calls MoGLi makes, sent to the above                      */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
 #ifndef MOG_GTK_NO_REMAP
 #ifdef LX_CPK
-/* CPK draws in its picture window */
+/* CPK draws in its picture window                                     */
 #define SetAPen(rp, pen)          lx_image_pen((int)(pen))
 #undef  AreaCircle
-#define AreaCircle(rp, x, y, r)   lx_image_circle((int)(x), (int)(y), (int)(r))
+#define AreaCircle(rp, x, y, r)   lx_image_circle((int)(x), (int)(y), \
+                                                  (int)(r))
 #define AreaEnd(rp)               ((void)0)
-#define SetRGB4(vp, n, r, g, b)   lx_image_rgb4((int)(n), (int)(r), (int)(g), \
+#define SetRGB4(vp, n, r, g, b)   lx_image_rgb4((int)(n), (int)(r), \
+                                                (int)(g), \
                                                 (int)(b))
 #define WriteIFF(w, s, file, f)   lx_image_save(file)
 #else
 #define SetAPen(rp, pen)          lx_set_pen((rp), (int)(pen))
 #define SetDrMd(rp, mode)         ((void)0)
 #define Move(rp, x, y)            lx_move((rp), (int)(x), (int)(y))
-#define RectFill(rp, a, b, c, d)  lx_rect_fill((rp), (int)(a), (int)(b), \
+#define RectFill(rp, a, b, c, d)  lx_rect_fill((rp), (int)(a), \
+                                               (int)(b), \
                                                (int)(c), (int)(d))
-#define Text(rp, s, n)            lx_text((rp), (const char *)(s), (int)(n))
+#define Text(rp, s, n)            lx_text((rp), (const char *)(s), \
+                                          (int)(n))
 #define ClipDraw(rp, a, b, c, d, l, u, r, w) \
    lx_clip_draw((rp), (a), (b), (c), (d), (l), (u), (r), (w))
 #define SetView1()                lx_view(1)
 #define SetView2()                lx_view(2)
 #define SwapView(screen)          lx_swap()
-#define SetRGB4(vp, n, r, g, b)   lx_set_rgb4((int)(n), (int)(r), (int)(g), \
+#define SetRGB4(vp, n, r, g, b)   lx_set_rgb4((int)(n), (int)(r), \
+                                              (int)(g), \
                                               (int)(b))
 #define GetRGB4(cm, n)            lx_get_rgb4((int)(n))
 #define LoadRGB4(vp, tab, n)      lx_load_rgb4((tab), (int)(n))

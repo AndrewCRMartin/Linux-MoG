@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       plot.c
 
-   \version    V1.0.0
-   \date       28.12.26
+   \version    V1.0.1
+   \date       31.12.26
    \brief      File > Plot's requester, and File > Print
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -73,6 +73,9 @@
    Revision History:
    =================
 -  V1.0.0    28.12.26 Original   By: CLAUDE
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -80,10 +83,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <dos.h>                   /* getcd() (SAS/C; the shim)        */
 
 #include "includes.h"
 #include "mog.h"
-#include "mylib:ps.h"
+#include "ps.h"
 #include "pdfplot.h"
 
 /************************************************************************/
@@ -168,7 +172,8 @@ static double sCustomWidth  = 595.28,          /* points               */
 
 /* While the requester is open: what its fields were last filled from,
    so that a change refills only what follows from it (all of it as
-   they are filled from their buffers: LxDialogFilling())              */
+   they are filled from their buffers: LxDialogFilling())
+*/
 typedef struct
 {
    int    paper, landscape, inches, fit, pixels;
@@ -181,6 +186,29 @@ typedef struct
 int IFFPlot(APTR object);                        /* rou1.c             */
 int HPGLPlot(APTR object);
 int MakeDispArray(void);                         /* rou2a.c            */
+static void pagePoints(int paper, int landscape, double *width,
+                       double *height);
+static void fitPicture(double width, double height, double margin,
+                       double picture[4]);
+static void plotPage(void);
+static void pixelSize(int pixels, int *width, int *height);
+static void setDisplay(int width, int height);
+static int pngAtSize(char *file, int width, int height);
+static void plotPNG(void);
+static void showLength(LxDialog *d, int entry, double points,
+                       int inches);
+static double readLength(const char *text, int inches);
+static void changeUnits(LxDialog *d, SHOWN *shown, int inches);
+static void showPaper(LxDialog *d, SHOWN *shown, int inches);
+static void showPicture(LxDialog *d, SHOWN *shown, int inches);
+static void showPixels(LxDialog *d, SHOWN *shown);
+static void plotChanged(LxDialog *d, void *data);
+static void fillFields(char fields[][LX_FIELD]);
+static int readFields(char fields[][LX_FIELD]);
+static void addFields(LxDialog *d, char fields[][LX_FIELD], int *lists);
+static int plotDialog(void);
+static int printPDF(const char *pdf, double width, double height,
+                    void *data);
 
 /************************************************************************/
 /*>static void pagePoints(int paper, int landscape, double *width,
@@ -188,10 +216,10 @@ int MakeDispArray(void);                         /* rou2a.c            */
    ---------------------------------------------------------------
 *//**
 
-   \param[in]     paper    An sPapers[] number
+   \param[in]     paper     An sPapers[] number
    \param[in]     landscape TRUE: turned, wider than tall
-   \param[out]    width    The page's width (points)
-   \param[out]    height   Its height
+   \param[out]    width     The page's width (points)
+   \param[out]    height    Its height
 
    Custom's is sCustomWidth x sCustomHeight, as given, either way.
 
@@ -766,17 +794,32 @@ static void addFields(LxDialog *d, char fields[][LX_FIELD], int *lists)
       "3840 x 2160", "Custom", NULL};
    static const char *papers[LX_NPAPER + 1];
    static const int   sizes[2] = {LX_FIELD, LX_FIELD};
-   const char *const *items[3] = {papers, orients, units};
-   const char *const *pixels[1] = {pixelItems};
-   int        *values[3] = {&lists[0], &lists[1], &lists[2]},
-              *pixel[1]  = {&lists[3]};
-   void       *page[2]   = {fields[E_PAGEW], fields[E_PAGEH]},
-              *pic[2]    = {fields[E_PICW], fields[E_PICH]},
-              *off[2]    = {fields[E_OFFX], fields[E_OFFY]},
-              *pix[2]    = {fields[E_PIXW], fields[E_PIXH]},
-              *margin[1] = {fields[E_MARGIN]};
+   const char *const *items[3],
+              *const *pixels[1];
+   int        *values[3],
+              *pixel[1];
+   void       *page[2],
+              *pic[2],
+              *off[2],
+              *pix[2],
+              *margin[1];
    int         k;
 
+   items[0]  = papers;
+   items[1]  = orients;
+   items[2]  = units;
+   pixels[0] = pixelItems;
+   for(k = 0; k < 3; k++) values[k] = &lists[k];
+   pixel[0]  = &lists[3];
+   page[0]   = fields[E_PAGEW];
+   page[1]   = fields[E_PAGEH];
+   pic[0]    = fields[E_PICW];
+   pic[1]    = fields[E_PICH];
+   off[0]    = fields[E_OFFX];
+   off[1]    = fields[E_OFFY];
+   pix[0]    = fields[E_PIXW];
+   pix[1]    = fields[E_PIXH];
+   margin[0] = fields[E_MARGIN];
    for(k = 0; k < LX_NPAPER; k++) papers[k] = sPapers[k].name;
    papers[LX_NPAPER] = NULL;
    lx_dialog_heading(d, "Paper (PDF, PostScript, HPGL)");
@@ -816,13 +859,20 @@ static int plotDialog(void)
    static const int values[] = {LX_FORMAT_PNG, LX_FORMAT_PDF,
       LX_FORMAT_PSCOLOUR, LX_FORMAT_PSBW, LX_FORMAT_HPGL};
    char      fields[E_PIXH + 1][LX_FIELD];
-   int       lists[4] = {sPaper, sLandscape, sInches, sPixels},
-             keep[3]  = {gPlotFit, EPSF, boxit},
+   int       lists[4],
+             keep[3],
              format   = sFormat,
              ok;
    SHOWN     shown;
    LxDialog *dialog;
 
+   lists[0] = sPaper;
+   lists[1] = sLandscape;
+   lists[2] = sInches;
+   lists[3] = sPixels;
+   keep[0]  = gPlotFit;
+   keep[1]  = EPSF;
+   keep[2]  = boxit;
    memset(fields, 0, sizeof(fields));
    fillFields(fields);
    memset(&shown, 0, sizeof(shown));      /* plotChanged() fills it    */
@@ -913,13 +963,18 @@ void LxPlot(void)
 static int printPDF(const char *pdf, double width, double height,
                     void *data)
 {
-   double keep[6] = {PSxpicsize, PSypicsize, PSxoffset, PSyoffset,
-                     gPSPageWidth, gPSPageHeight},
+   double keep[6],
           picture[4];
    int    keepEPSF = EPSF, ok;
    char   file[SMALLBUFF];
 
    (void)data;
+   keep[0] = PSxpicsize;
+   keep[1] = PSypicsize;
+   keep[2] = PSxoffset;
+   keep[3] = PSyoffset;
+   keep[4] = gPSPageWidth;
+   keep[5] = gPSPageHeight;
    snprintf(file, sizeof(file), "%s", pdf);
    fitPicture(width, height, sMargin, picture);
    PSxpicsize    = picture[0];

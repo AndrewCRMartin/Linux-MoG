@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   mog_gl.c: MoGLi's molecule display drawn with OpenGL (the GTK build;
+   Program:    MoGLi
+   \file       mog_gl.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      MoGLi's molecule display drawn with OpenGL
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   MoGLi's molecule display drawn with OpenGL (the GTK build;
    README.linux).
 
    The display is a GtkGLArea, GTK's own OpenGL widget: the only part of
@@ -8,13 +41,13 @@
    each as two halves, and the crosses of unbonded atoms (lines), and
    the spheres of Display As > Ball and Stick (triangles), in MoGLi's
    own coordinates, and (lx_gl_view()) the view: a rotation and
-   translation (3 x 4) and a zoom. The vertex shader does what MoGLi's xrotate1() ...
-   zrotate2(), translate(), magnify() and MakeDispArray() did for every
-   atom on every frame: it turns, moves and scales each atom, finds its
-   pixel as MakeDispArray() did (HalfScrWidth + x / h, HalfScrHeight -
-   Aspect * y / h, truncated), a bond's middle (the two pixels' mean), and
-   picks the half's colour, darker if its atom is behind the centre
-   (depth cueing, LxCue()).
+   translation (3 x 4) and a zoom. The vertex shader does what MoGLi's
+   xrotate1() ... zrotate2(), translate(), magnify() and MakeDispArray()
+   did for every atom on every frame: it turns, moves and scales each
+   atom, finds its pixel as MakeDispArray() did (HalfScrWidth + x / h,
+   HalfScrHeight - Aspect * y / h, truncated), a bond's middle (the two
+   pixels' mean), and picks the half's colour, darker if its atom is
+   behind the centre (depth cueing, LxCue()).
 
    On top goes MoGLi's own drawing (atom labels, text): the double buffer
    that mog_gtk.c keeps, as a texture, its background colour clear.
@@ -23,7 +56,23 @@
    not on GTK's broadway backend, say, where MoGLi then says it needs
    OpenGL and stops (mog_gtk.c's needOpenGL()).
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    16.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -std=c11 -pedantic -Wall   By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
@@ -45,11 +94,11 @@ static float *sSceneDepth = NULL;
 static int    sSceneW     = 0,
               sSceneH     = 0,
               sSceneRead  = FALSE;
-static int    ready = 0;              /* the GL objects are made          */
+static int    ready = 0;  /* the GL objects are made                   */
 
-static LxGLVertex *verts = NULL;      /* the scene                        */
+static LxGLVertex *verts = NULL;  /* the scene                         */
 static int         nverts = 0, cap = 0, uploaded = -1;
-/* How many of verts[] are lines; the rest are triangles (spheres) */
+/* How many of verts[] are lines; the rest are triangles (spheres)     */
 static int         sLines = 0;
 
 static float  view[16] = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
@@ -60,13 +109,15 @@ static unsigned long bg_rgb = 0;
 static lx_gl_overlay_fn overlay_fn = NULL;
 
 /* Gradual dimming (lx_gl_depth_cue()): on, and the view's depths of
-   the nearest and farthest atoms shown */
+   the nearest and farthest atoms shown
+*/
 static int   sGradual = 0;
 static float sCueNear = 0.0f,
              sCueFar  = 0.0f;
 static GtkWidget       *gl_area = NULL;
 /* LxGLLineWidth(): how wide lines are drawn, and the widest OpenGL
-   draws them (28.12.26 By: CLAUDE) */
+   draws them (28.12.26 By: CLAUDE)
+*/
 static float sLineWidth = 1.0f,
              sLineMax   = 1.0f;
 /* Render > Surface (lx_gl_surface()): its program and buffers, its
@@ -115,9 +166,9 @@ static void   drawCartoon(int lw, int lh);
 static float              sSurfOpacity  = 1.0f,
                           sSurfH        = 1.0f;
 
-/* ---------------------------------------------------------------- */
-/* Shaders                                                          */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
+/* Shaders                                                             */
+/* ----------------------------------------------------------------    */
 /* An atom's pixel as MakeDispArray() made it, (int) truncating; a
    bond's middle, the two pixels' mean truncated; then the centre of
    that (logical) pixel, as NDC. Its depth: the atom's z in the view
@@ -140,7 +191,8 @@ static float              sSurfOpacity  = 1.0f,
    across, it is a line's colour (sphere 0); else shaded (sphere 2),
    with uv.x across it (-1 to 1), side the way across on the screen,
    vz its axis's depth
-   27.12.26 Cylinders (By: CLAUDE) */
+   27.12.26 Cylinders (By: CLAUDE)
+*/
 #define LX_GL_DEPTH "10000.0"
 static const char *vs_src =
    "#version 150\n"
@@ -362,7 +414,7 @@ static const char *sfs_src =
    "                           vec3(shine * sp)), alpha);\n"
    "}\n";
 
-/* The overlay: a texture over the whole display, row 0 at the top */
+/* The overlay: a texture over the whole display, row 0 at the top     */
 static const char *ovs_src =
    "#version 150\n"
    "in vec2 corner;\n"
@@ -380,6 +432,36 @@ static const char *ofs_src =
    "out vec4 colour;\n"
    "void main() { colour = texture(tex, uv); }\n";
 
+/************************************************************************/
+/* Prototypes
+*/
+static GLuint shader(GLenum type, const char *src);
+static GLuint program(const char *vs, const char *fs);
+static void attrib(GLuint p, const char *name, int n, size_t offset);
+static void surfAttrib(const char *name, size_t offset);
+static void makeSurfaceObjects(void);
+static void make_objects(void);
+static void drawSurface(int lw, int lh);
+static void draw_scene(int w, int h, int lw, int lh);
+static gboolean on_render(GtkGLArea *area, GdkGLContext *ctx,
+                          gpointer data);
+static void on_realize(GtkWidget *w, gpointer data);
+static void on_unrealize(GtkWidget *w, gpointer data);
+
+/************************************************************************/
+/*>static GLuint shader(GLenum type, const char *src)
+   --------------------------------------------------
+*//**
+
+   \param[in]     type     GL_VERTEX_SHADER or GL_FRAGMENT_SHADER
+   \param[in]     src      The shader's GLSL source
+   \return                 The shader (if it did not compile, its log
+                           goes to stderr)
+
+   Compiles a shader.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static GLuint shader(GLenum type, const char *src)
 {
    GLuint s = glCreateShader(type);
@@ -396,6 +478,20 @@ static GLuint shader(GLenum type, const char *src)
    return(s);
 }
 
+/************************************************************************/
+/*>static GLuint program(const char *vs, const char *fs)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     vs       The vertex shader's source
+   \param[in]     fs       The fragment shader's source
+   \return                 The program (if it did not link, its log goes
+                           to stderr)
+
+   Compiles and links a shader program.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static GLuint program(const char *vs, const char *fs)
 {
    GLuint p = glCreateProgram(), v = shader(GL_VERTEX_SHADER, vs),
@@ -416,6 +512,21 @@ static GLuint program(const char *vs, const char *fs)
    return(p);
 }
 
+/************************************************************************/
+/*>static void attrib(GLuint p, const char *name, int n, size_t offset)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     p        The program
+   \param[in]     name     The vertex attribute's name in it
+   \param[in]     n        Its number of floats
+   \param[in]     offset   Its offset in LxGLVertex
+
+   Points a vertex attribute at its member of the bound LxGLVertex buffer
+   (if the shader has it).
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void attrib(GLuint p, const char *name, int n, size_t offset)
 {
    GLint at = glGetAttribLocation(p, name);
@@ -611,6 +722,17 @@ static void drawOverlay(void)
    glDisable(GL_BLEND);
 }
 
+/************************************************************************/
+/*>static void make_objects(void)
+   ------------------------------
+*//**
+
+   Makes the OpenGL objects once there is a context: the scene's program,
+   vertex array and buffer, and the overlay's (a quad of MoGLi's own
+   drawing, its texture).
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void make_objects(void)
 {
    static const float corners[] = {0,0, 1,0, 0,1, 1,1};
@@ -637,8 +759,10 @@ static void make_objects(void)
    glBindVertexArray(ovao);
    glGenBuffers(1, &cb);
    glBindBuffer(GL_ARRAY_BUFFER, cb);
-   glBufferData(GL_ARRAY_BUFFER, sizeof(corners), corners, GL_STATIC_DRAW);
-   glEnableVertexAttribArray((GLuint)glGetAttribLocation(oprog, "corner"));
+   glBufferData(GL_ARRAY_BUFFER, sizeof(corners), corners,
+                GL_STATIC_DRAW);
+   glEnableVertexAttribArray((GLuint)
+                             glGetAttribLocation(oprog, "corner"));
    glVertexAttribPointer((GLuint)glGetAttribLocation(oprog, "corner"), 2,
                          GL_FLOAT, GL_FALSE, 0, NULL);
    otex = pixelTexture();
@@ -768,11 +892,24 @@ static void drawCartoon(int lw, int lh)
    glDrawElements(GL_TRIANGLES, sCartNTri, GL_UNSIGNED_INT, NULL);
 }
 
-/* ---------------------------------------------------------------- */
-/* Drawing                                                          */
-/* ---------------------------------------------------------------- */
-/* The scene and overlay into the bound framebuffer, w x h device
-   pixels for a display of lw x lh logical ones */
+/* ----------------------------------------------------------------    */
+/* Drawing                                                             */
+/* ----------------------------------------------------------------    */
+/************************************************************************/
+/*>static void draw_scene(int w, int h, int lw, int lh)
+   ----------------------------------------------------
+*//**
+
+   \param[in]     w        The width (device pixels)
+   \param[in]     h        The height
+   \param[in]     lw       The display's width (logical pixels)
+   \param[in]     lh       Its height
+
+   The scene and overlay into the bound framebuffer, w x h device pixels
+   for a display of lw x lh logical ones
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void draw_scene(int w, int h, int lw, int lh)
 {
    glViewport(0, 0, w, h);
@@ -784,14 +921,16 @@ static void draw_scene(int w, int h, int lw, int lh)
    glBindVertexArray(vao);
    glBindBuffer(GL_ARRAY_BUFFER, vbo);
    if(uploaded != nverts || uploaded < 0)
-      glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(nverts * sizeof(LxGLVertex)),
+      glBufferData(GL_ARRAY_BUFFER,
+                   (GLsizeiptr)(nverts * sizeof(LxGLVertex)),
                    verts, GL_STREAM_DRAW);
    else
       glBufferSubData(GL_ARRAY_BUFFER, 0,
                       (GLsizeiptr)(nverts * sizeof(LxGLVertex)), verts);
    uploaded = nverts;
    glUseProgram(prog);
-   glUniformMatrix4fv(glGetUniformLocation(prog, "view"), 1, GL_FALSE, view);
+   glUniformMatrix4fv(glGetUniformLocation(prog, "view"), 1, GL_FALSE,
+                      view);
    glUniform1f(glGetUniformLocation(prog, "zoom"), zoom);
    glUniform1f(glGetUniformLocation(prog, "aspect"), aspect);
    glUniform1f(glGetUniformLocation(prog, "gradual"),
@@ -816,7 +955,8 @@ static void draw_scene(int w, int h, int lw, int lh)
    drawCartoon(lw, lh);             /* Display As > Cartoon (31.12.26) */
    /* Render > Surface, over the rest; then MoGLi's own drawing, the
       labels of atoms not seen left out (30.12.26): the depths read
-      before a surface seen through, which hides no atom */
+      before a surface seen through, which hides no atom
+   */
    sSceneW    = w;
    sSceneH    = h;
    sSceneRead = FALSE;
@@ -832,7 +972,23 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUseProgram(0);
 }
 
-static gboolean on_render(GtkGLArea *area, GdkGLContext *ctx, gpointer data)
+/************************************************************************/
+/*>static gboolean on_render(GtkGLArea *area, GdkGLContext *ctx,
+                             gpointer data)
+   -------------------------------------------------------------
+*//**
+
+   \param[in]     area     The GL area
+   \param[in]     ctx      Its context (unused)
+   \param[in]     data     Unused
+   \return                 Always TRUE
+
+   The GL area's render signal: draws the scene and overlay.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static gboolean on_render(GtkGLArea *area, GdkGLContext *ctx,
+                          gpointer data)
 {
    GtkWidget *w = GTK_WIDGET(area);
    int        s = gtk_widget_get_scale_factor(w),
@@ -843,6 +999,20 @@ static gboolean on_render(GtkGLArea *area, GdkGLContext *ctx, gpointer data)
    return(TRUE);
 }
 
+/************************************************************************/
+/*>static void on_realize(GtkWidget *w, gpointer data)
+   ---------------------------------------------------
+*//**
+
+   \param[in]     w        The GL area
+   \param[in]     data     Unused
+
+   The GL area's realize signal: its OpenGL objects made (a message to
+   stderr if OpenGL cannot be used), and the widest line OpenGL draws
+   noted.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void on_realize(GtkWidget *w, gpointer data)
 {
    (void)data;
@@ -865,6 +1035,18 @@ static void on_realize(GtkWidget *w, gpointer data)
               (const char *)glGetString(GL_RENDERER));
 }
 
+/************************************************************************/
+/*>static void on_unrealize(GtkWidget *w, gpointer data)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     w        The GL area
+   \param[in]     data     Unused
+
+   The GL area's unrealize signal: its OpenGL objects freed.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 static void on_unrealize(GtkWidget *w, gpointer data)
 {
    (void)data;
@@ -886,11 +1068,21 @@ static void on_unrealize(GtkWidget *w, gpointer data)
    ready = 0;
 }
 
-/* ---------------------------------------------------------------- */
-/* For mog_gtk.c                                                    */
-/* ---------------------------------------------------------------- */
-/* Can the display be OpenGL? Not where GDK cannot make an OpenGL
-   context (broadway) */
+/* ----------------------------------------------------------------    */
+/* For mog_gtk.c                                                       */
+/* ----------------------------------------------------------------    */
+/************************************************************************/
+/*>int lx_gl_available(void)
+   -------------------------
+*//**
+
+   \return                 TRUE if it can
+
+   Can the display be OpenGL? Not where GDK cannot make an OpenGL context
+   (broadway)
+
+-  31.12.26 Original   By: CLAUDE
+*/
 int lx_gl_available(void)
 {
    GtkWidget    *probe;
@@ -900,7 +1092,8 @@ int lx_gl_available(void)
 
    probe = gtk_window_new(GTK_WINDOW_TOPLEVEL);
    gtk_widget_realize(probe);
-   ctx = gdk_window_create_gl_context(gtk_widget_get_window(probe), &err);
+   ctx =
+      gdk_window_create_gl_context(gtk_widget_get_window(probe), &err);
    if(ctx && gdk_gl_context_realize(ctx, &err)) ok = 1;
    if(!ok)
       fprintf(stderr, "MoGLi display: no OpenGL: %s\n",
@@ -911,6 +1104,19 @@ int lx_gl_available(void)
    return(ok);
 }
 
+/************************************************************************/
+/*>GtkWidget *lx_gl_area_new(lx_gl_overlay_fn overlay)
+   ---------------------------------------------------
+*//**
+
+   \param[in]     overlay  The function that gives MoGLi's own drawing
+                           (the labels and text), drawn over the scene
+   \return                 The GL area
+
+   Makes the display's GL area.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 GtkWidget *lx_gl_area_new(lx_gl_overlay_fn overlay)
 {
    GtkWidget *w = gl_area = gtk_gl_area_new();
@@ -924,10 +1130,28 @@ GtkWidget *lx_gl_area_new(lx_gl_overlay_fn overlay)
    return(w);
 }
 
-/* The display as it is now, w x h device pixels (lw x lh logical), into
+/************************************************************************/
+/*>int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw,
+                  int lh)
+   --------------------------------------------------------------------
+*//**
+
+   \param[in]     area     The GL area
+   \param[out]    argb     The pixels (w x h)
+   \param[in]     w        The width (device pixels)
+   \param[in]     h        The height
+   \param[in]     lw       The display's width (logical pixels)
+   \param[in]     lh       Its height
+   \return                 TRUE if read
+
+   The display as it is now, w x h device pixels (lw x lh logical), into
    argb (0xAARRGGBB, row 0 at the top): drawn again off the screen and
-   read back. FALSE if OpenGL cannot be used now */
-int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
+   read back. FALSE if OpenGL cannot be used now
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw,
+               int lh)
 {
    GLuint fbo, rb, db;
    GLint  old;
@@ -955,10 +1179,11 @@ int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
    glDeleteRenderbuffers(1, &rb);
    glDeleteRenderbuffers(1, &db);
    glDeleteFramebuffers(1, &fbo);
-   /* GL's rows are bottom up */
+   /* GL's rows are bottom up                                          */
    for(y = 0; y < h / 2; y++)
    {
-      guint32 *r1 = argb + (size_t)y * w, *r2 = argb + (size_t)(h - 1 - y) * w;
+      guint32 *r1 = argb + (size_t)y * w,
+              *r2 = argb + (size_t)(h - 1 - y) * w;
       int      x;
       for(x = 0; x < w; x++)
       {
@@ -968,7 +1193,8 @@ int lx_gl_read(GtkWidget *area, guint32 *argb, int w, int h, int lw, int lh)
       }
    }
    if(h & 1)
-      for(y = 0; y < w; y++) argb[(size_t)(h / 2) * w + y] |= 0xFF000000u;
+      for(y = 0; y < w; y++)
+         argb[(size_t)(h / 2) * w + y] |= 0xFF000000u;
    return(1);
 }
 
@@ -987,14 +1213,42 @@ void LxGLLineWidth(double width)
    sLineWidth = width < 1.0 ? 1.0f : (float)width;
 }
 
+/************************************************************************/
+/*>unsigned long lx_gl_background(void)
+   ------------------------------------
+*//**
+
+   \return                 The background colour (0xRRGGBB)
+
+   The scene's background colour, as last given to lx_gl_scene().
+
+-  31.12.26 Original   By: CLAUDE
+*/
 unsigned long lx_gl_background(void)
 {
    return(bg_rgb);
 }
 
-/* ---------------------------------------------------------------- */
-/* For MoGLi (mog_gtk.h)                                              */
-/* ---------------------------------------------------------------- */
+/* ----------------------------------------------------------------    */
+/* For MoGLi (mog_gtk.h)                                               */
+/* ----------------------------------------------------------------    */
+/************************************************************************/
+/*>void lx_gl_scene(const LxGLVertex *v, int n, int lines,
+                    unsigned long background)
+   -------------------------------------------------------
+*//**
+
+   \param[in]     v          The vertices
+   \param[in]     n          The number of them
+   \param[in]     lines      The number of them that are lines
+                             (GL_LINES); the rest are triangles
+   \param[in]     background The background colour (0xRRGGBB)
+
+   The scene to draw: its vertices (copied) and background. The first
+   lines vertices are GL_LINES, the rest GL_TRIANGLES.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_gl_scene(const LxGLVertex *v, int n, int lines,
                  unsigned long background)
 {
@@ -1002,7 +1256,11 @@ void lx_gl_scene(const LxGLVertex *v, int n, int lines,
    {
       cap   = n + n / 2 + 64;
       verts = realloc(verts, (size_t)cap * sizeof(LxGLVertex));
-      if(!verts) { cap = nverts = 0; return; }
+      if(!verts)
+      {
+         cap = nverts = 0;
+         return;
+      }
    }
    if(n) memcpy(verts, v, (size_t)n * sizeof(LxGLVertex));
    nverts = n;
@@ -1014,11 +1272,29 @@ void lx_gl_scene(const LxGLVertex *v, int n, int lines,
    if(gl_area) gtk_widget_queue_draw(gl_area);
 }
 
+/************************************************************************/
+/*>void lx_gl_view(const double m[3][4], double z, double hw, double hh,
+                   double asp)
+   ---------------------------------------------------------------------
+*//**
+
+   \param[in]     m        The view: rotation (3 x 3) and translation
+                           (column 3)
+   \param[in]     z        The zoom
+   \param[in]     hw       Half the display's width (pixels)
+   \param[in]     hh       Half its height
+   \param[in]     asp      Its aspect ratio (Aspect)
+
+   The view: MoGLi's coordinates turned and moved by m, z times larger;
+   the pixel as MakeDispArray() makes it.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void lx_gl_view(const double m[3][4], double z, double hw, double hh,
                 double asp)
 {
    int r, c;
-   /* column-major 4 x 4: rotation (3 x 3) and translation (column 3) */
+   /* column-major 4 x 4: rotation (3 x 3) and translation (column 3)  */
    for(c = 0; c < 4; c++)
    {
       for(r = 0; r < 3; r++) view[c * 4 + r] = (float)m[r][c];

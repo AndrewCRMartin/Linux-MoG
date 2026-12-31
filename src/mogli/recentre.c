@@ -1,6 +1,39 @@
-/*************************************************************************
+/************************************************************************/
+/**
 
-   recentre.c: Display > Recentre and Reset View (the GTK build only;
+   Program:    MoGLi
+   \file       recentre.c
+
+   \version    V1.0.1
+   \date       31.12.26
+   \brief      Display > Recentre and Reset View
+
+   \copyright  (c) Prof. Andrew C. R. Martin, 2026
+   \author     Prof. Andrew C. R. Martin
+   \par
+               abYinformatics, Ltd.
+   \par
+               andrew@bioinf.org.uk
+               andrew@abyinformatics.com
+
+**************************************************************************
+
+   This program is not in the public domain. It may only be copied
+   according to the conditions laid out in the accompanying COPYING.DOC
+   or LICENCE files.
+
+   The code may be modified as required, but any modifications must be
+   documented so that the person responsible can be identified.
+
+   The code may not be sold commercially or included as part of a
+   commercial product except as described in the COPYING.DOC or LICENCE
+   files.
+
+**************************************************************************
+
+   Description:
+   ============
+   Display > Recentre and Reset View (the GTK build only;
    README.linux).
 
    Moves the molecule so that the centre of geometry of the atoms shown
@@ -8,16 +41,46 @@
    of rotation, keeping the view's orientation and zoom: as Display >
    Centre on atom does for the atom clicked (CentreAtom(), rou1.c).
 
+**************************************************************************
+
+   Usage:
+   ======
+
+**************************************************************************
+
+   Revision History:
+   =================
+-  V1.0.0    16.12.26 Original
+-  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
+                      with -ansi -pedantic -Wall   By: CLAUDE
+
 *************************************************************************/
+
+/* Includes
+*/
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "includes.h"
 #include "mog.h"
 
+/************************************************************************/
+/* Globals
+*/
 int MakeDispArray(void);
 int RefreshDisplay(int flag);
 
+/************************************************************************/
+/*>void LxRecentre(void)
+   ---------------------
+*//**
+
+   Display > Recentre: moves the molecule so that the centre of geometry
+   of the atoms shown is at the centre of the display and of rotation,
+   keeping the view's orientation and zoom.
+
+-  31.12.26 Original   By: CLAUDE
+*/
 void LxRecentre(void)
 {
    REAL x = 0.0, y = 0.0, z = 0.0;
@@ -39,7 +102,7 @@ void LxRecentre(void)
       mol[j].y -= y;
       mol[j].z -= z;
    }
-   /* For test scripts (MOG_GTK_SCRIPT): how far it moved */
+   /* For test scripts (MOG_GTK_SCRIPT): how far it moved              */
    if(getenv("MOG_GTK_SCRIPT"))
    {
       printf("RECENTRE: %.3f %.3f %.3f\n", -x, -y, -z);
