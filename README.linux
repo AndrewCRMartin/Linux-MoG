@@ -258,6 +258,13 @@ panel's and status bar's colour).
       LxMacroStopped(): src/gtk/mog_gtk.c; macros.c's runMacroFile();
       luamacro.c's stopHook(). A test script's "key Escape", and the
       waits before it, run while a macro does. ctest mog_gtk.)
+    - SLEEP seconds (Lua's mog.sleep(seconds); 31.12.26) waits that
+      long, 0.1 seconds or more (less is an error), the window kept
+      alive; in a macro Escape stops the wait and the macro, as it
+      does the ANIM commands. (LxSleep(), src/gtk/mog_gtk.c; doSleep(),
+      keywords.c. ctest mog_gtk: SLEEP 0.5 and mog.sleep(0.5) take
+      about half a second; SLEEP 0.05 refused; SLEEP 60 and
+      mog.sleep(60), each stopped by Escape half a second in.)
   - The keywords (of the preferences file, mog.def, colour files and
     macros; docs/macros.md) are in src/mogli/keywords.c (made for
     parse() with MAKEKEY(), as before; sActions[] says what each does),

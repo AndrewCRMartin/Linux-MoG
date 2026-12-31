@@ -910,7 +910,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 64 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 65 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -959,7 +959,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 64" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 65" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -1097,6 +1097,41 @@ grep -q '^LUA: not stopped\|^MESSAGE:' esc_macro.out &&
 [ "$(grep '^SENSITIVE:' esc_macro.out | cut -d' ' -f10,12)" = "1 1" ] ||
    fail "Escape: ANIMSLAB not left part way"
 rm -f long.def long.lua spin.lua lslab.def esc_macro.txt esc_macro.out
+# SLEEP seconds and mog.sleep() (31.12.26): four SLEEP 0.5 and two
+# mog.sleep(0.5) take 3 seconds or more; SLEEP 60 and mog.sleep(60)
+# each stopped by Escape half a second in (nothing after done: no
+# ROTATE, no LUA: line); SLEEP 0.05 refused (under 0.1 seconds)
+printf 'SLEEP 0.5\nSLEEP 0.5\nSLEEP 0.5\nSLEEP 0.5\n' > sl.def
+printf 'mog.sleep(0.5)\nmog.sleep(0.5)\n' > sl.lua
+printf 'SLEEP 60\nROTATE z 90\n' > sllong.def
+printf 'mog.sleep(60)\nprint("LUA: not stopped")\n' > sllong.lua
+printf 'SLEEP 0.05\n' > slbad.def
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'file sl.def' 'menu Macros/Run' 'file sl.lua' 'menu Macros/Run' \
+   'quit 0' > sl.txt
+t0=$(date +%s%N)
+prun sl.txt > sl.out
+t1=$(date +%s%N)
+[ $(( (t1 - t0) / 1000000 )) -ge 3000 ] && ! grep -q '^MESSAGE:' sl.out ||
+   fail "SLEEP 0.5: $(( (t1 - t0) / 1000000 )) ms $(grep '^MESSAGE' sl.out)"
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' 'view' \
+   'file sllong.def' 'menu Macros/Run' 'wait 500' 'key Escape' \
+   'wait 200' 'view' \
+   'file sllong.lua' 'menu Macros/Run' 'wait 500' 'key Escape' \
+   'wait 200' 'file slbad.def' 'menu Macros/Run' 'quit 0' > sl.txt
+t0=$(date +%s%N)
+prun sl.txt > sl.out
+t1=$(date +%s%N)
+v=$(grep '^VIEW:' sl.out) n=$(grep -c '^VIEW:' sl.out)
+[ $(( (t1 - t0) / 1000000 )) -lt 10000 ] &&
+   [ "$(grep -c '^MACRO: stopped$' sl.out)" = 2 ] &&
+   ! grep -q '^LUA: not stopped' sl.out && [ "$n" -gt 0 ] &&
+   [ "$(echo "$v" | head -n $((n / 2)))" = \
+     "$(echo "$v" | tail -n $((n / 2)))" ] ||
+   fail "SLEEP: Escape did not stop it: $(( (t1 - t0) / 1000000 )) ms $(grep '^MACRO\|^LUA\|^VIEW' sl.out | tr '\n' '|')"
+grep -qx 'the time must be 0.1 seconds or more -> OK' sl.out ||
+   fail "SLEEP 0.05: not refused: $(grep -A1 '^MESSAGE' sl.out)"
+rm -f sl.def sl.lua sllong.def sllong.lua slbad.def sl.txt sl.out
 rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
    axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.def \
    slab1.lua slab2.def slab3.def mv.txt mv.out

@@ -56,6 +56,7 @@ molecule they do nothing.
 | `SLAB depth` | `mog.slab(5)` | Clip at once to a slab so many Angstroms either side of the display's centre (`0`: none) |
 | `ANIMSLAB depth` | `mog.animslab(5)` | The same, frame by frame |
 | `RESETVIEW` | `mog.resetview()` | Display > Reset View: the orientation, zoom and position as when the molecule was read (styles, colours and slab unchanged; an error in Move Group or Torsion mode) |
+| `SLEEP seconds` | `mog.sleep(0.5)` | Wait so many seconds (0.1 or more; an error below that); Escape stops the wait, and the macro |
 
 `ROTATE`, `TRANSLATE`, `ZOOM` and `SLAB` change the view in one step.
 The `ANIM` commands make the same change, drawn as it goes, a step each

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.7.0
+   \version    V1.8.0
    \date       31.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -40,7 +40,7 @@
    the user's own linked into MoG, are no more), without the Amiga's
    PEN, LINK, 3DLOOK, HAM, EHB and NOLACE; with ROTATE, TRANSLATE,
    ZOOM, ANIMROTATE, ANIMTRANSLATE, ANIMZOOM, SLAB, ANIMSLAB,
-   RESETVIEW, SHININESS, AMBIENTLIGHT and LIGHTPOSITION.
+   RESETVIEW, SHININESS, AMBIENTLIGHT, LIGHTPOSITION and SLEEP.
 
    SetupParser() makes keywords[], for parse(), with MAKEKEY(), as the
    Amiga's did; sActions[] says what each does. Each Lua macro's
@@ -81,6 +81,7 @@
 -  V1.6.0    31.12.26 HELIXRADIUS, STRANDWIDTH, STRANDTHICK and
                       COILRADIUS: the cartoon's sizes   By: CLAUDE
 -  V1.7.0    31.12.26 LOWERCOIL and NOLOWERCOIL   By: CLAUDE
+-  V1.8.0    31.12.26 SLEEP   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -115,10 +116,11 @@ enum
    KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
    KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_HIDELABELS,
    KW_NOHIDELABELS, KW_HELIXRADIUS, KW_STRANDWIDTH, KW_STRANDTHICK,
-   KW_COILRADIUS, KW_LOWERCOIL, KW_NOLOWERCOIL, KW_COUNT
+   KW_COILRADIUS, KW_LOWERCOIL, KW_NOLOWERCOIL, KW_SLEEP, KW_COUNT
 };
 
 #define KW_ON_ONLY  (-1)            /* no off: an error                */
+#define LX_SLEEP_MIN 0.1            /* SLEEP's shortest (seconds)      */
 #define KW_ON_OFF   (-2)            /* its function takes on           */
 
 /* What a keyword does (its name and parameters are keywords[]'s, from
@@ -152,6 +154,7 @@ static int doAnimate(int key, int on, int setup);
 static int doSlab(int key, int on, int setup);
 static int doResetView(int key, int on, int setup);
 static int doLighting(int key, int on, int setup);
+static int doSleep(int key, int on, int setup);
 
 /************************************************************************/
 /* Globals
@@ -222,7 +225,8 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_STRANDTHICK]   = { KW_ON_ONLY,    doCartoon    },
    [KW_COILRADIUS]    = { KW_ON_ONLY,    doCartoon    },
    [KW_LOWERCOIL]     = { KW_NOLOWERCOIL, doCartoon   },
-   [KW_NOLOWERCOIL]   = { KW_LOWERCOIL,  doCartoon    }
+   [KW_NOLOWERCOIL]   = { KW_LOWERCOIL,  doCartoon    },
+   [KW_SLEEP]         = { KW_ON_ONLY,    doSleep      }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
@@ -776,6 +780,30 @@ static int doAnimate(int key, int on, int setup)
 }
 
 /************************************************************************/
+/*>static int doSleep(int key, int on, int setup)
+   ----------------------------------------------
+*//**
+
+   \param[in]     key      SLEEP (seconds, 0.1 or more)
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 FALSE if the time is under 0.1 seconds
+
+   Waits that long (LxSleep(), mog_gtk.c); in a macro, Escape stops
+   the wait, and the macro.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int doSleep(int key, int on, int setup)
+{
+   (void)key; (void)on; (void)setup;
+   if(floatparam[0] < LX_SLEEP_MIN - 1.0e-9)
+      return(keywordError("the time must be 0.1 seconds or more"));
+   LxSleep(floatparam[0]);
+   return(TRUE);
+}
+
+/************************************************************************/
 /*>static int doSlab(int key, int on, int setup)
    ---------------------------------------------
 *//**
@@ -975,6 +1003,7 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_COILRADIUS],    "COILRADIUS",     NUMBER,1);
    MAKEKEY(keywords[KW_LOWERCOIL],     "LOWERCOIL",      NUMBER,0);
    MAKEKEY(keywords[KW_NOLOWERCOIL],   "NOLOWERCOIL",    NUMBER,0);
+   MAKEKEY(keywords[KW_SLEEP],         "SLEEP",          NUMBER,1);
 }
 
 /************************************************************************/

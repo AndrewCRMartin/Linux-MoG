@@ -3005,6 +3005,38 @@ void LxFrameWait(void)
    pump();
 }
 
+/************************************************************************/
+/*>int LxSleep(double seconds)
+   ---------------------------
+*//**
+
+   \param[in]     seconds  How long to wait
+   \return                 TRUE if Escape stopped the macro meanwhile
+                           (LxMacroStopped())
+
+   SLEEP: waits, the window kept alive (drawn, and Escape seen every
+   20 ms) while a macro runs; else a plain wait.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxSleep(double seconds)
+{
+   double end = lx_seconds() + seconds,
+          left;
+
+   if(!sMacroRunning)
+   {
+      if(seconds > 0.0) g_usleep((gulong)(seconds * 1.0e6));
+      return(FALSE);
+   }
+   while((left = end - lx_seconds()) > 0.0)
+   {
+      if(LxMacroStopped()) return(TRUE);   /* events seen, Escape too  */
+      g_usleep(left > 0.02 ? 20000 : (gulong)(left * 1.0e6));
+   }
+   return(LxMacroStopped());
+}
+
 void *lx_control_poll(void)
 {
    GdkDevice *dev;

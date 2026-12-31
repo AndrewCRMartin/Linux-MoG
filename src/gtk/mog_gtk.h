@@ -156,6 +156,9 @@ int              LxScripted(void);          /* under a test's script   */
 void             LxMacroStart(void);
 int              LxMacroEnd(void);
 int              LxMacroStopped(void);
+/* SLEEP: a wait of seconds, which Escape stops in a macro (TRUE if it
+   did; 31.12.26 By: CLAUDE) */
+int              LxSleep(double seconds);
 /* The status bar's text (NULL: none) */
 void             lx_status(const char *text);
 /* A status bar message until a mouse button is next pressed
