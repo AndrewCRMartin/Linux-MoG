@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       atomsave.c
 
-   \version    V1.0.0
+   \version    V1.0.1
    \date       31.12.26
    \brief      The atoms' colours or styles kept, for a requester's
                Cancel
@@ -34,12 +34,12 @@
 
    Description:
    ============
-   A requester with Apply (Render > Set Colours, Render > Set Style)
-   changes the atoms before it is closed; its Cancel puts them back
-   as they were when it was opened. LxAtomsSave() keeps a copy of
-   the atoms then; LxAtomsRestore() gives them back their colours
-   (each atom's and its bonds') or their styles (Set Style's style,
-   Atoms and the atoms it hides), and frees the copy.
+   A requester with Apply (Render > Style and Colours) changes the
+   atoms before it is closed; its Cancel puts them back as they were
+   when it was opened. LxAtomsSave() keeps a copy of the atoms then;
+   LxAtomsRestore() gives them back their colours (each atom's and
+   its bonds'), their styles (Style and Colours' style, Atoms and the
+   atoms it hides) or both, and frees the copy.
 
 **************************************************************************
 
@@ -53,6 +53,7 @@
    Revision History:
    =================
 -  V1.0.0    31.12.26 Original   By: CLAUDE
+-  V1.0.1    31.12.26 Colours and styles at once   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -105,12 +106,14 @@ ENTRY *LxAtomsSave(void)
                            is done)
    \param[in]     what     LX_SAVE_COLOURS: each atom's colour and its
                            bonds'; LX_SAVE_STYLES: its style, Atoms
-                           choice and whether that hides it
+                           choice and whether that hides it; or both
+                           (LX_SAVE_COLOURS | LX_SAVE_STYLES)
 
    The atoms given back what they had when the copy was made (the
    atoms are the same: a requester is open meanwhile).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 Both at once
 */
 void LxAtomsRestore(ENTRY *saved, int what)
 {
@@ -119,13 +122,13 @@ void LxAtomsRestore(ENTRY *saved, int what)
    if(saved == NULL) return;
    for(j = 0; j < NAtom; j++)
    {
-      if(what == LX_SAVE_COLOURS)
+      if(what & LX_SAVE_COLOURS)
       {
          mol[j].atcol = saved[j].atcol;
          for(k = 0; k < MAXLINK; k++)
             mol[j].colour[k] = saved[j].colour[k];
       }
-      else
+      if(what & LX_SAVE_STYLES)
       {
          mol[j].style  = saved[j].style;
          mol[j].sel    = saved[j].sel;

@@ -51,7 +51,8 @@ panel's and status bar's colour).
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Screen To
     Back is renamed: it minimises the window ("Minimise Window").
   - Menus rearranged: the Colour menu is called Render, and has
-    Display As (Wireframe, Ball and Stick, CPK, Cartoon), Set Style, Surface,
+    Display As (Wireframe, Ball and Stick, CPK, Cartoon), Style and
+    Colours (once Set Style and Set Colours), Surface,
     Atom Selection and Waters, moved there from Display. File > Save and
     Save As are called Export and Export As. Label Colour is Display >
     Labels > Style (below), and Render > Background Colour is Display
@@ -543,7 +544,7 @@ panel's and status bar's colour).
     across, as the lines were. There are three radii (29.12.26; one
     before), each set by Render > Settings and File > Preferences, 0 to
     0.75A: Ball and Stick's bonds' (mog.def's STICKRADIUS), Wireframe's
-    (WIRERADIUS) and a CA backbone's (BACKBONERADIUS: Set Style's CA
+    (WIRERADIUS) and a CA backbone's (BACKBONERADIUS: Style and Colours' CA
     traces, and the bonds of atoms that Atom Selection, or Set Style's
     Atoms, shows as CA, N CA C or N CA C O atoms alone). Each half of a
     bond has its own atom's radius (gStickRadius[], LxStickRadius() in
@@ -629,7 +630,7 @@ panel's and status bar's colour).
     residue's atoms are not drawn; its CA can still be picked and
     labelled (the label in front of the cartoon), the others not.
     Atoms that are not of an amino acid (waters, ligands) are drawn as
-    Wireframe. Set Style's Zone and Chain rows have Cartoon too (Style
+    Wireframe. Style and Colours' Zone and Chain rows have Cartoon too (Style
     4), and Render > Settings has the Cartoon's sizes (Helix radius,
     Strand width and thickness, Coil radius; entries 8 to 11, in
     hundredths of an A), as File > Preferences' Cartoon tab does
@@ -661,7 +662,7 @@ panel's and status bar's colour).
     that each dot picks its own CA however close another is.
     Render > Display As > Worms (31.12.26) is the cartoon's coil alone:
     the same tube (Render > Settings' Coil radius) through every CA,
-    whatever the secondary structure; Set Style's Zone and Chain rows
+    whatever the secondary structure; Style and Colours' Zone and Chain rows
     have Worms too (Style 5), so Worms and Cartoon can be side by side.
     Everything said of the cartoon above (the atoms not drawn, the CAs
     picked, the Modify menu greyed out, the right click's dots) holds
@@ -670,37 +671,45 @@ panel's and status bar's colour).
     lx_gl_cartoon() with Render > Surface's shaders. ctest mog_gtk:
     crambin's assignments as pdbsecstr's (its 3-10 helix by a bridge
     coil), the
-    cartoon drawn, the helix radius, Set Style's zone as Display As,
+    cartoon drawn, the helix radius, Style and Colours' zone as Display As,
     the Modify menu greyed out with Cartoon and CPK, not with
     Ball and Stick; a right click's dots on crambin's first helix, a
     click on each picking its CA, taken away by a right click and a
     drag. The scripts' rclick X Y right-clicks; DOTS: gives the dots.)
-  - Render > Set Style (after Display As): a requester laid out as
-    Render > Set Colours is: Or or And (Or at first; how the rows are
-    combined), then rows for a chain, a zone (Res1-Res2 in one field,
-    residue specifications as Set Colours' Zone takes them; one
-    residue, "L24", is the zone L24-L24), a residue type and an atom
-    type (a trailing * a wildcard, as Set Colours' Atom has it), in
-    that order (31.12.26; Atom, Type, Zone with a field each for Res1
-    and Res2, then Chain, before). Each field may be a comma-separated
-    list, spaces optional ("N,CA,C", "Lys, Arg", "L24-L24, L89-L97A"):
-    any of its items. In place of a colour, each row has a Style
-    (Wireframe, Ball and Stick or CPK; Cartoon and Worms too for the
-    Chain and Zone rows) and, but for the Atom row, the Atoms shown
-    (All, No waters, No hydrogens, CA backbone, "N, CA, C" or "N, CA,
-    C, O"), either of which may be left Unchanged (as each is at
-    first; the choices are kept from one Set Style to the next). With
-    Or, Apply (and OK) gives each row's atoms its choices, the chain
-    first, then the zone, the residue type and the atom type, as Set
-    Colours does, so each may change part of the one before. With
-    And, the atoms in every row filled in (in all of them) are given
-    the top row's (Chain's) Style and Atoms; the other rows' are
-    greyed out. Each zone's Res1 and Res2 must be of the same chain
-    (each zone of a list may be of its own), and residues: else an
-    error requester says which zone is not, nothing is done, and the
-    requester stays open. Reset gives every atom
-    Display As's style and shows them all again. An atom's style is
-    then its own, else Display As's; Display As gives the whole
+  - Render > Style and Colours (after Display As; 31.12.26, Render >
+    Set Style and Render > Set Colours combined, Set Colours' item
+    hidden and its Ctrl+C moved here): a requester of Or or And (Or at
+    first; how the rows are combined), the columns' headings (Style,
+    Atoms, Set, Colour) beside them, then rows for a chain, a zone
+    (Res1-Res2 in one field, residue specifications as colzone.c takes
+    them, below; one residue, "L24", is the zone L24-L24), a residue
+    type and an atom type (a trailing * a wildcard), in that order
+    (31.12.26; Atom, Type, Zone with a field each for Res1 and Res2,
+    then Chain, before). Each field may be a comma-separated list,
+    spaces optional ("N,CA,C", "Lys, Arg", "L24-L24, L89-L97A"): any
+    of its items. Each row has a Style (Wireframe, Ball and Stick or
+    CPK; Cartoon and Worms too for the Chain and Zone rows) and, but
+    for the Atom row, the Atoms shown (All, No waters, No hydrogens,
+    CA backbone, "N, CA, C" or "N, CA, C, O"), either of which may be
+    left Unchanged (as each is at first); then Set, a check box, and a
+    colour button: the row's colour is used only while Set is ticked
+    (unticked at first), its button greyed out otherwise. Under the
+    Chain and Zone rows' colours, CPK colours (by atom type), which
+    colours the row's atoms by element in place of its colour (below).
+    The choices, colours and ticks are kept from one Style and
+    Colours to the next. With Or, Apply (and OK) gives each row's
+    atoms its choices, the chain first, then the zone, the residue
+    type and the atom type, so each may change part of the one
+    before. With And, the atoms in every row filled in (in all of
+    them) are given the top row's (Chain's) Style, Atoms and colour;
+    the other rows' are greyed out. Each zone's Res1 and Res2 must be
+    of the same chain (each zone of a list may be of its own), and
+    residues: else an error requester says which zone is not, nothing
+    is done, and the requester stays open. Under the rows, depth
+    cueing's Dimming slider, with Gradual dimming beside it (below).
+    Reset, at the bottom left, gives every atom Display As's style
+    and the drawing colour, and shows them all again. An atom's style
+    is then its own, else Display As's; Display As gives the whole
     molecule its style again, but leaves what is shown. An atom its
     Atoms leaves out is hidden as Atom Selection's Hydrogens hides one
     (LX_HIDE(): not drawn, labelled or picked, nor its bonds); a CA
@@ -713,20 +722,25 @@ panel's and status bar's colour).
     shown is not Wireframe or is in a CA backbone (all Wireframe is
     plotted as before), and HPGL adds the backbones' links to its
     lines. Atom Selection's reduced arrays take the atoms' styles with
-    them, and hand them back. Not saved in MoG files or mog.def.
-    (src/mogli/setstyle.c; its rows' drop-down lists are
-    LxDialogEntriesChoices(), src/gtk/mog_gtk.c, a script setting each
-    as an entry by its item's number; Set Colours' zones and chains are
-    read by colzone.c's LxZoneForEach() and LxChainName(). ctest
-    mog_gtk: spheres, bond halves and HPGL lines counted for a zone in
-    CPK, a CA backbone, a residue type, an atom type with a wildcard,
-    the order of the rows, Atom Selection, Reset, Display As, lists of
-    zones (one a single residue), atom types and residue types, And
-    and Or, the message for a chain with no atoms and the errors for a
-    zone in two chains, with a chain in Res1 alone, and not a residue.
-    A script's entries: Chain 0-2, Zone 3-5, Type 6-8, Atom 9-10;
-    choice 0 Or or And.)
-  - Render > Settings (after Set Style; Render > Spacefill Style until
+    them, and hand them back. Styles are not saved in MoG files or
+    mog.def. (src/mogli/setstyle.c; its rows are
+    LxDialogEntriesChoicesColour(), with LxDialogColumnHeads(),
+    LxDialogScaleToggle() and LxDialogButtonLeft(), src/gtk/mog_gtk.c;
+    zones and chains are read by colzone.c's LxZoneForEach() and
+    LxChainName(). ctest mog_gtk: spheres, bond halves and HPGL lines
+    counted for a zone in CPK, a CA backbone, a residue type, an atom
+    type with a wildcard, the order of the rows, Atom Selection,
+    Reset, Display As, lists of zones (one a single residue), atom
+    types and residue types, And and Or, the message for a chain with
+    no atoms and the errors for a zone in two chains, with a chain in
+    Res1 alone, and not a residue; the colours' tests below, a colour
+    not used without Set, Chain's CPK colours, And's colour. A
+    script's entries: Chain 0-3 (text, Style, Atoms, colour), Zone
+    4-7, Type 8-11, Atom 12-14 (text, Style, colour), Dimming 15;
+    toggles: Chain's Set 0 and CPK colours 1, Zone's 2 and 3, Type's
+    Set 4, Atom's Set 5, Gradual dimming 6; choice 0 Or or And; dialog
+    10 Reset.)
+  - Render > Settings (after Style and Colours; Render > Spacefill Style until
     29.12.26): a requester for the ball and stick sizes (Ball, and the
     Sticks of Ball and Stick, Wireframe and a CA backbone, as above) and
     for how OpenGL lights the spheres of Display As CPK (Spacefill) and
@@ -755,7 +769,8 @@ panel's and status bar's colour).
     left, if one has been opened this session; else over the main
     window, as before. (LxRememberPlace() in src/gtk/mog_gtk.c: by the
     title; X11 alone: Wayland does not let a program place a window.)
-  - Render > Surface (after Set Style): a requester choosing a surface
+  - Render > Surface (after Style and Colours): a requester choosing a
+    surface
     around the atoms shown (not hidden by Atom Selection, Hydrogens,
     Waters or Set Style): None, Van der Waals (the atoms' spheres, of
     CPK's radii), Solvent accessible (traced by the centre of a probe
@@ -767,7 +782,7 @@ panel's and status bar's colour).
     50% at first, through which the atoms, as Display As and Set Style
     draw them, are seen; and a check box, "All atoms when CA or
     backbone atoms alone are shown" (off at first): ticked, while Atom
-    Selection or Set Style's Atoms shows only CA, "N, CA, C" or "N,
+    Selection or Style and Colours' Atoms shows only CA, "N, CA, C" or "N,
     CA, C, O" atoms, the surface is still the whole molecule's, so a
     CA trace or backbone can be seen inside the full surface (Atom
     Selection's full molecule is put in the view the atoms shown have:
@@ -798,7 +813,7 @@ panel's and status bar's colour).
     pointer busy meanwhile. The surface moves with the atoms (a turn,
     Recentre, Set View: the motion found from three atoms, if all the
     others moved alike); when they change otherwise (a new molecule,
-    Atom Selection, Hydrogens, Waters, Set Style's Atoms, Move Group or
+    Atom Selection, Hydrogens, Waters, Style and Colours' Atoms, Move Group or
     Torsion) it is made again. Move Group and Torsion change atoms
     frame by frame, so the surface is not shown while either is on,
     and cannot be switched on or changed then (Render is off; Render >
@@ -814,7 +829,7 @@ panel's and status bar's colour).
     probe radius that is not a number refused; none switched on during
     Move Group, and one already on hidden then and made again after;
     All atoms: tri-alanine's CA atoms alone, 3 atoms' surface, ticked
-    15, kept for N, CA, C, unticked their 9; Set Style's CA 3, ticked
+    15, kept for N, CA, C, unticked their 9; Style and Colours' CA 3, ticked
     15; Colour: butane's green surface orange with the box cleared and
     #E08020, not made again, and green again, as it was, ticked.)
   - Render > Atom Selection: four ticks, one at a time, All atoms (the
@@ -1183,14 +1198,18 @@ insertion code and then its chain, both optional (a space when blank):
     mog.def, for their pens). OpenDisplay() now sets it from the
     palette: a bug fix in src/mogli/main.c's OpenDisplay(). (ctest
     mog_gtk: Run CPK's colours and Write Defaults' pens.)
-  - Cancel, in every requester with Apply (Render > Set Colours,
-    Render > Set Style, Display > Labels > Style, Render > Surface and
+  - Cancel, in every requester with Apply (Render > Style and Colours,
+    once Set Colours and Set Style, Display > Labels > Style, Render >
+    Surface and
     Render > Settings), puts back what Apply (and Reset) changed: as it
     was when the requester was opened (31.12.26; src/mogli/atomsave.c
     keeps the atoms' colours and styles meanwhile). (ctest mog_gtk:
     each picture after Apply then Cancel as before; after Apply then
     OK, changed.)
-  - Render > Set Colours (Set Colouring): its buttons are Reset, Apply
+  - Render > Set Colours (Set Colouring; 31.12.26, its rows are Render
+    > Style and Colours', above, a Set box with each colour, and its
+    item hidden; the entries and toggles below are those it had): its
+    buttons are Reset, Apply
     (the Amiga's Do It!; Enter presses it), Cancel and OK. OK applies,
     then closes the dialog; Cancel (or the window's close button, or
     Escape) closes it and puts the colours and dimming back as they
@@ -1226,7 +1245,8 @@ insertion code and then its chain, both optional (a space when blank):
     LxSetChainColour(), src/mogli/colzone.c; LxCueDepth(), colour.c;
     lx_gl_depth_cue(), mog_gl.c; ctest mog_gtk: the five colours of
     bonds at five depths, Cancel, DIMSTYLE, the PDF plot.)
-  - Render > Set Colours' Zone: Res1 and Res2 are residue
+  - Render > Set Colours' Zone (Style and Colours' now, Res1-Res2 in
+    one field): Res1 and Res2 are residue
     specifications, read by bioplib's blParseResSpec(): 24 (no chain),
     L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is
     the residues from Res1 to Res2 by number and then insertion code
@@ -1238,7 +1258,8 @@ insertion code and then its chain, both optional (a space when blank):
     residue specifications (24 30 is as before), and a colour (above).
     (src/mogli/colzone.c, from rou1.c's SetColours() and keywords.c;
     ctest mog_gtk.)
-  - Render > Set Colours' CPK colours (by atom type), a check box under
+  - Render > Set Colours' CPK colours (by atom type; Style and
+    Colours' now, for Chain too: toggles 1 and 3), a check box under
     Zone's colour button, its label to its left (a click on either
     ticks it; LxDialogToggleRight(), src/gtk/mog_gtk.c): while it is
     ticked, Apply colours the zone's atoms and bonds

@@ -361,6 +361,27 @@ void             LxDialogEntriesChoices(LxDialog *d, const char *label,
                                         const char *const *choiceNames,
                                         const char *const *const *items,
                                         int *const *values);
+/* Style and Colours' rows (31.12.26 By: CLAUDE): a row as
+   LxDialogEntriesChoices()'s, its lists (at most 2) without names, in
+   columns headed by LxDialogColumnHeads() (in the row before), then a
+   check box (a toggle) and a colour button (an entry, after the
+   lists); a slider in such a dialog with a check box beside it; and
+   lx_dialog_button() at the bottom left */
+void             LxDialogEntriesChoicesColour(LxDialog *d,
+                                  const char *label, int n,
+                                  void *const *bufs, const int *sizes,
+                                  const char *const *names, int nChoice,
+                                  const char *const *const *items,
+                                  int *const *values, int *set,
+                                  int *colour);
+void             LxDialogColumnHeads(LxDialog *d, int n,
+                                     const char *const *heads);
+int              LxDialogScaleToggle(LxDialog *d, const char *label,
+                                     int *value, int min, int max,
+                                     const char *unit,
+                                     const char *toggle, int *on);
+void             LxDialogButtonLeft(LxDialog *d, const char *label,
+                                    int id);
 /* A row of n drop-down lists side by side, each after its name, of
    items (NULL after the last), *values[i] the item chosen (from 0);
    each numbered as an entry (28.12.26 By: CLAUDE) */

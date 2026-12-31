@@ -1049,16 +1049,21 @@ OpenDisplay(void)
    /* Display As > Worms: the cartoon's coil alone (31.12.26
       By: CLAUDE) */
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Worms",LxWorms);
-   /* Render > Set Style: a style and atoms shown for atom types,
-      residue types, zones and chains, after Display As (setstyle.c;
-      27.12.26, in Render 28.12.26 By: CLAUDE) */
-   lx_menu_add(MENU_RENDER,"Atom Selection","Set Style",LxSetStyle);
+   /* Render > Style and Colours: a style, atoms shown and colour for
+      chains, zones, residue types and atom types, after Display As
+      (setstyle.c; Set Style 27.12.26, in Render 28.12.26; Style and
+      Colours 31.12.26, in place of Set Colours, hidden, and with its
+      Ctrl+C By: CLAUDE)
+   */
+   LxMenuPathRemove("Render/Set Colours");
+   LxMenuPathAdd("Render","Atom Selection","Style and Colours",
+                 LxSetStyle,"c");
    /* Render > Surface: van der Waals, solvent accessible or Connolly,
-      after Set Style (surface.c; 29.12.26 By: CLAUDE)
+      after Style and Colours (surface.c; 29.12.26 By: CLAUDE)
    */
    lx_menu_add(MENU_RENDER,"Atom Selection","Surface",LxSurface);
    /* Render > Settings: the ball and stick sizes and the lighting,
-      after Set Style (lighting.c; 29.12.26 By: CLAUDE; was Spacefill
+      after Surface (lighting.c; 29.12.26 By: CLAUDE; was Spacefill
       Style)
    */
    lx_menu_add(MENU_RENDER,"Surface","Settings",LxRenderSettings);

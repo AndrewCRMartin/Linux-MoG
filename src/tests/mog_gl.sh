@@ -345,7 +345,7 @@ grep -q '^MESSAGE: Finish Move Group or Torsion first' sgroup.out ||
 # atoms alone (Render > Atom Selection), the surface around those 3
 # atoms; ticked, around all 15; N, CA, C atoms then, the same surface
 # kept (moved, not made again: no SURFACE:); unticked, their 9; All
-# atoms, 15; Set Style's Atoms CA backbone, 3; ticked, 15
+# atoms, 15; Style and Colours' Atoms CA backbone, 3; ticked, 15
 cat > ala3.pdb <<'EOF'
 ATOM      1  N   ALA A   1      -1.200   0.500   0.000  1.00  0.00           N
 ATOM      2  CA  ALA A   1       0.000   0.000   0.000  1.00  0.00           C
@@ -371,7 +371,7 @@ printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Render/Atom Selection/N, CA, C atoms' \
    'choice 0 1' 'toggle 0 0' 'dialog ok' 'menu Render/Surface' \
    'menu Render/Atom Selection/All atoms' \
-   'entry 0 A' 'entry 2 4' 'dialog ok' 'menu Render/Set Style' \
+   'entry 0 A' 'entry 2 4' 'dialog ok' 'menu Render/Style and Colours' \
    'choice 0 1' 'toggle 0 1' 'dialog ok' 'menu Render/Surface' \
    'quit 0' > allatoms.txt
 one allatoms

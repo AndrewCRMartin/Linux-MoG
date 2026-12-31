@@ -3834,6 +3834,7 @@ struct LxDialog {
    int         nentry;
    const char *button[4];          /* lx_dialog_button()s */
    int         button_id[4];
+   int         button_left[4]; /* LxDialogButtonLeft()'s, 31.12.26     */
    int         nbutton;
    /* LxDialogOnChange(): called when a field changes, but not while
       lx_dialog_reload() fills them (loading) (28.12.26 By: CLAUDE) */
@@ -3865,6 +3866,9 @@ static void pressReset(LxDialog *d, int reset);
 static void scriptAction(LxDialog *d, char *item);
 static void fieldChanged(GtkWidget *widget, gpointer data);
 static void placeFoot(LxDialog *d);
+static void placeLeft(LxDialog *d, GtkWidget *row);
+static int  scaleIn(LxDialog *d, const char *label, int *value, int min,
+                    int max, int places, const char *unit, int last);
 static void tabsStyle(GtkWidget *notebook);
 static void toggle_greys(GtkToggleButton *b, gpointer data);
 
@@ -4260,6 +4264,129 @@ void LxDialogEntriesChoices(LxDialog *d, const char *label, int n,
 }
 
 /************************************************************************/
+/*>void LxDialogEntriesChoicesColour(LxDialog *d, const char *label,
+                                     int n, void *const *bufs,
+                                     const int *sizes,
+                                     const char *const *names,
+                                     int nChoice,
+                                     const char *const *const *items,
+                                     int *const *values, int *set,
+                                     int *colour)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in]     d        The dialog
+   \param[in]     label    The row's label (or NULL)
+   \param[in]     n        Its text fields (at most 2)
+   \param[in]     bufs     Their buffers
+   \param[in]     sizes    Their sizes
+   \param[in]     names    The name before each (or NULL)
+   \param[in]     nChoice  Its drop-down lists (at most 2)
+   \param[in]     items    Each list's items, NULL after the last
+   \param[in,out] values   The item chosen in each (from 0)
+   \param[in,out] set      TRUE if its check box is ticked
+   \param[in,out] colour   Its colour button's colour (LX_RGB |
+                           0xRRGGBB)
+
+   A row as LxDialogEntriesChoices()'s, but its lists without names
+   (LxDialogColumnHeads() heads their columns), each in a column of
+   its own (LX_COLOUR_COL on; the second empty if there is one list),
+   then a check box and a colour button, each in a column of its own,
+   so such rows line up. Each set when the dialog's OK (or Apply) is
+   pressed. Numbered as entries: the text fields, the lists, then the
+   colour button; the check box as a toggle.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxDialogEntriesChoicesColour(LxDialog *d, const char *label,
+                                  int n, void *const *bufs,
+                                  const int *sizes,
+                                  const char *const *names,
+                                  int nChoice,
+                                  const char *const *const *items,
+                                  int *const *values, int *set,
+                                  int *colour)
+{
+   const int  last = LX_COLOUR_COL + 3; /* the colour's column         */
+   GtkWidget *widget;
+   Field     *field;
+   GdkRGBA    rgba;
+   int        c, k;
+
+   rowEntries(d, label, n, bufs, sizes, names, last);
+   for(c = 0; c < nChoice && c < 2; c++)
+   {
+      widget = gtk_combo_box_text_new();
+      for(k = 0; items[c][k]; k++)
+         gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(widget),
+                                        items[c][k]);
+      gtk_combo_box_set_active(GTK_COMBO_BOX(widget), *values[c]);
+      gtk_widget_set_halign(widget, GTK_ALIGN_FILL);
+      gtk_grid_attach(GTK_GRID(d->grid), widget, LX_COLOUR_COL + c,
+                      d->row, 1, 1);
+      field = &d->f[d->nf++];
+      field->kind  = F_COMBO;
+      field->w     = widget;
+      field->value = values[c];
+      if(d->nentry < 64) d->entry[d->nentry++] = widget;
+   }
+   widget = gtk_check_button_new();
+   gtk_widget_set_halign(widget, GTK_ALIGN_CENTER);
+   gtk_grid_attach(GTK_GRID(d->grid), widget, last - 1, d->row, 1, 1);
+   field = &d->f[d->nf++];
+   field->kind  = F_TOGGLE;
+   field->w     = widget;
+   field->value = set;
+   field->from  = field->to = -1;
+   g_signal_connect(widget, "toggled", G_CALLBACK(toggle_greys), d);
+   rgba_of(*colour, &rgba);
+   widget = gtk_color_button_new_with_rgba(&rgba);
+   gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(widget), FALSE);
+   gtk_color_button_set_title(GTK_COLOR_BUTTON(widget), "Colour");
+   gtk_widget_set_halign(widget, GTK_ALIGN_START);
+   gtk_grid_attach(GTK_GRID(d->grid), widget, last, d->row, 1, 1);
+   field = &d->f[d->nf++];
+   field->kind  = F_COLOUR;
+   field->w     = widget;
+   field->value = colour;
+   if(d->nentry < 64) d->entry[d->nentry++] = widget;
+   d->row++;
+}
+
+/************************************************************************/
+/*>void LxDialogColumnHeads(LxDialog *d, int n,
+                            const char *const *heads)
+   ----------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog with LxDialogEntriesChoicesColour()
+                           rows to come
+   \param[in]     n        How many headings
+   \param[in]     heads    Each column's heading ("Style", ...; "" or
+                           NULL: none)
+
+   Headings over the columns after the rows' text fields (LX_COLOUR_COL
+   on), in the row before (beside its own fields: Or and And).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxDialogColumnHeads(LxDialog *d, int n, const char *const *heads)
+{
+   GtkWidget *head;
+   int        i;
+
+   for(i = 0; i < n; i++)
+   {
+      if(!heads[i] || !heads[i][0]) continue;
+      head = gtk_label_new(heads[i]);
+      gtk_widget_set_halign(head, GTK_ALIGN_CENTER);
+      gtk_widget_set_valign(head, GTK_ALIGN_END);
+      gtk_grid_attach(GTK_GRID(d->grid), head, LX_COLOUR_COL + i,
+                      d->row > 0 ? d->row - 1 : 0, 1, 1);
+   }
+}
+
+/************************************************************************/
 /*>void LxDialogLists(LxDialog *d, const char *label, int n,
                       const char *const *names,
                       const char *const *const *items,
@@ -4382,9 +4509,86 @@ int lx_dialog_scale(LxDialog *d, const char *label, int *value, int min,
    lx_dialog_scale() (places 0), shown with decimal places.
 
 -  27.12.26 Original (lx_dialog_scale()'s body)   By: CLAUDE
+-  31.12.26 scaleIn()
 */
 int LxDialogScalePlaces(LxDialog *d, const char *label, int *value,
                         int min, int max, int places, const char *unit)
+{
+   return(scaleIn(d, label, value, min, max, places, unit,
+                  d->wide - 1));
+}
+
+/************************************************************************/
+/*>int LxDialogScaleToggle(LxDialog *d, const char *label, int *value,
+                           int min, int max, const char *unit,
+                           const char *toggle, int *on)
+   -------------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog of LxDialogEntriesChoicesColour()
+                           rows
+   \param[in]     label    The slider's label
+   \param[in,out] value    Its value: set by OK (or Apply)
+   \param[in]     min      The least
+   \param[in]     max      The greatest
+   \param[in]     unit     Shown after the value
+   \param[in]     toggle   A check box's label
+   \param[in,out] on       TRUE if it is ticked: set by OK (or Apply)
+   \return                 The slider's entry number
+
+   A slider under the rows' text fields and first list, its value in
+   the column after, and a check box in the columns after that, in
+   the same row (a script's next toggle).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxDialogScaleToggle(LxDialog *d, const char *label, int *value,
+                        int min, int max, const char *unit,
+                        const char *toggle, int *on)
+{
+   GtkWidget *box = gtk_check_button_new_with_label(toggle);
+   Field     *field;
+   int        entry;
+
+   entry = scaleIn(d, label, value, min, max, 0, unit, LX_COLOUR_COL);
+   field = &d->f[d->nf++];
+   field->kind  = F_TOGGLE;
+   field->w     = box;
+   field->value = on;
+   field->from  = field->to = -1;
+   g_signal_connect(box, "toggled", G_CALLBACK(toggle_greys), d);
+   gtk_widget_set_valign(box, GTK_ALIGN_START);
+   gtk_widget_set_margin_top(box, 2); /* level with the value          */
+   gtk_grid_attach(GTK_GRID(d->grid), box, LX_COLOUR_COL + 2,
+                   d->row - 1, d->wide - LX_COLOUR_COL - 1, 1);
+   return(entry);
+}
+
+/************************************************************************/
+/*>static int scaleIn(LxDialog *d, const char *label, int *value,
+                      int min, int max, int places, const char *unit,
+                      int last)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] d        The dialog
+   \param[in]     label    As LxDialogScalePlaces()'s
+   \param[in,out] value
+   \param[in]     min
+   \param[in]     max
+   \param[in]     places
+   \param[in]     unit
+   \param[in]     last     The slider's last column (from 1); its value
+                           in the one after
+   \return                 Its entry number
+
+   LxDialogScalePlaces()'s slider, across columns 1 to last.
+
+-  27.12.26 Original (lx_dialog_scale()'s body)   By: CLAUDE
+-  31.12.26 Its last column given
+*/
+static int scaleIn(LxDialog *d, const char *label, int *value, int min,
+                   int max, int places, const char *unit, int last)
 {
    GtkWidget *sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,
                                             min, max, 1);
@@ -4407,7 +4611,7 @@ int LxDialogScalePlaces(LxDialog *d, const char *label, int *value,
    g_free(t);
    f->kind = F_SCALE; f->w = sc; f->value = value;
    /* as wide as the rows above, less the value's column */
-   gtk_grid_attach(GTK_GRID(d->grid), sc, 1, d->row, d->wide - 1, 1);
+   gtk_grid_attach(GTK_GRID(d->grid), sc, 1, d->row, last, 1);
    /* its value and unit ("33 %"), level with the slider's bar */
    l = gtk_label_new(NULL);
    g_object_set_data_full(G_OBJECT(l), "unit", g_strdup(unit ? unit : ""),
@@ -4416,7 +4620,7 @@ int LxDialogScalePlaces(LxDialog *d, const char *label, int *value,
    gtk_widget_set_halign(l, GTK_ALIGN_START);
    gtk_widget_set_valign(l, GTK_ALIGN_START);
    gtk_widget_set_margin_top(l, 5);
-   gtk_grid_attach(GTK_GRID(d->grid), l, d->wide, d->row, 1, 1);
+   gtk_grid_attach(GTK_GRID(d->grid), l, last + 1, d->row, 1, 1);
    g_signal_connect(sc, "value-changed", G_CALLBACK(scale_value), l);
    gtk_range_set_value(GTK_RANGE(sc), *value);
    scale_value(GTK_RANGE(sc), l);
@@ -4489,11 +4693,14 @@ static gboolean labelClicked(GtkWidget *w, GdkEventButton *e,
                            ticked (-1: none)
    \param[in]     to       The last
 
-   lx_dialog_toggle(), but the box in the colour buttons' column, under
-   the one above, and its label to its left, ending there; a click on
-   the label ticks it too. A script's toggle, as lx_dialog_toggle()'s.
+   lx_dialog_toggle(), but the box in the colour buttons' column (the
+   rows' last), under the one above, and its label to its left, ending
+   there; a click on the label ticks it too. A script's toggle, as
+   lx_dialog_toggle()'s.
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 In the rows' last column: LxDialogEntriesChoicesColour()'s
+            too
 */
 void LxDialogToggleRight(LxDialog *d, const char *label, int *value,
                          int from, int to)
@@ -4507,14 +4714,13 @@ void LxDialogToggleRight(LxDialog *d, const char *label, int *value,
    f->from = from;     f->to = to;
    g_signal_connect(box, "toggled", G_CALLBACK(toggle_greys), d);
    gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
-   gtk_grid_attach(GTK_GRID(d->grid), box, LX_COLOUR_COL + 1, d->row, 1,
-                   1);
+   gtk_grid_attach(GTK_GRID(d->grid), box, d->wide, d->row, 1, 1);
    gtk_container_add(GTK_CONTAINER(ev), text);
    gtk_widget_set_halign(ev, GTK_ALIGN_END);
    gtk_widget_set_margin_end(ev, 4);
    g_signal_connect(ev, "button-press-event", G_CALLBACK(labelClicked),
                     box);
-   gtk_grid_attach(GTK_GRID(d->grid), ev, 1, d->row++, LX_COLOUR_COL, 1);
+   gtk_grid_attach(GTK_GRID(d->grid), ev, 1, d->row++, d->wide - 1, 1);
 }
 
 void lx_dialog_reload(LxDialog *d)
@@ -4576,7 +4782,7 @@ void lx_dialog_reload(LxDialog *d)
 
 /* With colour rows (lx_dialog_entries_colour()): the buttons end where
    the rows do, at the same margin from the dialog's edge (the content's
-   12 pixels) */
+   12 pixels); and start so, at the left (31.12.26) */
 static void buttons_margin(LxDialog *d)
 {
    GtkWidget *b = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg),
@@ -4591,6 +4797,7 @@ static void buttons_margin(LxDialog *d)
    sc = gtk_widget_get_style_context(bb);
    gtk_style_context_get_margin(sc, gtk_style_context_get_state(sc), &m);
    gtk_widget_set_margin_end(bb, m.right < 12 ? 12 - m.right : 0);
+   gtk_widget_set_margin_start(bb, m.left < 12 ? 12 - m.left : 0);
    gtk_widget_set_margin_bottom(bb, m.bottom < 12 ? 12 - m.bottom : 0);
 }
 
@@ -4618,7 +4825,8 @@ int lx_dialog_run(LxDialog *d, const char *ok_label, const char *apply_label)
          if(!gtk_widget_get_visible(d->dlg))
          {
             for(i = 0; i < d->nbutton; i++)
-               gtk_dialog_add_button(GTK_DIALOG(d->dlg), d->button[i], 0);
+               gtk_dialog_add_button(GTK_DIALOG(d->dlg), d->button[i],
+                                     d->button_id[i]); /* 31.12.26     */
             gtk_dialog_add_button(GTK_DIALOG(d->dlg),
                                   ok_label ? "_Cancel" : "_Close", 0);
             if(apply_label)
@@ -4857,9 +5065,62 @@ void lx_dialog_button(LxDialog *d, const char *label, int id)
 {
    if(d->nbutton < 4)
    {
-      d->button[d->nbutton]    = label;
-      d->button_id[d->nbutton] = id;
+      d->button[d->nbutton]      = label;
+      d->button_id[d->nbutton]   = id;
+      d->button_left[d->nbutton] = FALSE;
       d->nbutton++;
+   }
+}
+
+/************************************************************************/
+/*>void LxDialogButtonLeft(LxDialog *d, const char *label, int id)
+   ---------------------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog
+   \param[in]     label    The button's label
+   \param[in]     id       What lx_dialog_run() returns when it is
+                           pressed (LX_USER and up)
+
+   lx_dialog_button(), but the button at the bottom left, apart from
+   the others (placeLeft()); a script presses it as "dialog ID".
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxDialogButtonLeft(LxDialog *d, const char *label, int id)
+{
+   lx_dialog_button(d, label, id);
+   if(d->nbutton > 0 && d->button_id[d->nbutton - 1] == id)
+      d->button_left[d->nbutton - 1] = TRUE;
+}
+
+/************************************************************************/
+/*>static void placeLeft(LxDialog *d, GtkWidget *row)
+   --------------------------------------------------
+*//**
+
+   \param[in,out] d        A dialog, its buttons added
+   \param[in,out] row      Their row (a button box)
+
+   LxDialogButtonLeft()'s buttons at the left of the row (its
+   secondary children).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static void placeLeft(LxDialog *d, GtkWidget *row)
+{
+   GtkWidget *button;
+   int        i;
+
+   if(!GTK_IS_BUTTON_BOX(row)) return;
+   for(i = 0; i < d->nbutton; i++)
+   {
+      if(!d->button_left[i]) continue;
+      button = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg),
+                                                  d->button_id[i]);
+      if(button && gtk_widget_get_parent(button) == row)
+         gtk_button_box_set_child_secondary(GTK_BUTTON_BOX(row), button,
+                                            TRUE);
    }
 }
 
@@ -5353,9 +5614,11 @@ int LxDialogFootAction(LxDialog *d, const char *label,
    \param[in,out] d        A dialog, its OK or Cancel button added
 
    Puts LxDialogFootAction()'s buttons in the row of the dialog's own,
-   at its left (the button box's secondary children).
+   at its left (the button box's secondary children), and
+   LxDialogButtonLeft()'s there too (placeLeft()).
 
 -  29.12.26 Original   By: CLAUDE
+-  31.12.26 LxDialogButtonLeft()'s
 */
 static void placeFoot(LxDialog *d)
 {
@@ -5367,6 +5630,7 @@ static void placeFoot(LxDialog *d)
    if(!button)
       button = gtk_dialog_get_widget_for_response(GTK_DIALOG(d->dlg), 0);
    if(!button || !(row = gtk_widget_get_parent(button))) return;
+   placeLeft(d, row);
    for(i = 0; i < d->nfoot; i++)
    {
       if(gtk_widget_get_parent(d->foot[i])) continue;

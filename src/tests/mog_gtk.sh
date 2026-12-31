@@ -44,10 +44,11 @@ button 1 3
 png rotated.png
 menu Display/Set View
 png view.png
-entry 0 C1
-entry 1 #FF0000
+entry 12 C1
+toggle 5 1
+entry 14 #FF0000
 dialog apply
-menu Render/Set Colours
+menu Render/Style and Colours
 png colour.png
 menu Calculate/Coordinates
 click 23 52
@@ -112,7 +113,8 @@ fail() { echo "FAIL: $*"; cat err.txt; exit 1; }
 grep -qx 'FILE: Read MOG File -> mol.mog' out.txt || fail "file not opened"
 grep -q '^RESULT: status: .* Distance: 2\.451Å$' out.txt || fail "Distance"
 grep -qx 'DIALOG: Set Step Sizes -> OK' out.txt  || fail "Step Size dialog"
-grep -qx 'DIALOG: Set Colouring -> Apply' out.txt || fail "Set Colours"
+grep -qx 'DIALOG: Style and Colours -> Apply' out.txt ||
+   fail "Style and Colours"
 grep -q  '^RESULT: status: .*-H9 Coordinates: ' out.txt \
                                                  || fail "Coordinates pick"
 grep -qx 'MENU: Calculate/Coordinates \[x\]' out.txt \
@@ -125,7 +127,7 @@ done
 ! cmp -s start.png labels.png  || fail "labels not drawn"
 ! cmp -s start.png rotated.png || fail "X+ button did not rotate"
 cmp -s start.png view.png      || fail "Set View (identity) != start view"
-! cmp -s start.png colour.png  || fail "Set Colours changed nothing"
+! cmp -s start.png colour.png  || fail "Style and Colours changed nothing"
 # (MoG files are not written: Export As > CSSR File's atoms and bonds)
 [ "$(python3 -I "$(dirname "$0")/bonds.py" out.cssr)" = \
   "$(python3 -I "$(dirname "$0")/bonds.py" mol.mog)" ] ||
@@ -459,11 +461,11 @@ grep -qx 'each angle must be -90 to 90 -> OK' sf.out &&
 rm -f sf.def sf.lua sfbad.def sf.txt sf.out sf0.png sf1.png sf2.png \
    sf3.png sf4.png sf5.png sf6.png
 
-# Cancel after Apply (or Set Colours' and Set Style's Reset) puts
-# back what the requester changed, as it was when it was opened (the
-# picture as before); Apply then OK keeps it (31.12.26): Render > Set
-# Colours (butane's carbons red, entries 0-1), Render > Set
-# Style (its carbons CPK, entries 9-10), Display > Labels >
+# Cancel after Apply (or Style and Colours' Reset) puts back what the
+# requester changed, as it was when it was opened (the picture as
+# before); Apply then OK keeps it (31.12.26): Render > Style and
+# Colours (butane's carbons red, entries 12 and 14 with Set, toggle
+# 5; its carbons CPK, entries 12-13), Display > Labels >
 # Style (the labels' colour, entry 0, and size, entry 3) and Render >
 # Surface (Connolly's, choice 0 3)
 cancelled() {          # cancelled NAME MENU SETTING...: Apply, Cancel
@@ -483,8 +485,9 @@ cancelled() {          # cancelled NAME MENU SETTING...: Apply, Cancel
    rm -f "$name.txt" "$name.out" "${name}0.png" "${name}_ok.png" \
       "${name}_cancel.png"
 }
-cancelled cc 'Render/Set Colours' 'entry 0 C*' 'entry 1 #FF0000'
-cancelled cs 'Render/Set Style' 'entry 9 C*' 'entry 10 3'
+cancelled cc 'Render/Style and Colours' 'entry 12 C*' 'toggle 5 1' \
+   'entry 14 #FF0000'
+cancelled cs 'Render/Style and Colours' 'entry 12 C*' 'entry 13 3'
 cancelled cl 'Display/Labels/Style' 'entry 0 #FF0000' 'entry 3 20'
 cancelled cu 'Render/Surface' 'choice 0 3'
 
@@ -1177,7 +1180,7 @@ grep -qx 'RESULT: status: SER 216-CA Coordinates: 1.200, 0.000, 0.000' lab.out |
    fail "plot labels: $(grep ') show$' lab.ps | tr '\n' ' ')"
 rm -f lab.mog lab.txt lab.out lab.ps
 
-# Render > Set Colours' Zone: residue specifications (bioplib's
+# Render > Style and Colours' Zone: residue specifications (bioplib's
 # blParseResSpec()), with chains and insertion codes: 24, L24, 1.24,
 # L24B, 1.24A. Each atom is coloured red if in the zone; Run CPK
 # (a stand-in mog:cpk) gives each atom's colour, its x (centred: 7.5
@@ -1199,10 +1202,12 @@ chmod +x fakecpk/cpk
          printf " %-4s %-4s%5d %s %s\n", "CA", "ALA", r, i, c }'
       at=$((at + 1))
    done; } > zone.mog
-# zone RES1 RES2: the x of each atom coloured red
+# zone RES1 RES2 [ANSWER]: the x of each atom coloured red (Zone,
+# entry 4, Res1-Res2, Set, toggle 2, its colour entry 7; ANSWER after
+# Apply: cancel, for a zone that is refused, keeping it open)
 zone() {
    rm -f fakecpk/got.cpk
-   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s\nentry 5 %s\nentry 6 #FF0000\ndialog apply\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" > zone.txt
+   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" "${3:+dialog $3\n}" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
        fakecpk/got.cpk
@@ -1216,40 +1221,44 @@ zone() {
 [ "$(zone 24 24A)"    = "1.5 3 9 12 13.5 " ]   || fail "zone 24-24A: $(zone 24 24A)"
 [ "$(zone 1.24A 1.25)" = "13.5 15 " ]          || fail "zone 1.24A-1.25: $(zone 1.24A 1.25)"
 [ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
-[ "$(zone L24 H25)"   = "" ] && grep -q '^MESSAGE: Zone: Res1 and Res2 are in different chains' zone.out ||
+[ "$(zone L24 H25 cancel)" = "" ] && grep -q '^MESSAGE: Zone L24-H25 has Res1 and Res2 in different chains' zone.out ||
    fail "zone L24-H25: not refused"
-# Set Colouring's buttons: Reset, Apply (was Do It!), Cancel, OK (Apply,
-# then close). Reset makes every atom green (the drawing colour), after
-# a zone made red
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 #FF0000\ndialog apply\ndialog 10\nmenu Render/Set Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+# Style and Colours' buttons: Reset (dialog 10), Apply (was Do It!),
+# Cancel, OK (Apply, then close). Reset makes every atom green (the
+# drawing colour), after a zone made red
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-[ "$(grep '^DIALOG: Set Colouring' zone.out | tr '\n' '|')" = \
-  "DIALOG: Set Colouring -> Apply|DIALOG: Set Colouring -> Reset|DIALOG: Set Colouring -> OK|" ] ||
-   fail "Set Colouring: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
+[ "$(grep '^DIALOG: Style and Colours' zone.out | tr '\n' '|')" = \
+  "DIALOG: Style and Colours -> Apply|DIALOG: Style and Colours -> Reset|DIALOG: Style and Colours -> OK|" ] ||
+   fail "Style and Colours: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 [ "$(awk 'NF >= 10 && $4 == 0 && $5 == 1 && $6 == 0' fakecpk/got.cpk |
       wc -l)" = 11 ] ||
-   fail "Set Colouring Reset: not every atom green"
+   fail "Style and Colours Reset: not every atom green"
 # OK applies, then closes; Cancel does not apply
 printf 'file zone.mog
 menu File/Open/MoG File
 wait
-entry 4 L24
-entry 5 L30
-entry 6 #FF0000
+entry 4 L24-L30
+toggle 2 1
+entry 7 #FF0000
 dialog ok
-menu Render/Set Colours
-entry 4 L24
-entry 5 L30
-entry 6 #00FF00
+menu Render/Style and Colours
+entry 4 L24-L30
+entry 7 #00FF00
 dialog cancel
-menu Render/Set Colours
+menu Render/Style and Colours
 menu Space Fill/Run CPK
 quit 0
 ' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-[ "$(grep -c '^DIALOG: Set Colouring' zone.out)" = 2 ] &&
+[ "$(grep -c '^DIALOG: Style and Colours' zone.out)" = 2 ] &&
 [ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 4 ] ||
-   fail "Set Colouring OK, then cancelled: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
+   fail "Style and Colours OK, then cancelled: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
+# Set not ticked: the row's colour is not used (its style alone)
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+[ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 0 ] ||
+   fail "Style and Colours: a colour used without Set"
 # No pens: colours are any of 16.7M (#RRGGBB; numbers 0-15 are the 16
 # standard colours). count FILE RRGGBB: pixels of that colour in a png
 count() {
@@ -1261,14 +1270,15 @@ c = bytes.fromhex(sys.argv[3])
 print(sum(p == c for r in rows for p in r))
 EOS
 }
-# Set Colours' colour buttons: a zone in #123456, as Run CPK and the
-# screen show it
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24\nentry 5 L30\nentry 6 #123456\ndialog apply\nmenu Render/Set Colours\npng any.png\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+# Style and Colours' colour buttons: a zone in #123456, as Run CPK and
+# the screen show it
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 [ "$(grep -c ' 0.070588 0.203922 0.337255 ' fakecpk/got.cpk)" = 4 ] ||
-   fail "Set Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
-[ "$(count any.png 123456)" -gt 0 ] || fail "Set Colours #123456: not on the screen"
-# Set Colours' Chain: (entries 10 and 11) colours a whole chain, before
+   fail "Style and Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
+[ "$(count any.png 123456)" -gt 0 ] || fail "Style and Colours #123456: not on the screen"
+# Style and Colours' Chain (entries 0 and 3, Set toggle 0) colours a
+# whole chain, before
 # the other rows, so a zone in the same Apply colours part of it.
 # chain RUN...: the colours Run CPK gives, in atom order, as RRGGBB
 chain() {
@@ -1281,17 +1291,27 @@ chain() {
        fakecpk/got.cpk
 }
 o=00FF00                                      # green, as loaded
-[ "$(chain 'entry 7 L' 'entry 8 #AA0000' 'dialog apply' 'menu Render/Set Colours')" = \
+[ "$(chain 'entry 0 L' 'toggle 0 1' 'entry 3 #AA0000' 'dialog apply' 'menu Render/Style and Colours')" = \
   "AA0000 AA0000 AA0000 AA0000 AA0000 AA0000 $o $o $o $o $o " ] ||
-   fail "chain L: $(chain 'entry 7 L' 'entry 8 #AA0000' 'dialog apply' 'menu Render/Set Colours')"
-[ "$(chain 'entry 7 H' 'entry 8 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Render/Set Colours')" = \
+   fail "chain L: $(chain 'entry 0 L' 'toggle 0 1' 'entry 3 #AA0000' 'dialog apply' 'menu Render/Style and Colours')"
+[ "$(chain 'entry 0 H' 'toggle 0 1' 'entry 3 #00AA00' 'entry 4 H25' 'toggle 2 1' 'entry 7 #0000AA' 'dialog apply' 'menu Render/Style and Colours')" = \
   "$o $o $o $o $o $o 00AA00 0000AA $o $o $o " ] ||
-   fail "chain H with zone H25: $(chain 'entry 7 H' 'entry 8 #00AA00' 'entry 4 H25' 'entry 5 H25' 'entry 6 #0000AA' 'dialog apply' 'menu Render/Set Colours')"
-[ "$(chain 'entry 7 1' 'entry 8 #ABCDEF' 'dialog apply' 'menu Render/Set Colours')" = \
+   fail "chain H with zone H25: $(chain 'entry 0 H' 'toggle 0 1' 'entry 3 #00AA00' 'entry 4 H25' 'toggle 2 1' 'entry 7 #0000AA' 'dialog apply' 'menu Render/Style and Colours')"
+[ "$(chain 'entry 0 1' 'toggle 0 1' 'entry 3 #ABCDEF' 'dialog apply' 'menu Render/Style and Colours')" = \
   "$o $o $o $o $o $o $o $o $o ABCDEF ABCDEF " ] || fail "chain 1"
-[ "$(chain 'entry 7 X' 'entry 8 #ABCDEF' 'dialog apply' 'menu Render/Set Colours')" = \
+[ "$(chain 'entry 0 X' 'toggle 0 1' 'entry 3 #ABCDEF' 'dialog apply' 'menu Render/Style and Colours')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Chain: no atoms in chain X' zone.out || fail "chain X: not refused"
+# Chain's CPK colours (toggle 1): chain L by element (CA: carbon,
+# white on black)
+[ "$(chain 'entry 0 L' 'toggle 0 1' 'toggle 1 1' 'dialog apply' 'menu Render/Style and Colours')" = \
+  "FFFFFF FFFFFF FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o " ] ||
+   fail "chain L in CPK colours"
+# And (choice 0 1): chain L and atom CA, in the top row's (Chain's)
+# colour; the Atom row's own (Set too) not used
+[ "$(chain 'choice 0 1' 'entry 0 L' 'toggle 0 1' 'entry 3 #AA0000' 'entry 12 CA' 'toggle 5 1' 'entry 14 #0000AA' 'dialog apply' 'menu Render/Style and Colours')" = \
+  "AA0000 AA0000 AA0000 AA0000 AA0000 AA0000 $o $o $o $o $o " ] ||
+   fail "And: $(chain 'choice 0 1' 'entry 0 L' 'toggle 0 1' 'entry 3 #AA0000' 'entry 12 CA' 'toggle 5 1' 'entry 14 #0000AA' 'dialog apply' 'menu Render/Style and Colours')"
 # Colour files' CHAIN chain colour (#RRGGBB or 0-15): a
 # whole chain, then each line in order (here a zone in it: L24, not
 # L24A); a chain with
@@ -1381,36 +1401,38 @@ at_want() { echo "3584E4 $1 $1 E01B24 F6D32D FF00FF 33D17A 33D17A E01B24 $1 "; }
    fail "Colour By Atom Type, white background: $(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type')"
 [ "$(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type' 'entry 0 #000000' 'menu Display/Background Colour')" = "$(at_want 000000)" ] ||
    fail "Colour By Atom Type: carbons changed with the background"
-# Set Colours' Zone with CPK colours ticked (toggle 0): the zone by
-# element as Colour By > Atom Type, Zone's colour (entry 6) not used;
-# unticked, Zone's colour
-z=('entry 4 A1' 'entry 5 A1' 'entry 6 #0000AA')
-[ "$(chain "${z[@]}" 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')" = "$(at_want FFFFFF)" ] ||
-   fail "Zone in CPK colours: $(chain "${z[@]}" 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
-[ "$(chain "${z[@]}" 'toggle 0 0' 'dialog apply' 'menu Render/Set Colours')" = "$(printf '0000AA %.0s' 1 2 3 4 5 6 7 8 9 10)" ] ||
-   fail "Zone unticked: $(chain "${z[@]}" 'toggle 0 0' 'dialog apply' 'menu Render/Set Colours')"
-# Kept ticked from one Set Colours to the next, as the colours are
-[ "$(chain "${z[@]}" 'toggle 0 1' 'dialog ok' 'menu Render/Set Colours' 'entry 0 #FFFFFF' 'menu Display/Background Colour' "${z[@]}" 'dialog ok' 'menu Render/Set Colours')" = "$(at_want 000000)" ] ||
+# Style and Colours' Zone with CPK colours ticked (toggle 3): the zone
+# by element as Colour By > Atom Type, Zone's colour (entry 7) not
+# used; unticked, Zone's colour
+z=('entry 4 A1' 'toggle 2 1' 'entry 7 #0000AA')
+[ "$(chain "${z[@]}" 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = "$(at_want FFFFFF)" ] ||
+   fail "Zone in CPK colours: $(chain "${z[@]}" 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')"
+[ "$(chain "${z[@]}" 'toggle 3 0' 'dialog apply' 'menu Render/Style and Colours')" = "$(printf '0000AA %.0s' 1 2 3 4 5 6 7 8 9 10)" ] ||
+   fail "Zone unticked: $(chain "${z[@]}" 'toggle 3 0' 'dialog apply' 'menu Render/Style and Colours')"
+# Kept ticked from one Style and Colours to the next, as the colours
+# are
+[ "$(chain "${z[@]}" 'toggle 3 1' 'dialog ok' 'menu Render/Style and Colours' 'entry 0 #FFFFFF' 'menu Display/Background Colour' "${z[@]}" 'dialog ok' 'menu Render/Style and Colours')" = "$(at_want 000000)" ] ||
    fail "Zone's CPK colours not kept ticked"
 mv zone0.mog zone.mog
 # Only the zone: L24-L30's CA atoms white (carbon, on black), the rest
 # green, as loaded
-[ "$(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')" = \
+[ "$(chain 'entry 4 L24-L30' 'toggle 2 1' 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = \
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
-   fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24' 'entry 5 L30' 'toggle 0 1' 'dialog apply' 'menu Render/Set Colours')"
+   fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24-L30' 'toggle 2 1' 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')"
 # The Render menu: no palette (Set, Save, Load Palette); the background's
-# colour, then Display As, Set Style, Settings, Surface, Atom
+# colour, then Display As, Style and Colours (Set Colours' place too),
+# Settings, Surface, Atom
 # Selection and Waters (Label Colour is Display > Labels > Style;
 # Background Colour is Display)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
-rmenu=$(printf 'Render/%s\n' 'Set Colours' 'Colour By/Chain' \
+rmenu=$(printf 'Render/%s\n' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Colour By/Sequence' \
    'Read Colour File' \
    'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' 'Display As/Cartoon' \
    'Display As/Worms' \
-   'Set Style' 'Settings' 'Surface' \
+   'Style and Colours' 'Settings' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \
@@ -1425,8 +1447,8 @@ grep -q '^DIALOG: Label Style -> OK' bl.out || fail "Background, Label Style: $(
 [ "$(count bl.png 203040)" -gt 20000 ] || fail "Background Colour: not the background"
 [ "$(count bl.png 000000)" = 0 ] || fail "Background Colour: black left"
 [ "$(count bl.png C08040)" -gt 50 ] || fail "Label Style: no labels in it"
-# Display > Background Colour (Render's before). Set Colours has no
-# Background: now (its Dimming is entry 9, below)
+# Display > Background Colour (Render's before). Style and Colours
+# has no Background: (its Dimming is entry 15, below)
 printf 'menus\nquit 0\n' > sb.txt
 prun sb.txt > sb.out
 grep -q '^MENU: Display/Background Colour$' sb.out &&
@@ -1537,30 +1559,31 @@ VERSION 2.0
    0.000   3.000  -5.000    1    0    0    0    0    0    0    0 CA   ALA     3    
    3.000   3.000  -5.000    0    0    0    0    0    0    0    0 CA   ALA     4    
 EOS
-printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Render/Set Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
+printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\ndialog apply\nmenu Render/Style and Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
 prun dc.txt > dc.out
 a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
 a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 [ "$b0" = 0 ] && [ "$a1" -gt 0 ] && [ "$b1" -gt 0 ] && [ $((a1 + b1)) = "$a0" ] ||
    fail "depth cue: off $a0 + $b0, on $a1 + $b1"
-# Set Colours' Dimming (entry 9, 0-100%, 33% at first: 2/3 above): 50%
+# Style and Colours' Dimming (entry 15, 0-100%, 33% at first: 2/3
+# above): 50%
 # (#603018 behind), 0% (as no depth cueing), 100% (black); Cancel keeps
 # what was set; the slider starts where it is set (an Apply with it as
 # it opens keeps 50%. Not a shot: that crashed broadwayd, once used)
 dim() {
-   printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\ndialog apply\nmenu Render/Set Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
+   printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\ndialog apply\nmenu Render/Style and Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
    prun dc.txt > dc.out
    echo "$(count dd.png C06030) $(count dd.png 603018) $(count dd.png 804020)"
 }
-[ "$(dim 'entry 9 50\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
-   fail "Dimming 50%: $(dim 'entry 9 50\ndialog apply\nmenu Render/Set Colours')"
-[ "$(dim 'entry 9 0\ndialog ok\nmenu Render/Set Colours')" = "$a0 0 0" ] ||
-   fail "Dimming 0%: $(dim 'entry 9 0\ndialog ok\nmenu Render/Set Colours')"
-[ "$(dim 'entry 9 100\ndialog ok\nmenu Render/Set Colours')" = "$a1 0 0" ] ||
-   fail "Dimming 100%: $(dim 'entry 9 100\ndialog ok\nmenu Render/Set Colours')"
-[ "$(dim 'entry 9 0\ndialog cancel\nmenu Render/Set Colours')" = "$a1 0 $b1" ] ||
-   fail "Dimming, Cancel: $(dim 'entry 9 0\ndialog cancel\nmenu Render/Set Colours')"
-[ "$(dim 'entry 9 50\ndialog ok\nmenu Render/Set Colours\ndialog apply\nmenu Render/Set Colours')" = "$a1 $b1 0" ] ||
+[ "$(dim 'entry 15 50\ndialog apply\nmenu Render/Style and Colours')" = "$a1 $b1 0" ] ||
+   fail "Dimming 50%: $(dim 'entry 15 50\ndialog apply\nmenu Render/Style and Colours')"
+[ "$(dim 'entry 15 0\ndialog ok\nmenu Render/Style and Colours')" = "$a0 0 0" ] ||
+   fail "Dimming 0%: $(dim 'entry 15 0\ndialog ok\nmenu Render/Style and Colours')"
+[ "$(dim 'entry 15 100\ndialog ok\nmenu Render/Style and Colours')" = "$a1 0 0" ] ||
+   fail "Dimming 100%: $(dim 'entry 15 100\ndialog ok\nmenu Render/Style and Colours')"
+[ "$(dim 'entry 15 0\ndialog cancel\nmenu Render/Style and Colours')" = "$a1 0 $b1" ] ||
+   fail "Dimming, Cancel: $(dim 'entry 15 0\ndialog cancel\nmenu Render/Style and Colours')"
+[ "$(dim 'entry 15 50\ndialog ok\nmenu Render/Style and Colours\ndialog apply\nmenu Render/Style and Colours')" = "$a1 $b1 0" ] ||
    fail "Dimming: the slider did not start at 50%"
 # DIMMING percent (mog.def, at the start); beyond 0-100, kept to it
 mkdir -p dimdef && cp dc.mog dimdef/ && printf 'DIMMING 50\n' > dimdef/mog.def
@@ -1570,8 +1593,9 @@ printf 'DIMMING 150\n' > dimdef/mog.def
 ( cd dimdef && dim '' ) > dimdef/got || true
 [ "$(cat dimdef/got)" = "$a1 0 0" ] || fail "mog.def DIMMING 150: $(cat dimdef/got)"
 rm -rf dimdef
-# Set Colours' Gradual dimming (toggle 1): five bonds at depths 5, 2.5,
-# 0, -2.5 and -5A, Dimming 50%: graded, 100%, 87.5%, 75%, 62.5% and
+# Style and Colours' Gradual dimming (toggle 6): five bonds at depths
+# 5, 2.5, 0, -2.5 and -5A, Dimming 50%: graded, 100%, 87.5%, 75%,
+# 62.5% and
 # 50% of #C06030, alike in size; as a step (unticked, at first), the
 # two in front and the middle as they are, those behind 50%; Cancel
 # keeps the step; DIMSTYLE GRADUAL (mog.def at the start); the PDF
@@ -1586,17 +1610,17 @@ rm -rf dimdef
   done; } > gd.mog
 GD='C06030 A8542A 904824 783C1E 603018'
 gd() {
-   printf 'file gd.mog\nmenu File/Open/MoG File\nwait\nentry 0 CA\nentry 1 #C06030\nentry 9 50\ndialog ok\nmenu Render/Set Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
+   printf 'file gd.mog\nmenu File/Open/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\nentry 15 50\ndialog ok\nmenu Render/Style and Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
    prun gd.txt > gd.out
    for c in $GD; do printf '%s ' "$(count gd.png $c)"; done
 }
-g=$(gd 'toggle 1 1\ndialog ok\nmenu Render/Set Colours\nfile gd.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot')
+g=$(gd 'toggle 6 1\ndialog ok\nmenu Render/Style and Colours\nfile gd.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot')
 set -- $g
 [ "$1" -gt 0 ] && [ "$1" = "$2" ] && [ "$2" = "$3" ] && [ "$3" = "$4" ] &&
    [ "$4" = "$5" ] || fail "Gradual dimming: $g"
 st=$(gd '')
 [ "$st" = "$(( $1 * 3 )) 0 0 0 $(( $1 * 2 )) " ] || fail "step dimming: $st"
-[ "$(gd 'toggle 1 1\ndialog cancel\nmenu Render/Set Colours')" = "$st" ] ||
+[ "$(gd 'toggle 6 1\ndialog cancel\nmenu Render/Style and Colours')" = "$st" ] ||
    fail "Gradual dimming, Cancel"
 mkdir -p gddef && cp gd.mog gddef/ && printf 'DIMSTYLE GRADUAL\n' > gddef/mog.def
 ( cd gddef && gd '' ) > gddef/got || true
@@ -1625,7 +1649,7 @@ half() {
    prun hb.txt > hb.out
    echo "$(count hb.png FF0000) $(count hb.png 00FF00) $(count hb.png 00AA00) $(count hb.png AA0000)"
 }
-read -r rd og dog drd <<< "$(half 'entry 0 N\nentry 1 #FF0000\ndialog ok\nmenu Render/Set Colours')"
+read -r rd og dog drd <<< "$(half 'entry 12 N\ntoggle 5 1\nentry 14 #FF0000\ndialog ok\nmenu Render/Style and Colours')"
 [ "$rd" -gt 5 ] && [ "$og" -gt 5 ] && [ $((rd - og)) -le 2 ] && [ $((og - rd)) -le 2 ] ||
    fail "bond halves, N red: red $rd, green $og"
 if command -v gs >/dev/null; then
@@ -1643,14 +1667,15 @@ seen = {bytes(px[i:i + 3]) for i in range(0, len(px) - 2, 3)}
 sys.exit(0 if b'\xff\x00\x00' in seen and b'\x00\xff\x00' in seen else 1)
 EOS
 fi
-read -r rd2 og2 x x <<< "$(half 'entry 0 C\nentry 1 #FF0000\ndialog ok\nmenu Render/Set Colours')"
+read -r rd2 og2 x x <<< "$(half 'entry 12 C\ntoggle 5 1\nentry 14 #FF0000\ndialog ok\nmenu Render/Style and Colours')"
 [ "$rd2" = "$og" ] && [ "$og2" = "$rd" ] || fail "bond halves, C red: red $rd2, green $og2"
-read -r rd3 og3 dog3 drd3 <<< "$(half 'entry 0 N\nentry 1 #FF0000\ndialog ok\nmenu Render/Set Colours\nmenu Display/Depth Cue')"
+read -r rd3 og3 dog3 drd3 <<< "$(half 'entry 12 N\ntoggle 5 1\nentry 14 #FF0000\ndialog ok\nmenu Render/Style and Colours\nmenu Display/Depth Cue')"
 [ "$rd3" = "$rd" ] && [ "$og3" = 0 ] && [ "$dog3" = "$og" ] && [ "$drd3" = 0 ] ||
    fail "bond halves, depth cued: red $rd3, green $og3, dark green $dog3, dark red $drd3"
 rm -f hb.mog hb.txt hb.out hb.png hb.pdf hb.ppm
-# No LINK: Set Colours has no Link: row (Chain: is entries 7 and 8, as
-# the chain tests above use it), and a colour file's LINK is an "Error
+# No LINK: Style and Colours has no Link: row (Chain: is entries 0 and
+# 3, as the chain tests above use it), and a colour file's LINK is an
+# "Error
 # in command file", colouring nothing
 printf 'LINK C1 C2 #FF0000\n' > lk.col
 printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile lk.col\nmenu Render/Read Colour File\npng lk.png\nquit 0\n' > lk.txt
@@ -1817,7 +1842,7 @@ fi
 rm -f pr.txt pr.out pr1.pdf pr2.pdf
 if command -v gs >/dev/null; then
    pdfrun() {
-      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 C1\nentry 1 #FF0000\ndialog apply\nmenu Render/Set Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
+      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 12 C1\ntoggle 5 1\nentry 14 #FF0000\ndialog apply\nmenu Render/Style and Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
       prun pdf.txt > /dev/null
    }
    pdfrun pl.pdf
@@ -1834,7 +1859,7 @@ if command -v gs >/dev/null; then
    [ "$(box pl.pdf)" != "$(box ep.pdf)" ] || fail "Plot > PDF: EPSF did not crop ($(box ep.pdf))"
    ls "${TMPDIR:-/tmp}"/mog-*.ps 2>/dev/null | grep -q . && fail "Plot > PDF left its .ps"
    # The screen's colours: the background (black), the bonds (green),
-   # C1's (red, by Set Colours) and the outline (the
+   # C1's (red, by Style and Colours) and the outline (the
    # labels' colour, white)
    gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r72 -sOutputFile=pl.ppm pl.pdf
    python3 - pl.ppm <<'EOS' || fail "Plot > PDF: not the screen's colours"
@@ -2205,11 +2230,11 @@ modify=$(grep -c '^MENU: Modify/' ct.out)
       ct.out)" = 2 ] ||
    fail "Cartoon: the Modify menu greyed out wrongly"
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
-   'entry 3 1-46' 'entry 4 4' 'dialog ok' \
-   'menu Render/Set Style' 'png cts.png' 'quit 0' > cts.txt
-prun cts.txt > cts.out || fail "Set Style Cartoon run"
+   'entry 4 1-46' 'entry 5 4' 'dialog ok' \
+   'menu Render/Style and Colours' 'png cts.png' 'quit 0' > cts.txt
+prun cts.txt > cts.out || fail "Style and Colours Cartoon run"
 [ "$(diff ctc.png cts.png)" -le 20 ] ||
-   fail "Set Style Cartoon differs from Display As Cartoon"
+   fail "Style and Colours Cartoon differs from Display As Cartoon"
 # Render > Settings' Lower case e, h, g and b as coil (toggle 0;
 # 31.12.26): those residues coil (the Sequence window's line), the
 # cartoon drawn again; with CA atoms alone shown too; off as before;
@@ -2244,16 +2269,17 @@ lower='SEQSS: - -EEE--HHHHHHHHHHH-----HHHHHHHH--EE-------HHH-E'
    fail "LOWERCOIL: the cartoon not drawn as Render > Settings' does"
 # Render > Display As > Worms (31.12.26): the cartoon's coil through
 # every CA, whatever the secondary structure (not the cartoon, not
-# the atoms); the Modify menu greyed out; Set Style's Zone (all 46
+# the atoms); the Modify menu greyed out; Style and Colours' Zone (all
+# 46
 # residues) set to Worms (Style 5) the same; Worms and Cartoon zones
 # side by side are both drawn
 printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
    'menu Render/Display As/Worms' 'png ctm.png' 'menus' \
-   'entry 3 1-46' 'entry 4 2' 'dialog ok' \
-   'menu Render/Set Style' 'entry 3 1-46' 'entry 4 5' \
-   'dialog ok' 'menu Render/Set Style' 'png ctn.png' \
-   'entry 3 1-20' 'entry 4 4' 'dialog ok' \
-   'menu Render/Set Style' 'png ctx.png' 'quit 0' > ctm.txt
+   'entry 4 1-46' 'entry 5 2' 'dialog ok' \
+   'menu Render/Style and Colours' 'entry 4 1-46' 'entry 5 5' \
+   'dialog ok' 'menu Render/Style and Colours' 'png ctn.png' \
+   'entry 4 1-20' 'entry 5 4' 'dialog ok' \
+   'menu Render/Style and Colours' 'png ctx.png' 'quit 0' > ctm.txt
 prun ctm.txt > ctm.out || fail "Worms run"
 [ "$(diff ctw.png ctm.png)" -gt 100 ] &&
    [ "$(diff ctc.png ctm.png)" -gt 100 ] ||
@@ -2261,7 +2287,7 @@ prun ctm.txt > ctm.out || fail "Worms run"
 [ "$(grep -c '^MENU: Modify/.* (off)$' ctm.out)" -gt 5 ] ||
    fail "Worms: the Modify menu not greyed out"
 [ "$(diff ctm.png ctn.png)" -le 20 ] ||
-   fail "Set Style Worms differs from Display As Worms"
+   fail "Style and Colours Worms differs from Display As Worms"
 [ "$(diff ctx.png ctm.png)" -gt 100 ] &&
    [ "$(diff ctx.png ctc.png)" -gt 100 ] ||
    fail "Worms and Cartoon zones: not both drawn"
@@ -2827,104 +2853,107 @@ sys.exit(0 if logo[b'\0\0\0'] > 5000 and logo[panel] > 500 and
          else 1)
 EOS
    fail "logo not in the panel's colour on black, level with the display; or not 10 pixels left of the display"
-# Render > Set Style: a style and atoms shown for an atom type, a
+# Render > Style and Colours: a style and atoms shown for an atom
+# type, a
 # residue type, a zone and a chain, on a 13-residue peptide (residues
 # 7-19, no chain). Counted in the PostScript > Colour plot (a shfill
 # for each sphere, a "lineto stroke" for each bond half it draws) and
 # the HPGL plot (a PD for each line, 4 for the frame). Entries: Chain
-# 0-2, Zone 3-5 (Res1-Res2), Type 6-8, Atom 9-10 (no Atoms), each
+# 0-3, Zone 4-7 (Res1-Res2), Type 8-11, Atom 12-14 (no Atoms), each
 # row's Style (1 Wireframe, 2 Ball and Stick, 3 CPK) and Atoms (1 All,
 # 2 No waters, 3 No hydrogens, 4 CA backbone, 5 N, CA, C, 6 N, CA, C,
-# O) last; choice 0 Or (0) or And (1) (31.12.26: the rows were Atom,
-# Type, Zone with Res1 and Res2, Chain)
+# O), then its colour; choice 0 Or (0) or And (1) (31.12.26: the rows
+# were Atom, Type, Zone with Res1 and Res2, Chain; the colours were
+# Set Colours')
 cp "$(dirname "$SAMPLE")/../Examples/test.mog" pep.mog
 stylerun() {
    printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' "$@" \
       'file st.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
       'file st.hpgl' 'choice 0 4' 'dialog ok' 'menu File/Plot' 'quit 0' > st.txt
-   prun st.txt > st.out || fail "Set Style run: $*"
+   prun st.txt > st.out || fail "Style and Colours run: $*"
    echo "$(grep -c shfill st.ps) $(grep -c 'lineto stroke$' st.ps)" \
         "$(grep -o PD st.hpgl | wc -l)"
 }
-grep -qx 'MENU: Render/Set Style' out.txt || fail "no Render > Set Style"
+grep -qx 'MENU: Render/Style and Colours' out.txt ||
+   fail "no Render > Style and Colours"
 # Zone 7-9 (20 atoms) CPK, the rest Wireframe
-r=$(stylerun 'entry 3 7-9' 'entry 4 3' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 20 ] || fail "Set Style zone CPK: $r"
+r=$(stylerun 'entry 4 7-9' 'entry 5 3' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 20 ] || fail "Style and Colours zone CPK: $r"
 # The whole peptide a CA backbone in Ball and Stick: 13 CAs, 12 links
 # in halves; in Wireframe, 12 lines in the HPGL plot
-r=$(stylerun 'entry 3 7-19' 'entry 4 2' 'entry 5 4' \
-             'dialog ok' 'menu Render/Set Style')
-[ "$r" = "13 24 16" ] || fail "Set Style CA backbone: $r"
-r=$(stylerun 'entry 3 7-19' 'entry 4 1' 'entry 5 4' \
-             'dialog ok' 'menu Render/Set Style')
-[ "${r##* }" = 16 ] || fail "Set Style CA backbone, HPGL: $r"
+r=$(stylerun 'entry 4 7-19' 'entry 5 2' 'entry 6 4' \
+             'dialog ok' 'menu Render/Style and Colours')
+[ "$r" = "13 24 16" ] || fail "Style and Colours CA backbone: $r"
+r=$(stylerun 'entry 4 7-19' 'entry 5 1' 'entry 6 4' \
+             'dialog ok' 'menu Render/Style and Colours')
+[ "${r##* }" = 16 ] || fail "Style and Colours CA backbone, HPGL: $r"
 # ... kept by Render > Atom Selection's CA atoms
-r=$(stylerun 'entry 3 7-19' 'entry 4 2' 'entry 5 4' \
-             'dialog ok' 'menu Render/Set Style' \
+r=$(stylerun 'entry 4 7-19' 'entry 5 2' 'entry 6 4' \
+             'dialog ok' 'menu Render/Style and Colours' \
              'menu Render/Atom Selection/CA atoms')
-[ "${r%% *}" = 13 ] || fail "Set Style, then Atom Selection: $r"
+[ "${r%% *}" = 13 ] || fail "Style and Colours, then Atom Selection: $r"
 # Type ARG (2 residues) Ball and Stick, N, CA, C only: 6 spheres
-r=$(stylerun 'entry 6 arg' 'entry 7 2' 'entry 8 5' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 6 ] || fail "Set Style residue type: $r"
+r=$(stylerun 'entry 8 arg' 'entry 9 2' 'entry 10 5' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 6 ] || fail "Style and Colours residue type: $r"
 # Atom C* (a wildcard; 65 atoms) Ball and Stick
-r=$(stylerun 'entry 9 C*' 'entry 10 2' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 65 ] || fail "Set Style atom type: $r"
+r=$(stylerun 'entry 12 C*' 'entry 13 2' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 65 ] || fail "Style and Colours atom type: $r"
 # Zone, then Type, then Atom: zone 7-19 CPK (103 atoms), Type ARG
 # Wireframe (22 atoms), Atom CA Ball and Stick (13): 103 - 22 + 2
-r=$(stylerun 'entry 3 7-19' 'entry 4 3' 'entry 6 ARG' \
-             'entry 7 1' 'entry 9 CA' 'entry 10 2' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 83 ] || fail "Set Style, Zone then Type then Atom: $r"
+r=$(stylerun 'entry 4 7-19' 'entry 5 3' 'entry 8 ARG' \
+             'entry 9 1' 'entry 12 CA' 'entry 13 2' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 83 ] || fail "Style and Colours, Zone then Type then Atom: $r"
 # Reset, and Display As, take the styles away
-r=$(stylerun 'entry 3 7-9' 'entry 4 3' 'dialog apply' \
-             'dialog 10' 'dialog ok' 'menu Render/Set Style')
-[ "${r%% *}" = 0 ] || fail "Set Style Reset: $r"
-r=$(stylerun 'entry 3 7-9' 'entry 4 3' 'dialog ok' \
-             'menu Render/Set Style' 'menu Render/Display As/Wireframe')
-[ "${r%% *}" = 0 ] || fail "Set Style, then Display As: $r"
+r=$(stylerun 'entry 4 7-9' 'entry 5 3' 'dialog apply' \
+             'dialog 10' 'dialog ok' 'menu Render/Style and Colours')
+[ "${r%% *}" = 0 ] || fail "Style and Colours Reset: $r"
+r=$(stylerun 'entry 4 7-9' 'entry 5 3' 'dialog ok' \
+             'menu Render/Style and Colours' 'menu Render/Display As/Wireframe')
+[ "${r%% *}" = 0 ] || fail "Style and Colours, then Display As: $r"
 # A chain with no atoms: a message
-stylerun 'entry 0 X' 'entry 1 3' 'dialog ok' 'menu Render/Set Style' \
+stylerun 'entry 0 X' 'entry 1 3' 'dialog ok' 'menu Render/Style and Colours' \
    > /dev/null
 grep -q '^MESSAGE: Chain: no atoms in chain X' st.out ||
-   fail "Set Style: no message for chain X"
+   fail "Style and Colours: no message for chain X"
 # A zone in two chains (L24-H25), or with a chain in Res1 alone
 # (L24-25), or not a residue: an error, nothing styled, the requester
 # open again (cancelled: no spheres)
 for z in 'L24-H25' 'L24-25' '7-9, Q'; do
-   r=$(stylerun "entry 3 $z" 'entry 4 3' 'dialog ok' 'dialog cancel' \
-                'menu Render/Set Style')
-   [ "$(grep -c '^DIALOG: Set Style' st.out)" = 2 ] &&
+   r=$(stylerun "entry 4 $z" 'entry 5 3' 'dialog ok' 'dialog cancel' \
+                'menu Render/Style and Colours')
+   [ "$(grep -c '^DIALOG: Style and Colours' st.out)" = 2 ] &&
       grep -q "^MESSAGE: Zone ${z##*, } " st.out && [ "${r%% *}" = 0 ] ||
-      fail "Set Style: zone $z not an error: $r $(grep 'MESSAGE\|DIALOG' st.out)"
+      fail "Style and Colours: zone $z not an error: $r $(grep 'MESSAGE\|DIALOG' st.out)"
    [ "$z" != L24-H25 ] ||
       grep -q '^MESSAGE: Zone L24-H25 has Res1 and Res2 in different chains' \
-      st.out || fail "Set Style: zone L24-H25's message"
+      st.out || fail "Style and Colours: zone L24-H25's message"
 done
 # Lists (31.12.26): zones 7-9, 12 (one residue: 12-12) CPK: 20 + 8
 # atoms; atom types N, CA,C (39) and residue types Arg, lys (ARG's 22;
 # no LYS) Ball and Stick
-r=$(stylerun 'entry 3 7-9, 12' 'entry 4 3' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 28 ] || fail "Set Style zone list: $r"
-r=$(stylerun 'entry 9 N, CA,C' 'entry 10 2' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 39 ] || fail "Set Style atom list: $r"
-r=$(stylerun 'entry 6 Arg, lys' 'entry 7 2' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 22 ] || fail "Set Style residue type list: $r"
+r=$(stylerun 'entry 4 7-9, 12' 'entry 5 3' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 28 ] || fail "Style and Colours zone list: $r"
+r=$(stylerun 'entry 12 N, CA,C' 'entry 13 2' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 39 ] || fail "Style and Colours atom list: $r"
+r=$(stylerun 'entry 8 Arg, lys' 'entry 9 2' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 22 ] || fail "Style and Colours residue type list: $r"
 # And (choice 0 1): zone 7-19 and type ARG and atom CA: 2 atoms, in
 # the top row's (Chain's) style CPK; Zone's own style not used. Or
 # (the same rows, each its own style): the zone CPK, ARG's CA too
-r=$(stylerun 'choice 0 1' 'entry 1 3' 'entry 3 7-19' 'entry 4 2' \
-             'entry 6 ARG' 'entry 9 CA' 'dialog ok' \
-             'menu Render/Set Style')
-[ "${r%% *}" = 2 ] || fail "Set Style And: $r"
-r=$(stylerun 'entry 1 3' 'entry 3 7-19' 'entry 4 3' 'entry 6 ARG' \
-             'entry 9 CA' 'dialog ok' 'menu Render/Set Style')
-[ "${r%% *}" = 103 ] || fail "Set Style Or: $r"
+r=$(stylerun 'choice 0 1' 'entry 1 3' 'entry 4 7-19' 'entry 5 2' \
+             'entry 8 ARG' 'entry 12 CA' 'dialog ok' \
+             'menu Render/Style and Colours')
+[ "${r%% *}" = 2 ] || fail "Style and Colours And: $r"
+r=$(stylerun 'entry 1 3' 'entry 4 7-19' 'entry 5 3' 'entry 8 ARG' \
+             'entry 12 CA' 'dialog ok' 'menu Render/Style and Colours')
+[ "${r%% *}" = 103 ] || fail "Style and Colours Or: $r"
 # Calculate > Coordinates, Distance, Angle and Torsion: one tick at a
 # time (Coordinates unticks a measurement, a measurement Coordinates)
 printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' \

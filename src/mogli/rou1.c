@@ -1122,6 +1122,9 @@ ReadCol(APTR object)
    31.12.26 Linux: Cancel puts the colours and dimming back as they
             were when it was opened, though Apply or Reset has been
             pressed (By: CLAUDE)
+   31.12.26 Linux: unused, its menu item hidden (Render > Style and
+            Colours, setstyle.c, has its rows); to be purged
+            By: CLAUDE
 */
 extern UBYTE            ColourColourRes1SIBuff[8];
 extern UBYTE            ColourColourAtm1SIBuff[8];
