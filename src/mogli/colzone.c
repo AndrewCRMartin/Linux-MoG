@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       colzone.c
 
-   \version    V1.0.1
+   \version    V1.0.2
    \date       31.12.26
    \brief      Render > Set Colours' Zone
 
@@ -41,12 +41,14 @@
    ("L24"), a numeric chain with a '.' ("1.24"), each with an optional
    insertion code ("L24B", "1.24A"). The zone is the residues from Res1
    to Res2, in order of number and then insertion code (no insertion
-   code first: 24, 24A, 24B, 25), as bioplib's blInPDBZone() has it:
-   in the chain given, or, with no chain, in every chain (as before,
-   when the zone was two numbers). A chain given in one only is the
-   zone's chain; two different chains are an error. Display > Set
-   Style's Zone and Chain read them the same way (LxZoneForEach(),
-   LxChainName()).
+   code first: 24, 24A, 24B, 25), as bioplib's blInPDBZone() has it,
+   in the chain given. A chain's name is as typed: upper and lower case
+   are different chains ("a" is not "A"), and a chain may be a number
+   ("1.24"). A residue with no chain ("24") is one with no chain, not
+   one in every chain; so Res1 and Res2 must give the same chain, or
+   none (31.12.26: before, a chain given in one only was the zone's,
+   and no chain was every chain). Display > Set Style's Zone and Chain
+   read them the same way (LxZoneForEach(), LxChainName()).
 
 **************************************************************************
 
@@ -61,6 +63,8 @@
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
                       By: CLAUDE
+-  V1.0.2    31.12.26 Chains' case kept; a residue with no chain only in
+                      no chain, not every chain   By: CLAUDE
 
 *************************************************************************/
 
@@ -127,9 +131,13 @@ static int ResCompare(int j, int resnum, char insert)
                            different chains
 
    The atoms of the zone spec1 to spec2, as Set Colours' Zone and Set
-   Style's Zone take it.
+   Style's Zone take it: in the chain both give (its case kept), or,
+   giving none, in no chain.
 
 -  27.12.26 Original (LxZoneColour()'s search)   By: CLAUDE
+-  31.12.26 No chain: atoms with no chain, not every chain; the two
+            chains the same (none in one only no longer the other's)
+            By: CLAUDE
 */
 int LxZoneForEach(char *spec1, char *spec2,
                   void (*fn)(int j, void *data), void *data)
@@ -140,13 +148,12 @@ int LxZoneForEach(char *spec1, char *spec2,
    if(!blParseResSpec(spec1, chain1, &res1, ins1) ||
       !blParseResSpec(spec2, chain2, &res2, ins2))
       return(1);
-   if(chain1[0] != ' ' && chain2[0] != ' ' && strcmp(chain1, chain2))
-      return(2);
-   chain = (chain1[0] != ' ') ? chain1 : chain2;   /* " ": every chain */
+   if(strcmp(chain1, chain2)) return(2);
+   chain = (chain1[0] == ' ') ? "" : chain1;   /* " ": no chain        */
 
    for(j = 0; j < NAtom; j++)
    {
-      if(chain[0] != ' ' && strcmp(mol[j].chain, chain)) continue;
+      if(strcmp(mol[j].chain, chain)) continue;   /* its case kept     */
       if(ResCompare(j, res1, ins1[0]) < 0 ||
          ResCompare(j, res2, ins2[0]) > 0)       continue;
       (*fn)(j, data);

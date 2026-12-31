@@ -1242,7 +1242,7 @@ chmod +x fakecpk/cpk
 # Apply: cancel, for a zone that is refused, keeping it open)
 zone() {
    rm -f fakecpk/got.cpk
-   printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' "$1" "$2" "${3:+dialog $3\n}" > zone.txt
+   printf 'file %s\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\nmenu Space Fill/Run CPK\nquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" > zone.txt
    AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
    awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
        fakecpk/got.cpk
@@ -1253,11 +1253,45 @@ zone() {
 [ "$(awk 'NF >= 10 && $4 == 0 && $5 == 1 && $6 == 0' fakecpk/got.cpk |
       wc -l)" = 7 ] ||
    fail "Run CPK: the other atoms not the drawing colour"
-[ "$(zone 24 24A)"    = "1.5 3 9 12 13.5 " ]   || fail "zone 24-24A: $(zone 24 24A)"
+# A residue with no chain is one with no chain, not one in every chain
+# (31.12.26: was 1.5 3 9 12 13.5)
+[ "$(zone 24 24A)"    = "12 " ]                || fail "zone 24-24A: $(zone 24 24A)"
 [ "$(zone 1.24A 1.25)" = "13.5 15 " ]          || fail "zone 1.24A-1.25: $(zone 1.24A 1.25)"
 [ "$(zone L24B L25)"  = "4.5 " ]               || fail "zone L24B-L25: $(zone L24B L25)"
 [ "$(zone L24 H25 cancel)" = "" ] && grep -q '^MESSAGE: Zone L24-H25 has Res1 and Res2 in different chains' zone.out ||
    fail "zone L24-H25: not refused"
+# ... nor a chain in one, none in the other (31.12.26: was chain L's)
+[ "$(zone L24 25 cancel)" = "" ] && grep -q '^MESSAGE: Zone L24-25 has Res1 and Res2 in different chains' zone.out ||
+   fail "zone L24-25: not refused"
+# A chain's case kept (31.12.26): chains L, l, 1 and none, residue 24
+# each (x 0, 1.5, 3, 4.5; zone() gives each 5.25 more, as it adds 7.5
+# to the x centred): L24, l24, 1.24 and 24 each only its own;
+# a colour file's ZONE l24 l24, and CHAIN l, only chain l's
+{  echo 'VERSION 2.0'; echo '    4'
+   echo '   0.000  15.000   0.000   0.000   0.000   0.000'
+   at=0
+   for c in L l 1 ' '; do
+      awk -v x="$at" -v c="$c" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", x * 1.5, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", "CA", "ALA", 24, " ", c }'
+      at=$((at + 1))
+   done; } > zonec.mog
+for z in 'L24 5.25' 'l24 6.75' '1.24 8.25' '24 9.75'; do
+   set -- $z
+   r=$(ZMOG=zonec.mog zone "$1" "$1")
+   [ "$r" = "$2 " ] || fail "zone $1 (chains L, l, 1, none): $r"
+done
+printf 'ZONE l24 l24 #FF0000\n' > c.col
+printf 'CHAIN l #FF0000\n' > d.col
+for col in c.col d.col; do
+   rm -f fakecpk/got.cpk
+   printf 'file zonec.mog\nmenu File/Open/MoG File\nwait\nfile %s\nmenu Macros/Run\nmenu Space Fill/Run CPK\nquit 0\n' "$col" > zone.txt
+   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+   r=$(awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 2.25 }' fakecpk/got.cpk)
+   [ "$r" = "1.5 " ] || fail "colour file $(cat $col): $r, not chain l's"
+done
+rm -f zonec.mog c.col d.col
 # Style and Colours' buttons: Reset (dialog 10), Apply (was Do It!),
 # Cancel, OK (Apply, then close). Reset makes every atom green (the
 # drawing colour), after a zone made red

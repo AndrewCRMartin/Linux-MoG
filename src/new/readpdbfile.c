@@ -42,6 +42,7 @@ typedef struct
    int  colour[3];
    int  style;
    BOOL active[8];
+   char secstr;
 }  EXTRAS;
 
 #define ISCA(z)       (!strncmp((z)->atnam_raw, " CA ", 4)

@@ -1258,11 +1258,14 @@ insertion code and then its chain, both optional (a space when blank):
     L24, 1.24 (a numeric chain, with a '.'), L24B, 1.24A. The zone is
     the residues from Res1 to Res2 by number and then insertion code
     (no code first: 24, 24A, 24B, 25), as bioplib's blInPDBZone()
-    orders them, in the chain given, or in every chain if neither
-    gives one (as two numbers did before; but now 30A is after 30, so
-    not in a zone that ends at 30). Two different chains are refused
-    with a message. A colour file's or mog.def's ZONE takes the same
-    residue specifications (24 30 is as before), and a colour (above).
+    orders them, in the chain given (now 30A is after 30, so not in
+    a zone that ends at 30). A chain is as typed: upper and lower
+    case are different chains (a is not A), and it may be a number
+    (1.24). A residue with no chain (24) is one with no chain, not one
+    in every chain (as two numbers were before 31.12.26). Two
+    different chains, or a chain in one and none in the other, are
+    refused with a message. A colour file's or mog.def's ZONE takes the
+    same residue specifications, and a colour (above).
     (src/mogli/colzone.c, from rou1.c's SetColours() and keywords.c;
     ctest mog_gtk.)
   - Render > Set Colours' CPK colours (by atom type; Style and
