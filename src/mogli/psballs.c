@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       psballs.c
 
-   \version    V1.4.2
+   \version    V1.5.0
    \date       31.12.26
    \brief      Display As's spheres in the PostScript and PDF plots
 
@@ -47,11 +47,11 @@
    from a highlight towards the light to its colour to a dark rim. In
    the PDF plot and PostScript > Colour they are in the screen's
    colours (darker if behind, with depth cueing), as are Ball and
-   Stick's bonds; on PostScript's white paper each sphere is outlined
-   in black too, so that light ones (white carbons) show, and a
-   near-white bond is black. PostScript > Black &
-   White's are white shaded to grey, outlined in black, their bonds
-   black.
+   Stick's bonds; on PostScript's white paper a near-white bond is
+   black. PostScript > Black & White's are white shaded to grey, their
+   bonds black. Each sphere is outlined in black too, so that light
+   ones (white carbons) show on white paper, unless File > Plot's
+   Black outlines round the atoms is off (gPlotAtomOutlines).
    With no depth buffer on paper, the spheres and bond halves are
    painted back to front, each half from the rim of its own sphere, so
    that nearer ones cover those behind. All of it is clipped to the
@@ -83,6 +83,8 @@
 -  V1.4.2    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
                       By: CLAUDE
+-  V1.5.0    31.12.26 Spheres outlined as File > Plot says (for the
+                      PDF too)   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -247,14 +249,15 @@ int LxNearWhite(const double c[3])
 
    Paints atom j's sphere: a radial shading from a highlight up and to
    the left of its centre, through its colour (the screen's, darker if
-   behind; white for LX_PLOT_MONO), to a dark rim; outlined in black on
-   paper (LX_PLOT_PAPER, LX_PLOT_MONO).
+   behind; white for LX_PLOT_MONO), to a dark rim; outlined in black
+   if File > Plot says so (gPlotAtomOutlines).
 
 -  27.12.26 Original   By: CLAUDE
 -  27.12.26 In colour for PostScript too (was white to grey)
 -  27.12.26 style for paper: grey again for Black & White
 -  27.12.26 LxCueDepth(): Gradual dimming too
 -  29.12.26 Render > Spacefill Style's lighting
+-  31.12.26 Outlined as File > Plot says (was on paper alone)
 */
 static void psSphere(int j, double ppa, int style)
 {
@@ -302,7 +305,7 @@ static void psSphere(int j, double ppa, int style)
             hi[0], hi[1], hi[2], c[0], c[1], c[2],
             c[0], c[1], c[2], lo[0], lo[1], lo[2]);
    myputs(PSFile, buf);
-   if(style != LX_PLOT_SCREEN)       /* outlined, on white paper       */
+   if(gPlotAtomOutlines)             /* outlined (File > Plot)         */
    {
       snprintf(buf, sizeof(buf),
                "newpath 0 0 1 0 360 arc %.6g setlinewidth 0 setgray "

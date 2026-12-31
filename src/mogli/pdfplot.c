@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       pdfplot.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      File > Plot > PDF
 
@@ -52,11 +52,12 @@
    as an EPS file would be.
 
    File > Plot > PostScript > Colour is the same plot (LxColourPlot()),
-   written as the PostScript file itself, on white paper: no
-   background, and a colour too light to see on white (a white carbon,
-   white labels) drawn black. PostScript > Black & White is the
-   Amiga's plot (doPSPlot()). Both through PSPlot() (rou1.c), as
-   gPSColour says.
+   written as the PostScript file itself. With File > Plot's
+   Background colour off (gPlotBackground), either is on white paper:
+   no background, and a colour too light to see on white (a white
+   carbon, white labels) drawn black; File > Print always is.
+   PostScript > Black & White is the Amiga's plot (doPSPlot()). Both
+   through PSPlot() (rou1.c), as gPSColour says.
 
 **************************************************************************
 
@@ -70,6 +71,9 @@
 -  V1.0.0    16.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
+-  V1.1.0    31.12.26 The PDF and Colour PostScript on the background
+                      colour or white paper (gPlotBackground)
                       By: CLAUDE
 
 *************************************************************************/
@@ -103,7 +107,9 @@ extern int PSPlot(APTR object);                  /* rou1.c             */
 */
 int gPSColour = TRUE;
 
-/* LxColourPlot() is on white paper (PostScript > Colour)              */
+/* LxColourPlot() is on white paper (File > Print; Background colour
+   off)
+*/
 static int sPaper = FALSE;
 
 /************************************************************************/
@@ -215,10 +221,11 @@ static void ps_square(void)
 *//**
 
    \param[in]     FName    The file's name, for its header
-   \param[in]     paper    TRUE: on white paper (PostScript > Colour):
-                           no background, and colours too light to see
+   \param[in]     paper    TRUE: on white paper (File > Print; File
+                           > Plot with Background colour off): no
+                           background, and colours too light to see
                            on white drawn black; FALSE: on the screen's
-                           background colour (PDF)
+                           background colour
 
    doPSPlot()'s plot, to PSFile, in the screen's colours: whatever
    Display As shows (Wireframe's bonds and crosses, or the spheres of
@@ -351,9 +358,11 @@ static int ps_to_pdf(const char *ps, const char *pdf)
 
    File > Plot > PDF: asks for a file's name, then plots the picture as
    doPSPlot() does, into a temporary PostScript file which Ghostscript
-   makes the PDF file.
+   makes the PDF file: on the background colour, or white paper, as
+   File > Plot says (gPlotBackground).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 On white paper if File > Plot says so
 */
 void LxPDFPlot(void)
 {
@@ -374,7 +383,7 @@ void LxPDFPlot(void)
                fname, fdir, file))
    {
       WaitPointer(DWindow);
-      LxWritePDF(file, FALSE);
+      LxWritePDF(file, !gPlotBackground);
       ClearPointerV2(DWindow);
    }
 
@@ -387,9 +396,9 @@ void LxPDFPlot(void)
 *//**
 
    \param[in]     file     The PDF file to write
-   \param[in]     paper    TRUE: on white paper, as PostScript >
-                           Colour (File > Print); FALSE: on the
-                           screen's background (File > Plot's PDF)
+   \param[in]     paper    TRUE: on white paper (File > Print, or
+                           File > Plot with Background colour off);
+                           FALSE: on the screen's background
    \return                 TRUE if written; FALSE if not (a message
                            has said why)
 
@@ -434,10 +443,12 @@ int LxWritePDF(char *file, int paper)
 *//**
 
    File > Plot > PostScript > Colour (Ctrl+P, as PostScript was): the
-   PostScript plot in the screen's colours, on white paper
-   (LxColourPlot(), through PSPlot()'s file requester).
+   PostScript plot in the screen's colours, on the background colour
+   or white paper (gPlotBackground; LxColourPlot(), through PSPlot()'s
+   file requester).
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 On the background colour too
 */
 void LxPSPlotColour(void)
 {

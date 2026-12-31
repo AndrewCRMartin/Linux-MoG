@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou1.c
 
-   \version    V1.5.1
+   \version    V1.6.0
    \date       31.12.26
    \brief      Menu handler routines
 
@@ -62,6 +62,9 @@
                       Compiles cleanly under SAS/C V6.3
 -  V1.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
+-  V1.6.0    31.12.26 Colour PostScript on the background colour, or
+                      white paper (File > Plot's Background colour)
                       By: CLAUDE
 
 *************************************************************************/
@@ -2680,6 +2683,8 @@ int RunCPK(APTR object)
 -  27.12.26 Linux: or, for File > Plot > PostScript > Colour (gPSColour),
             the colour plot, LxColourPlot() (pdfplot.c) (By: CLAUDE)
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Linux: the colour plot on the background colour, or white
+            paper, as File > Plot says (gPlotBackground)   By: CLAUDE
 */
 int PSPlot(APTR object)
 {
@@ -2707,7 +2712,7 @@ int PSPlot(APTR object)
       else
       {
          WaitPointer(DWindow);
-         if(gPSColour) LxColourPlot(file,TRUE);
+         if(gPSColour) LxColourPlot(file,!gPlotBackground);
          else          doPSPlot(file);
          Close((BPTR)PSFile);
          ClearPointerV2(DWindow);

@@ -1745,7 +1745,8 @@ printf 'File/Plot\nFile/Print\n' |
 # (setpagedevice) and picture (xpicsize ...: inches) as it gives them.
 # Entries: Paper 0 (A3 A4 A5 B4 B5 Letter Legal Tabloid Custom),
 # Orientation 1, Units 2 (mm, inches), Page 3-4, Margin 5, Picture
-# 6-7, Offset 8-9, Pixels 10, Size 11-12; toggles: Fit 0, EPSF 1
+# 6-7, Offset 8-9, Pixels 10, Size 11-12; toggles: Fit 0, EPSF 1,
+# Outline 2, Black outlines round the atoms 3, Background colour 4
 # Each run: the page, and the picture (width height x y, points)
 pagerun() {
    printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
@@ -1915,25 +1916,89 @@ sys.exit(1 if missing else 0)
 EOS
    rm -f pl.pdf pl.ppm ep.pdf
 fi
+# File > Plot's Black outlines round the atoms (toggle 3; 31.12.26):
+# with Ball and Stick, on at first, each of PostScript > Colour's and
+# Black & White's spheres outlined (a shfill and a 0 360 arc each);
+# off, none, and still off for the next plot
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Render/Display As/Ball and Stick' \
+   'file ao.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+   'file aom.ps' 'choice 0 3' 'dialog ok' 'menu File/Plot' \
+   'file an.ps' 'choice 0 2' 'toggle 3 0' 'dialog ok' 'menu File/Plot' \
+   'file anm.ps' 'choice 0 3' 'dialog ok' 'menu File/Plot' \
+   'quit 0' > ao.txt
+prun ao.txt > ao.out || fail "atom outlines run"
+for f in ao.ps aom.ps an.ps anm.ps; do
+   s=$(grep -c shfill $f) a=$(grep -c ' 0 360 arc ' $f)
+   case $f in
+      ao*) [ "$s" -gt 0 ] && [ "$a" = "$s" ] ;;
+      *)   [ "$s" -gt 0 ] && [ "$a" = 0 ] ;;
+   esac || fail "Black outlines round the atoms, $f: $s spheres, $a outlines"
+done
+# File > Plot's Background colour (toggle 4; 31.12.26): on at first,
+# PostScript > Colour on the black background, as the PDF is; off, the
+# PDF on white paper, and PostScript > Colour too (still off)
+if command -v gs >/dev/null; then
+   printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+      'file bgon.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+      'file bgoff.pdf' 'choice 0 1' 'toggle 4 0' 'dialog ok' \
+      'menu File/Plot' \
+      'file bgoff.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
+      'quit 0' > bg.txt
+   prun bg.txt > bg.out || fail "Background colour run"
+   for f in bgon.ps bgoff.pdf bgoff.ps; do
+      gs -q -dSAFER -dBATCH -dNOPAUSE -sDEVICE=ppmraw -r36 \
+         -sOutputFile="$f.ppm" "$f" > /dev/null 2>&1 ||
+         fail "Background colour, $f: Ghostscript"
+   done
+   python3 -I - <<'EOS' || fail "Plot: Background colour not as set"
+import sys
+def counts(f):
+    d = open(f, 'rb').read()
+    head, n = [], 0
+    while len(head) < 4:
+        e = d.index(b'\n', n)
+        line = d[n:e]; n = e + 1
+        if not line.startswith(b'#'): head += line.split()
+    w, h = int(head[1]), int(head[2])
+    px = d[n:n + w * h * 3]
+    c = {}
+    for i in range(0, len(px), 3):
+        c[px[i:i + 3]] = c.get(px[i:i + 3], 0) + 1
+    return c
+on, off, off2 = (counts(f + '.ppm') for f in
+                 ('bgon.ps', 'bgoff.pdf', 'bgoff.ps'))
+black, white = b'\0\0\0', b'\xff\xff\xff'
+bad = []
+if on.get(black, 0) < 5000: bad.append('bgon.ps: no black background')
+for f, c in (('bgoff.pdf', off), ('bgoff.ps', off2)):
+    if c.get(black, 0) > 2000: bad.append(f + ': a black background')
+print('\n'.join(bad)) if bad else None
+sys.exit(1 if bad else 0)
+EOS
+   rm -f bg.txt bg.out bgon.ps bgoff.pdf bgoff.ps ./*.ppm
+fi
 # File > Plot > PostScript > Colour and > Black & White, and PDF, in
 # each of Display As's modes. Ball and Stick and CPK: shaded spheres
 # (psballs.c), which Ghostscript renders without error; Colour and PDF
-# in the screen's colours (many: shaded), Colour on white paper, PDF
-# on the black background; Black & White in greys only (as before);
+# in the screen's colours (many: shaded), Colour on white paper
+# (Background colour, toggle 4, off), PDF on the black background (on); Black & White in greys only (as before);
 # CPK's spheres cover more than Ball and Stick's. Wireframe: no
 # spheres, as before, Colour's bonds in colour, Black & White's black.
 # Every PostScript plot: PostScript 3.0, LanguageLevel 3
 if command -v gs >/dev/null; then
-   C=('choice 0 2' 'dialog ok' 'menu File/Plot')
+   C=('choice 0 2' 'toggle 4 0' 'dialog ok' 'menu File/Plot')
    M=('choice 0 3' 'dialog ok' 'menu File/Plot')
    printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
       'file sw.ps' "${C[@]}" 'file swm.ps' "${M[@]}" \
       'menu Render/Display As/Ball and Stick' \
       'file sb.ps' "${C[@]}" 'file sbm.ps' "${M[@]}" \
-      'file sb.pdf' 'choice 0 1' 'dialog ok' 'menu File/Plot' \
+      'file sb.pdf' 'choice 0 1' 'toggle 4 1' 'dialog ok' \
+      'menu File/Plot' \
       'menu Render/Display As/CPK' \
       'file sc.ps' "${C[@]}" 'file scm.ps' "${M[@]}" \
-      'file sc.pdf' 'choice 0 1' 'dialog ok' 'menu File/Plot' 'quit 0' > sp.txt
+      'file sc.pdf' 'choice 0 1' 'toggle 4 1' 'dialog ok' \
+      'menu File/Plot' 'quit 0' > sp.txt
    prun sp.txt > sp.out || fail "spheres plot run"
    grep -q 'no menu item' sp.out &&
       fail "Plot: $(grep 'no menu' sp.out)"

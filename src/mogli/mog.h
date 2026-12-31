@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog.h
 
-   \version    V1.0.1
+   \version    V1.2.0
    \date       31.12.26
    \brief      Main include file
 
@@ -46,6 +46,8 @@
    =================
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.1.0    31.12.26 gPlotAtomOutlines   By: CLAUDE
+-  V1.2.0    31.12.26 gPlotBackground   By: CLAUDE
 
 *************************************************************************/
 
@@ -248,9 +250,14 @@ int  LxParseColour(char *s, int *colour);  /* "#RRGGBB": TRUE          */
 void LxBackgroundColour(void);  /* Display > Background Colour         */
 /* Linux: File > Plot's requester and File > Print (src/mogli/plot.c);
    gPlotFit: the picture fitted to the page (mog.def's SIZE and OFFSET:
-   not). 28.12.26 By: CLAUDE
+   not). 28.12.26 By: CLAUDE. gPlotAtomOutlines: the PDF's and
+   PostScript's spheres outlined in black; gPlotBackground: the PDF and
+   Colour PostScript on the background colour, not white paper
+   (31.12.26 By: CLAUDE)
 */
-extern int gPlotFit;
+extern int gPlotFit,
+           gPlotAtomOutlines,
+           gPlotBackground;
 void LxPlot(void);
 void LxPrintPlot(void);
 void LxLabelStyle(void);  /* Display > Labels > Style (labelstyle.c)   */

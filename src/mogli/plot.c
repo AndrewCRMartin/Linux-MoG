@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       plot.c
 
-   \version    V1.0.1
+   \version    V1.2.0
    \date       31.12.26
    \brief      File > Plot's requester, and File > Print
 
@@ -50,6 +50,15 @@
      EPSF's), and so the PDF. Encapsulated PostScript (EPSF) and
      Outline (boxit) are File > Paper's. HPGL takes the picture's
      size, its offset as before.
+   - Black outlines round the atoms, for PDF and PostScript
+     (gPlotAtomOutlines, at first on): each sphere outlined in black
+     (psballs.c), so that light ones show on white paper; File >
+     Print's too.
+   - The background colour, for PDF and Colour PostScript
+     (gPlotBackground, at first on): the picture filled with it, as on
+     the screen; or else on white paper, a colour too light to see on
+     white drawn black (LxColourPlot(), pdfplot.c). File > Print is
+     always on white paper.
    - The pixels, for PNG: as the window (its picture, as before), two
      or four times the window's, 1920 x 1080, 3840 x 2160, or Custom.
      Other than the window's, the picture is drawn again at that size
@@ -75,6 +84,10 @@
 -  V1.0.0    28.12.26 Original   By: CLAUDE
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
+                      By: CLAUDE
+-  V1.1.0    31.12.26 Black outlines round the atoms, or not
+                      (gPlotAtomOutlines)   By: CLAUDE
+-  V1.2.0    31.12.26 The background colour, or not (gPlotBackground)
                       By: CLAUDE
 
 *************************************************************************/
@@ -129,12 +142,20 @@
 #define T_FIT              0          /* its toggles                   */
 #define T_EPSF             1
 #define T_OUTLINE          2
+#define T_ATOMOUTLINES     3
+#define T_BACKGROUND       4
 
 /************************************************************************/
 /* Globals
 */
 /* Fit the picture to the page (mog.def's SIZE and OFFSET: not)        */
 int gPlotFit = TRUE;
+/* The PDF's and PostScript's spheres outlined in black                */
+int gPlotAtomOutlines = TRUE;
+/* The PDF and Colour PostScript on the background colour (or else on
+   white paper)
+*/
+int gPlotBackground = TRUE;
 
 /* A paper: its name and size (points), portrait                       */
 typedef struct
@@ -642,9 +663,13 @@ static void showPixels(LxDialog *d, SHOWN *shown)
    A field has changed: what follows from it shown again, and what
    does not apply greyed out (PNG: the paper; the others: the pixels;
    Fit: the picture's size and offset, or else the margin; Custom: the
-   page's size, or else the orientation; EPSF for PDF and PostScript).
+   page's size, or else the orientation; EPSF and the atoms' outlines
+   for PDF and PostScript; the background for PDF and Colour
+   PostScript).
 
 -  28.12.26 Original   By: CLAUDE
+-  31.12.26 The atoms' outlines
+-  31.12.26 The background
 */
 static void plotChanged(LxDialog *d, void *data)
 {
@@ -675,6 +700,11 @@ static void plotChanged(LxDialog *d, void *data)
    LxDialogToggleSensitive(d, T_EPSF,
                            paper && format != LX_FORMAT_HPGL);
    LxDialogToggleSensitive(d, T_OUTLINE, paper);
+   LxDialogToggleSensitive(d, T_ATOMOUTLINES,
+                           paper && format != LX_FORMAT_HPGL);
+   LxDialogToggleSensitive(d, T_BACKGROUND,
+                           format == LX_FORMAT_PDF ||
+                           format == LX_FORMAT_PSCOLOUR);
    LxDialogEntriesSensitive(d, E_PIXELS, E_PIXELS, !paper);
    LxDialogEntriesSensitive(d, E_PIXW, E_PIXH,
                             !paper && shown->pixels == LX_PIXELS_CUSTOM);
@@ -778,6 +808,8 @@ static int readFields(char fields[][LX_FIELD])
    Its fields after the format, in their entry numbers' order.
 
 -  28.12.26 Original   By: CLAUDE
+-  31.12.26 Black outlines round the atoms
+-  31.12.26 Background colour
 */
 static void addFields(LxDialog *d, char fields[][LX_FIELD], int *lists)
 {
@@ -832,6 +864,9 @@ static void addFields(LxDialog *d, char fields[][LX_FIELD], int *lists)
    lx_dialog_entries(d, "Offset:", 2, off, sizes, placeNames);
    lx_dialog_toggle(d, "Encapsulated PostScript (EPSF)", &EPSF, -1, -1);
    lx_dialog_toggle(d, "Outline", &boxit, -1, -1);
+   lx_dialog_toggle(d, "Black outlines round the atoms",
+                    &gPlotAtomOutlines, -1, -1);
+   lx_dialog_toggle(d, "Background colour", &gPlotBackground, -1, -1);
    lx_dialog_heading(d, "Picture (PNG)");
    LxDialogLists(d, "Pixels:", 1, pixelNames, pixels, pixel);
    lx_dialog_entries(d, "Size:", 2, pix, sizes, sizeNames);
@@ -848,7 +883,8 @@ static void addFields(LxDialog *d, char fields[][LX_FIELD], int *lists)
    File > Plot's requester: the format (choice 0), then the paper and
    picture (addFields()). A script's entries: Paper 0, Orientation 1,
    Units 2, Page 3-4, Margin 5, Picture 6-7, Offset 8-9, Pixels 10,
-   Size 11-12; toggles: Fit 0, EPSF 1, Outline 2.
+   Size 11-12; toggles: Fit 0, EPSF 1, Outline 2, Black outlines round
+   the atoms 3, Background colour 4.
 
 -  28.12.26 Original   By: CLAUDE
 */
