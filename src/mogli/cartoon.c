@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.4.1
+   \version    V1.5.0
    \date       31.12.26
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
@@ -66,6 +66,11 @@
    cylinder's end disc, square to it, by way of the point
    LX_HELIX_EXIT out from it along the axis.
 
+   Where a piece of chain meets residues drawn otherwise (ball and
+   stick, wireframe, CPK and the like), its tube goes on to them: from
+   the residue before's C (its CA if its C is not shown) and to the
+   residue after's N (its CA if its N is not shown), as a bond would.
+
    Each part takes its residues' colours (their CAs'), blended along
    it. The cartoon is made again only when the atoms, their colours or
    styles, or the sizes change. Move Group and Torsion are greyed out
@@ -99,6 +104,8 @@
 -  V1.4.0    31.12.26 LxCartoonRemake()   By: CLAUDE
 -  V1.4.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.5.0    31.12.26 A piece of chain's tube joined to the residues
+                      drawn otherwise either side   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -210,6 +217,8 @@ static int    isNamed(int j, const char *name);
 static unsigned long atomSum(void);
 static int    collect(void);
 static int    joined(int a, int b);
+static int    sameResidue(int a, int b);
+static int    linkAtom(int ca, int forward, double pos[3]);
 static int    addVertex(const double pos[3], const double normal[3],
                         const float col[3], const float dim[3]);
 static void   addTri(int a, int b, int c);
@@ -223,7 +232,8 @@ static void   tube(int n, double radius, int caps);
 static void   capDisc(const CTSAMPLE *s, const double frame[2][3],
                       double radius, int forward);
 static void   coil(int from, int to, const CTEND *start,
-                   const CTEND *end);
+                   const CTEND *end, const double *lead,
+                   const double *tail);
 static void   helixAxis(int s, int e, double (*axis)[3], int *nAxis);
 static void   lineFit(const double (*p)[3], int n, const double way[3],
                       double centre[3], double dir[3]);
@@ -591,6 +601,66 @@ static int joined(int a, int b)
 }
 
 /************************************************************************/
+/*>static int sameResidue(int a, int b)
+   ------------------------------------
+*//**
+
+   \param[in]     a        An atom (index into mol[])
+   \param[in]     b        Another
+   \return                 TRUE if they are in the same residue (its
+                           number, insertion code and chain)
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int sameResidue(int a, int b)
+{
+   return(mol[a].resnum    == mol[b].resnum &&
+          mol[a].insert[0] == mol[b].insert[0] &&
+          mol[a].chain[0]  == mol[b].chain[0]);
+}
+
+/************************************************************************/
+/*>static int linkAtom(int ca, int forward, double pos[3])
+   -------------------------------------------------------
+*//**
+
+   \param[in]     ca       The CA at an end of a piece of chain (index
+                           into mol[])
+   \param[in]     forward  TRUE: the residue after it; FALSE: before
+   \param[out]    pos      Where the piece's tube goes on to
+   \return                 TRUE if it goes on (pos set)
+
+   The residue next to ca's in the chain (in mol[], the same chain),
+   if it is drawn otherwise (not in the cartoon: ball and stick,
+   wireframe, CPK and the like): its N (after) or its C (before), as
+   a bond would join them, or its CA if that is not shown. Only if
+   that atom is within LX_CARTOON_JOIN of ca (no gap in the chain).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+static int linkAtom(int ca, int forward, double pos[3])
+{
+   int    step = forward ? 1 : -1, j = ca, k, link = -1, alpha = -1;
+   double here[3], d[3];
+
+   while(j >= 0 && j < NAtom && sameResidue(j, ca)) j += step;
+   if(j < 0 || j >= NAtom || mol[j].chain[0] != mol[ca].chain[0])
+      return(FALSE);
+   for(k = j; k >= 0 && k < NAtom && sameResidue(k, j); k += step)
+   {
+      if(LX_HIDE(k) || LxIsCartoon(k)) continue;
+      if(isNamed(k, forward ? "N" : "C")) link  = k;
+      else if(isNamed(k, "CA"))           alpha = k;
+   }
+   if(link < 0) link = alpha;
+   if(link < 0) return(FALSE);
+   atomPos(ca, here);
+   atomPos(link, pos);
+   sub(pos, here, d);
+   return(dot(d, d) <= LX_CARTOON_JOIN * LX_CARTOON_JOIN);
+}
+
+/************************************************************************/
 /*>static int addVertex(const double pos[3], const double normal[3],
                         const float col[3], const float dim[3])
    -----------------------------------------------------------------
@@ -918,7 +988,8 @@ static void tube(int n, double radius, int caps)
 
 /************************************************************************/
 /*>static void coil(int from, int to, const CTEND *start,
-                    const CTEND *end)
+                    const CTEND *end, const double *lead,
+                    const double *tail)
    ------------------------------------------------------
 *//**
 
@@ -932,6 +1003,10 @@ static void tube(int n, double radius, int caps)
    \param[in]     end      NULL, or the start of the helix that starts
                            at to: the tube ends square to its disc, at
                            its middle
+   \param[in]     lead     NULL, or a point the tube starts at before
+                           from (an atom of a residue drawn otherwise:
+                           linkAtom())
+   \param[in]     tail     NULL, or a point it ends at after to
 
    The coil's tube through every CA from from to to (but a helix's, in
    place of which it meets the helix's end disc square, the point
@@ -939,20 +1014,28 @@ static void tube(int n, double radius, int caps)
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 Square to a helix's end disc, from its middle
+-  31.12.26 lead and tail: on to residues drawn otherwise
 */
-static void coil(int from, int to, const CTEND *start, const CTEND *end)
+static void coil(int from, int to, const CTEND *start,
+                 const CTEND *end, const double *lead,
+                 const double *tail)
 {
    double (*points)[3], *place, u, f, at;
    int      n = to - from + 1, np = 0, steps, i, k, c;
 
-   if(n < 2) return;
-   points = (double (*)[3])malloc((size_t)(n + 2) * sizeof(*points));
-   place  = (double *)malloc((size_t)(n + 2) * sizeof(double));
+   if(n + (lead != NULL) + (tail != NULL) < 2) return;
+   points = (double (*)[3])malloc((size_t)(n + 4) * sizeof(*points));
+   place  = (double *)malloc((size_t)(n + 4) * sizeof(double));
    if(!points || !place)
    {
       free(points);
       free(place);
       return;
+   }
+   if(lead)
+   {
+      for(c = 0; c < 3; c++) points[np][c] = lead[c];
+      place[np++] = 0.0;  /* in from's colour                          */
    }
    if(start)
    {
@@ -979,6 +1062,11 @@ static void coil(int from, int to, const CTEND *start, const CTEND *end)
       }
       place[np++] = to - from - 0.25;
       place[np++] = to - from;
+   }
+   if(tail)
+   {
+      for(c = 0; c < 3; c++) points[np][c] = tail[c];
+      place[np++] = to - from;  /* in to's colour                      */
    }
    steps = (np - 1) * LX_STEPS + 1;
    if(samples(steps))
@@ -1581,18 +1669,23 @@ static int elementEnd(int from, int last, int *type)
    each coil from the CA where the part before ends to the CA where
    the next starts, or from and to a helix's end disc, square to it.
    Each is a part (newElement(), coilElement()), for a right click.
+   Where the residue before or after is drawn otherwise, the coil at
+   that end goes on to it (linkAtom()).
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 Coil square to a helix's end discs
 -  31.12.26 Its parts
+-  31.12.26 On to the residues either side drawn otherwise
 */
 static void piece(int first, int last)
 {
-   double bez[3][3];
-   CTEND  prev, next;
-   int    from = first, end, type, coilFrom = first, afterHelix = FALSE,
-          after = FALSE;
+   double  bez[3][3], leadPos[3], tailPos[3], *lead, *tail;
+   CTEND   prev, next;
+   int     from = first, end, type, coilFrom = first, afterHelix = FALSE,
+           after = FALSE;
 
+   lead = linkAtom(sRes[first].ca, FALSE, leadPos) ? leadPos : NULL;
+   tail = linkAtom(sRes[last].ca,  TRUE,  tailPos) ? tailPos : NULL;
    while(from <= last)
    {
       end = elementEnd(from, last, &type);
@@ -1606,14 +1699,16 @@ static void piece(int first, int last)
       {
          helixCurve(from, end, bez);
          helixEnd((const double (*)[3])bez, FALSE, &next);
-         coil(coilFrom, from, afterHelix ? &prev : NULL, &next);
+         coil(coilFrom, from, afterHelix ? &prev : NULL, &next,
+              after ? NULL : lead, NULL);
          newElement(from, end);
          helix(from, end, (const double (*)[3])bez);
          helixEnd((const double (*)[3])bez, TRUE, &prev);
       }
       else
       {
-         coil(coilFrom, from, afterHelix ? &prev : NULL, NULL);
+         coil(coilFrom, from, afterHelix ? &prev : NULL, NULL,
+              after ? NULL : lead, NULL);
          newElement(from, end);
          strand(from, end);
       }
@@ -1623,7 +1718,8 @@ static void piece(int first, int last)
       from       = end + 1;
    }
    coilElement(coilFrom, last, after, FALSE);
-   coil(coilFrom, last, afterHelix ? &prev : NULL, NULL);
+   coil(coilFrom, last, afterHelix ? &prev : NULL, NULL,
+        after ? NULL : lead, tail);
 }
 
 /************************************************************************/

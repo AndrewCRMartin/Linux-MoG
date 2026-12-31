@@ -2326,6 +2326,26 @@ prun ctm.txt > ctm.out || fail "Worms run"
 [ "$(diff ctx.png ctm.png)" -gt 100 ] &&
    [ "$(diff ctx.png ctc.png)" -gt 100 ] ||
    fail "Worms and Cartoon zones: not both drawn"
+# Worms between Ball and Stick (31.12.26): the worm's tube goes on to
+# the residue before's C and the residue after's N, a point more at
+# each end. Its size (MOG_GTK_DEBUG's CARTOON: vertices triangles) is
+# the same for each point of its spline, so with residues 10-30, 10-31
+# and all 46 (the chain's ends: nothing to go on to) 23 points, 24 and
+# 46: the third is 23 times the step from the first to the second
+# more than the first (25 times if nothing were joined)
+printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+   'entry 4 1-46' 'entry 5 2' 'dialog ok' \
+   'menu Render/Style and Colours' 'entry 4 10-30' 'entry 5 5' \
+   'dialog ok' 'menu Render/Style and Colours' 'entry 4 1-46' \
+   'entry 5 2' 'dialog ok' 'menu Render/Style and Colours' \
+   'entry 4 10-31' 'entry 5 5' 'dialog ok' \
+   'menu Render/Style and Colours' 'entry 4 1-46' 'entry 5 5' \
+   'dialog ok' 'menu Render/Style and Colours' 'quit 0' > ctj.txt
+MOG_GTK_DEBUG=1 prun ctj.txt > ctj.out || fail "Worms joined run"
+verts=($(grep '^CARTOON: [1-9]' ctj.out | cut -d' ' -f2))
+[ ${#verts[@]} = 3 ] &&
+   [ $((verts[2] - verts[0])) = $((23 * (verts[1] - verts[0]))) ] ||
+   fail "Worms: not joined to the residues either side: ${verts[*]}"
 # A right click on the cartoon (31.12.26): on crambin's first helix
 # (residues 6-18; the mean of its CAs 9-13's pixels, from VIEW:) a dot
 # at each of its 13 CAs (DOTS:), a click on each picking that CA (as

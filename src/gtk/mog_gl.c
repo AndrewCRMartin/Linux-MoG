@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gl.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      MoGLi's molecule display drawn with OpenGL
 
@@ -68,6 +68,8 @@
 -  V1.0.0    16.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -std=c11 -pedantic -Wall   By: CLAUDE
+-  V1.1.0    31.12.26 MOG_GTK_DEBUG: a new cartoon's size
+                      (lx_gl_cartoon())   By: CLAUDE
 
 *************************************************************************/
 
@@ -1380,9 +1382,11 @@ void lx_gl_surface(const LxGLSurfaceVertex *v, int n,
    \param[in]     changed  FALSE: v and tri are as last time
    \param[in]     h        The atoms' h (MoGLi's ENTRY h)
 
-   The cartoon for the next draw (mog_gtk.h).
+   The cartoon for the next draw (mog_gtk.h). With MOG_GTK_DEBUG set,
+   a new one's size is said on stderr (CARTOON: vertices triangles).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 MOG_GTK_DEBUG: its size
 */
 void lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
                    const unsigned int *tri, int nTri, int changed,
@@ -1395,6 +1399,8 @@ void lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
    sCartN        = (v && tri) ? n : 0;
    sCartNTri     = (v && tri) ? nTri : 0;
    sCartUploaded = 0;
+   if(g_getenv("MOG_GTK_DEBUG"))
+      fprintf(stderr, "CARTOON: %d %d\n", sCartN, sCartNTri / 3);
 }
 
 /************************************************************************/
