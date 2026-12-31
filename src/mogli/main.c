@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.4.1
+   \version    V1.5.0
    \date       31.12.26
    \brief      Main definitions and control loop
 
@@ -53,6 +53,8 @@
 -  V1.4.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
                       By: CLAUDE
+-  V1.5.0    31.12.26 Render > Read Colour File removed (Macros > Run
+                      reads colour files)   By: CLAUDE
 
 *************************************************************************/
 
@@ -1326,6 +1328,10 @@ int OpenDisplay(void)
                   LxColourByAtomType);
    lx_submenu_add(MENU_RENDER,"Colour By",NULL,"Sequence",
                   LxColourBySequence);
+   /* Render > Read Colour File: none; Macros > Run reads a colour file
+      (.col) as it did (ReadCol(), rou1.c, unused; 31.12.26 By: CLAUDE)
+   */
+   lx_menu_remove(MENU_RENDER,"Read Colour File");
    /* Display > Background Colour (Render's, and Set Colours'
       Background:, before 28.12.26 By: CLAUDE)
    */

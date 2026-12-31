@@ -4,8 +4,8 @@ MoGLi reads commands, one to a line, from:
 
 - the preferences file (`~/.config/mogli/preferences`, written by
   File > Preferences) and `./mog.def`, when it starts;
-- colour files (Render > Read Colour File);
-- macros (the Macros menu).
+- macros (the Macros menu), colour files (`.col`) among them: Macros >
+  Run reads one (Render > Read Colour File did, before 31.12.26).
 
 A line is a keyword and its parameters, separated by spaces. A line
 starting with `!` is a comment. A keyword may be shortened, as long as

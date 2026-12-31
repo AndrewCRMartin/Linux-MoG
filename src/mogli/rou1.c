@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou1.c
 
-   \version    V1.7.0
+   \version    V1.7.1
    \date       31.12.26
    \brief      Menu handler routines
 
@@ -68,6 +68,8 @@
                       By: CLAUDE
 -  V1.7.0    31.12.26 Black & White PostScript as a picture of what only
                       OpenGL draws   By: CLAUDE
+-  V1.7.1    31.12.26 ReadCol() unused (Render > Read Colour File
+                      removed)   By: CLAUDE
 
 *************************************************************************/
 
@@ -1302,9 +1304,13 @@ int ReadDef(APTR object)
    Displays a file requester and reads a colouring file to specify zones,
    atom and residue types.
 
+   Linux: unused (Render > Read Colour File is gone; Macros > Run reads
+   a colour file), to be purged.
+
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Unused: Render > Read Colour File removed   By: CLAUDE
 */
 int ReadCol(APTR object)
 {

@@ -1354,23 +1354,23 @@ o=00FF00                                      # green, as loaded
 # error
 printf 'CHAIN L #AA0000\nZONE L24 L24 #0000AA\nCHAIN 1 #0000FF\nCHAIN X #FFFFFF\n' > c.col
 want="AA0000 0000AA AA0000 AA0000 AA0000 AA0000 $o $o $o 0000FF 0000FF "
-[ "$(chain 'file c.col' 'menu Render/Read Colour File')" = "$want" ] ||
-   fail "colour file CHAIN: $(chain 'file c.col' 'menu Render/Read Colour File')"
+[ "$(chain 'file c.col' 'menu Macros/Run')" = "$want" ] ||
+   fail "colour file CHAIN: $(chain 'file c.col' 'menu Macros/Run')"
 grep -q '^MESSAGE' zone.out && fail "colour file CHAIN: $(grep '^MESSAGE' zone.out)"
 printf 'CHAIN H red\n' > c.col
-[ "$(chain 'file c.col' 'menu Render/Read Colour File')" = \
+[ "$(chain 'file c.col' 'menu Macros/Run')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file CHAIN H red: not an error"
 # No pens: a colour is #RRGGBB, never a pen's number (ATOM CA 3 is an
 # error in a parameter, colouring nothing), and PEN is no command
 printf 'ATOM CA 3\n' > c.col
-[ "$(chain 'file c.col' 'menu Render/Read Colour File')" = \
+[ "$(chain 'file c.col' 'menu Macros/Run')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file ATOM CA 3: a pen's number not an error"
 printf 'PEN 1 15 0 0\n' > c.col
-[ "$(chain 'file c.col' 'menu Render/Read Colour File')" = \
+[ "$(chain 'file c.col' 'menu Macros/Run')" = \
   "$o $o $o $o $o $o $o $o $o $o $o " ] &&
    grep -q '^MESSAGE: Error in command file -> ' zone.out ||
    fail "colour file PEN: not an error"
@@ -1454,7 +1454,8 @@ mv zone0.mog zone.mog
 [ "$(chain 'entry 4 L24-L30' 'toggle 2 1' 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = \
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24-L30' 'toggle 2 1' 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')"
-# The Render menu: no palette (Set, Save, Load Palette); the background's
+# The Render menu: no palette (Set, Save, Load Palette) and no Read
+# Colour File (Macros > Run; 31.12.26); the background's
 # colour, then Display As, Style and Colours (Set Colours' place too),
 # Settings, Surface, Atom
 # Selection and Waters (Label Colour is Display > Labels > Style;
@@ -1463,7 +1464,6 @@ printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Colour By/Sequence' \
-   'Read Colour File' \
    'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' 'Display As/Cartoon' \
    'Display As/Worms' \
@@ -1569,10 +1569,11 @@ MOG_GTK_DEBUG=1 prun cut.txt > cut.out || fail "labels cut off: run"
 grep -q 'text cut off' cut.out &&
    fail "labels cut off: $(grep -m3 'text cut off' cut.out | tr '\n' '/')"
 rm -f cut.txt cut.out
-# A colour file (Render > Read Colour File): #RRGGBB; a zone across
+# A colour file (Macros > Run; Render > Read Colour File before
+# 31.12.26): #RRGGBB; a zone across
 # chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 #0000FF\nZONE L24 H25 #FFFFFF\n' > z.col
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Render/Read Colour File\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Macros/Run\nmenu Space Fill/Run CPK\nquit 0\n' > zone.txt
 AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
 rgb() {               # atoms of colour R G B (0-1) in Run CPK's file
    awk -v r="$1" -v g="$2" -v b="$3" \
@@ -1713,7 +1714,7 @@ rm -f hb.mog hb.txt hb.out hb.png hb.pdf hb.ppm
 # "Error
 # in command file", colouring nothing
 printf 'LINK C1 C2 #FF0000\n' > lk.col
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile lk.col\nmenu Render/Read Colour File\npng lk.png\nquit 0\n' > lk.txt
+printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile lk.col\nmenu Macros/Run\npng lk.png\nquit 0\n' > lk.txt
 prun lk.txt > lk.out
 grep -q '^MESSAGE: Error in command file -> ' lk.out || fail "LINK: not refused: $(grep -v ^MENU lk.out)"
 [ "$(count lk.png FF0000)" = 0 ] || fail "LINK: coloured $(count lk.png FF0000) pixels red"
