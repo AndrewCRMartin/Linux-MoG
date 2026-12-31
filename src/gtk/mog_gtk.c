@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -49,6 +49,8 @@
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.1.0    31.12.26 LxRenderPixels(): the picture drawn, for File >
                       Plot's PDF and PostScript   By: CLAUDE
+-  V1.2.0    31.12.26 Macro commands: LxCommandFile(), LxCommandYes(),
+                      LxMenuPathEnabled()   By: CLAUDE
 
 *************************************************************************/
 
@@ -324,6 +326,11 @@ static int    hold_count = 0;  /* frames a scripted button holds       */
 static int    sMacroRunning = 0,  /* LxMacroStart() to LxMacroEnd()    */
               sMacroStopped = 0;  /* Escape pressed meanwhile          */
 static char  *pend_file = NULL;  /* the next file chooser's answer     */
+/* A macro command's file (LxCommandFile()), and its questions answered
+   OK (LxCommandYes()), in place of the file chooser and requester
+*/
+static char  *sCommandFile = NULL;
+static int    sCommandYes  = FALSE;
 static GQueue pend_answers = G_QUEUE_INIT;  /* next messages' answers  */
 static GQueue pend_dialogs = G_QUEUE_INIT;  /* next dialogs' answers   */
 static GQueue pend_entries = G_QUEUE_INIT; /* "n text" for next dialog */
@@ -2555,6 +2562,39 @@ void LxMenuPathSensitive(const char *path, int on)
 }
 
 /************************************************************************/
+/*>int LxMenuPathEnabled(const char *path)
+   ---------------------------------------
+*//**
+
+   \param[in]     path     A menu item's path ("Modify/Make Bond")
+   \return                 TRUE if it is shown and can be chosen: it,
+                           and each menu above it, not greyed out
+
+   For a macro's commands, done only as their menu items could be
+   (keywords.c). The path's labels, any case, as pathItem() takes
+   them.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxMenuPathEnabled(const char *path)
+{
+   char      *part = g_strdup(path), *slash = part;
+   GtkWidget *item;
+   int        on = TRUE;
+
+   do /* "Modify", then "Modify/..."                                   */
+   {
+      slash = strchr(slash + 1, '/');
+      if(slash) *slash = '\0';
+      item = pathItem(part);
+      if(!item || !gtk_widget_get_sensitive(item)) on = FALSE;
+      if(slash) *slash = '/';
+   } while(on && slash);
+   g_free(part);
+   return(on);
+}
+
+/************************************************************************/
 /*>void lx_menu_enable(unsigned num, int on)
    -----------------------------------------
 *//**
@@ -2693,14 +2733,16 @@ static gboolean escapePressed(GtkAccelGroup *group, GObject *object,
    -----------------------
 *//**
 
-   A macro starts (macros.c): Escape stops it, until LxMacroEnd().
+   A macro starts (macros.c): Escape stops it, until LxMacroEnd(). A
+   macro run from a macro (RUN) is a level more: Escape stops every
+   level.
 
 -  29.12.26 Original   By: CLAUDE
+-  31.12.26 One within another (sMacroRunning the levels)   By: CLAUDE
 */
 void LxMacroStart(void)
 {
-   sMacroRunning = TRUE;
-   sMacroStopped = FALSE;
+   if(!sMacroRunning++) sMacroStopped = FALSE;
 }
 
 /************************************************************************/
@@ -2710,15 +2752,17 @@ void LxMacroStart(void)
 
    \return                 TRUE if Escape stopped it
 
-   The macro has ended (or stopped): Escape does as before again.
+   The macro has ended (or stopped): Escape does as before again (or,
+   ending one run by another, stops that one too).
 
 -  29.12.26 Original   By: CLAUDE
+-  31.12.26 One within another   By: CLAUDE
 */
 int LxMacroEnd(void)
 {
    int stopped = sMacroStopped;
 
-   sMacroRunning = sMacroStopped = FALSE;
+   if(sMacroRunning > 0 && --sMacroRunning == 0) sMacroStopped = FALSE;
    return(stopped);
 }
 
@@ -5084,6 +5128,13 @@ int lx_message(int question, const char *s1, const char *s2,
       g_string_free(text, TRUE);
       return(question ? 0 : 1);
    }
+   if(question && sCommandYes)        /* a macro's command: OK         */
+   {
+      if(scripted) printf("MESSAGE: %s -> OK\n", text->str);
+      fflush(stdout);
+      g_string_free(text, TRUE);
+      return(1);
+   }
    if(scripted)
    {
       r = g_queue_is_empty(&pend_answers) ? 1
@@ -5211,6 +5262,39 @@ char *LxScriptFile(void)
 }
 
 /************************************************************************/
+/*>void LxCommandFile(const char *file)
+   ------------------------------------
+*//**
+
+   \param[in]     file     The file the next file chooser takes, without
+                           showing it (a macro command's: keywords.c);
+                           NULL: none (a chooser is shown again)
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCommandFile(const char *file)
+{
+   g_free(sCommandFile);
+   sCommandFile = file ? g_strdup(file) : NULL;
+}
+
+/************************************************************************/
+/*>void LxCommandYes(int on)
+   -------------------------
+*//**
+
+   \param[in]     on       TRUE: a question (lx_message()) is answered
+                           OK without being asked (a macro command's,
+                           "Are you sure?"); FALSE: asked again
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCommandYes(int on)
+{
+   sCommandYes = on;
+}
+
+/************************************************************************/
 /*>int lx_get_file(const char *title, char *fname, int nfname,
                    char *fdir, int nfdir, char *file, int nfile)
    -------------------------------------------------------------
@@ -5227,9 +5311,10 @@ char *LxScriptFile(void)
    \return                 TRUE if a file was chosen
 
    As GetAFile(): a file chooser. The script answers it with its "file"
-   command.
+   command; a macro's command, with its own file (LxCommandFile()).
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 A macro command's file   By: CLAUDE
 */
 int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
                 int nfdir, char *file, int nfile)
@@ -5243,26 +5328,27 @@ int lx_get_file(const char *title, char *fname, int nfname, char *fdir,
    char      *path = NULL, *cwd;
    int        only = 0;
 
-   if(scripted)
+   if(scripted || sCommandFile)
    {
-      char *dir, *base;
-      if(!pend_file || (int)strlen(pend_file) >= size)
+      char *dir, *base, **next = sCommandFile ? &sCommandFile
+                                              : &pend_file;
+      if(!*next || (int)strlen(*next) >= size)
       {
-         printf("FILE: %s -> Cancel\n", title);
+         if(scripted) printf("FILE: %s -> Cancel\n", title);
          fflush(stdout);
          return(0);
       }
-      dir  = g_path_get_dirname(pend_file);
-      base = g_path_get_basename(pend_file);
-      g_strlcpy(file, pend_file, (gsize)size);
+      dir  = g_path_get_dirname(*next);
+      base = g_path_get_basename(*next);
+      g_strlcpy(file, *next, (gsize)size);
       g_strlcpy(fdir, dir, (gsize)size);
       g_strlcpy(fname, base, (gsize)size);
-      printf("FILE: %s -> %s\n", title, pend_file);
+      if(scripted) printf("FILE: %s -> %s\n", title, *next);
       fflush(stdout);
       g_free(dir);
       g_free(base);
-      g_free(pend_file);
-      pend_file = NULL;
+      g_free(*next);
+      *next = NULL;
       return(1);
    }
    cwd = g_get_current_dir();

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       plot.c
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       31.12.26
    \brief      File > Plot's requester, and File > Print
 
@@ -95,6 +95,8 @@
                       By: CLAUDE
 -  V1.3.0    31.12.26 LxPlotPixels(): the display drawn again for the
                       PDF and PostScript plots' pictures   By: CLAUDE
+-  V1.4.0    31.12.26 LxPlotCommand() and the plot settings' functions:
+                      PLOT, PAPER and the like   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -102,6 +104,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <dos.h>                   /* getcd() (SAS/C; the shim)        */
 
 #include "includes.h"
@@ -1134,4 +1137,142 @@ void LxPrintPlot(void)
    LxGLBake();
    LxPrint("MoGLi", printPDF, NULL);
    RefreshDisplay(0);
+}
+
+/************************************************************************/
+/*>void LxPlotCommand(int format)
+   ------------------------------
+*//**
+
+   \param[in]     format   LX_PLOT_PNG, LX_PLOT_PDF, LX_PLOT_PSCOLOUR,
+                           LX_PLOT_PSBW or LX_PLOT_HPGL
+
+   A macro's PLOT (commands.c): File > Plot's OK in that format, with
+   the settings the requester (or PAPER, MARGIN, PNGSIZE ...) last
+   gave; its file is the command's (LxCommandFile()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxPlotCommand(int format)
+{
+   sFormat = format;
+   if(sFormat == LX_FORMAT_PNG)
+   {
+      plotPNG();
+      return;
+   }
+   plotPage();
+   switch(sFormat)
+   {
+   case LX_FORMAT_PDF:
+      LxPDFPlot();
+      break;
+   case LX_FORMAT_PSCOLOUR:
+      LxPSPlotColour();
+      break;
+   case LX_FORMAT_PSBW:
+      LxPSPlotBW();
+      break;
+   default:
+      HPGLPlot(NULL);
+      break;
+   }
+}
+
+/************************************************************************/
+/*>int LxPlotPaper(const char *name, int landscape)
+   ------------------------------------------------
+*//**
+
+   \param[in]     name     A paper (A3, A4, A5, B4, B5, Letter, Legal,
+                           Tabloid; any case)
+   \param[in]     landscape  TRUE: landscape; FALSE: portrait
+   \return                 FALSE (nothing changed) if it is not one
+
+   A macro's PAPER (commands.c): File > Plot's Paper and Orientation.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxPlotPaper(const char *name, int landscape)
+{
+   int paper;
+
+   for(paper = 0; paper < LX_PAPER_CUSTOM; paper++)
+   {
+      if(!strcasecmp(name, sPapers[paper].name)) break;
+   }
+   if(paper == LX_PAPER_CUSTOM) return(FALSE);
+   sPaper     = paper;
+   sLandscape = landscape;
+   return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxPlotPaperSize(double width, double height)
+   -------------------------------------------------
+*//**
+
+   \param[in]     width    The paper's width (mm, more than 0)
+   \param[in]     height   Its height
+
+   A macro's PAPERSIZE (commands.c): File > Plot's Custom paper, as
+   given (portrait).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxPlotPaperSize(double width, double height)
+{
+   sPaper        = LX_PAPER_CUSTOM;
+   sLandscape    = FALSE;
+   sCustomWidth  = width * LX_MM;
+   sCustomHeight = height * LX_MM;
+}
+
+/************************************************************************/
+/*>void LxPlotMargin(double margin)
+   --------------------------------
+*//**
+
+   \param[in]     margin   The margin (mm, 0 or more)
+
+   A macro's MARGIN (commands.c): File > Plot's Margin, round the
+   picture fitted to the page.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxPlotMargin(double margin)
+{
+   sMargin = margin * LX_MM;
+}
+
+/************************************************************************/
+/*>int LxPlotPngSize(int width, int height)
+   ----------------------------------------
+*//**
+
+   \param[in]     width    The PNG's width (pixels; 0, with height 0:
+                           the window's)
+   \param[in]     height   Its height
+   \return                 FALSE (nothing changed) if not 1 to
+                           LX_PIXELS_MAX each way, nor 0 and 0
+
+   A macro's PNGSIZE (commands.c): File > Plot's Pixels, Custom (or
+   the window's).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxPlotPngSize(int width, int height)
+{
+   if(width == 0 && height == 0)
+   {
+      sPixels = LX_PIXELS_WINDOW;
+      return(TRUE);
+   }
+   if(width < 1 || height < 1 ||
+      width > LX_PIXELS_MAX || height > LX_PIXELS_MAX)
+      return(FALSE);
+   sPixels      = LX_PIXELS_CUSTOM;
+   sPixelWidth  = width;
+   sPixelHeight = height;
+   return(TRUE);
 }

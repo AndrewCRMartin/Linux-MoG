@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog.h
 
-   \version    V1.3.0
+   \version    V1.4.0
    \date       31.12.26
    \brief      Main include file
 
@@ -50,6 +50,9 @@
 -  V1.2.0    31.12.26 gPlotBackground   By: CLAUDE
 -  V1.3.0    31.12.26 LxPlotPixels(), LxCartoonShown(), LxSurfaceShown()
                       By: CLAUDE
+-  V1.4.0    31.12.26 Commands for the menus' items: NCOMM 125,
+                      MAXSTRPARAM 8; LXSURFSET, LXSTYLECMD and their
+                      functions   By: CLAUDE
 
 *************************************************************************/
 
@@ -65,7 +68,7 @@
 #define ASL_REV 36
 
 /* ************ Command parser defines ****************                */
-#define NCOMM 65        /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 125       /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
@@ -78,9 +81,12 @@
                            NOHIDELABELS, HELIXRADIUS,
                            STRANDWIDTH, STRANDTHICK,
                            COILRADIUS, LOWERCOIL,
-                           NOLOWERCOIL and SLEEP
+                           NOLOWERCOIL and SLEEP; and the
+                           menus' and requesters' commands
+                           (commands.c; 31.12.26), with 7
+                           strings at most (STYLE)
                         */
-#define MAXSTRPARAM 5
+#define MAXSTRPARAM 8
 #define MAXFLOATPARAM 10
 
 /* *************** Type definitions ***************                    */
@@ -263,6 +269,20 @@ extern int gPlotFit,
 void LxPlot(void);
 void LxPrintPlot(void);
 unsigned char *LxPlotPixels(int width, int height, int white);
+/* File > Plot for a macro's commands (plot.c; 31.12.26): the plot in
+   a format (as the requester's numbers them), its paper (by name, or
+   custom in mm), margin (mm) and PNG's pixels (0 0: the window's)
+*/
+#define LX_PLOT_PNG      0
+#define LX_PLOT_PDF      1
+#define LX_PLOT_PSCOLOUR 2
+#define LX_PLOT_PSBW     3
+#define LX_PLOT_HPGL     4
+void LxPlotCommand(int format);
+int  LxPlotPaper(const char *name, int landscape);
+void LxPlotPaperSize(double width, double height);
+void LxPlotMargin(double margin);
+int  LxPlotPngSize(int width, int height);
 void LxLabelStyle(void);  /* Display > Labels > Style (labelstyle.c)   */
 void LxLabelFontApply(void);  /* the screen text: labelfont, labelsize */
 /* Linux: an atom's label hidden while the atom is (Display > Labels >
@@ -294,6 +314,7 @@ const char *const *LxLabelStyles(void);
 */
 void LxReadPreferences(void);
 void LxMacrosMenu(void);  /* the Macros menu (macros.c)                */
+int  LxRunMacro(const char *file); /* a macro's RUN (31.12.26)         */
 int  LxRunLua(const char *file);  /* a Lua macro (luamacro.c)          */
 /* ROTATE, TRANSLATE, ZOOM and the ANIM ones (keywords.c; main.c)      */
 void LxKeyRotate(int axis, double degrees);
@@ -314,6 +335,12 @@ void LxColourBySequence(void);
    key cancelled it, the labels then as they were (rou2a.c)
 */
 int  LxPickAtoms(int n, int *atoms);
+/* Linux: the next n atoms "clicked" (WaitAndFindAtom()), for a macro's
+   command; Calculate's distance, angle or torsion of n atoms (main.c;
+   31.12.26)
+*/
+void   LxQueuePicks(int n, const int *atoms);
+double LxMeasureAtoms(int n, const int *atoms, int report);
 /* Atom j's colour by its element: CPK colours (colour.c)              */
 int  LxAtomTypeColour(int j);
 /* A colour that is not one: colour each atom by its element
@@ -465,6 +492,42 @@ double LxGLDepth(int j);
 void   LxSurface(void);
 void   LxSurfaceScene(void);
 int    LxSurfaceShown(void);    /* one is shown (31.12.26)             */
+/* Render > Atom Selection's version shown (0 All atoms ... 3 N, CA,
+   C, O atoms), and Hydrogens and Waters shown or not, for a macro's
+   commands (atomsel.c; 31.12.26)
+*/
+void   LxSelectAtoms(int s);
+void   LxShowAtoms(int waters, int on);
+/* Render > Style and Colours, for a macro's commands (setstyle.c;
+   31.12.26): the rows' text (Chain, Zone, Type, Atom), Or (FALSE) or
+   And, and the Style (0 unchanged, else LX_WIREFRAME + 1 ...), Atoms
+   (0 unchanged, else LX_SEL_ALL + 1 ...), colour, Set and CPK colours
+   given; Reset
+*/
+typedef struct
+{
+   int style, sel, colour, set, cpk;
+}  LXSTYLECMD;
+const char *LxStyleCommand(const char *const text[4], int combine,
+                           const LXSTYLECMD *cmd);
+void        LxStyleReset(void);
+/* Its settings, for a macro's commands (commands.c; 31.12.26): the
+   surface (LX_SURFACE_NONE ... LX_SURFACE_SES, as the requester's
+   list has them), probe radius (A), transparency (%), All atoms,
+   Colour by the atoms and Colour
+*/
+#define LX_SURFACE_NONE 0
+#define LX_SURFACE_VDW  1
+#define LX_SURFACE_SAS  2
+#define LX_SURFACE_SES  3
+typedef struct
+{
+   int    type;
+   double probe;
+   int    clear, all, byAtom, colour;
+}  LXSURFSET;
+void        LxSurfaceGet(LXSURFSET *set);
+const char *LxSurfaceSet(const LXSURFSET *set);
 /* The bonds' cylinders: their radius (A), gStickRadius[], one for each
    of Ball and Stick's bonds (LX_STICK_BALL: mog.def's STICKRADIUS),
    Wireframe's (LX_STICK_WIRE: WIRERADIUS) and a CA backbone's

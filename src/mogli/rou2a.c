@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou2a.c
 
-   \version    V1.5.1
+   \version    V1.6.0
    \date       31.12.26
    \brief      Scaling and display routines
 
@@ -55,6 +55,9 @@
 -  V1.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
                       By: CLAUDE
+-  V1.6.0    31.12.26 LxQueuePicks(): a command's atoms taken as clicks;
+                      SetAtomColour() and SetResColour() take
+                      LX_ATOMTYPE (CPK)   By: CLAUDE
 
 *************************************************************************/
 
@@ -81,6 +84,12 @@
 */
 static REAL sInitOff[3]  = {0.0, 0.0, 0.0},
             sInitScale   = 1.0;
+/* Linux: the atoms a macro's command gives for the next clicks
+   (LxQueuePicks(); 31.12.26 By: CLAUDE)
+*/
+#define LX_PICK_QUEUE 4
+static int  sPickQueue[LX_PICK_QUEUE],
+            sNPicks      = 0;
 
 /************************************************************************/
 /*>int DoInitialScaling(void)
@@ -1004,6 +1013,8 @@ int PickAtom(int mousex,
 -  30.12.26 Linux: the atom seen there (LxGLPick())   By: CLAUDE
 -  31.12.26 Modify after, as LxModifyMenus() says   By: CLAUDE
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Linux: a macro command's atom (LxQueuePicks()), without a
+            click or label   By: CLAUDE
 */
 int WaitAndFindAtom(REAL *x,
                     REAL *y,
@@ -1013,6 +1024,16 @@ int WaitAndFindAtom(REAL *x,
             mousex,
             mousey;
 
+   if(sNPicks > 0)                 /* Linux: a macro command's atom    */
+   {
+      j = sPickQueue[0];
+      memmove(sPickQueue, sPickQueue + 1,
+              (size_t)--sNPicks * sizeof(int));
+      *x = mol[j].truex;
+      *y = mol[j].truey;
+      *z = mol[j].truez;
+      return(j);
+   }
 
    OffMenu(DWindow,MenuNumProject);
    OffMenu(DWindow,MenuNumDisplay);
@@ -1051,6 +1072,29 @@ int WaitAndFindAtom(REAL *x,
    LxModifyMenus();     /* Modify: greyed with CPK, Cartoon (31.12.26) */
 
    return(j);
+}
+
+/************************************************************************/
+/*>void LxQueuePicks(int n, const int *atoms)
+   ------------------------------------------
+*//**
+
+   \param[in]     n        How many atoms (0 to 4; 0: none left)
+   \param[in]     atoms    The atoms (indices into mol[]), in order
+
+   For a macro's command (keywords.c): the next n atoms
+   WaitAndFindAtom() is to find are these, as if clicked, but not
+   labelled; then it waits for clicks again.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxQueuePicks(int n, const int *atoms)
+{
+   int i;
+
+   if(n > LX_PICK_QUEUE) n = LX_PICK_QUEUE;
+   for(i = 0; i < n; i++) sPickQueue[i] = atoms[i];
+   sNPicks = n < 0 ? 0 : n;
 }
 
 /************************************************************************/
@@ -1168,11 +1212,13 @@ int ResetDCColours(struct Screen *Scrn)
    \return                 Always 0
 
    Sets bonds to atom type `atnam' to given colour. A trailing wildcard
-   (*) may be used.
+   (*) may be used. Linux: LX_ATOMTYPE (a macro's CPK) gives each atom
+   its element's colour (LxAtomTypeColour()).
 
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed and documented
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Linux: LX_ATOMTYPE   By: CLAUDE
 */
 int SetAtomColour(char *atnam,
                   int  colour)
@@ -1203,12 +1249,14 @@ int SetAtomColour(char *atnam,
       /* Check this atom                                               */
       if(!strncmp(mol[j].atnam,atnam,star_pos))
       {
-         mol[j].atcol = colour;
+         /* Linux: LX_ATOMTYPE, each its element's colour              */
+         mol[j].atcol = (colour == LX_ATOMTYPE) ? LxAtomTypeColour(j)
+                                                : colour;
          k=0;
 
          while(mol[j].link[k] && k<MAXLINK)
          {
-            mol[j].colour[k]=colour;
+            mol[j].colour[k]=mol[j].atcol;
             k++;
          }
       }
@@ -1218,7 +1266,8 @@ int SetAtomColour(char *atnam,
       {
          if(!strncmp(mol[j+offset].atnam,atnam,star_pos))
          {
-            mol[j].colour[k]=colour;
+            mol[j].colour[k] = (colour == LX_ATOMTYPE)     /* Linux    */
+                               ? LxAtomTypeColour(j+offset) : colour;
          }
          k++;
       }
@@ -1235,11 +1284,13 @@ int SetAtomColour(char *atnam,
    \param[in]     colour   The colour
    \return                 Always 0
 
-   Sets residue type `resnam' to a specified colour
+   Sets residue type `resnam' to a specified colour. Linux:
+   LX_ATOMTYPE (a macro's CPK) gives each atom its element's colour.
 
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed and documented
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Linux: LX_ATOMTYPE   By: CLAUDE
 */
 int SetResColour(char *resnam,
                  int  colour)
@@ -1255,12 +1306,14 @@ int SetResColour(char *resnam,
    {
       if(!strncmp(mol[j].resnam,resnam,3))
       {
-         mol[j].atcol = colour;
+         /* Linux: LX_ATOMTYPE, each its element's colour              */
+         mol[j].atcol = (colour == LX_ATOMTYPE) ? LxAtomTypeColour(j)
+                                                : colour;
          k=0;
 
          while(mol[j].link[k] && k<MAXLINK)
          {
-            mol[j].colour[k]=colour;
+            mol[j].colour[k]=mol[j].atcol;
             k++;
          }
       }

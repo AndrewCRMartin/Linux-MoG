@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       colzone.c
 
-   \version    V1.0.2
+   \version    V1.0.3
    \date       31.12.26
    \brief      Render > Set Colours' Zone
 
@@ -65,6 +65,8 @@
                       By: CLAUDE
 -  V1.0.2    31.12.26 Chains' case kept; a residue with no chain only in
                       no chain, not every chain   By: CLAUDE
+-  V1.0.3    31.12.26 LxChainColour() takes LX_ATOMTYPE (CPK)
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -241,9 +243,11 @@ void LxChainName(const char *chain, char *name, int size)
 
    Colour every atom of chain (as given, less spaces), and its bonds, as
    SetZoneColour() colours a zone's: the number of atoms coloured.
-   (mog.def's and colour files' CHAIN: keywords.c)
+   (mog.def's and colour files' CHAIN: keywords.c) LX_ATOMTYPE (CPK)
+   gives each atom its element's colour.
 
 -  31.12.26 Original   By: CLAUDE
+-  31.12.26 LX_ATOMTYPE   By: CLAUDE
 */
 int LxChainColour(char *chain, int colour)
 {
@@ -253,9 +257,10 @@ int LxChainColour(char *chain, int colour)
    for(j=0; j<NAtom; j++)
    {
       if(strcmp(mol[j].chain, name)) continue;
-      mol[j].atcol = colour;
+      mol[j].atcol = (colour == LX_ATOMTYPE) ? LxAtomTypeColour(j)
+                                             : colour;
       for(k=0; k<MAXLINK && mol[j].link[k]; k++)
-         mol[j].colour[k] = colour;
+         mol[j].colour[k] = mol[j].atcol;
       n++;
    }
    return(n);

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.5.1
+   \version    V0.6.0
    \date       31.12.26
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
@@ -75,6 +75,7 @@
 -  V0.5.0    29.12.26 Escape stops a macro   By: CLAUDE
 -  V0.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V0.6.0    31.12.26 LxRunMacro(): RUN   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -97,6 +98,7 @@
 #define LX_MACRO_MENU  5            /* m1 to m5: the menu's macros     */
 #define LX_MACRO_LIST  220          /* Setup's list's height (pixels)  */
 #define LX_MACRO_DEF   "default"    /* the link for Ctrl+M             */
+#define LX_MACRO_DEPTH 8            /* macros run within macros (RUN)  */
 
 /* Macros > Setup's requester, its macros and its buttons              */
 typedef struct
@@ -980,4 +982,31 @@ void LxMacrosMenu(void)
    LxMenuPathAdd("Macros", NULL, "Run", macroRun, NULL);
    rebuildMenu();
    LxShortcut("m", runDefault);
+}
+
+/************************************************************************/
+/*>int LxRunMacro(const char *file)
+   --------------------------------
+*//**
+
+   \param[in]     file     A macro file (its name ends .def, .mog,
+                           .mogli, .col or .lua)
+   \return                 FALSE if it was not run: macros run within
+                           macros LX_MACRO_DEPTH deep already (a macro
+                           running itself)
+
+   A macro's RUN (commands.c), as Macros > Run runs it
+   (runMacroFile()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxRunMacro(const char *file)
+{
+   static int depth = 0;
+
+   if(depth >= LX_MACRO_DEPTH) return(FALSE);
+   depth++;
+   runMacroFile(file, file);
+   depth--;
+   return(TRUE);
 }

@@ -290,6 +290,23 @@ panel's and status bar's colour).
     greyed as the slab then is. (main.c's LxKeyRotate() ...
     LxKeyAnimate(); slab.c's LxKeySlab(); LxFrameWait():
     src/gtk/mog_gtk.c; ctest mog_gtk.)
+      The menus' items and requesters have commands too (31.12.26;
+    src/mogli/commands.c; docs/macros.md lists them): OPENMOG, OPENPDB,
+    ADDFRAGMENT, EXPORTPDB, RUN, QUIT, PLOT format file and the plot's
+    settings, LABELS, CENTRE, SETVIEW, DISTANCE, ANGLE and TORSION (Lua's
+    functions return the value), SETTORSION, MOVEGROUP, BOND, UNBOND,
+    CHANGELABEL, DISPLAYAS, COLOURBY, SELECT, HYDROGENS, WATERS, the
+    Style and Colours rows (CHAINSTYLE ... STYLE, with And), SURFACE,
+    PROBE and the like. An atom is residue:name (L24:CA). Each is done
+    by its item's code: refused while the item is greyed out
+    (LxMenuPathEnabled()), its file given to the file chooser
+    (LxCommandFile()), "Are you sure?" answered yes (LxCommandYes()),
+    its atoms taken as clicks (LxQueuePicks(), rou2a.c). A colour of
+    ATOM, TYPE, ZONE, CHAIN or STYLE may be CPK, each atom its
+    element's colour (LX_ATOMTYPE), as the requesters' CPK colouring.
+    A keyword in full is that keyword, though it begins another
+    (AMBIENT was an "Error in command file", as AMBIENTLIGHT begins
+    with it; src/routines/parse.c). (ctest mog_gtk.)
     (src/mogli/macros.c; LxMenuBarAdd(), LxShortcut(),
     LxDialogCheckList(), LxDialogAction(): src/gtk/mog_gtk.c; ctest
     mog_gtk. A script ticks a row with "check ROW 1", double-clicks it

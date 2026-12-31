@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       luamacro.c
 
-   \version    V1.3.1
+   \version    V1.4.0
    \date       31.12.26
    \brief      Lua macros: the keywords of .def files as Lua functions
 
@@ -79,6 +79,8 @@
 -  V1.3.0    29.12.26 A keyword with no parameters, given none: on
 -  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.4.0    31.12.26 A command's value returned (DISTANCE and the like)
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -92,6 +94,7 @@
 
 #include "includes.h"
 #include "mog.h"
+#include "keywords.h"
 
 /************************************************************************/
 /* Defines and macros
@@ -189,7 +192,8 @@ static int getOnOff(lua_State *lua, const char *name, int given)
 
    \param[in,out] lua      The macro's Lua; the keyword's number is the
                            function's upvalue
-   \return                 0: no results
+   \return                 0: no results; 1, the value, for a command
+                           that gives one (DISTANCE)
 
    A keyword's Lua function: its arguments checked against keywords[]
    and put in floatparam[] or strparam[], as parse() does (or true or
@@ -199,6 +203,7 @@ static int getOnOff(lua_State *lua, const char *name, int given)
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 true or false; a keyword's error a Lua error   By: CLAUDE
 -  29.12.26 Escape meanwhile stops the macro   By: CLAUDE
+-  31.12.26 A command's value returned (LxKeywordResult())   By: CLAUDE
 */
 static int callKeyword(lua_State *lua)
 {
@@ -210,6 +215,7 @@ static int callKeyword(lua_State *lua)
    const char *text;
    size_t      length;
    char        name[LX_LUA_NAME];
+   double      value;
 
    lowerName(word->name, name, LX_LUA_NAME);
    if(word->nparam == 0)
@@ -234,6 +240,11 @@ static int callKeyword(lua_State *lua)
    if(!LxRunKeyword(key, on, FALSE, FALSE))
       return(keywordFailed(lua, name));
    stopHook(lua, NULL);                 /* Escape meanwhile: stop      */
+   if(LxKeywordResult(&value))          /* DISTANCE's distance ...     */
+   {
+      lua_pushnumber(lua, (lua_Number)value);
+      return(1);
+   }
    return(0);
 }
 

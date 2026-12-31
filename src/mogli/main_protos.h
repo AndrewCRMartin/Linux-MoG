@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main_protos.h
 
-   \version    V1.0.1
+   \version    V1.0.2
    \date       31.12.26
    \brief      Prototypes for functions defined in main.c
 
@@ -48,6 +48,7 @@
 -  V1.0.0    09.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.0.2    31.12.26 strparam[] MAXSTRPARAM long   By: CLAUDE
 
 *************************************************************************/
 
@@ -184,7 +185,7 @@ extern KeyWd keywords[NCOMM];   /* Linux: keywords.c's (mog.h's
                                    NCOMM)
                                 */
 
-extern char * strparam[5];
+extern char * strparam[MAXSTRPARAM]; /* Linux: mog.h's (31.12.26)      */
 
 extern REAL floatparam[10];
 

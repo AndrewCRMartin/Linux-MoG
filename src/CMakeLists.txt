@@ -323,6 +323,7 @@ add_executable(mogli
     ${MOG_SRC_DIR}/rou3.c
     ${MOG_SRC_DIR}/FileIO.c
     ${MOG_SRC_DIR}/keywords.c
+    ${MOG_SRC_DIR}/commands.c
     ${MOG_SRC_DIR}/atomsel.c
     ${MOG_SRC_DIR}/pdfplot.c
     ${MOG_SRC_DIR}/atomlabel.c

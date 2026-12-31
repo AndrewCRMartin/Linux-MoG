@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       parse.c
 
-   \version    V1.5.1
+   \version    V1.5.2
    \date       31.12.26
    \brief      A keyword command parser.
 
@@ -80,6 +80,8 @@
                       function headers.
 -  V1.5.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.5.2    31.12.26 A keyword in full is that keyword, not ambiguous
+                      with a longer one   By: CLAUDE
 
 *************************************************************************/
 
@@ -198,13 +200,16 @@ void StringToUpper(char *string1,
    \param[out]    strparam   Array of pointers to returned strings
    \return                   Index of found command or error flag
 
-   Parses a command line: its keyword (any unambiguous abbreviation),
-   then its parameters, numbers into floatparam and strings into
-   strparam, as many as the keyword has.
+   Parses a command line: its keyword (any unambiguous abbreviation,
+   or a keyword in full, though it begins another: AMBIENT, not
+   AMBIENTLIGHT), then its parameters, numbers into floatparam and
+   strings into strparam, as many as the keyword has.
 
 -  11.07.90 Original    By: ACRM
 -  22.04.93 Tidied comments, etc. Corrected NULL to 0.
 -  31.12.26 Header to CLAUDE.md   By: CLAUDE
+-  31.12.26 A keyword in full is that keyword, not ambiguous with a
+            longer one it begins   By: CLAUDE
 */
 int parse(char  *comline,
           int   nkeys,
@@ -213,7 +218,7 @@ int parse(char  *comline,
           char  **strparam)
 {
    char *command;
-   int  i,n,found,nletters,nlett;
+   int  i,n,found,nletters,nlett,exact;
 
    command = KillLeadSpaces(comline);
    TERMINATE(command);
@@ -225,7 +230,22 @@ int parse(char  *comline,
       (command[0]=='\0'))
       return(PARSE_COMMENT);
 
-   for(i=0;i<nkeys;i++)
+   /* Linux: a keyword in full is it, whatever else it begins
+      (31.12.26 By: CLAUDE)
+   */
+   for(i=0;i<nkeys && !found;i++)
+   {
+      if(match(command,(keywords[i]).name,&nletters)==1 &&
+         (!(keywords[i]).name[nletters] ||
+          (keywords[i]).name[nletters] == ' '))
+      {
+         found = i+1;
+         nlett = nletters;
+      }
+   }
+   exact = found;
+
+   for(i=0;i<nkeys && !exact;i++)
    {
       /* match() returns 1 if first string finishes first or exact match
                          2 if second string finishes first

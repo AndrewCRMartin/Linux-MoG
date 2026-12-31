@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V2.0.1
+   \version    V2.1.0
    \date       31.12.26
    \brief      Render > Style and Colours: a style, atom selection
                and colour for chains, zones, residue types and atom
@@ -104,6 +104,8 @@
                       By: CLAUDE
 -  V2.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V2.1.0    31.12.26 LxStyleCommand(), LxStyleReset(): the Style and
+                      Colours commands   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1070,4 +1072,86 @@ void LxSetStyle(void)
       LxAtomsFree(saved);
    }
    RefreshDisplay(0);
+}
+
+/************************************************************************/
+/*>const char *LxStyleCommand(const char *const text[4], int combine,
+                              const LXSTYLECMD *cmd)
+   -----------------------------------------------------------------
+*//**
+
+   \param[in]     text     The rows' text, as typed in the requester
+                           (Chain, Zone, Type, Atom; NULL or "" for an
+                           empty row): lists too ("N,CA,C")
+   \param[in]     combine  FALSE: Or; TRUE: And
+   \param[in]     cmd      The Style, Atoms and colour given the atoms
+                           (for Or, each row filled in; for And, those
+                           in every one)
+   \return                 NULL if done; else what is wrong (nothing
+                           done)
+
+   A macro's CHAINSTYLE, ZONESTYLE, TYPESTYLE, ATOMSTYLE and STYLE
+   (commands.c): Style and Colours' Apply (applyStyles()), the
+   requester's own rows and Or or And as they were after it.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+const char *LxStyleCommand(const char *const text[4], int combine,
+                           const LXSTYLECMD *cmd)
+{
+   static char  error[LX_STYLE_BUFF + 64];
+   char         keepText[LX_STYLE_ROWS][LX_STYLE_BUFF],
+                items[LX_STYLE_ITEMS][LX_STYLE_BUFF];
+   LXSTYLESPEC  keepRows[LX_STYLE_ROWS];
+   const char  *wrong;
+   int          keepCombine = sCombine, row, n, i;
+
+   memcpy(keepText, sText, sizeof(keepText));
+   memcpy(keepRows, sRows, sizeof(keepRows));
+   for(row = 0; row < LX_STYLE_ROWS; row++)
+   {
+      snprintf(sText[row], LX_STYLE_BUFF, "%s",
+               text[row] ? text[row] : "");
+      sRows[row].style  = cmd->style;
+      sRows[row].sel    = (row == LX_ROW_ATOM) ? 0 : cmd->sel;
+      sRows[row].colour = cmd->colour;
+      sRows[row].set    = cmd->set;
+      sRows[row].cpk    = cmd->cpk;
+   }
+   n = splitList(sText[LX_ROW_ZONE], items);
+   for(i = 0, wrong = NULL; i < n && !wrong; i++)
+   {
+      if((wrong = zoneError(items[i])) != NULL)
+      {
+         snprintf(error, sizeof(error), "zone %.60s %s", items[i],
+                  wrong);
+         wrong = error;
+      }
+   }
+   if(!wrong)
+   {
+      sCombine = combine ? LX_COMBINE_AND : LX_COMBINE_OR;
+      applyStyles();
+   }
+   memcpy(sText, keepText, sizeof(keepText));
+   memcpy(sRows, keepRows, sizeof(keepRows));
+   sCombine = keepCombine;
+   if(!wrong) RefreshDisplay(TRUE);
+   return(wrong);
+}
+
+/************************************************************************/
+/*>void LxStyleReset(void)
+   -----------------------
+*//**
+
+   A macro's RESETSTYLES (commands.c): Style and Colours' Reset, every
+   atom Display As's style, shown, and in the drawing colour.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxStyleReset(void)
+{
+   resetStyles();
+   RefreshDisplay(TRUE);
 }

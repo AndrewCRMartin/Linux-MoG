@@ -910,7 +910,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 65 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 125 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -959,7 +959,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 65" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 125" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -973,7 +973,7 @@ for e in 'args.lua:1: mog.atom: 2 arguments expected, 1 given' \
          'late.lua:3: mog.depthcue: true or false expected' \
          'off.lua:1: mog.preview: it cannot be off' \
          'axis.lua:1: mog.rotate: the axis must be X, Y or Z' \
-         'colour.lua:1: mog.zone: a colour is #RRGGBB' \
+         'colour.lua:1: mog.zone: a colour is #RRGGBB or CPK' \
          'ham.lua:1: mog.command: not a command'; do
    grep -qxF "$e -> OK" lua.out || fail "Lua: no error \"$e\""
 done
@@ -982,6 +982,101 @@ grep -q '^num.lua:1: bad argument #1 to .rotstep. (number expected' \
    fail "Lua: rotstep's number, or late.lua went on"
 [ "$(grep -c '^MESSAGE: Error in Lua macro:$' lua.out)" = 8 ] ||
    fail "Lua: errors"
+
+# The menus' and requesters' commands (commands.c; 31.12.26), on
+# crambin. Lua's DISTANCE, ANGLE and TORSION return the measurement
+# (in the results too); SETTORSION turns a torsion to the angle given.
+# A command file of the rest: no error; Atom Selection, Surface, the
+# view's, and the files written (plots, exports) as their items do
+# them; a command refused while its item is greyed out (Display As in
+# Move Group mode); a keyword in full though it begins another (LABEL,
+# AMBIENT), an abbreviation of two still an error (LAB, in each of the
+# 9 runs); RUN, a macro running itself refused 8 deep
+cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" cmd.pdb
+cat > cm1.lua << 'EOF'
+print(string.format("LUA: %.3f %.3f %.3f", mog.distance("1:CA", "2:CA"),
+      mog.angle("1:CA", "2:CA", "3:CA"),
+      mog.torsion("1:N", "1:CA", "1:C", "2:N")))
+mog.settorsion("1:N", "1:CA", "1:C", "2:N", -60)
+print(string.format("LUA: %.3f", mog.torsion("1:N", "1:CA", "1:C",
+      "2:N")))
+EOF
+cat > cm2.mogli << 'EOF'
+LABELS ALL
+LABEL 1:CA
+UNLABEL 1:CA
+LABELS OFF
+CENTRE 10:CA
+RECENTRE
+ORIENTATE
+SETVIEW 1 0 0 0 1 0 0 0 1
+DISPLAYAS BALLSTICK
+COLOURBY CHAIN
+ZONESTYLE 1-10 CARTOON ALL
+TYPESTYLE CYS CPK UNCHANGED
+ATOMSTYLE CA BALLSTICK
+STYLE - 1-20 - CA CPK UNCHANGED CPK
+RESETSTYLES
+SELECT CA
+SELECT ALL
+NOHYDROGENS
+HYDROGENS
+PROBE 1.2
+TRANSPARENCY 30
+SURFACECOLOUR ATOMS
+SURFACE VDW
+SURFACE NONE
+PAPER A4 LANDSCAPE
+MARGIN 10
+PNGSIZE 400 300
+PLOT PDF cm.pdf
+PLOT PNG cm.png
+PLOT HPGL cm.hpgl
+EXPORTPDB cmo.pdb
+BOND 1:CA 3:CA
+UNBOND 1:CA 3:CA
+AMBIENT 0.2 0.2 0.2
+MOVEGROUP 5:CA
+DISPLAYAS CPK
+ENDGROUP
+EOF
+printf 'LAB 3\nRUN cm3.mogli\n' > cm3.mogli
+printf '%s\n' 'file cmd.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file cm1.lua' 'menu Macros/Run' 'file cm2.mogli' 'menu Macros/Run' \
+   'file cm3.mogli' 'menu Macros/Run' 'quit 0' > cm.txt
+prun cm.txt > cm.out || fail "Commands run"
+[ "$(grep '^LUA: ' cm.out | tr '\n' '|')" = \
+  "LUA: 3.794 123.871 147.660|LUA: -60.000|" ] ||
+   fail "Commands: Lua's measurements $(grep '^LUA: ' cm.out)"
+grep -q '^RESULT: .*THR 1-CA / THR 2-CA Distance: 3.794' cm.out ||
+   fail "Commands: DISTANCE not in the results"
+[ "$(grep '^SELECTION: ' cm.out | sed 's/,.*//' | tr '\n' '|')" = \
+  "SELECTION: All atoms|SELECTION: CA atoms|SELECTION: All atoms|" ] ||
+   fail "Commands: SELECT $(grep '^SELECTION: ' cm.out)"
+grep -q '^SURFACE: van der Waals, probe 1.20, 327 atoms' cm.out ||
+   fail "Commands: SURFACE, PROBE"
+grep -q '^RECENTRE: ' cm.out && grep -q '^ORIENTATE: ' cm.out ||
+   fail "Commands: RECENTRE, ORIENTATE"
+for f in 'Write PDF File -> cm.pdf' 'Write PNG Picture -> cm.png' \
+         'Write HPGL File -> cm.hpgl' 'Write PDB File -> cmo.pdb'; do
+   grep -qxF "FILE: $f" cm.out || fail "Commands: no $f"
+done
+[ "$(head -c 4 cm.pdf)" = '%PDF' ] && [ -s cm.hpgl ] &&
+   grep -q '^ATOM ' cmo.pdb || fail "Commands: the files written"
+python3 -I -c 'import struct,sys
+d = open("cm.png", "rb").read(24)
+sys.exit(struct.unpack(">II", d[16:24]) != (400, 300))' ||
+   fail "Commands: PNGSIZE 400 300"
+grep -q 'MESSAGE: This is a very long bond!' cm.out ||
+   fail "Commands: BOND's question not answered"
+[ "$(grep -c '^MESSAGE: Error in command file -> OK$' cm.out)" = 9 ] &&
+   grep -qF 'cannot be done now (greyed out): Render/Display As/CPK' \
+      cm.out ||
+   fail "Commands: errors $(grep '^MESSAGE: Error' -A1 cm.out)"
+grep -qF 'macros run within macros too deep: cm3.mogli' cm.out ||
+   fail "Commands: RUN itself not stopped"
+rm -f cmd.pdb cm1.lua cm2.mogli cm3.mogli cm.txt cm.out cm.pdf cm.png \
+   cm.hpgl cmo.pdb
 
 # ROTATE (axis, degrees), TRANSLATE (axis, Angstroms) and ZOOM (percent)
 # at once, from a file; ANIMROTATE, ANIMTRANSLATE (axis, the same) and
@@ -1292,6 +1387,38 @@ for col in c.col d.col; do
    [ "$r" = "1.5 " ] || fail "colour file $(cat $col): $r, not chain l's"
 done
 rm -f zonec.mog c.col d.col
+# CPK for a colour (31.12.26): ZONE, ATOM, TYPE, STYLE and CHAIN colour
+# atoms by element, as Colour By > Atom Type does: N, CA, O and SG
+# (ALA L24, GLY L25, SER L26, CYS L27) made magenta, then each CPK by
+# another command, or all by CHAIN
+{  echo 'VERSION 2.0'; echo '    4'
+   echo '   0.000  15.000   0.000   0.000   0.000   0.000'
+   at=0
+   for r in 'N ALA 24' 'CA GLY 25' 'O SER 26' 'SG CYS 27'; do
+      set -- $r
+      awk -v x="$at" -v a="$1" -v n="$2" -v r="$3" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", x * 1.5, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", a, n, r, " ", "L" }'
+      at=$((at + 1))
+   done; } > cpkc.mog
+printf 'CHAIN L #FF00FF\nZONE L24 L24 CPK\nATOM CA CPK\nTYPE SER CPK\nSTYLE - L27 - - UNCHANGED UNCHANGED CPK\n' > e.mogli
+printf 'CHAIN L #FF00FF\nCHAIN L CPK\n' > f.mogli
+cpkcols() {
+   rm -f fakecpk/got.cpk
+   printf 'file cpkc.mog\nmenu File/Open/MoG File\nwait\n%bmenu Space Fill/Run CPK\nquit 0\n' "$1" > zone.txt
+   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+   awk 'NF >= 10 { printf "%s,%s,%s ", $4, $5, $6 }' fakecpk/got.cpk
+}
+want=$(cpkcols 'menu Render/Colour By/Atom Type\n')
+[ "$(echo "$want" | tr ' ' '\n' | sort -u | grep -c .)" -ge 3 ] ||
+   fail "Atom Type colours: $want"
+for m in e.mogli f.mogli; do
+   r=$(cpkcols "file $m\nmenu Macros/Run\n")
+   [ "$r" = "$want" ] && ! grep -q '^MESSAGE: Error' zone.out ||
+      fail "CPK colours by $m: $r, not $want"
+done
+rm -f cpkc.mog e.mogli f.mogli
 # Style and Colours' buttons: Reset (dialog 10), Apply (was Do It!),
 # Cancel, OK (Apply, then close). Reset makes every atom green (the
 # drawing colour), after a zone made red

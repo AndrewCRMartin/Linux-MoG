@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.4.0
+   \version    V1.5.0
    \date       31.12.26
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
@@ -100,6 +100,8 @@
 -  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.4.0    31.12.26 LxSurfaceShown()   By: CLAUDE
+-  V1.5.0    31.12.26 LxSurfaceGet(), LxSurfaceSet(): the surface
+                      commands   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1861,4 +1863,57 @@ void LxSurface(void)
    if(ret != LX_OK && applied)             /* Cancel: as it was before */
       applySurface(oldType, oldProbe, oldClear, oldAll, oldBy,
                    oldColour);
+}
+
+/************************************************************************/
+/*>void LxSurfaceGet(LXSURFSET *set)
+   ---------------------------------
+*//**
+
+   \param[out]    set      Render > Surface's settings, as they are
+
+   For a macro's commands (commands.c): what LxSurfaceSet() is to
+   change.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxSurfaceGet(LXSURFSET *set)
+{
+   set->type   = sType;
+   set->probe  = sProbe;
+   set->clear  = sTransparency;
+   set->all    = sAllAtoms;
+   set->byAtom = sByAtom;
+   set->colour = sColour;
+}
+
+/************************************************************************/
+/*>const char *LxSurfaceSet(const LXSURFSET *set)
+   ----------------------------------------------
+*//**
+
+   \param[in]     set      Render > Surface's settings: the surface
+                           (LX_SURFACE_NONE ...), probe radius (A),
+                           transparency (%), All atoms, Colour by the
+                           atoms and Colour
+   \return                 NULL if done; else what is wrong (nothing
+                           changed)
+
+   A macro's SURFACE, PROBE, TRANSPARENCY, SURFACECOLOUR and
+   SURFACEALL (commands.c): the requester's Apply (applySurface()),
+   its probe radius and transparency checked as it checks them.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+const char *LxSurfaceSet(const LXSURFSET *set)
+{
+   if(set->type < LX_SURF_NONE || set->type >= LX_SURF_NTYPE)
+      return("not a surface");
+   if(set->probe < LX_SURF_PROBE_MIN || set->probe > LX_SURF_PROBE_MAX)
+      return("the probe radius must be from 0.1 to 10 A");
+   if(set->clear < 0 || set->clear > 100)
+      return("the transparency must be from 0 to 100%");
+   applySurface(set->type, set->probe, set->clear, set->all,
+                set->byAtom, set->colour);
+   return(NULL);
 }

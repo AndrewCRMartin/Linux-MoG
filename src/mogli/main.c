@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.5.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      Main definitions and control loop
 
@@ -55,6 +55,8 @@
                       By: CLAUDE
 -  V1.5.0    31.12.26 Render > Read Colour File removed (Macros > Run
                       reads colour files)   By: CLAUDE
+-  V1.6.0    31.12.26 LxMeasureAtoms(): DISTANCE, ANGLE and TORSION's
+                      measurement   By: CLAUDE
 
 *************************************************************************/
 
@@ -190,7 +192,7 @@ static void LxAddConvertMenus(void);
 static void hideFileItems(void);
 static void LxMeasPrompt(void);
 static void LxMeasSet(int n);
-static int measResult(int n, REAL value);
+static int measResult(int n, const int *atoms, REAL value);
 static void LxMeasPick(int mousex, int mousey);
 static void measCancel(void);
 static void measExclusive(void *item);
@@ -347,11 +349,12 @@ static void LxMeasSet(int n)      /* n atoms: 2, 3 or 4; 0 for none    */
 }
 
 /************************************************************************/
-/*>static int measResult(int n, REAL value)
-   ----------------------------------------
+/*>static int measResult(int n, const int *atoms, REAL value)
+   ----------------------------------------------------------
 *//**
 
-   \param[in]     n        Atoms measured (LxMeasAtom[]): 2, 3 or 4
+   \param[in]     n        Atoms measured: 2, 3 or 4
+   \param[in]     atoms    They (indices into mol[])
    \param[in]     value    The distance (A) or angle (degrees)
    \return                 TRUE if it went to the results window,
                            FALSE if to the status bar
@@ -360,8 +363,9 @@ static void LxMeasSet(int n)      /* n atoms: 2, 3 or 4; 0 for none    */
    labels and the value, "PRO L15-C / LEU H178-C Distance: 38.423Å".
 
 -  29.12.26 Original (from LxMeasPick()'s requester)   By: CLAUDE
+-  31.12.26 The atoms given (a macro's too)   By: CLAUDE
 */
-static int measResult(int n, REAL value)
+static int measResult(int n, const int *atoms, REAL value)
 {
    char text[LX_RESULT_LEN], label[SMALLBUFF];
    int  k;
@@ -369,7 +373,7 @@ static int measResult(int n, REAL value)
    text[0] = '\0';
    for(k = 0; k < n; k++)
    {
-      LxResultLabel(LxMeasAtom[k], label, sizeof(label));
+      LxResultLabel(atoms[k], label, sizeof(label));
       snprintf(text + strlen(text), sizeof(text) - strlen(text),
                "%s%s", k ? " / " : "", label);
    }
@@ -392,11 +396,10 @@ static int measResult(int n, REAL value)
    shown in the results, and the next measurement starts.
 
 -  27.12.26 Original   By: CLAUDE
+-  31.12.26 Measured by LxMeasureAtoms()   By: CLAUDE
 */
 static void LxMeasPick(int mousex, int mousey)
 {
-   REAL value;
-   ENTRY *a[4];
    int  j, k;
 
    /* the atom clicked, as PickAtom(): the one seen (30.12.26)         */
@@ -409,34 +412,62 @@ static void LxMeasPick(int mousex, int mousey)
    LxMeasAtom[LxMeasN++] = j;
    if(LxMeasN == LxMeasure)
    {
-      for(k=0; k<LxMeasure; k++) a[k] = &mol[LxMeasAtom[k]];
-      if(LxMeasure == 2)
-      {
-         value =
-            sqrt((a[0]->truex-a[1]->truex)*(a[0]->truex-a[1]->truex) +
-                 (a[0]->truey-a[1]->truey)*(a[0]->truey-a[1]->truey) +
-                 (a[0]->truez-a[1]->truez)*(a[0]->truez-a[1]->truez));
-      }
-      else if(LxMeasure == 3)
-      {
-         value = angle(a[0]->truex,a[0]->truey,a[0]->truez,
-                       a[1]->truex,a[1]->truey,a[1]->truez,
-                       a[2]->truex,a[2]->truey,a[2]->truez);
-         value = simpleangle(value) * 180.0 / PI;
-      }
-      else
-      {
-         value = phi(a[0]->truex,a[0]->truey,a[0]->truez,
-                     a[1]->truex,a[1]->truey,a[1]->truez,
-                     a[2]->truex,a[2]->truey,a[2]->truez,
-                     a[3]->truex,a[3]->truey,a[3]->truez) * 180.0 / PI;
-      }
       LxMeasN = 0;
       lx_pointer(LxMeasure);              /* (its status overwritten)  */
-      if(!measResult(LxMeasure, value))   /* in the status bar: the    */
+      if(!measResult(LxMeasure, LxMeasAtom,  /* in the status bar: the */
+                     LxMeasureAtoms(LxMeasure, LxMeasAtom, FALSE)))
          return;                          /* prompt after next click   */
    }
    LxMeasPrompt();
+}
+
+/************************************************************************/
+/*>double LxMeasureAtoms(int n, const int *atoms, int report)
+   ----------------------------------------------------------
+*//**
+
+   \param[in]     n        2: a distance; 3: an angle; 4: a torsion
+   \param[in]     atoms    The atoms (indices into mol[]), in order
+   \param[in]     report   TRUE: shown in the results, as Calculate's
+                           are (measResult())
+   \return                 The distance (A) or angle (degrees)
+
+   Calculate > Distance, Angle and Torsion's measurement
+   (LxMeasPick()), and a macro's DISTANCE, ANGLE and TORSION
+   (commands.c), of the atoms' true coordinates.
+
+-  31.12.26 Original (from LxMeasPick())   By: CLAUDE
+*/
+double LxMeasureAtoms(int n, const int *atoms, int report)
+{
+   ENTRY *a[4];
+   REAL   value;
+   int    k;
+
+   for(k = 0; k < n && k < 4; k++) a[k] = &mol[atoms[k]];
+   if(n == 2)
+   {
+      value =
+         sqrt((a[0]->truex-a[1]->truex)*(a[0]->truex-a[1]->truex) +
+              (a[0]->truey-a[1]->truey)*(a[0]->truey-a[1]->truey) +
+              (a[0]->truez-a[1]->truez)*(a[0]->truez-a[1]->truez));
+   }
+   else if(n == 3)
+   {
+      value = angle(a[0]->truex,a[0]->truey,a[0]->truez,
+                    a[1]->truex,a[1]->truey,a[1]->truez,
+                    a[2]->truex,a[2]->truey,a[2]->truez);
+      value = simpleangle(value) * 180.0 / PI;
+   }
+   else
+   {
+      value = phi(a[0]->truex,a[0]->truey,a[0]->truez,
+                  a[1]->truex,a[1]->truey,a[1]->truez,
+                  a[2]->truex,a[2]->truey,a[2]->truez,
+                  a[3]->truex,a[3]->truey,a[3]->truez) * 180.0 / PI;
+   }
+   if(report) measResult(n, atoms, value);
+   return(value);
 }
 
 /************************************************************************/

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -66,6 +66,8 @@
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.1.0    31.12.26 LxRenderPixels()   By: CLAUDE
+-  V1.2.0    31.12.26 LxCommandFile(), LxCommandYes(),
+                      LxMenuPathEnabled()   By: CLAUDE
 
 *************************************************************************/
 
@@ -224,6 +226,11 @@ void             LxOnEscape(void (*fn)(void));
 /* A right click in the display (31.12.26)                             */
 void             LxOnRightClick(void (*fn)(int x, int y));
 int              LxScripted(void);          /* under a test's script   */
+/* A macro command's file, for the next file chooser (NULL: none), and
+   its questions answered OK (31.12.26)
+*/
+void             LxCommandFile(const char *file);
+void             LxCommandYes(int on);
 /* A macro running (macros.c): from LxMacroStart() to LxMacroEnd()
    (TRUE if stopped), Escape stops it: LxMacroStopped() TRUE, once it
    has been pressed (29.12.26 By: CLAUDE)
@@ -631,6 +638,10 @@ void            *LxMenuPathAdd(const char *path, const char *before,
 void             LxMenuPathRemove(const char *path);
 /* The item at path greyed out (on FALSE) or not (29.12.26)            */
 void             LxMenuPathSensitive(const char *path, int on);
+/* TRUE if the item at path, and each menu above it, can be chosen
+   (31.12.26)
+*/
+int              LxMenuPathEnabled(const char *path);
 /* A GTK-only menu in the menu bar, before the menu labelled before
    (NULL: at the end), for LxMenuPathAdd() to fill (28.12.26)
 */

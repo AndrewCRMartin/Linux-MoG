@@ -10,11 +10,20 @@ MoGLi reads commands, one to a line, from:
 A line is a keyword and its parameters, separated by spaces. A line
 starting with `!` is a comment. A keyword may be shortened, as long as
 what is left matches only one keyword (`DEPTH` for `DEPTHCUE`, but
-not `ROT`, which could be `ROTSTEP` or `ROTATE`). Case does not matter.
+not `ROT`, which could be `ROTSTEP` or `ROTATE`). A keyword given in
+full is that keyword, though it begins another (`LABEL`, not
+`LABELS`; `AMBIENT`, not `AMBIENTLIGHT`). Case does not matter. A
+parameter with spaces in it is put in quotes (`"File name.pdb"`).
 
 Colours are `#RRGGBB` (`#FF0000` is red). An axis is `X`, `Y` or `Z`
 (in either case). `+` on an axis is the way the panel's `+` button for
 it goes.
+
+A residue is its chain, number and insertion code: `24`, `L24`,
+`L24A`, `1.24A` (a chain that is a digit is followed by a point). A
+chain's case matters (`L` and `l` are two chains), and a residue
+given with no chain is one with no chain. An atom is its residue and
+its name: `L24:CA`, `24:N`, `1.24A:CB` (the name in either case).
 
 ## Macros
 
@@ -102,12 +111,16 @@ to none.
 
 ### Colours
 
+The colour of `ATOM`, `TYPE`, `ZONE` and `CHAIN` (and of `STYLE`,
+below) may be `CPK`: each atom its element's colour, as Render >
+Colour By > Atom Type gives it (the requesters' CPK colouring).
+
 | Command | Lua | |
 |---|---|---|
 | `ATOM name colour` | `mog.atom("CA", "#FF0000")` | Colour atoms by name |
 | `TYPE residue colour` | `mog.type("ALA", "#00FF00")` | Colour residues by name |
-| `ZONE first last colour` | `mog.zone("L24", "L34", "#0000FF")` | Colour a range of residues (`24`, `L24`, `1.24A`: residue, chain and insertion code) |
-| `CHAIN chain colour` | `mog.chain("H", "#FFFF00")` | Colour a chain |
+| `ZONE first last colour` | `mog.zone("L24", "L34", "#0000FF")` | Colour a range of residues (`24`, `L24`, `1.24A`: residue, chain and insertion code), both in one chain |
+| `CHAIN chain colour` | `mog.chain("H", "CPK")` | Colour a chain |
 | `COLOUR colour` | `mog.colour("#00FF00")` | The drawing colour (new atoms and bonds) |
 | `BACKCOLOUR colour` | `mog.backcolour("#000000")` | The background |
 | `LABELPEN colour` | `mog.labelpen("#FFFFFF")` | The labels' colour |
@@ -122,8 +135,19 @@ to none.
 
 ### Plots (File > Plot)
 
+The requester's settings hold for the next plot, the requester's or
+`PLOT`'s; they may be given at start-up too.
+
 | Command | Lua | |
 |---|---|---|
+| `PLOT format file` | `mog.plot("pdf", "view.pdf")` | Plot the display, as File > Plot's Plot: `PNG`, `PDF`, `PSCOLOUR` (PostScript), `PSBW` (black and white PostScript) or `HPGL` |
+| `PAPER name orientation` | `mog.paper("A4", "landscape")` | The paper: `A3`, `A4`, `A5`, `B4`, `B5`, `Letter`, `Legal` or `Tabloid`, `PORTRAIT` or `LANDSCAPE` |
+| `PAPERSIZE width height` | `mog.papersize(200, 150)` | A paper of this size (mm) |
+| `MARGIN mm` | `mog.margin(10)` | The paper's margins |
+| `PLOTFIT` / `NOPLOTFIT` | `mog.plotfit(true)` / `(false)` | The plot fitted to the paper, or the display's size |
+| `ATOMOUTLINES` / `NOATOMOUTLINES` | `mog.atomoutlines(true)` / `(false)` | Black outlines round the atoms |
+| `PLOTBACKGROUND` / `NOPLOTBACKGROUND` | `mog.plotbackground(true)` / `(false)` | The background colour in the plot, or none (white) |
+| `PNGSIZE width height` | `mog.pngsize(1600, 1200)` | A PNG's pixels (1 to 10000 each way; `0 0`: the display's) |
 | `SIZE width height` | `mog.size(6, 4)` | The plot's size in inches, as given (not fitted to the paper) |
 | `OFFSET x y` | `mog.offset(1, 1)` | The plot's offset (inches) |
 | `EPSF` | `mog.epsf(true)` | Encapsulated PostScript on (or off) |
@@ -143,6 +167,81 @@ CPK is to be replaced, and these commands with it.
 | `AMBIENT r g b` | `mog.ambient(0.2, 0.2, 0.2)` | CPK's ambient light (0 to 1 each) |
 | `YOFFSET n` | `mog.yoffset(0)` | CPK's picture's offset |
 | `DISPOSE` / `NODISPOSE` | `mog.dispose(true)` / `(false)` | Delete CPK's data file when it is done, or keep it |
+
+### The menus' items
+
+These do what a menu item, or its requester, does, and are refused
+where the item is greyed out (the File and Render menus in Move
+Group or Torsion mode, for example) and at start-up. Where the item
+asks for a file, the command's file is taken; where it asks "Are you
+sure?", the answer is yes; where it waits for atoms to be clicked,
+the command's atoms are taken. A wrong word, atom or number is an
+error, and the item is not done.
+
+| Command | Lua | |
+|---|---|---|
+| `OPENMOG file` | `mog.openmog("x.mog")` | File > Open > MoG File |
+| `OPENPDB file` / `OPENCSSR file` | `mog.openpdb("1yqv.pdb")` | File > Open > PDB File, CSSR File |
+| `ADDFRAGMENT file` | `mog.addfragment("x.mog")` | Modify > Add Fragment |
+| `EXPORTPDB file` / `EXPORTCSSR file` | `mog.exportpdb("out.pdb")` | File > Export As > PDB File, CSSR File (an old file written over) |
+| `RUN file` | `mog.run("colours.col")` | Macros > Run: a macro (commands or Lua) run, then this one goes on; 8 deep at most |
+| `QUIT` | `mog.quit()` | File > Quit, at once |
+| `LABELS ALL\|RESIDUES\|OFF` | `mog.labels("all")` | Display > Labels > All Atoms, All residues, Off |
+| `LABEL atom` / `UNLABEL atom` | `mog.label("L24:CA")` | An atom's label on or off, as clicking it in Labels mode |
+| `CENTRE atom` | `mog.centre("L24:CA")` | Display > Centre on atom |
+| `RECENTRE` / `ORIENTATE` | `mog.recentre()` | Display > Recentre, Orientate |
+| `SETVIEW nine numbers` | `mog.setview(1,0,0, 0,1,0, 0,0,1)` | Display > Set View: the rotation matrix, row by row |
+| `RESULTSWINDOW` / `NORESULTSWINDOW` | `mog.resultswindow(true)` | Display > Window > Results open, or closed |
+| `SEQUENCEWINDOW` / `NOSEQUENCEWINDOW` | `mog.sequencewindow(true)` | Display > Window > Sequence open, or closed |
+| `DISTANCE atom atom` | `d = mog.distance("L24:CA", "L25:CA")` | Calculate > Distance (shown in the results; Lua's function returns it) |
+| `ANGLE atom atom atom` | `a = mog.angle("1:CA", "2:CA", "3:CA")` | Calculate > Angle (degrees) |
+| `TORSION atom atom atom atom` | `t = mog.torsion("1:N", "1:CA", "1:C", "2:N")` | Calculate > Torsion (degrees) |
+| `SHOWVIEW` | `mog.showview()` | Calculate > View: the rotation matrix |
+| `SETTORSION a b c d degrees` | `mog.settorsion("1:N", "1:CA", "1:C", "2:N", -60)` | Modify > Torsion: the atoms beyond `c` turned about `b`-`c` until the torsion `a`-`b`-`c`-`d` is so many degrees (Lua's function returns it) |
+| `MOVEGROUP atom` | `mog.movegroup("1:CA")` | Modify > Move Group: the atom's group moved by `ROTATE`, `TRANSLATE` and the like until `ENDGROUP` |
+| `ENDGROUP` | `mog.endgroup()` | Move Group (or Torsion) mode ended |
+| `BOND atom atom` / `UNBOND atom atom` | `mog.bond("1:CA", "3:CA")` | Modify > Make Bond, Break Bond |
+| `KILLUNLINKED` | `mog.killunlinked()` | Modify > Kill Unlinked |
+| `CHANGELABEL atom name residue number chain` | `mog.changelabel("1:CA", "CX", "GLY", 99, "a")` | Modify > Change Label: the atom's name, residue name, number and chain (`-`: none) |
+| `DISPLAYAS style` | `mog.displayas("cartoon")` | Render > Display As: `WIREFRAME`, `BALLSTICK`, `CPK`, `CARTOON` or `WORMS` |
+| `COLOURBY what` | `mog.colourby("atomtype")` | Render > Colour By: `CHAIN`, `RESIDUE`, `ATOMTYPE` or `SEQUENCE` |
+| `SELECT atoms` | `mog.select("ca")` | Render > Atom Selection: `ALL`, `CA`, `NCAC` or `NCACO` |
+| `HYDROGENS` / `NOHYDROGENS` | `mog.hydrogens(false)` | Render > Atom Selection > Hydrogens shown, or hidden |
+| `WATERS` / `NOWATERS` | `mog.waters(false)` | Render > Waters shown, or hidden |
+
+### Style and Colours (Render)
+
+A style is `UNCHANGED`, `WIREFRAME`, `BALLSTICK`, `CPK`, `CARTOON` or
+`WORMS` (`CARTOON` and `WORMS` for chains and zones alone). The atoms
+shown are `UNCHANGED`, `ALL`, `NOWATERS`, `NOHYDROGENS`, `CABACKBONE`,
+`NCAC` or `NCACO`. Each row is as the requester's, its text a list
+too (`L24-L30,L40`); each command is Apply.
+
+| Command | Lua | |
+|---|---|---|
+| `CHAINSTYLE chains style atoms` | `mog.chainstyle("H", "cartoon", "all")` | The Chain row |
+| `ZONESTYLE zones style atoms` | `mog.zonestyle("L24-L30", "ballstick", "all")` | The Zone row |
+| `TYPESTYLE types style atoms` | `mog.typestyle("CYS", "cpk", "unchanged")` | The Type row |
+| `ATOMSTYLE atoms style` | `mog.atomstyle("CA", "ballstick")` | The Atom row |
+| `STYLE chain zone type atom style atoms colour` | `mog.style("H", "H30-H40", "-", "-", "cpk", "unchanged", "CPK")` | Every row given (`-` for an empty one) with And: the atoms in all of them given the style, atoms and colour (`#RRGGBB`, `CPK` or `-`, unchanged) |
+| `RESETSTYLES` | `mog.resetstyles()` | Reset |
+
+### Surface (Render)
+
+Each changes one of Render > Surface's settings, then applies them.
+
+| Command | Lua | |
+|---|---|---|
+| `SURFACE type` | `mog.surface("connolly")` | `NONE`, `VDW`, `ACCESSIBLE` or `CONNOLLY` |
+| `PROBE radius` | `mog.probe(1.4)` | The probe's radius (Angstroms, 0.1 to 10) |
+| `TRANSPARENCY percent` | `mog.transparency(30)` | 0 to 100 |
+| `SURFACECOLOUR colour` | `mog.surfacecolour("ATOMS")` | `#RRGGBB`, or `ATOMS`: coloured by the atoms |
+| `SURFACEALL` / `NOSURFACEALL` | `mog.surfaceall(true)` | All atoms, or the atoms shown |
+
+Not done by a command: File > Print (`PLOT PDF` gives the same page),
+File > Preferences' and Macros > Setup's requesters (their settings
+are commands, or files), File > About, Display > Minimise Window, and
+Space Fill (CPK), which is to be replaced.
 
 The Amiga's `PEN`, `LINK`, `3DLOOK`, `HAM`, `EHB` and `NOLACE` are no
 more: they are errors.
@@ -172,6 +271,9 @@ mog.zoom(20)
   (Lua strings) or numbers (as their text): `mog.rotate("y", 30)`.
 - `mog.command(line)` runs a line as it would be in a command file:
   `mog.command("ZONE A10 A20 #00FF00")`.
+- `mog.distance()`, `mog.angle()`, `mog.torsion()` and
+  `mog.settorsion()` return the measurement (a number); the others
+  return nothing.
 - Lua's standard libraries are there too: `print()` writes to the
   terminal MoGLi was started from.
 
@@ -196,9 +298,11 @@ is not an error.
 
 The commands are in `src/mogli/keywords.c`: `makeKeywords()` makes
 them for the parser, `parse()`, with `MAKEKEY()`, as the Amiga's
-`UserSource.c` did, and `sActions[]` says what each does. To add one:
+`UserSource.c` did, and `sActions[]` says what each does. The menus'
+items' commands are done in `src/mogli/commands.c`. To add one:
 
-1. Give it a `KW_` number (in the `enum`), and a `MAKEKEY()` line in
+1. Give it a `KW_` number (in the `enum` in `src/mogli/keywords.h`),
+   and a `MAKEKEY()` line in
    `makeKeywords()`: its name (one Lua can use: letters, and not
    starting with a digit), whether it takes strings (`STRING`) or
    numbers (`NUMBER`), and how many.
@@ -208,7 +312,8 @@ them for the parser, `parse()`, with `MAKEKEY()`, as the Amiga's
    `do...()` function that does it; and do it in that function (or a
    new one).
 3. Change `NCOMM` in `src/mogli/mog.h` (MoGLi stops at start-up if
-   `NCOMM` is not the table's size).
+   `NCOMM` is not the table's size), and `MAXSTRPARAM` if it takes
+   more strings than any other (8 now).
 4. Add it to this file.
 
 Its Lua function is made from the table: nothing more is needed for

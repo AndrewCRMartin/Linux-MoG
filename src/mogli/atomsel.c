@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       atomsel.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      MoGLi's atom selections, Render > Atom Selection
 
@@ -73,6 +73,8 @@
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall; conventional #includes
                       By: CLAUDE
+-  V1.1.0    31.12.26 LxSelectAtoms(), LxShowAtoms(): SELECT, HYDROGENS
+                      and WATERS   By: CLAUDE
 
 *************************************************************************/
 
@@ -1019,4 +1021,47 @@ int lx_sel_menu(void *item)
    }
    MenuState();
    return(TRUE);
+}
+
+/************************************************************************/
+/*>void LxSelectAtoms(int s)
+   -------------------------
+*//**
+
+   \param[in]     s        Render > Atom Selection's item: 0 All atoms,
+                           1 CA atoms, 2 N, CA, C atoms, 3 N, CA, C, O
+                           atoms
+
+   A macro's SELECT (commands.c), as choosing the item: ticked, and
+   that version of the molecule shown (lx_sel_menu()). The command has
+   checked that the item can be chosen.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxSelectAtoms(int s)
+{
+   if(s < 0 || s >= NSEL) return;
+   lx_sel_menu((void *)&SelSub[s]);
+}
+
+/************************************************************************/
+/*>void LxShowAtoms(int waters, int on)
+   ------------------------------------
+*//**
+
+   \param[in]     waters   TRUE: Render > Waters; FALSE: Render > Atom
+                           Selection > Hydrogens
+   \param[in]     on       Shown (ticked) or hidden
+
+   A macro's HYDROGENS, NOHYDROGENS, WATERS and NOWATERS (commands.c),
+   as ticking or unticking the item (lx_sel_menu()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxShowAtoms(int waters, int on)
+{
+   struct MenuItem *item = waters ? &WItem : &HItem;
+
+   lx_check(item, on);
+   lx_sel_menu((void *)item);
 }

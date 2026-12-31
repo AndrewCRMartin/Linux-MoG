@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.8.1
+   \version    V1.9.0
    \date       31.12.26
    \brief      The keywords of mog.def, colour and macro files
 
@@ -85,6 +85,10 @@
 -  V1.8.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -std=c11 -pedantic -Wall; conventional
                       #includes   By: CLAUDE
+-  V1.9.0    31.12.26 Menus' and requesters' commands (keywords.h,
+                      commands.c); CPK as a colour; a command's value
+                      (LxCommandResult(), LxKeywordResult())
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -100,31 +104,12 @@
 #include "mog.h"
 #include "menudefs.h"
 #include "myio.h"
+#include "keywords.h"
 
 /************************************************************************/
 /* Defines and macros
 */
-/* The keywords' numbers: their places in keywords[] and sActions[]    */
-enum
-{
-   KW_SIZE, KW_OFFSET, KW_EPSF, KW_OUTLINE, KW_NOOUTLINE, KW_CONVERT,
-   KW_ASPECT, KW_DISPLAY, KW_SHOWCOORDS, KW_DEPTHCUE, KW_NODEPTHCUE,
-   KW_ROTSTEP, KW_TRANSSTEP, KW_MAGSTEP, KW_LABELSIZE, KW_LABELFONT,
-   KW_ATOM, KW_TYPE, KW_ZONE, KW_CHAIN, KW_LABELPEN, KW_BACKCOLOUR,
-   KW_COLOUR, KW_PREVIEW, KW_SHADE, KW_RAYTRACE, KW_SHINY, KW_MATT,
-   KW_CPKSIZE, KW_BACKGROUND, KW_AMBIENT, KW_YOFFSET, KW_DISPOSE,
-   KW_NODISPOSE, KW_RENUMBER, KW_NORENUMBER, KW_MAXBOND, KW_DIMMING,
-   KW_DIMSTYLE, KW_BALLRADIUS, KW_STICKRADIUS, KW_ANIMSPEED, KW_ROTATE,
-   KW_TRANSLATE, KW_ZOOM, KW_ANIMROTATE, KW_ANIMTRANSLATE, KW_ANIMZOOM,
-   KW_SLAB, KW_ANIMSLAB, KW_RESETVIEW, KW_SHININESS, KW_AMBIENTLIGHT,
-   KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_HIDELABELS,
-   KW_NOHIDELABELS, KW_HELIXRADIUS, KW_STRANDWIDTH, KW_STRANDTHICK,
-   KW_COILRADIUS, KW_LOWERCOIL, KW_NOLOWERCOIL, KW_SLEEP, KW_COUNT
-};
-
-#define KW_ON_ONLY  (-1)            /* no off: an error                */
 #define LX_SLEEP_MIN 0.1            /* SLEEP's shortest (seconds)      */
-#define KW_ON_OFF   (-2)            /* its function takes on           */
 
 /* What a keyword does (its name and parameters are keywords[]'s, from
    SetupParser()'s MAKEKEY()s): how it is done off, and the function
@@ -229,10 +214,73 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_COILRADIUS]    = { KW_ON_ONLY,    doCartoon    },
    [KW_LOWERCOIL]     = { KW_NOLOWERCOIL, doCartoon   },
    [KW_NOLOWERCOIL]   = { KW_LOWERCOIL,  doCartoon    },
-   [KW_SLEEP]         = { KW_ON_ONLY,    doSleep      }
+   [KW_SLEEP]         = { KW_ON_ONLY,    doSleep      },
+   /* The menus' and requesters' (commands.c; 31.12.26)                */
+   [KW_OPENMOG]       = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_OPENPDB]       = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_OPENCSSR]      = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_ADDFRAGMENT]   = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_EXPORTPDB]     = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_EXPORTCSSR]    = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_RUN]           = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_QUIT]          = { KW_ON_ONLY,    LxCmdFile    },
+   [KW_PLOT]          = { KW_ON_ONLY,    LxCmdPlot    },
+   [KW_PAPER]         = { KW_ON_ONLY,    LxCmdPlot    },
+   [KW_PAPERSIZE]     = { KW_ON_ONLY,    LxCmdPlot    },
+   [KW_MARGIN]        = { KW_ON_ONLY,    LxCmdPlot    },
+   [KW_PLOTFIT]       = { KW_NOPLOTFIT,  LxCmdPlot    },
+   [KW_NOPLOTFIT]     = { KW_PLOTFIT,    LxCmdPlot    },
+   [KW_ATOMOUTLINES]  = { KW_NOATOMOUTLINES, LxCmdPlot },
+   [KW_NOATOMOUTLINES] = { KW_ATOMOUTLINES, LxCmdPlot },
+   [KW_PLOTBACKGROUND] = { KW_NOPLOTBACKGROUND, LxCmdPlot },
+   [KW_NOPLOTBACKGROUND] = { KW_PLOTBACKGROUND, LxCmdPlot },
+   [KW_PNGSIZE]       = { KW_ON_ONLY,    LxCmdPlot    },
+   [KW_LABELS]        = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_LABEL]         = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_UNLABEL]       = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_CENTRE]        = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_RECENTRE]      = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_ORIENTATE]     = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_SETVIEW]       = { KW_ON_ONLY,    LxCmdDisplay },
+   [KW_RESULTSWINDOW] = { KW_NORESULTSWINDOW, LxCmdDisplay },
+   [KW_NORESULTSWINDOW] = { KW_RESULTSWINDOW, LxCmdDisplay },
+   [KW_SEQUENCEWINDOW] = { KW_NOSEQUENCEWINDOW, LxCmdDisplay },
+   [KW_NOSEQUENCEWINDOW] = { KW_SEQUENCEWINDOW, LxCmdDisplay },
+   [KW_DISTANCE]      = { KW_ON_ONLY,    LxCmdCalculate },
+   [KW_ANGLE]         = { KW_ON_ONLY,    LxCmdCalculate },
+   [KW_TORSION]       = { KW_ON_ONLY,    LxCmdCalculate },
+   [KW_SHOWVIEW]      = { KW_ON_ONLY,    LxCmdCalculate },
+   [KW_SETTORSION]    = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_MOVEGROUP]     = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_ENDGROUP]      = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_BOND]          = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_UNBOND]        = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_KILLUNLINKED]  = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_CHANGELABEL]   = { KW_ON_ONLY,    LxCmdModify  },
+   [KW_DISPLAYAS]     = { KW_ON_ONLY,    LxCmdRender  },
+   [KW_COLOURBY]      = { KW_ON_ONLY,    LxCmdRender  },
+   [KW_CHAINSTYLE]    = { KW_ON_ONLY,    LxCmdStyle   },
+   [KW_ZONESTYLE]     = { KW_ON_ONLY,    LxCmdStyle   },
+   [KW_TYPESTYLE]     = { KW_ON_ONLY,    LxCmdStyle   },
+   [KW_ATOMSTYLE]     = { KW_ON_ONLY,    LxCmdStyle   },
+   [KW_STYLE]         = { KW_ON_ONLY,    LxCmdStyle   },
+   [KW_RESETSTYLES]   = { KW_ON_ONLY,    LxCmdStyle   },
+   [KW_SELECT]        = { KW_ON_ONLY,    LxCmdRender  },
+   [KW_HYDROGENS]     = { KW_NOHYDROGENS, LxCmdRender },
+   [KW_NOHYDROGENS]   = { KW_HYDROGENS,  LxCmdRender  },
+   [KW_WATERS]        = { KW_NOWATERS,   LxCmdRender  },
+   [KW_NOWATERS]      = { KW_WATERS,     LxCmdRender  },
+   [KW_SURFACE]       = { KW_ON_ONLY,    LxCmdSurface },
+   [KW_PROBE]         = { KW_ON_ONLY,    LxCmdSurface },
+   [KW_TRANSPARENCY]  = { KW_ON_ONLY,    LxCmdSurface },
+   [KW_SURFACECOLOUR] = { KW_ON_ONLY,    LxCmdSurface },
+   [KW_SURFACEALL]    = { KW_NOSURFACEALL, LxCmdSurface },
+   [KW_NOSURFACEALL]  = { KW_SURFACEALL, LxCmdSurface }
 };
 
 static const char *sError = NULL;   /* the last command's error        */
+static double      sResult = 0.0; /* its value (LxCommandResult())     */
+static int         sHasResult = FALSE;
 
 /************************************************************************/
 /*>static int keywordError(const char *detail)
@@ -251,6 +299,58 @@ static int keywordError(const char *detail)
 {
    sError = detail ? detail : "";
    return(FALSE);
+}
+
+/************************************************************************/
+/*>int LxCommandError(const char *detail)
+   --------------------------------------
+*//**
+
+   \param[in]     detail   What is wrong (or NULL), kept until the next
+                           command: a string that lasts (static)
+   \return                 FALSE, for a command's function to return
+
+   keywordError(), for commands.c's commands.
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxCommandError(const char *detail)
+{
+   return(keywordError(detail));
+}
+
+/************************************************************************/
+/*>void LxCommandResult(double value)
+   ----------------------------------
+*//**
+
+   \param[in]     value    The command's value (DISTANCE's distance)
+
+   Kept for Lua, whose function for the command returns it
+   (LxKeywordResult()).
+
+-  31.12.26 Original   By: CLAUDE
+*/
+void LxCommandResult(double value)
+{
+   sResult    = value;
+   sHasResult = TRUE;
+}
+
+/************************************************************************/
+/*>int LxKeywordResult(double *value)
+   ----------------------------------
+*//**
+
+   \param[out]    value    The last command's value, if it gave one
+   \return                 TRUE if it did (LxCommandResult())
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int LxKeywordResult(double *value)
+{
+   if(sHasResult) *value = sResult;
+   return(sHasResult);
 }
 
 /************************************************************************/
@@ -580,10 +680,13 @@ static int doLabels(int key, int on, int setup)
    \return                 FALSE if the colour (#RRGGBB) or ZONE's
                            residues are not right
 
-   Colours: the last parameter a colour, #RRGGBB; ZONE's residues are
-   residue specifications (24, L24, 1.24A: colzone.c).
+   Colours: the last parameter a colour, #RRGGBB (or, for ATOM, TYPE,
+   ZONE and CHAIN, CPK: each atom its element's, as Style and Colours'
+   CPK colours); ZONE's residues are residue specifications (24, L24,
+   1.24A: colzone.c).
 
 -  28.12.26 Original (from Interpret())   By: CLAUDE
+-  31.12.26 CPK   By: CLAUDE
 */
 static int doColour(int key, int on, int setup)
 {
@@ -593,8 +696,11 @@ static int doColour(int key, int on, int setup)
                key == KW_CHAIN) ? 1 : 0;
 
    (void)on;
-   if(!LxParseColour(strparam[last], &colour))
-      return(keywordError("a colour is #RRGGBB"));
+   if(last > 0 && !g_ascii_strcasecmp(strparam[last], "CPK"))
+      colour = LX_ATOMTYPE;
+   else if(!LxParseColour(strparam[last], &colour))
+      return(keywordError(last > 0 ? "a colour is #RRGGBB or CPK"
+                                   : "a colour is #RRGGBB"));
    switch(key)
    {
    case KW_ATOM:  SetAtomColour(strparam[0], colour);           break;
@@ -934,6 +1040,8 @@ int SetupParser(void)
 -  29.12.26 SLAB and ANIMSLAB
 -  29.12.26 RESETVIEW
 -  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
+-  31.12.26 The menus' and requesters' commands (commands.c)
+            By: CLAUDE
 */
 static void makeKeywords(void)
 {
@@ -1008,6 +1116,67 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_LOWERCOIL],     "LOWERCOIL",      NUMBER,0);
    MAKEKEY(keywords[KW_NOLOWERCOIL],   "NOLOWERCOIL",    NUMBER,0);
    MAKEKEY(keywords[KW_SLEEP],         "SLEEP",          NUMBER,1);
+   /* The menus' and requesters' (commands.c; 31.12.26)                */
+   MAKEKEY(keywords[KW_OPENMOG],       "OPENMOG",        STRING,1);
+   MAKEKEY(keywords[KW_OPENPDB],       "OPENPDB",        STRING,1);
+   MAKEKEY(keywords[KW_OPENCSSR],      "OPENCSSR",       STRING,1);
+   MAKEKEY(keywords[KW_ADDFRAGMENT],   "ADDFRAGMENT",    STRING,1);
+   MAKEKEY(keywords[KW_EXPORTPDB],     "EXPORTPDB",      STRING,1);
+   MAKEKEY(keywords[KW_EXPORTCSSR],    "EXPORTCSSR",     STRING,1);
+   MAKEKEY(keywords[KW_RUN],           "RUN",            STRING,1);
+   MAKEKEY(keywords[KW_QUIT],          "QUIT",           NUMBER,0);
+   MAKEKEY(keywords[KW_PLOT],          "PLOT",           STRING,2);
+   MAKEKEY(keywords[KW_PAPER],         "PAPER",          STRING,2);
+   MAKEKEY(keywords[KW_PAPERSIZE],     "PAPERSIZE",      NUMBER,2);
+   MAKEKEY(keywords[KW_MARGIN],        "MARGIN",         NUMBER,1);
+   MAKEKEY(keywords[KW_PLOTFIT],       "PLOTFIT",        NUMBER,0);
+   MAKEKEY(keywords[KW_NOPLOTFIT],     "NOPLOTFIT",      NUMBER,0);
+   MAKEKEY(keywords[KW_ATOMOUTLINES],  "ATOMOUTLINES",   NUMBER,0);
+   MAKEKEY(keywords[KW_NOATOMOUTLINES], "NOATOMOUTLINES", NUMBER,0);
+   MAKEKEY(keywords[KW_PLOTBACKGROUND], "PLOTBACKGROUND", NUMBER,0);
+   MAKEKEY(keywords[KW_NOPLOTBACKGROUND], "NOPLOTBACKGROUND",NUMBER,0);
+   MAKEKEY(keywords[KW_PNGSIZE],       "PNGSIZE",        NUMBER,2);
+   MAKEKEY(keywords[KW_LABELS],        "LABELS",         STRING,1);
+   MAKEKEY(keywords[KW_LABEL],         "LABEL",          STRING,1);
+   MAKEKEY(keywords[KW_UNLABEL],       "UNLABEL",        STRING,1);
+   MAKEKEY(keywords[KW_CENTRE],        "CENTRE",         STRING,1);
+   MAKEKEY(keywords[KW_RECENTRE],      "RECENTRE",       NUMBER,0);
+   MAKEKEY(keywords[KW_ORIENTATE],     "ORIENTATE",      NUMBER,0);
+   MAKEKEY(keywords[KW_SETVIEW],       "SETVIEW",        NUMBER,9);
+   MAKEKEY(keywords[KW_RESULTSWINDOW], "RESULTSWINDOW",  NUMBER,0);
+   MAKEKEY(keywords[KW_NORESULTSWINDOW], "NORESULTSWINDOW",NUMBER,0);
+   MAKEKEY(keywords[KW_SEQUENCEWINDOW], "SEQUENCEWINDOW", NUMBER,0);
+   MAKEKEY(keywords[KW_NOSEQUENCEWINDOW], "NOSEQUENCEWINDOW",NUMBER,0);
+   MAKEKEY(keywords[KW_DISTANCE],      "DISTANCE",       STRING,2);
+   MAKEKEY(keywords[KW_ANGLE],         "ANGLE",          STRING,3);
+   MAKEKEY(keywords[KW_TORSION],       "TORSION",        STRING,4);
+   MAKEKEY(keywords[KW_SHOWVIEW],      "SHOWVIEW",       NUMBER,0);
+   MAKEKEY(keywords[KW_SETTORSION],    "SETTORSION",     STRING,5);
+   MAKEKEY(keywords[KW_MOVEGROUP],     "MOVEGROUP",      STRING,1);
+   MAKEKEY(keywords[KW_ENDGROUP],      "ENDGROUP",       NUMBER,0);
+   MAKEKEY(keywords[KW_BOND],          "BOND",           STRING,2);
+   MAKEKEY(keywords[KW_UNBOND],        "UNBOND",         STRING,2);
+   MAKEKEY(keywords[KW_KILLUNLINKED],  "KILLUNLINKED",   NUMBER,0);
+   MAKEKEY(keywords[KW_CHANGELABEL],   "CHANGELABEL",    STRING,5);
+   MAKEKEY(keywords[KW_DISPLAYAS],     "DISPLAYAS",      STRING,1);
+   MAKEKEY(keywords[KW_COLOURBY],      "COLOURBY",       STRING,1);
+   MAKEKEY(keywords[KW_CHAINSTYLE],    "CHAINSTYLE",     STRING,3);
+   MAKEKEY(keywords[KW_ZONESTYLE],     "ZONESTYLE",      STRING,3);
+   MAKEKEY(keywords[KW_TYPESTYLE],     "TYPESTYLE",      STRING,3);
+   MAKEKEY(keywords[KW_ATOMSTYLE],     "ATOMSTYLE",      STRING,2);
+   MAKEKEY(keywords[KW_STYLE],         "STYLE",          STRING,7);
+   MAKEKEY(keywords[KW_RESETSTYLES],   "RESETSTYLES",    NUMBER,0);
+   MAKEKEY(keywords[KW_SELECT],        "SELECT",         STRING,1);
+   MAKEKEY(keywords[KW_HYDROGENS],     "HYDROGENS",      NUMBER,0);
+   MAKEKEY(keywords[KW_NOHYDROGENS],   "NOHYDROGENS",    NUMBER,0);
+   MAKEKEY(keywords[KW_WATERS],        "WATERS",         NUMBER,0);
+   MAKEKEY(keywords[KW_NOWATERS],      "NOWATERS",       NUMBER,0);
+   MAKEKEY(keywords[KW_SURFACE],       "SURFACE",        STRING,1);
+   MAKEKEY(keywords[KW_PROBE],         "PROBE",          NUMBER,1);
+   MAKEKEY(keywords[KW_TRANSPARENCY],  "TRANSPARENCY",   NUMBER,1);
+   MAKEKEY(keywords[KW_SURFACECOLOUR], "SURFACECOLOUR",  STRING,1);
+   MAKEKEY(keywords[KW_SURFACEALL],    "SURFACEALL",     NUMBER,0);
+   MAKEKEY(keywords[KW_NOSURFACEALL],  "NOSURFACEALL",   NUMBER,0);
 }
 
 /************************************************************************/
@@ -1030,12 +1199,15 @@ static void makeKeywords(void)
    Does one command.
 
 -  28.12.26 Original (from UserSource.c's Interpret())   By: CLAUDE
+-  31.12.26 The last command's value cleared (LxKeywordResult())
+            By: CLAUDE
 */
 int LxRunKeyword(int key, int on, int setup, int tell)
 {
    int done = TRUE;
 
-   sError = NULL;
+   sError     = NULL;
+   sHasResult = FALSE;
    if(key == PARSE_COMMENT) return(TRUE);
    if(key < 0 || key >= KW_COUNT)
    {
