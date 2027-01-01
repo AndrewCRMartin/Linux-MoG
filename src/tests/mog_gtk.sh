@@ -531,19 +531,19 @@ prun menus.txt | grep '^MENU: File/' |
    grep 'MoG File\|User\|Convert\|Defaults' &&
    fail "File: a hidden item shown"
 # Ctrl+O: Open Coordinates > PDB File; Ctrl+R: Style and Colours;
-# Ctrl+X: Centre on atom (its prompt); Ctrl+C: nothing (01.01.27)
+# Ctrl+C: Centre on atom (its prompt); Ctrl+X: nothing (01.01.27)
 cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" ks.pdb
-printf 'file ks.pdb\nkey <Control>o\nwait\nfile ks.mog\nkey <Control>s\ndialog cancel\nkey <Control>r\nkey <Control>x\nstatus\nquit 0\n' > ks.txt
+printf 'file ks.pdb\nkey <Control>o\nwait\nfile ks.mog\nkey <Control>s\ndialog cancel\nkey <Control>r\nkey <Control>c\nstatus\nquit 0\n' > ks.txt
 ks=$(prun ks.txt)
 echo "$ks" | grep -q '^FILE: Read PDB File -> ks.pdb' && [ ! -e ks.mog ] ||
    fail "Ctrl+O opens a PDB file, Ctrl+S does nothing: $ks"
 echo "$ks" | grep -qx 'DIALOG: Style and Colours -> Cancel' ||
    fail "Ctrl+R: no Style and Colours"
 echo "$ks" | grep -qx 'STATUS: Click on an atom (Escape cancels)' ||
-   fail "Ctrl+X: no Centre on atom: $(echo "$ks" | grep '^STATUS:')"
-printf 'key <Control>c\nquit 0\n' > ks.txt
+   fail "Ctrl+C: no Centre on atom: $(echo "$ks" | grep '^STATUS:')"
+printf 'key <Control>x\nquit 0\n' > ks.txt
 MOG_GTK_SCRIPT=ks.txt timeout 60 "$PROG" 2>&1 | grep -q 'no shortcut' ||
-   fail "Ctrl+C still a shortcut"
+   fail "Ctrl+X a shortcut"
 rm -f ks.txt ks.mog ks.pdb
 ms=$(hold); echo "20 frames at 10 fps: $ms ms"
 [ "$ms" -ge 1800 ] || fail "10 fps too fast"

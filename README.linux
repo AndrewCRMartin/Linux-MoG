@@ -216,7 +216,7 @@ panel's and status bar's colour).
     items are referred to by the MenuNum* defines made from them
     (MENU_ITEM()), or by their labels.
     Shortcuts (01.01.27): Ctrl+O Open Coordinates > PDB File, Ctrl+S
-    View > Save, Ctrl+P Print, Ctrl+Q Quit, Ctrl+L Labels > Off, Ctrl+X
+    View > Save, Ctrl+P Print, Ctrl+Q Quit, Ctrl+L Labels > Off, Ctrl+C
     Display > Centre on atom, Ctrl+D, Ctrl+A and Ctrl+T Calculate's
     Distance, Angle and Torsion, Ctrl+R Render > Style and Colours,
     Ctrl+M the default macro. The test script's "command LINE" runs a
