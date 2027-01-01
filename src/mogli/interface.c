@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       interface.c
 
-   \version    V1.2.2
+   \version    V1.2.3
    \date       01.01.27
    \brief      The Amiga menus, gadgets and windows
 
@@ -59,6 +59,7 @@
                       By: CLAUDE
 -  V1.2.2    01.01.27 Calculate: Coordinates first, then Distance,
                       Angle, Torsion and View   By: CLAUDE
+-  V1.2.3    01.01.27 Display > Centre on atom: Ctrl+X   By: CLAUDE
 
 *************************************************************************/
 
@@ -520,11 +521,11 @@ struct MenuItem MenuItem23 = {
    &MenuItem12,   /* next MenuItem structure                           */
    0,32,   /* XY of Item hitbox relative to TopLeft of parent hitbox   */
    171,8,   /* hit box width and height                                */
-   ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags                      */
+   ITEMTEXT+COMMSEQ+ITEMENABLED+HIGHCOMP,   /* Item flags (Linux: X)   */
    0,   /* each bit mutually-excludes a same-level Item                */
    (APTR)&IText19,   /* Item render  (IntuiText or Image or NULL)      */
    NULL,   /* Select render                                            */
-   NULL,   /* alternate command-key                                    */
+   'X',   /* alternate command-key (Linux: Centre on atom, Ctrl+X)     */
    NULL,   /* SubItem list                                             */
    MENUNULL   /* filled in by Intuition for drag selections            */
 };

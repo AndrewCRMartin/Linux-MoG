@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.8.0
+   \version    V1.9.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -74,6 +74,7 @@
 -  V1.6.0    31.12.26 lx_image_png()   By: CLAUDE
 -  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
 -  V1.8.0    01.01.27 LxMenuPathLine()   By: CLAUDE
+-  V1.9.0    01.01.27 lx_set_script_command()   By: CLAUDE
 
 *************************************************************************/
 
@@ -371,6 +372,10 @@ void             lx_gl_lighting(double ambient, double shine,
  * view coordinates
 */
 void             lx_set_view_report(void (*fn)(void));
+/* The script command "command LINE" calls fn: MoGLi runs the line as
+ * a macro's (01.01.27)
+*/
+void             lx_set_script_command(int (*fn)(const char *line));
 /* Work outside a menu, button or click (a file read at the start):
  * while on, as during those, a resize does not redraw until it ends
 */

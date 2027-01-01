@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.12.0
+   \version    V1.13.0
    \date       01.01.27
    \brief      Main definitions and control loop
 
@@ -71,6 +71,9 @@
                       By: CLAUDE
 -  V1.12.0   01.01.27 The title "MoGLi V2.0" (MOGLI_VERSION, mogli.h);
                       Display As > CPK is Spacefill   By: CLAUDE
+-  V1.13.0   01.01.27 Open Coordinates > MoG File hidden, Ctrl+O PDB
+                      File's; Ctrl+R Style and Colours; the script's
+                      command   By: CLAUDE
 
 *************************************************************************/
 
@@ -236,10 +239,11 @@ static void LxArgs(int argc, char **argv);
 -  27.12.26 Original   By: CLAUDE
 -  01.01.27 File's items found by their structures (MenuOpen, MenuSave,
             MenuSaveAs), not their labels   By: CLAUDE
+-  01.01.27 Ctrl+O is Open Coordinates > PDB File's   By: CLAUDE
 */
 static void LxAddConvertMenus(void)
 {
-   struct MenuItem *it, *sub;
+   struct MenuItem *it, *sub, *key;
    /* Render > Atom Selection (src/mogli/atomsel.c)                    */
    lx_sel_menus(&Menu1);
    /* Calculate > Distance, Angle and Torsion: ticks (see LxMeasSet)   */
@@ -252,10 +256,14 @@ static void LxAddConvertMenus(void)
             it == &MenuSaveAs ? LxSaveAsSub : NULL;
       if(sub)
       {
+         /* The item's shortcut (Open's Ctrl+O) to PDB File (MoG File
+            is hidden: hideFileItems()); Save As's to its first
+         */
          if(sub != LxSaveSub)
          {
-            sub[0].Flags   |= it->Flags & COMMSEQ;
-            sub[0].Command  = it->Command;
+            key           = sub == LxOpenSub ? &sub[1] : &sub[0];
+            key->Flags   |= it->Flags & COMMSEQ;
+            key->Command  = it->Command;
          }
          it->SubItem     = sub;
          it->Flags      &= ~COMMSEQ;
@@ -299,12 +307,15 @@ static int sMeasLabel[4];
 -  28.12.26 Paper too
 -  01.01.27 The paths LX_PATH_SAVE and LX_PATH_SAVEAS (Export
             Coordinates > Save and Save As)   By: CLAUDE
+-  01.01.27 Open Coordinates > MoG File too (OPENMOG still reads one)
+            By: CLAUDE
 */
 static void hideFileItems(void)
 {
    static const char *const path[] =
    {
-      LX_PATH_SAVE "/MoG File", LX_PATH_SAVEAS "/MoG File", "File/User",
+      LX_PATH_OPEN "/MoG File", LX_PATH_SAVE "/MoG File",
+      LX_PATH_SAVEAS "/MoG File", "File/User",
       "File/Set Convert", "File/Convert", "File/Defaults", "File/Paper"
    };
    int i;
@@ -1265,6 +1276,8 @@ USHORT Palette[] = {
 -  01.01.27 Render: Style and Colours first, Settings last   By: CLAUDE
 -  01.01.27 The title "MoGLi V2.0" (MOGLI_VERSION, mogli.h); Display As
             > CPK is Spacefill   By: CLAUDE
+-  01.01.27 Ctrl+R for Style and Colours (was Ctrl+C); the script's
+            "command"   By: CLAUDE
 */
 int OpenDisplay(void)
 {
@@ -1355,6 +1368,10 @@ int OpenDisplay(void)
    HalfScrHeight = ScrHeight/2.0;
    /* File > Preferences, before Quit (prefs.c; 28.12.26 By: CLAUDE)   */
    lx_menu_add(MENU_FILE,"Quit","Preferences",LxPreferences);
+   /* The script's "command" (tests): a line run as a macro's
+      (macros.c; 01.01.27 By: CLAUDE)
+   */
+   lx_set_script_command(LxScriptCommand);
    /* The File menu (01.01.27 By: CLAUDE): Open Coordinates (the
       Amiga's Open); View, a session (the structure with its view,
       colours and styles: session.c, 31.12.26): Load, Save (Ctrl+S, the
@@ -1475,11 +1492,11 @@ int OpenDisplay(void)
       chains, zones, residue types and atom types, first (after Display
       As until 01.01.27) (setstyle.c; Set Style 27.12.26, in Render
       28.12.26; Style and Colours 31.12.26, in place of Set Colours,
-      hidden, and with its Ctrl+C By: CLAUDE)
+      hidden, and with its Ctrl+C, Ctrl+R since 01.01.27 By: CLAUDE)
    */
    LxMenuPathRemove("Render/Set Colours");
    LxMenuPathAdd("Render","Colour By","Style and Colours",
-                 LxSetStyle,"c");
+                 LxSetStyle,"r");
    /* Render > Surface: van der Waals, solvent accessible or Connolly,
       after Display As (surface.c; 29.12.26 By: CLAUDE)
    */

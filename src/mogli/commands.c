@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       commands.c
 
-   \version    V1.2.0
+   \version    V1.3.0
    \date       01.01.27
    \brief      Macros' commands for the menus' and requesters' items
 
@@ -65,6 +65,7 @@
                       name up to 200 characters   By: CLAUDE
 -  V1.1.0    01.01.27 The File menu's paths (LX_PATH_...)   By: CLAUDE
 -  V1.2.0    01.01.27 DISPLAYAS CPK: Display As > Spacefill   By: CLAUDE
+-  V1.3.0    01.01.27 OPENMOG: MoG File hidden   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -368,7 +369,8 @@ int LxCmdFile(int key, int on, int setup)
    switch(key)
    {
    case KW_OPENMOG:
-      if(!withFile(LX_PATH_OPEN "/MoG File", setup, TRUE)) return(FALSE);
+               /* MoG File hidden (01.01.27): Open Coordinates checked */
+      if(!withFile(LX_PATH_OPEN, setup, TRUE)) return(FALSE);
       OpenFile(NULL);
       break;
    case KW_OPENPDB:

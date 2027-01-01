@@ -200,8 +200,7 @@ file cut.pdb
 menu File/Open Coordinates/PDB File
 file fromcut.pdb
 menu File/Export Coordinates/Save As/PDB File
-file farm.mog
-menu File/Open Coordinates/MoG File
+command OPENMOG farm.mog
 file mog.cssr
 menu File/Export Coordinates/Save As/CSSR File
 answer ok
@@ -228,8 +227,12 @@ for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
    rm -f arg.pdb
    run save "$BIN/mogli" "$file"
    mv arg.pdb "$file.arg.pdb" 2>/dev/null || fail "mogli $file read nothing"
-   printf 'file %s\nmenu File/Open Coordinates/%s File\nfile arg.pdb\nmenu File/Export Coordinates/Save As/PDB File\nanswer ok\nclose\n' \
-      "$file" "$type" > open.txt
+   # MoG File is hidden (01.01.27): a macro's OPENMOG
+   if [ "$type" = MoG ]; then open="command OPENMOG $file"
+   else open="file $file
+menu File/Open Coordinates/$type File"; fi
+   printf '%s\nfile arg.pdb\nmenu File/Export Coordinates/Save As/PDB File\nanswer ok\nclose\n' \
+      "$open" > open.txt
    run open "$BIN/mogli"
    cmp -s arg.pdb "$file.arg.pdb" || fail "mogli $file differs from Open"
 done
@@ -299,18 +302,15 @@ cmp -s p3.pdb p2.pdb || fail "PDB from VERSION mog2 != from VERSION 2.0"
 # MoGLi: reads both versions (and VERSION mog2), and writes CSSR (and
 # PDB) through UnConvert
 cat > mog.txt <<'EOF'
-file sf6.mog
-menu File/Open Coordinates/MoG File
+command OPENMOG sf6.mog
 file out.cssr
 menu File/Export Coordinates/Save As/CSSR File
 answer ok
-file sf6o.mog
-menu File/Open Coordinates/MoG File
+command OPENMOG sf6o.mog
 file out1.cssr
 menu File/Export Coordinates/Save As/CSSR File
 answer ok
-file old2.mog
-menu File/Open Coordinates/MoG File
+command OPENMOG old2.mog
 file out3.cssr
 menu File/Export Coordinates/Save As/CSSR File
 answer ok
@@ -403,8 +403,7 @@ menu Render/Atom Selection/All atoms
 png back.png
 menus
 menu Render/Atom Selection/CA atoms
-file mog.mog
-menu File/Open Coordinates/MoG File
+command OPENMOG mog.mog
 file conv.cssr
 menu File/Open Coordinates/CSSR File
 menus
@@ -425,7 +424,7 @@ menus=$(grep '^MENU: \(Render/Atom Selection\|Modify\)/' sel.out |
    [ "$(echo "$menus" | sed -n 12,22p | grep -c '(off)')" = 0 ] ||
    fail "Modify greyed only with fewer atoms"
 # a MoG file has them too, and keeps the choice; a CSSR file none
-grep -q '^SELECTION: CA atoms, 17 atoms' <(sed -n '/Read MOG File -> mog.mog/,$p' sel.out) ||
+grep -q '^SELECTION: CA atoms, 17 atoms' <(sed -n '/COMMAND: OPENMOG mog.mog/,$p' sel.out) ||
    fail "Atom Selection: MoG file"
 echo "$menus" | sed -n 23,33p | grep -q 'CA atoms \[ \] (off)' &&
    echo "$menus" | sed -n 23,33p | grep -q 'All atoms \[x\]$' || fail "CSSR file"

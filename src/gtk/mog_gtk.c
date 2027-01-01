@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.9.0
+   \version    V1.10.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -64,6 +64,8 @@
 -  V1.8.0    01.01.27 LxMenuPathLine()   By: CLAUDE
 -  V1.9.0    01.01.27 About: 2026-2027 Andrew C.R. Martin,
                       abYinformatics and UCL   By: CLAUDE
+-  V1.10.0   01.01.27 lx_set_script_command(); the script's command
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -195,6 +197,7 @@ static gint64           last_swap = 0;
 static int              inked[2] = {1, 1};
 static guint32          ground[2];
 static void           (*on_view_report)(void) = NULL;
+static int            (*on_command)(const char *line) = NULL;
 
 static struct Screen    dummy_screen;
 static struct Window    dummy_window[2];
@@ -573,6 +576,25 @@ void lx_set_handlers(void (*menu)(void *), void (*gadget)(void *),
 void lx_set_view_report(void (*fn)(void))
 {
    on_view_report = fn;
+}
+
+/************************************************************************/
+/*>void lx_set_script_command(int (*fn)(const char *line))
+   -------------------------------------------------------
+*//**
+
+   \param[in]     fn       Called for the script command "command";
+                           returns FALSE if the line could not be run
+
+   The script command "command LINE" (MOG_GTK_SCRIPT) calls fn: MoGLi
+   runs the line as a macro's (OPENMOG file, say: File > Open
+   Coordinates has no MoG File now).
+
+-  01.01.27 Original   By: CLAUDE
+*/
+void lx_set_script_command(int (*fn)(const char *line))
+{
+   on_command = fn;
 }
 
 /************************************************************************/
@@ -9685,6 +9707,8 @@ int lx_image_save(const char *file)
  *   rclick X Y             right-click in the display (31.12.26)
  *   resize W H             resize the window
  *   png FILE               write the display to a PNG file
+ *   command LINE           run LINE as a macro's command ("OPENMOG
+ *                          x.mog")
  *   view                   print VIEW: OpenGL, N atoms, then
  *                          VIEW: j x y z h dispx dispy for each atom,
  *                          as now shown (with OpenGL, the view so far
@@ -9991,6 +10015,7 @@ static int menuShot(char *arg)
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 menushot   By: CLAUDE
+-  01.01.27 command   By: CLAUDE
 */
 static void script_command(char *line)
 {
@@ -10120,6 +10145,14 @@ static void script_command(char *line)
    {
       if(on_view_report) on_view_report();
       fflush(stdout);
+   }
+   else if(!strcmp(cmd, "command"))
+   {
+      if(!on_command || !on_command(arg))
+      {
+         fprintf(stderr, "MoGLi script: command not run: %s\n", arg);
+         exit(2);
+      }
    }
    else if(!strcmp(cmd, "status"))
    {

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.6.2
+   \version    V0.7.0
    \date       01.01.27
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
@@ -79,6 +79,8 @@
 -  V0.6.1    31.12.26 The Macros menu before Ray Trace (was Space Fill)
                       By: CLAUDE
 -  V0.6.2    01.01.27 The Macros menu before Render   By: CLAUDE
+-  V0.7.0    01.01.27 LxScriptCommand(): the script's command
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1014,4 +1016,39 @@ int LxRunMacro(const char *file)
    runMacroFile(file, file);
    depth--;
    return(TRUE);
+}
+
+/************************************************************************/
+/*>int LxScriptCommand(const char *line)
+   -------------------------------------
+*//**
+
+   \param[in]     line     A macro's command ("OPENMOG x.mog")
+   \return                 FALSE if it could not be run (no temporary
+                           file)
+
+   The test script's "command" (lx_set_script_command()): the line run
+   as a macro of that line alone (a temporary .mogli file, removed
+   after), as Macros > Run would run it.
+
+-  01.01.27 Original   By: CLAUDE
+*/
+int LxScriptCommand(const char *line)
+{
+   gchar  *file = NULL;
+   GError *error = NULL;
+   int     fd, ok;
+
+   if((fd = g_file_open_tmp("mogli-command-XXXXXX.mogli", &file,
+                            &error)) < 0)
+   {
+      g_clear_error(&error);
+      return(FALSE);
+   }
+   close(fd);
+   printf("COMMAND: %s\n", line);
+   ok = g_file_set_contents(file, line, -1, NULL) && LxRunMacro(file);
+   g_remove(file);
+   g_free(file);
+   return(ok);
 }

@@ -321,6 +321,7 @@ const char *const *LxLabelStyles(void);
 void LxReadPreferences(void);
 void LxMacrosMenu(void);  /* the Macros menu (macros.c)                */
 int  LxRunMacro(const char *file); /* a macro's RUN (31.12.26)         */
+int  LxScriptCommand(const char *line); /* a script's line (01.01.27)  */
 int  LxRunLua(const char *file);  /* a Lua macro (luamacro.c)          */
 /* ROTATE, TRANSLATE, ZOOM and the ANIM ones (keywords.c; main.c)      */
 void LxKeyRotate(int axis, double degrees);

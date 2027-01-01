@@ -215,6 +215,12 @@ panel's and status bar's colour).
     MENU_RENDER 5), the NextMenu chain in interface.c in the same order;
     items are referred to by the MenuNum* defines made from them
     (MENU_ITEM()), or by their labels.
+    Shortcuts (01.01.27): Ctrl+O Open Coordinates > PDB File, Ctrl+S
+    View > Save, Ctrl+P Print, Ctrl+Q Quit, Ctrl+L Labels > Off, Ctrl+X
+    Display > Centre on atom, Ctrl+D, Ctrl+A and Ctrl+T Calculate's
+    Distance, Angle and Torsion, Ctrl+R Render > Style and Colours,
+    Ctrl+M the default macro. The test script's "command LINE" runs a
+    macro's line (OPENMOG x.mog, as Open Coordinates > MoG File did).
     The main window's title is "MoGLi V2.0", as is File > About's
     version (MOGLI_VERSION, src/mogli/mogli.h; 01.01.27); About adds
     "2026-2027 Andrew C.R. Martin, abYinformatics and UCL".
@@ -734,8 +740,8 @@ panel's and status bar's colour).
     drag. The scripts' rclick X Y right-clicks; DOTS: gives the dots.)
   - Render > Style and Colours (after Display As; 31.12.26, Render >
     Set Style and Render > Set Colours combined, Set Colours' item
-    hidden and its Ctrl+C moved here): a requester of Or or And (Or at
-    first; how the rows are combined), the columns' headings (Style,
+    hidden and its Ctrl+C moved here; Ctrl+R since 01.01.27): a
+    requester of Or or And (Or at first; how the rows are combined), the columns' headings (Style,
     Atoms, Set, Colour) beside them, then rows for a chain, a zone
     (Res1-Res2 in one field, residue specifications as colzone.c takes
     them, below; one residue, "L24", is the zone L24-L24), a residue
@@ -1022,8 +1028,9 @@ panel's and status bar's colour).
     LX_PATH_EXPORT, LX_PATH_SAVE and LX_PATH_SAVEAS (menudefs.h); the
     Amiga items keep their numbers (Save and Save As moved into Export
     Coordinates by LxMenuPathMove(), mog_gtk.c, in the GTK menus only).
-  - File > Open, Export and Export As are sub-menus: MoG File (Open's
-    only, with Ctrl+O; Export's, with Ctrl+S, is hidden), PDB File and
+  - File > Open, Export and Export As are sub-menus: MoG File (hidden
+    in all three since 01.01.27: a macro's OPENMOG still reads one;
+    Export's had Ctrl+S), PDB File (Open's with Ctrl+O, 01.01.27) and
     CSSR File. Each uses the GTK file chooser, with a filter for its
     type (.mog; .pdb or .ent; .cssr; in either case) and All files.
     Export > PDB File and CSSR File write to the name last given for

@@ -104,7 +104,7 @@ EOS
 }
 
 # ---- OpenGL there
-printf 'file butane.mog\nmenu File/Open Coordinates/MoG File\nwait\nview\nquit 0\n' > start.txt
+printf 'command OPENMOG butane.mog\nwait\nview\nquit 0\n' > start.txt
 one start
 grep -q '^MoGLi display: OpenGL' start.out || {
    echo "no OpenGL on this X server: skipped"
@@ -143,7 +143,7 @@ fi
 # ---- The panel's buttons, held, the mouse's drags and the wheel, then
 # Set View, Recentre and a smaller window; the pictures, the window's
 # too
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'button 1 5' 'button 3 4' 'button 12 1' 'button 17 2' 'png @OUT@.0.png' 'view' \
    'drag left 50 -40' 'drag left+shift 30 20' 'drag right 10 -10' \
    'drag left+ctrl 0 -10' 'wheel 2' 'png @OUT@.1.png' 'shot @OUT@.w.png' 'view' \
@@ -163,7 +163,7 @@ for k in 0 1 2 3 4; do pictures move $k 000000; done
 # dim, so 4 colours, the background and labels' too; then off, 3).
 # (Not as ~/.config/amiga/S/mog.def's DEPTHCUE made it, before
 # S:mog.def was no longer read)
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'menu Display/Depth Cue' \
    'entry 0 #203040' 'menu Display/Background Colour' \
    'entry 0 #C08040' 'menu Display/Labels/Style' \
@@ -185,7 +185,7 @@ pictures look 1 203040
 # colours), and zoomed with the molecule; then Wireframe: the bonds
 # alone, as at the start; Ball and Stick again, turned, zoomed in and
 # out
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'png @OUT@.0.png' 'menu Render/Display As/Ball and Stick' \
    'png @OUT@.1.png' 'menu Render/Display As/Wireframe' \
    'png @OUT@.5.png' 'menu Render/Display As/Ball and Stick' \
@@ -208,7 +208,7 @@ wire=$(count balls.0.png 000000) ball=$(count balls.1.png 000000)
 
 # ---- Display As > CPK: van der Waals spheres, shaded, turned and
 # zoomed out; bigger than Ball and Stick's
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'wheel 3' 'menu Render/Display As/Spacefill' 'png @OUT@.0.png' \
    'menu Render/Display As/Ball and Stick' 'png @OUT@.2.png' \
    'menu Render/Display As/Spacefill' \
@@ -224,11 +224,11 @@ pictures cpk 1 000000
 # ---- Picking after a turn, and Torsion: the four atoms picked where
 # they are shown, a turn about the bond, the torsion angle and the
 # file saved as MoGLi's own maths made them (gl/tor.*)
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'button 1 3' 'button 12 2' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
 at() { awk -v j="$1" '$1 == "VIEW:" && $2 == j {print $7, $8}' where.out; }
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'button 1 3' 'button 12 2' 'menu Modify/Torsion' \
    "click $(at 0)" "click $(at 1)" "click $(at 2)" "click $(at 3)" 'view' \
    'button 7 4' 'status' 'button 3 3' 'drag left 20 10' 'button 6 2' 'status' \
@@ -245,9 +245,9 @@ cmp -s tor.pdb "$GOLD/tor.pdb" || fail "torsion: the file saved differs"
 # moved alone; its new place saved (gl/group.pdb)
 { echo "   15"; sed -n 2,16p butane.mog
   echo '  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'; } > two.mog
-printf '%s\n' 'file two.mog' 'menu File/Open Coordinates/MoG File' 'wait' 'view' 'quit 0' > where.txt
+printf '%s\n' 'command OPENMOG two.mog' 'wait' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
-printf '%s\n' 'file two.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG two.mog' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" 'button 12 5' 'button 14 3' \
    'button 1 4' 'drag right 40 -60' 'wheel -2' 'png @OUT@.0.png' 'view' \
    'menu Modify/Move Group' 'button 3 6' 'png @OUT@.1.png' 'view' \
@@ -273,7 +273,7 @@ mog() { sed 1,2d two.mog | sed -n "$1p" | awk '{print $1, $2, $3}'; }
 printf '%s\n' '    1' '   0.000   0.000   0.000   1.000   0.000   1.000' \
    '   0.000   0.000   0.000    0    0    0    0 C1   Xx      1 0' > one.mog
 surfaces() {
-   printf '%s\n' "file $1" 'menu File/Open Coordinates/MoG File' 'wait' \
+   printf '%s\n' "command OPENMOG $1" 'wait' \
       'choice 0 1' 'dialog ok' 'menu Render/Surface' \
       'choice 0 2' 'dialog ok' 'menu Render/Surface' \
       'choice 0 3' 'dialog ok' 'menu Render/Surface' 'quit 0' > "$2.txt"
@@ -294,7 +294,7 @@ echo "$areas" | awk '{if(!($3 < $1 && $1 < $2)) exit 1}' ||
 # than the spheres did; 100% transparent, not seen; 50%, the spheres
 # seen through it; made once (transparency alone and a turn do not
 # make it again), turned with the atoms
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'wheel 8' 'menu Render/Display As/Ball and Stick' 'png @OUT@.0.png' \
    'choice 0 3' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
    'png @OUT@.1.png' \
@@ -318,15 +318,15 @@ for k in 0 1 2 3 4; do pictures seen $k 000000; done
 # ---- Render > Surface: a probe radius that is not a number refused
 # (the requester again, cancelled); none switched on during Move Group
 # (the message); one already on hidden during it and made again after
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'choice 0 2' 'entry 0 abc' 'dialog ok' 'dialog cancel' \
    'menu Render/Surface' 'quit 0' > probe.txt
 one probe
 grep -q '^MESSAGE: The probe radius must be a number' probe.out &&
 ! grep -q '^SURFACE:' probe.out || fail "Surface: probe radius abc taken"
-printf '%s\n' 'file two.mog' 'menu File/Open Coordinates/MoG File' 'wait' 'view' 'quit 0' > where.txt
+printf '%s\n' 'command OPENMOG two.mog' 'wait' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
-printf '%s\n' 'file two.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG two.mog' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" \
    'choice 0 1' 'dialog ok' 'menu Render/Surface' 'menu Modify/Move Group' \
    'choice 0 1' 'dialog ok' 'menu Render/Surface' \
@@ -383,7 +383,7 @@ one allatoms
 # Connolly surface green, as its atoms; the box cleared and Colour
 # #E08020, orange (red over green), the surface not made again; the box
 # ticked again, green, as at first
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'choice 0 3' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
    'png @OUT@.0.png' \
    'toggle 1 0' 'entry 2 #E08020' 'dialog ok' 'menu Render/Surface' \
@@ -416,7 +416,7 @@ EOS
 # and + greyed out; O, after -, the same at once. A Surface cut away
 # in front of the slab. Then the panel no taller than before Slab (526
 # pixels)
-printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'menu Render/Display As/Ball and Stick' 'wheel 6' 'button 1 4' \
    'png @OUT@.0.png' 'sensitive' \
    'button 8 12' 'png @OUT@.1.png' 'sensitive' \
