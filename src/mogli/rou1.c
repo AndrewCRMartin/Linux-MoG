@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       rou1.c
 
-   \version    V1.8.1
-   \date       31.12.26
+   \version    V1.9.0
+   \date       01.01.27
    \brief      Menu handler routines
 
    \copyright  (c) Prof. Andrew C. R. Martin, 1991
@@ -74,6 +74,9 @@
                       (LxSessionRead())   By: CLAUDE
 -  V1.8.1    31.12.26 CPKSetup() unused, to be purged (Ray Trace > Setup
                       is LxRayTraceSetup())   By: CLAUDE
+-  V1.9.0    01.01.27 ToBackScreen() unused (Display > Minimise Window
+                      hidden); RunCPK() unused (Ray Trace > Run CPK
+                      removed), to be purged   By: CLAUDE
 
 *************************************************************************/
 
@@ -1006,6 +1009,8 @@ int DepthCue(APTR object)
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  01.01.27 Unused (Display > Minimise Window hidden), to be purged
+            By: CLAUDE
 */
 int ToBackScreen(APTR object)
 {

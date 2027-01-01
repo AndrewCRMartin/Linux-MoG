@@ -49,7 +49,10 @@ panel's and status bar's colour).
   - Menus are MoGLi's own (interface.c), read when the window opens: the
     same items, tick marks (Depth Cue, Coordinates, Torsion, Move
     Group) and greying; Amiga-key shortcuts are Ctrl+key. Screen To
-    Back is renamed: it minimises the window ("Minimise Window").
+    Back was renamed: it minimised the window ("Minimise Window";
+    hidden since 01.01.27, ToBackScreen() unused, to be purged).
+    Display has lines below Step Size and Set View (LxMenuPathLine(),
+    mog_gtk.c).
   - Menus rearranged: the Colour menu is called Render, and has
     Display As (Wireframe, Ball and Stick, CPK, Cartoon), Style and
     Colours (once Set Style and Set Colours), Surface,

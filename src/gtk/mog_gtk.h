@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.7.0
+   \version    V1.8.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -73,6 +73,7 @@
 -  V1.5.0    31.12.26 LxDialogRow() and its fields   By: CLAUDE
 -  V1.6.0    31.12.26 lx_image_png()   By: CLAUDE
 -  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
+-  V1.8.0    01.01.27 LxMenuPathLine()   By: CLAUDE
 
 *************************************************************************/
 
@@ -699,6 +700,10 @@ void             LxMenuBarAdd(const char *before, const char *label);
 */
 void             LxMenuItemDelete(void *item);
 void            *LxMenuPathSeparator(const char *path);
+/* A line across the menu at path, below the item labelled after
+ * (01.01.27)
+*/
+void            *LxMenuPathLine(const char *path, const char *after);
 void             lx_dialog_free(LxDialog *d);
 /* A picture bigger (or smaller) than the window, for File > Plot's
    PNG (src/mogli/plot.c): MoGLi draws it after LxRenderBegin(), at

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.9.0
+   \version    V1.10.0
    \date       01.01.27
    \brief      Main definitions and control loop
 
@@ -64,6 +64,8 @@
 -  V1.9.0    01.01.27 The File menu: Open Coordinates, View (Load, Save,
                       Save As), Export Coordinates (Save, Save As),
                       Plot, Print, About, Preferences, Quit   By: CLAUDE
+-  V1.10.0   01.01.27 Display: Minimise Window hidden; lines below Step
+                      Size and Set View   By: CLAUDE
 
 *************************************************************************/
 
@@ -1252,6 +1254,8 @@ USHORT Palette[] = {
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 -  31.12.26 Ray Trace > Run CPK removed   By: CLAUDE
 -  01.01.27 The File menu: View and Export Coordinates   By: CLAUDE
+-  01.01.27 Display: Minimise Window hidden; lines below Step Size and
+            Set View   By: CLAUDE
 */
 int OpenDisplay(void)
 {
@@ -1434,6 +1438,13 @@ int OpenDisplay(void)
                     LxPopoutResults,LxResultsClose);
    LxSubmenuAddTick(MENU_DISPLAY,"Window",NULL,"Sequence",
                     LxSequenceWindow,LxSequenceClose);
+   /* Display > Minimise Window (the Amiga's Screen To Back) hidden:
+      ToBackScreen() (rou1.c) unused, to be purged; lines below Step
+      Size and Set View (01.01.27 By: CLAUDE)
+   */
+   LxMenuPathRemove("Display/Minimise Window");
+   LxMenuPathLine("Display","Step Size");
+   LxMenuPathLine("Display","Set View");
    /* Render > Display As: Ball and Stick (a small sphere on each
       atom), CPK (van der Waals spheres) or Wireframe (bonds only),
       before Atom Selection (ballstick.c; Display before 28.12.26

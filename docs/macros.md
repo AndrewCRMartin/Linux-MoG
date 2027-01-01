@@ -246,7 +246,7 @@ Each changes one of Render > Surface's settings, then applies them.
 
 Not done by a command: File > Print (`PLOT PDF` gives the same page),
 File > Preferences' and Macros > Setup's requesters (their settings
-are commands, or files), File > About, Display > Minimise Window, and
+are commands, or files), File > About, and
 Ray Trace > QTree (its settings are kept for qtree's picture, Run
 and Save).
 

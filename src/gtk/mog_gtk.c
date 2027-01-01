@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.7.0
+   \version    V1.8.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -61,6 +61,7 @@
 -  V1.6.0    31.12.26 lx_image_png(): a PNG file in the picture window
                       (Ray Trace)   By: CLAUDE
 -  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
+-  V1.8.0    01.01.27 LxMenuPathLine()   By: CLAUDE
 
 *************************************************************************/
 
@@ -2518,6 +2519,36 @@ void *LxMenuPathSeparator(const char *path)
    if(!sub) return(NULL);
    line = gtk_separator_menu_item_new();
    gtk_menu_shell_append(GTK_MENU_SHELL(sub), line);
+   gtk_widget_show(line);
+   return(line);
+}
+
+/************************************************************************/
+/*>void *LxMenuPathLine(const char *path, const char *after)
+   ---------------------------------------------------------
+*//**
+
+   \param[in]     path     A menu's path ("Display")
+   \param[in]     after    The label of the item the line goes below
+   \return                 The line added (NULL: no menu, or no such
+                           item)
+
+   A line across the menu below an item (LxMenuPathSeparator()'s at
+   the end). A script's "menus" does not list it.
+
+-  01.01.27 Original   By: CLAUDE
+*/
+void *LxMenuPathLine(const char *path, const char *after)
+{
+   GtkWidget *item = pathItem(path),
+             *sub  = NULL,
+             *line;
+   int        pos;
+
+   if(item) sub = gtk_menu_item_get_submenu(GTK_MENU_ITEM(item));
+   if(!sub || (pos = menuPosition(sub, after)) < 0) return(NULL);
+   line = gtk_separator_menu_item_new();
+   gtk_menu_shell_insert(GTK_MENU_SHELL(sub), line, pos + 1);
    gtk_widget_show(line);
    return(line);
 }
