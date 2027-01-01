@@ -1012,10 +1012,10 @@ panel's and status bar's colour).
     of none in WriteCoords(): a bug fix in rou1.c's SaveAs() and
     Save().)
     Set Convert and Convert are still there.
-  - Run CPK and Convert run the cpk and convert built beside it (the GTK
-    ones), through the shim's system() (mog: and nil: are understood):
-    unless AMIGA_ASSIGN_MOG is set, each GTK program takes mog: to be
-    its own directory.
+  - Convert (and Run CPK, until 31.12.26) run the convert and cpk
+    built beside it (the GTK ones), through the shim's system() (mog:
+    and nil: are understood): unless AMIGA_ASSIGN_MOG is set, each GTK
+    program takes mog: to be its own directory.
   - Space Fill > CPK Setup had no Display choice (HAM or EHB: Amiga
     screen modes, which CPK on Linux does not use), and a Run button
     beside Cancel and OK: it kept the settings, as OK does, then ran
@@ -1030,13 +1030,35 @@ panel's and status bar's colour).
     (res1-res2, a colour: white, width 1-5); Resolution (64, 128,
     256, 512, 1024, 2048 or 4096: 512). Ambient's, Shine's and x's
     sliders are in one column, Metallic's and y's in another. OK keeps them for the next time;
-    Reset (bottom left) shows the defaults again. Nothing uses them
-    yet. Ray Trace > Run CPK is as it
-    was. The rows are made with LxDialogRow() and the LxDialogRow...()
-    functions (mog_gtk.c): several fields side by side in a row, in
-    the columns of a grid the rows share; LxDialogRowGroup() keeps the
-    rest of a row in one cell; LxDialogToggleEnables() makes fields
-    live only while a check box is ticked.
+    Reset (bottom left) shows the defaults again. Run keeps them too,
+    then makes a space-filled picture with qtree (in the PATH):
+    qtree -c ctrlfile -r resol -s resol resol -f png in.pdb out.png, in
+    a temporary directory removed afterwards. in.pdb holds the atoms shown; the
+    control file colours them CPK (ATOM C*, N*, O*, H*), gives the
+    view's rotation (XMATRIX: Calculate > View's matrix, a row at a
+    time) and the display's background (BACKGROUND, top and bottom);
+    then the requester's: Background's Top and Bottom if it is ticked
+    (another BACKGROUND), AMBIENT (Ambient / 100), SPECULAR ON or OFF,
+    PHONG (Shine / 100, Metallic), LIGHT x y z; a ZONE for each residue
+    in the colour most of its atoms have (L24; 1.24 for a numeric
+    chain: qtree cannot colour an atom alone; a residue whose atoms are
+    all in their CPK colours gets none); a HIGHLIGHT res1 res2 r g b for
+    each of Highlight's comma-separated ranges (res1-res2, or a residue
+    alone; one that is not residues stops Run, with a message), and
+    BORDERWIDTH (Highlight's width). resol is Resolution's. out.png is
+    shown in the picture window (lx_image_png(), mog_gtk.c). qtree
+    V3.0 is needed (V2.3, of 2007, has no -f: it prints its usage, and
+    MoGLi says qtree did not make the picture). Save keeps the settings
+    too, asks for a file (a PNG; .png added to a name that does not end
+    so), then makes the picture as Run does and saves it to that file.
+    Ray Trace > Run CPK is gone (31.12.26; RunCPK(), rou1.c, is unused,
+    to be purged), and the commands for CPK's settings do nothing that
+    can be seen. The rows are made with LxDialogRow() and the
+    LxDialogRow...() functions (mog_gtk.c): several fields side by side
+    in a row, in the columns of a grid the rows share;
+    LxDialogRowGroup() keeps the rest of a row in one cell;
+    LxDialogToggleEnables() makes fields live only while a check box is
+    ticked.
     (ctest mog_gtk.)
 
 How it fits together: MoGLi's sources (src/mogli) include gtk/mog_gtk.h

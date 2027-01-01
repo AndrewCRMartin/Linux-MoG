@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.5.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -58,6 +58,8 @@
                       By: CLAUDE
 -  V1.5.0    31.12.26 LxDialogRow() and its fields: several in a row
                       By: CLAUDE
+-  V1.6.0    31.12.26 lx_image_png(): a PNG file in the picture window
+                      (Ray Trace)   By: CLAUDE
 
 *************************************************************************/
 
@@ -9177,6 +9179,42 @@ struct RastPort *lx_image_open(const char *title, int width, int height)
    gtk_widget_grab_focus(img_area);
    pump();
    return(&img_rp);
+}
+
+/************************************************************************/
+/*>int lx_image_png(const char *title, const char *file)
+   -----------------------------------------------------
+*//**
+
+   \param[in]     title    The window's title
+   \param[in]     file     A PNG file
+   \return                 FALSE if it could not be read
+
+   The picture window (as lx_image_open() opens it) showing the
+   picture in the file: Ray Trace's, made by qtree. The picture is
+   kept, for the script's "image".
+
+-  31.12.26 Original   By: CLAUDE
+*/
+int lx_image_png(const char *title, const char *file)
+{
+   cairo_surface_t *png = cairo_image_surface_create_from_png(file);
+   cairo_t         *cr;
+
+   if(cairo_surface_status(png) != CAIRO_STATUS_SUCCESS)
+   {
+      cairo_surface_destroy(png);
+      return(FALSE);
+   }
+   lx_image_open(title, cairo_image_surface_get_width(png),
+                 cairo_image_surface_get_height(png));
+   cr = cairo_create(image);
+   cairo_set_source_surface(cr, png, 0, 0);
+   cairo_paint(cr);
+   cairo_destroy(cr);
+   cairo_surface_destroy(png);
+   lx_image_show();
+   return(TRUE);
 }
 
 /************************************************************************/

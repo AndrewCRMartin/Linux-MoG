@@ -156,12 +156,13 @@ The requester's settings hold for the next plot, the requester's or
 | `OUTLINE` / `NOOUTLINE` | `mog.outline(true)` / `(false)` | An outline round the plot, or none |
 | `CONVERT command` | `mog.convert("convert")` | The command that converts files to MoG format |
 
-### Ray Trace > Run CPK (was Space Fill)
+### CPK's settings (the Amiga's Space Fill > Run CPK)
 
-CPK is to be replaced, and these commands with it. They set what Ray
-Trace > Run CPK uses (the Amiga's Space Fill > CPK Setup's settings:
-Ray Trace > Setup's requester is a new one, which does nothing yet,
-and has no commands).
+CPK is to be replaced, and these commands with it. They set what the
+Amiga's Space Fill > Run CPK used (its CPK Setup's settings); Ray Trace
+> Run CPK is gone, so nothing uses them now. Ray Trace > Setup's
+requester (whose Run and Save make the picture with qtree) is a new
+one, and has no commands.
 
 | Command | Lua | |
 |---|---|---|

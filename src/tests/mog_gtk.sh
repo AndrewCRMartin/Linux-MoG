@@ -497,6 +497,22 @@ prun() {
    AMIGA_ROOT=$PWD/amiga \
       MOG_GTK_SCRIPT=$1 timeout 60 "$PROG" 2>&1
 }
+# The atoms' colours (31.12.26, in place of Ray Trace > Run CPK's file,
+# which is gone): SAVECOLS, script lines saving the session to
+# cols.mogli (File > Save As); colours, each atom's colour in it
+# (ATOMCOLOUR first last colour), in atom order: RRGGBB, or CPK (its
+# element's)
+SAVECOLS='file cols.mogli\nmenu File/Save As\n'
+colours() {
+   awk '$1 == "ATOMCOLOUR" {
+           c = $4; sub(/^#/, "", c)
+           for(i = $2; i <= $3; i++) printf "%s ", c }' cols.mogli \
+      2>/dev/null
+}
+# count of atoms in colour RRGGBB
+ncolour() {
+   colours | tr ' ' '\n' | grep -cx "$1"
+}
 # (the time has a floor, 19 frame gaps; how far above depends on how
 # busy the machine is, so a faster speed is checked by the speed MoGLi
 # says it is using)
@@ -1323,10 +1339,8 @@ rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
 # the next time; Cancel does not; Reset (then OK) brings back the
 # defaults. Pictured (shots) as it opens again: after OK, not as at
 # first; after Cancel or Reset, as at first. Ray Trace > Run CPK is
-# still there (mog:cpk a stand-in that counts its runs)
-mkdir -p fakecpk rt0 rt1 rt2 rt3
-printf '#!/bin/sh\necho ran >> "$(dirname "$0")/runs"\n' > fakecpk/cpk
-chmod +x fakecpk/cpk
+# gone (31.12.26)
+mkdir -p rt0 rt1 rt2 rt3
 rtrun() {
    { printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
         'entry 0 55' 'choice 0 1' 'toggle 0 1' 'entry 6 #FF0000' \
@@ -1335,9 +1349,8 @@ rtrun() {
      [ "${3:-}" = reset ] && printf '%s\n' 'action Reset' 'dialog ok' \
         'menu Ray Trace/Setup'
      printf '%s\n' "shots $2" 'dialog cancel' 'menu Ray Trace/Setup' \
-        'menu Ray Trace/Run CPK' 'quit 0'; } > rt.txt
-   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun rt.txt > rt.out ||
-      fail "Ray Trace > Setup: $1"
+        'quit 0'; } > rt.txt
+   prun rt.txt > rt.out || fail "Ray Trace > Setup: $1"
 }
 printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
    'shots rt0' 'dialog cancel' 'menu Ray Trace/Setup' 'quit 0' > rt.txt
@@ -1355,9 +1368,103 @@ rtrun ok rt3 reset
    fail "Ray Trace > Setup: Cancel kept the settings"
 [ "$(diff 'rt0/Ray Trace Setup.png' 'rt3/Ray Trace Setup.png')" = 0 ] ||
    fail "Ray Trace > Setup: Reset did not bring back the defaults"
-[ "$(wc -l < fakecpk/runs)" = 3 ] || fail "Ray Trace > Run CPK"
-rm -rf fakecpk rt0 rt1 rt2 rt3 ./*-[0-9][0-9][0-9][0-9].cpk
+printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   'menu Ray Trace/Run CPK' 'quit 0' > rt.txt
+prun rt.txt | grep -qx 'MoGLi script: no menu item Ray Trace/Run CPK' ||
+   fail "Ray Trace > Run CPK still there"
+rm -rf rt0 rt1 rt2 rt3
 rm -f rt.txt rt.out
+# Ray Trace > Setup's Run (31.12.26): the picture made by qtree, here a
+# stand-in in the PATH that keeps what it is given and writes a PNG.
+# qtree -c ctrlfile -r resol -s resol resol -f png in.pdb out.png: the
+# control file CPK (ATOM), the view's matrix as Calculate > View
+# gives it (XMATRIX), the display's background (BACKGROUND), then the
+# requester's: the Top and Bottom background, AMBIENT (/100),
+# SPECULAR, PHONG (shine /100, metallic), LIGHT; a ZONE for each residue (L1; 1.26 in the
+# numeric chain 1), but those left CPK; a HIGHLIGHT for each of
+# Highlight's comma-separated ranges (a residue alone, res res), and
+# BORDERWIDTH; resol Resolution's; in.pdb the atoms shown. The PNG is
+# shown in the picture window; qtree's own files are gone. A Highlight
+# that is not residues: a message, and qtree not run. Save: the
+# picture saved to a file. A qtree that fails: a message
+mkdir -p qt/bin
+cat > qt/bin/qtree <<EOS
+#!/bin/sh
+echo "\$@" > $PWD/qt/args
+cp "\$2" $PWD/qt/ctrl && cp "\${10}" $PWD/qt/in.pdb
+[ -e $PWD/qt/fail ] && { echo "qtree: no" >&2; exit 1; }
+cp $PWD/qt/pic.png "\${11}"
+EOS
+chmod +x qt/bin/qtree
+printf 'png qt/pic.png\nquit 0\n' > qt.txt
+prun qt.txt > /dev/null || fail "Ray Trace: the stand-in's picture"
+# crambin, residues 1-20 chain L, 21-46 chain 1
+awk '/^ATOM/ { c = substr($0, 23, 4) + 0 <= 20 ? "L" : "1";
+               $0 = substr($0, 1, 21) c substr($0, 23) } { print }' \
+   "$(dirname "$SAMPLE")/../Examples/crambin.pdb" > qt.pdb
+printf 'ROTATE Y 40\nZONE L1 L10 #FF00FF\nZONE 1.21 1.25 CPK\n' > qt.mogli
+qtrun() {
+   printf '%s\n' 'file qt.pdb' 'menu File/Open/PDB File' 'wait' \
+      'file qt.mogli' 'menu Macros/Run' 'entry 0 55' 'choice 0 1' \
+      'entry 1 40' 'entry 2 12' 'entry 3 3' 'entry 4 4' 'entry 5 6' \
+      'toggle 0 1' 'entry 6 #FF0000' 'entry 7 #0000FF' "entry 8 $1" \
+      'entry 9 #FFFF00' 'entry 10 3' 'choice 1 2' 'dialog 11' \
+      'menu Ray Trace/Setup' 'image qt/shown.png' 'menu Calculate/View' \
+      'quit 0' > qt.txt
+   PATH=$PWD/qt/bin:$PATH prun qt.txt > qt.out || fail "Ray Trace: Run"
+}
+qtrun 'L2-L5, 1.30'
+grep -qx 'DIALOG: Ray Trace Setup -> Run' qt.out &&
+   grep -q '^-c /[^ ]*/ctrlfile -r 256 -s 256 256 -f png /[^ ]*/in.pdb /[^ ]*/out.png$' \
+      qt/args ||
+   fail "Ray Trace: qtree's arguments $(cat qt/args)"
+[ "$(head -4 qt/ctrl | tr '\n' '|')" = \
+  "ATOM C* 1.0 1.0 1.0|ATOM N* 0.0 0.0 1.0|ATOM O* 1.0 0.0 0.0|ATOM H* 0.7 0.7 0.7|" ] &&
+   grep -qx 'XMATRIX 0.766044 -*0.000000 -0.642788 0.000000 1.000000 0.000000 0.642788 -*0.000000 0.766044' \
+      qt/ctrl ||
+   fail "Ray Trace: the control file's start $(tr '\n' '|' < qt/ctrl)"
+[ "$(grep -v '^ATOM\|^XMATRIX\|^ZONE' qt/ctrl | tr '\n' '|')" = \
+  "BACKGROUND 0.000 0.000 0.000 0.000 0.000 0.000|BACKGROUND 1.000 0.000 0.000 0.000 0.000 1.000|AMBIENT 0.55|SPECULAR ON|PHONG 0.40 12|LIGHT 3 4 6|HIGHLIGHT L2 L5 1.000 1.000 0.000|HIGHLIGHT 1.30 1.30 1.000 1.000 0.000|BORDERWIDTH 3|" ] ||
+   fail "Ray Trace: the settings $(grep -v '^ATOM\|^ZONE' qt/ctrl | tr '\n' '|')"
+grep -qx 'ZONE L1 L1 1.000 0.000 1.000' qt/ctrl &&
+   grep -qx 'ZONE L11 L11 0.000 1.000 0.000' qt/ctrl &&
+   grep -qx 'ZONE 1.26 1.26 0.000 1.000 0.000' qt/ctrl &&
+   [ "$(grep -c '^ZONE' qt/ctrl)" = 41 ] &&
+   ! grep -q '^ZONE 1\.2[1-5] ' qt/ctrl ||
+   fail "Ray Trace: the zones $(grep '^ZONE' qt/ctrl | tr '\n' '|')"
+[ "$(grep -c '^ATOM  ' qt/in.pdb)" = 327 ] &&
+   grep -q '^ATOM      2  CA  THR L   1      16.967  12.784   4.338' qt/in.pdb &&
+   grep -q '^ATOM  .\{15\}1  21  ' qt/in.pdb ||
+   fail "Ray Trace: in.pdb $(head -3 qt/in.pdb)"
+[ "$(diff qt/pic.png qt/shown.png)" = 0 ] ||
+   fail "Ray Trace: the picture not shown"
+grep -q "^MESSAGE: Rotation matrix" qt.out && ! ls -d /tmp/mogli-qtree-* \
+   2>/dev/null | grep -q "$(sed 's|^-c \(/[^ ]*\)/ctrlfile.*|\1|' qt/args)" ||
+   fail "Ray Trace: qtree's files not removed"
+rm qt/args
+qtrun 'L2-L5, L7-'
+[ ! -e qt/args ] &&
+   grep -A1 '^MESSAGE: Highlight: not a residue or residues res1-res2:$' \
+      qt.out | grep -qx 'L7- -> OK' ||
+   fail "Ray Trace: a bad Highlight $(grep -A1 '^MESSAGE' qt.out)"
+# Save (dialog 12): a file asked for (.png added), then qtree's picture
+# saved to it, as Run makes it; not shown
+printf '%s\n' 'file qt.pdb' 'menu File/Open/PDB File' 'wait' \
+   'choice 1 2' 'file qt/saved' 'dialog 12' 'menu Ray Trace/Setup' \
+   'quit 0' > qt.txt
+rm -f qt/args
+PATH=$PWD/qt/bin:$PATH prun qt.txt > qt.out || fail "Ray Trace: Save"
+grep -qx 'DIALOG: Ray Trace Setup -> Save' qt.out &&
+   grep -q '^-c /[^ ]*/ctrlfile -r 256 -s 256 256 -f png ' qt/args &&
+   cmp -s qt/pic.png qt/saved.png && ! grep -q '^MESSAGE' qt.out &&
+   ! ls -d /tmp/mogli-qtree-* 2>/dev/null |
+      grep -q "$(sed 's|^-c \(/[^ ]*\)/ctrlfile.*|\1|' qt/args)" ||
+   fail "Ray Trace: Save $(grep '^DIALOG\|^MESSAGE' qt.out | tr '\n' '|')"
+touch qt/fail
+qtrun L2
+grep -A1 '^MESSAGE: qtree did not make the picture$' qt.out | grep -qx 'qtree: no -> OK' ||
+   fail "Ray Trace: a qtree that fails $(grep '^MESSAGE' qt.out)"
+rm -rf qt qt.txt qt.out qt.pdb qt.mogli
 
 # Insertion codes and chains: version 2's columns 81 and 83, read in
 # fixed columns, each optional; kept in each atom's ENTRY and written
@@ -1404,12 +1511,9 @@ rm -f lab.mog lab.txt lab.out lab.ps
 
 # Render > Style and Colours' Zone: residue specifications (bioplib's
 # blParseResSpec()), with chains and insertion codes: 24, L24, 1.24,
-# L24B, 1.24A. Each atom is coloured red if in the zone; Run CPK
-# (a stand-in mog:cpk) gives each atom's colour, its x (centred: 7.5
-# less) telling which
-mkdir -p fakecpk
-printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > fakecpk/cpk
-chmod +x fakecpk/cpk
+# L24B, 1.24A. Each atom is coloured red if in the zone; the session
+# saved (colours) gives each atom's colour, its x (1.5 apart, from 0)
+# telling which
 {  echo 'VERSION 2.0'; echo '   11'
    echo '   0.000  15.000   0.000   0.000   0.000   0.000'
    at=0
@@ -1428,18 +1532,17 @@ chmod +x fakecpk/cpk
 # entry 4, Res1-Res2, Set, toggle 2, its colour entry 7; ANSWER after
 # Apply: cancel, for a zone that is refused, keeping it open)
 zone() {
-   rm -f fakecpk/got.cpk
-   printf 'file %s\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\nmenu Ray Trace/Run CPK\nquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" > zone.txt
-   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-   awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 7.5 }' \
-       fakecpk/got.cpk
+   rm -f cols.mogli
+   printf 'file %s\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\n%bquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" "$SAVECOLS" > zone.txt
+   prun zone.txt > zone.out
+   colours | tr ' ' '\n' |
+      awk '$1 == "FF0000" { printf "%g ", (NR - 1) * 1.5 }'
 }
 [ "$(zone L24 L30)"   = "1.5 3 4.5 6 " ]       || fail "zone L24-L30: $(zone L24 L30)"
 # (BUGFIX: the rest are the drawing colour, green; Run CPK gave every
 # atom black until the palette had been used)
-[ "$(awk 'NF >= 10 && $4 == 0 && $5 == 1 && $6 == 0' fakecpk/got.cpk |
-      wc -l)" = 7 ] ||
-   fail "Run CPK: the other atoms not the drawing colour"
+[ "$(ncolour 00FF00)" = 7 ] ||
+   fail "the other atoms not the drawing colour: $(colours)"
 # A residue with no chain is one with no chain, not one in every chain
 # (31.12.26: was 1.5 3 9 12 13.5)
 [ "$(zone 24 24A)"    = "12 " ]                || fail "zone 24-24A: $(zone 24 24A)"
@@ -1451,8 +1554,7 @@ zone() {
 [ "$(zone L24 25 cancel)" = "" ] && grep -q '^MESSAGE: Zone L24-25 has Res1 and Res2 in different chains' zone.out ||
    fail "zone L24-25: not refused"
 # A chain's case kept (31.12.26): chains L, l, 1 and none, residue 24
-# each (x 0, 1.5, 3, 4.5; zone() gives each 5.25 more, as it adds 7.5
-# to the x centred): L24, l24, 1.24 and 24 each only its own;
+# each (x 0, 1.5, 3, 4.5): L24, l24, 1.24 and 24 each only its own;
 # a colour file's ZONE l24 l24, and CHAIN l, only chain l's
 {  echo 'VERSION 2.0'; echo '    4'
    echo '   0.000  15.000   0.000   0.000   0.000   0.000'
@@ -1464,7 +1566,7 @@ zone() {
          printf " %-4s %-4s%5d %s %s\n", "CA", "ALA", 24, " ", c }'
       at=$((at + 1))
    done; } > zonec.mog
-for z in 'L24 5.25' 'l24 6.75' '1.24 8.25' '24 9.75'; do
+for z in 'L24 0' 'l24 1.5' '1.24 3' '24 4.5'; do
    set -- $z
    r=$(ZMOG=zonec.mog zone "$1" "$1")
    [ "$r" = "$2 " ] || fail "zone $1 (chains L, l, 1, none): $r"
@@ -1472,10 +1574,11 @@ done
 printf 'ZONE l24 l24 #FF0000\n' > c.col
 printf 'CHAIN l #FF0000\n' > d.col
 for col in c.col d.col; do
-   rm -f fakecpk/got.cpk
-   printf 'file zonec.mog\nmenu File/Open/MoG File\nwait\nfile %s\nmenu Macros/Run\nmenu Ray Trace/Run CPK\nquit 0\n' "$col" > zone.txt
-   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-   r=$(awk 'NF >= 10 && $4 == 1 && $5 == 0 && $6 == 0 { printf "%g ", $1 + 2.25 }' fakecpk/got.cpk)
+   rm -f cols.mogli
+   printf 'file zonec.mog\nmenu File/Open/MoG File\nwait\nfile %s\nmenu Macros/Run\n%bquit 0\n' "$col" "$SAVECOLS" > zone.txt
+   prun zone.txt > zone.out
+   r=$(colours | tr ' ' '\n' |
+          awk '$1 == "FF0000" { printf "%g ", (NR - 1) * 1.5 }')
    [ "$r" = "1.5 " ] || fail "colour file $(cat $col): $r, not chain l's"
 done
 rm -f zonec.mog c.col d.col
@@ -1497,13 +1600,13 @@ rm -f zonec.mog c.col d.col
 printf 'CHAIN L #FF00FF\nZONE L24 L24 CPK\nATOM CA CPK\nTYPE SER CPK\nSTYLE - L27 - - UNCHANGED UNCHANGED CPK\n' > e.mogli
 printf 'CHAIN L #FF00FF\nCHAIN L CPK\n' > f.mogli
 cpkcols() {
-   rm -f fakecpk/got.cpk
-   printf 'file cpkc.mog\nmenu File/Open/MoG File\nwait\n%bmenu Ray Trace/Run CPK\nquit 0\n' "$1" > zone.txt
-   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-   awk 'NF >= 10 { printf "%s,%s,%s ", $4, $5, $6 }' fakecpk/got.cpk
+   rm -f cols.mogli
+   printf 'file cpkc.mog\nmenu File/Open/MoG File\nwait\n%b%bquit 0\n' "$1" "$SAVECOLS" > zone.txt
+   prun zone.txt > zone.out
+   colours
 }
 want=$(cpkcols 'menu Render/Colour By/Atom Type\n')
-[ "$(echo "$want" | tr ' ' '\n' | sort -u | grep -c .)" -ge 3 ] ||
+[ "$want" = "CPK CPK CPK CPK " ] ||
    fail "Atom Type colours: $want"
 for m in e.mogli f.mogli; do
    r=$(cpkcols "file $m\nmenu Macros/Run\n")
@@ -1514,14 +1617,14 @@ rm -f cpkc.mog e.mogli f.mogli
 # Style and Colours' buttons: Reset (dialog 10), Apply (was Do It!),
 # Cancel, OK (Apply, then close). Reset makes every atom green (the
 # drawing colour), after a zone made red
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
-AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\n%bquit 0\n' "$SAVECOLS" > zone.txt
+rm -f cols.mogli
+prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Style and Colours' zone.out | tr '\n' '|')" = \
   "DIALOG: Style and Colours -> Apply|DIALOG: Style and Colours -> Reset|DIALOG: Style and Colours -> OK|" ] ||
    fail "Style and Colours: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
-[ "$(awk 'NF >= 10 && $4 == 0 && $5 == 1 && $6 == 0' fakecpk/got.cpk |
-      wc -l)" = 11 ] ||
-   fail "Style and Colours Reset: not every atom green"
+[ "$(ncolour 00FF00)" = 11 ] ||
+   fail "Style and Colours Reset: not every atom green: $(colours)"
 # OK applies, then closes; Cancel does not apply
 printf 'file zone.mog
 menu File/Open/MoG File
@@ -1535,17 +1638,20 @@ entry 4 L24-L30
 entry 7 #00FF00
 dialog cancel
 menu Render/Style and Colours
-menu Ray Trace/Run CPK
+file cols.mogli
+menu File/Save As
 quit 0
 ' > zone.txt
-AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
+rm -f cols.mogli
+prun zone.txt > zone.out
 [ "$(grep -c '^DIALOG: Style and Colours' zone.out)" = 2 ] &&
-[ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 4 ] ||
+[ "$(ncolour FF0000)" = 4 ] ||
    fail "Style and Colours OK, then cancelled: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 # Set not ticked: the row's colour is not used (its style alone)
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
-AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-[ "$(grep -c ' 1.000000 0.000000 0.000000 ' fakecpk/got.cpk)" = 0 ] ||
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\n%bquit 0\n' "$SAVECOLS" > zone.txt
+rm -f cols.mogli
+prun zone.txt > zone.out
+[ -s cols.mogli ] && [ "$(ncolour FF0000)" = 0 ] ||
    fail "Style and Colours: a colour used without Set"
 # No pens: colours are any of 16.7M (#RRGGBB; numbers 0-15 are the 16
 # standard colours). count FILE RRGGBB: pixels of that colour in a png
@@ -1558,25 +1664,25 @@ c = bytes.fromhex(sys.argv[3])
 print(sum(p == c for r in rows for p in r))
 EOS
 }
-# Style and Colours' colour buttons: a zone in #123456, as Run CPK and
-# the screen show it
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
-AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-[ "$(grep -c ' 0.070588 0.203922 0.337255 ' fakecpk/got.cpk)" = 4 ] ||
-   fail "Style and Colours #123456: Run CPK $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
+# Style and Colours' colour buttons: a zone in #123456, as the atoms'
+# colours and the screen show it
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\n%bquit 0\n' "$SAVECOLS" > zone.txt
+rm -f cols.mogli
+prun zone.txt > zone.out
+[ "$(ncolour 123456)" = 4 ] ||
+   fail "Style and Colours #123456: $(colours)"
 [ "$(count any.png 123456)" -gt 0 ] || fail "Style and Colours #123456: not on the screen"
 # Style and Colours' Chain (entries 0 and 3, Set toggle 0) colours a
 # whole chain, before
 # the other rows, so a zone in the same Apply colours part of it.
-# chain RUN...: the colours Run CPK gives, in atom order, as RRGGBB
+# chain RUN...: the atoms' colours, in atom order, as RRGGBB
 chain() {
-   rm -f fakecpk/got.cpk
-   { printf 'file zone.mog\nmenu File/Open/MoG File\nwait\n'
+   rm -f cols.mogli
+   { printf 'file %s\nmenu File/Open/MoG File\nwait\n' "${CMOG:-zone.mog}"
      printf '%s\n' "$@"
-     printf 'menu Ray Trace/Run CPK\nquit 0\n'; } > zone.txt
-   AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-   awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
-       fakecpk/got.cpk
+     printf '%bquit 0\n' "$SAVECOLS"; } > zone.txt
+   prun zone.txt > zone.out
+   colours
 }
 o=00FF00                                      # green, as loaded
 [ "$(chain 'entry 0 L' 'toggle 0 1' 'entry 3 #AA0000' 'dialog apply' 'menu Render/Style and Colours')" = \
@@ -1682,26 +1788,54 @@ cp zone.mog zone0.mog
          printf " %-4s %-4s%5d %s %s\n", an, "CYS", 1, " ", "A" }'
       at=$((at + 1))
    done; } > zone.mog
+# (31.12.26: the session saved gives a run of atoms each in its
+# element's colour as CPK; an atom alone, lone NAME SCRIPT-LINE..., in
+# the colour itself)
 at_want() { echo "3584E4 $1 $1 E01B24 F6D32D FF00FF 33D17A 33D17A E01B24 $1 "; }
-[ "$(chain 'menu Render/Colour By/Atom Type')" = "$(at_want FFFFFF)" ] ||
-   fail "Colour By Atom Type, black background: $(chain 'menu Render/Colour By/Atom Type')"
-[ "$(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type')" = "$(at_want 000000)" ] ||
-   fail "Colour By Atom Type, white background: $(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type')"
-[ "$(chain 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type' 'entry 0 #000000' 'menu Display/Background Colour')" = "$(at_want 000000)" ] ||
+cpk10=$(printf 'CPK %.0s' 1 2 3 4 5 6 7 8 9 10)
+lone() {
+   an=$1; shift
+   {  echo 'VERSION 2.0'; echo '    1'
+      echo '   0.000   0.000   0.000   0.000   0.000   0.000'
+      awk -v an="$an" 'BEGIN {
+         printf "%8.3f%8.3f%8.3f", 0, 0, 0
+         for(k = 0; k < 8; k++) printf "%5d", 0
+         printf " %-4s %-4s%5d %s %s\n", an, "CYS", 1, " ", "A" }'
+   } > lone.mog
+   CMOG=lone.mog chain "$@"
+}
+[ "$(chain 'menu Render/Colour By/Atom Type')" = "$cpk10" ] ||
+   fail "Colour By Atom Type: $(chain 'menu Render/Colour By/Atom Type')"
+atw=($(at_want FFFFFF)) k=0
+for an in N CA C O SG P FE 1HB OXT CB; do
+   r=$(lone "$an" 'menu Render/Colour By/Atom Type')
+   [ "$r" = "${atw[$k]} " ] ||
+      fail "Colour By Atom Type, black background: $an $r, not ${atw[$k]}"
+   k=$((k + 1))
+done
+for an in CA C CB; do
+   r=$(lone "$an" 'entry 0 #FFFFFF' 'menu Display/Background Colour' \
+          'menu Render/Colour By/Atom Type')
+   [ "$r" = "000000 " ] ||
+      fail "Colour By Atom Type, white background: $an $r"
+done
+[ "$(lone CA 'entry 0 #FFFFFF' 'menu Display/Background Colour' 'menu Render/Colour By/Atom Type' 'entry 0 #000000' 'menu Display/Background Colour')" = "000000 " ] ||
    fail "Colour By Atom Type: carbons changed with the background"
 # Style and Colours' Zone with CPK colours ticked (toggle 3): the zone
 # by element as Colour By > Atom Type, Zone's colour (entry 7) not
 # used; unticked, Zone's colour
 z=('entry 4 A1' 'toggle 2 1' 'entry 7 #0000AA')
-[ "$(chain "${z[@]}" 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = "$(at_want FFFFFF)" ] ||
+[ "$(chain "${z[@]}" 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = "$cpk10" ] &&
+   [ "$(lone CA "${z[@]}" 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = "FFFFFF " ] ||
    fail "Zone in CPK colours: $(chain "${z[@]}" 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')"
 [ "$(chain "${z[@]}" 'toggle 3 0' 'dialog apply' 'menu Render/Style and Colours')" = "$(printf '0000AA %.0s' 1 2 3 4 5 6 7 8 9 10)" ] ||
    fail "Zone unticked: $(chain "${z[@]}" 'toggle 3 0' 'dialog apply' 'menu Render/Style and Colours')"
 # Kept ticked from one Style and Colours to the next, as the colours
 # are
-[ "$(chain "${z[@]}" 'toggle 3 1' 'dialog ok' 'menu Render/Style and Colours' 'entry 0 #FFFFFF' 'menu Display/Background Colour' "${z[@]}" 'dialog ok' 'menu Render/Style and Colours')" = "$(at_want 000000)" ] ||
+[ "$(lone CA "${z[@]}" 'toggle 3 1' 'dialog ok' 'menu Render/Style and Colours' 'entry 0 #FFFFFF' 'menu Display/Background Colour' "${z[@]}" 'dialog ok' 'menu Render/Style and Colours')" = "000000 " ] ||
    fail "Zone's CPK colours not kept ticked"
 mv zone0.mog zone.mog
+rm -f lone.mog
 # Only the zone: L24-L30's CA atoms white (carbon, on black), the rest
 # green, as loaded
 [ "$(chain 'entry 4 L24-L30' 'toggle 2 1' 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')" = \
@@ -1826,15 +1960,12 @@ rm -f cut.txt cut.out
 # 31.12.26): #RRGGBB; a zone across
 # chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 #0000FF\nZONE L24 H25 #FFFFFF\n' > z.col
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Macros/Run\nmenu Ray Trace/Run CPK\nquit 0\n' > zone.txt
-AMIGA_ASSIGN_MOG=$PWD/fakecpk prun zone.txt > zone.out
-rgb() {               # atoms of colour R G B (0-1) in Run CPK's file
-   awk -v r="$1" -v g="$2" -v b="$3" \
-      'NF >= 10 && $4 == r && $5 == g && $6 == b' fakecpk/got.cpk | wc -l
-}
-[ "$(rgb 0 1 0.501961)" = 4 ] && [ "$(rgb 0 0 1)" = 2 ] &&
-[ "$(rgb 1 1 1)" = 0 ] ||
-   fail "colour file: $(awk 'NF >= 10 { print $4, $5, $6 }' fakecpk/got.cpk | sort | uniq -c | tr '\n' ' ')"
+printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Macros/Run\n%bquit 0\n' "$SAVECOLS" > zone.txt
+rm -f cols.mogli
+prun zone.txt > zone.out
+[ "$(ncolour 00FF80)" = 4 ] && [ "$(ncolour 0000FF)" = 2 ] &&
+[ "$(ncolour FFFFFF)" = 0 ] ||
+   fail "colour file: $(colours)"
 grep -q '^MESSAGE: Error in command file parameter' zone.out ||
    fail "colour file: ZONE L24 H25 not an error"
 # Depth cueing: a bond behind the centre in 2/3 of its colour (#C06030:
@@ -1974,7 +2105,7 @@ grep -q '^MESSAGE: Error in command file -> ' lk.out || fail "LINK: not refused:
 rm -f lk.txt lk.out lk.col lk.png
 rm -f any.png cm.txt colmenu.txt bl.txt bl.out bl.png z.col \
       dc.mog dc.txt dc.out dc0.png dc1.png dd.png
-rm -rf fakecpk zone.mog zone.txt zone.out ./*-[0-9][0-9][0-9][0-9].cpk
+rm -rf zone.mog zone.txt zone.out cols.mogli
 
 # File > Quit and Ctrl-Q quit at once; only the window's close
 # button asks "Quit-Are you sure?" (above). (quit 3: not quit)
@@ -2583,23 +2714,20 @@ sq 'SEQUENCE: open' 1 | grep -q '^SEQUENCE: open [0-9]* [0-9]* hscroll 1 vscroll
 # (CD: B99 and B100) in the colour chosen; a right click on a residue
 # highlighted (SAS) offers Label and Colour for that match alone (the
 # match from residue 4 coloured: residues 4-6); none on one that is not
-# (residue 3, G). Run CPK (a stand-in) gives the atoms' colours
-mkdir -p seqcpk
-printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > seqcpk/cpk
-chmod +x seqcpk/cpk
+# (residue 3, G). The session saved gives the atoms' colours
+rm -f cols.mogli
 printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
    'file seq.def' 'menu Macros/Run' 'menu Display/Window/Sequence' \
    'motif SAS' 'png sc0.png' 'seqmenu 0 1 label' 'png sc1.png' \
    'seqmenu 0 3' 'entry 0 #FF0000' 'seqmenu 0 5 colour' 'motif cd' \
-   'entry 0 #0000FF' 'seqcolour' 'menu Ray Trace/Run CPK' \
+   'entry 0 #0000FF' 'seqcolour' 'file cols.mogli' 'menu File/Save As' \
    'quit 0' > seqc.txt
-AMIGA_ASSIGN_MOG=$PWD/seqcpk prun seqc.txt > seqc.out ||
+prun seqc.txt > seqc.out ||
    fail "Sequence window: Colour run"
 want=$(for k in $(seq 130); do
           case $k in 5|6|7) printf 'FF0000 ';; 122|123) printf '0000FF ';;
                      *) printf '00FF00 ';; esac; done)
-got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
-         seqcpk/got.cpk 2>/dev/null)
+got=$(colours)
 [ "$got" = "$want" ] ||
    fail "Sequence window: Colour: $got"
 [ "$(grep '^SEQMENU:' seqc.out | tr '\n' '|')" = \
@@ -2608,13 +2736,13 @@ got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6
    fail "Sequence window: a match's menu: $(grep '^SEQMENU:\|^DIALOG:' seqc.out | tr '\n' '|')"
 [ "$(diff sc0.png sc1.png)" -gt 50 ] ||
    fail "Sequence window: a match's Label: $(diff sc0.png sc1.png) pixels"
-rm -rf seqcpk seqc.txt seqc.out sc0.png sc1.png
+rm -rf seqc.txt seqc.out sc0.png sc1.png
 rm -f seq.pdb seq.def seq.txt seq.out sq0.png sq1.png sq2.png
 
 # Render > Colour By > Sequence (31.12.26): each chain's amino acids
 # blue (N-terminus), cyan, green, yellow, red (C-terminus) by their
 # place in it, every atom of each (N and CA here); a water as it was
-# (green, as loaded); a chain of one residue blue. Run CPK (a stand-in)
+# (green, as loaded); a chain of one residue blue. The session saved
 # gives the atoms' colours
 awk 'BEGIN {
    n = 0;
@@ -2627,19 +2755,16 @@ awk 'BEGIN {
    printf("ATOM  %5d  CA  GLY B   1    %8.3f%8.3f%8.3f  1.00  0.00\n",
           ++n, 0, 20, 0);
    print "END" }' > cseq.pdb
-mkdir -p cseqcpk
-printf '#!/bin/sh\ncp "$1" "$(dirname "$0")/got.cpk"\n' > cseqcpk/cpk
-chmod +x cseqcpk/cpk
+rm -f cols.mogli
 printf '%s\n' 'file cseq.pdb' 'menu File/Open/PDB File' 'wait' \
-   'menu Render/Colour By/Sequence' 'menu Ray Trace/Run CPK' \
-   'quit 0' > cseq.txt
-AMIGA_ASSIGN_MOG=$PWD/cseqcpk prun cseq.txt > cseq.out ||
+   'menu Render/Colour By/Sequence' 'file cols.mogli' \
+   'menu File/Save As' 'quit 0' > cseq.txt
+prun cseq.txt > cseq.out ||
    fail "Colour By Sequence run"
-got=$(awk 'NF >= 10 { printf "%02X%02X%02X ", $4 * 255 + 0.5, $5 * 255 + 0.5, $6 * 255 + 0.5 }' \
-         cseqcpk/got.cpk 2>/dev/null)
+got=$(colours)
 [ "$got" = "0000FF 0000FF 00FFFF 00FFFF 00FF00 00FF00 FFFF00 FFFF00 FF0000 FF0000 00FF00 0000FF " ] ||
    fail "Colour By Sequence: $got"
-rm -rf cseqcpk cseq.pdb cseq.txt cseq.out
+rm -rf cseq.pdb cseq.txt cseq.out cols.mogli
 rm -f pop.txt pop.out
 
 # Render > Display As > Cartoon (31.12.26), on crambin: the secondary

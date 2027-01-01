@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.7.1
+   \version    V1.8.0
    \date       31.12.26
    \brief      Main definitions and control loop
 
@@ -60,6 +60,7 @@
 -  V1.7.0    31.12.26 File > Load, Save (Ctrl+S) and Save As
                       By: CLAUDE
 -  V1.7.1    31.12.26 A comment: Ray Trace (was Space Fill)   By: CLAUDE
+-  V1.8.0    31.12.26 Ray Trace > Run CPK removed   By: CLAUDE
 
 *************************************************************************/
 
@@ -1243,6 +1244,7 @@ USHORT Palette[] = {
 -  29.12.26 The Slab buttons, below Torsion (slab.c; LX_MINUS now in
             mog.h)   By: CLAUDE
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Ray Trace > Run CPK removed   By: CLAUDE
 */
 int OpenDisplay(void)
 {
@@ -1350,6 +1352,11 @@ int OpenDisplay(void)
    /* The Macros menu, before Ray Trace (macros.c; 28.12.26 By: CLAUDE)
    */
    LxMacrosMenu();
+   /* Ray Trace > Run CPK gone: its picture is made by Setup's Run and
+      Save (qtree; raytrace.c). RunCPK() (rou1.c) is unused, to be
+      purged (31.12.26 By: CLAUDE)
+   */
+   LxMenuPathRemove("Ray Trace/Run CPK");
    /* Colour: no pens, so no palette (Set, Save and Load Palette); the
       background's and labels' colours instead (src/mogli/colour.c)
    */

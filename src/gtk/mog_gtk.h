@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.5.0
+   \version    V1.6.0
    \date       31.12.26
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -71,6 +71,7 @@
 -  V1.3.0    31.12.26 LxMacroAbort()   By: CLAUDE
 -  V1.4.0    31.12.26 LxShotDialog()   By: CLAUDE
 -  V1.5.0    31.12.26 LxDialogRow() and its fields   By: CLAUDE
+-  V1.6.0    31.12.26 lx_image_png()   By: CLAUDE
 
 *************************************************************************/
 
@@ -159,6 +160,8 @@ void             lx_info(int row, const char *label, const char *value);
 /* ----------------------------------------------------------------    */
 struct RastPort *lx_image_open(const char *title, int width, int height);
 void             lx_image_close(void);
+/* The picture window showing a PNG file (Ray Trace's; 31.12.26)       */
+int              lx_image_png(const char *title, const char *file);
 /* 0-1                                                                 */
 void             lx_image_rgb(int x, int y, const double *brite);
 void             lx_image_rgb4(int n, int r, int g, int b); /* palette */

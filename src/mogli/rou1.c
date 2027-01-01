@@ -2560,6 +2560,8 @@ int Unhighlight(struct Gadget *gadget)
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  31.12.26 Unused (Ray Trace > Run CPK removed; Setup's Run and Save
+            use qtree), to be purged   By: CLAUDE
 */
 int RunCPK(APTR object)
 {
