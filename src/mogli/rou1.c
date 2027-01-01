@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       rou1.c
 
-   \version    V1.9.0
+   \version    V1.10.0
    \date       01.01.27
    \brief      Menu handler routines
 
@@ -77,6 +77,8 @@
 -  V1.9.0    01.01.27 ToBackScreen() unused (Display > Minimise Window
                       hidden); RunCPK() unused (Ray Trace > Run CPK
                       removed), to be purged   By: CLAUDE
+-  V1.10.0   01.01.27 File > About's version MOGLI_VERSION (mogli.h)
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -91,6 +93,7 @@
 #include "includes.h"
 #include "mog.h"
 #include "menudefs.h"
+#include "mogli.h"
 
 #include "AmigaSupp.h"
 #include "PDLib.h"
@@ -375,6 +378,7 @@ int Convert(APTR object)
 -  25.09.91 Original   By: ACRM
 -  19.05.92 ANSIed
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
+-  01.01.27 The version MOGLI_VERSION (mogli.h)   By: CLAUDE
 */
 int About(APTR object)
 {
@@ -388,7 +392,7 @@ int About(APTR object)
 #endif
 
    /* Do requester                                                     */
-   lx_about("MoGLi","V2.0",
+   lx_about("MoGLi",MOGLI_VERSION,
             "Molecular Graphics\n(for the Amiga, now for Linux)");
 
    RefreshDisplay(0);

@@ -209,7 +209,7 @@ error, and the item is not done.
 | `BOND atom atom` / `UNBOND atom atom` | `mog.bond("1:CA", "3:CA")` | Modify > Make Bond, Break Bond |
 | `KILLUNLINKED` | `mog.killunlinked()` | Modify > Kill Unlinked |
 | `CHANGELABEL atom name residue number chain` | `mog.changelabel("1:CA", "CX", "GLY", 99, "a")` | Modify > Change Label: the atom's name, residue name, number and chain (`-`: none) |
-| `DISPLAYAS style` | `mog.displayas("cartoon")` | Render > Display As: `WIREFRAME`, `BALLSTICK`, `CPK`, `CARTOON` or `WORMS` |
+| `DISPLAYAS style` | `mog.displayas("cartoon")` | Render > Display As: `WIREFRAME`, `BALLSTICK`, `CPK` (Spacefill), `CARTOON` or `WORMS` |
 | `COLOURBY what` | `mog.colourby("atomtype")` | Render > Colour By: `CHAIN`, `RESIDUE`, `ATOMTYPE` or `SEQUENCE` |
 | `SELECT atoms` | `mog.select("ca")` | Render > Atom Selection: `ALL`, `CA`, `NCAC` or `NCACO` |
 | `HYDROGENS` / `NOHYDROGENS` | `mog.hydrogens(false)` | Render > Atom Selection > Hydrogens shown, or hidden |

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.8.0
+   \version    V1.9.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -62,6 +62,8 @@
                       (Ray Trace)   By: CLAUDE
 -  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
 -  V1.8.0    01.01.27 LxMenuPathLine()   By: CLAUDE
+-  V1.9.0    01.01.27 About: 2026-2027 Andrew C.R. Martin,
+                      abYinformatics and UCL   By: CLAUDE
 
 *************************************************************************/
 
@@ -5746,6 +5748,8 @@ void lx_about(const char *name, const char *version,
    \return                 The About box, not yet shown
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 2026-2027 Andrew C.R. Martin, abYinformatics and UCL
+            By: CLAUDE
 */
 static GtkWidget *newAbout(const char *name, const char *version,
                            const char *comments)
@@ -5757,7 +5761,9 @@ static GtkWidget *newAbout(const char *name, const char *version,
                    "comments", comments,
                    "copyright",
                    "\xc2\xa9 1991-1994 Andrew C. R. Martin, "
-                                "SciTech Software",
+                                "SciTech Software\n"
+                   "2026-2027 Andrew C.R. Martin, abYinformatics and "
+                                "UCL",
                    "license-type", GTK_LICENSE_GPL_3_0,
                    mog_logo ? "logo" : "logo-icon-name",
                    mog_logo ? (gpointer)mog_logo

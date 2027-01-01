@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.11.0
+   \version    V1.12.0
    \date       01.01.27
    \brief      Main definitions and control loop
 
@@ -69,6 +69,8 @@
 -  V1.11.0   01.01.27 Render: Style and Colours, Colour By, Display As,
                       Surface, Atom Selection, Waters, Settings
                       By: CLAUDE
+-  V1.12.0   01.01.27 The title "MoGLi V2.0" (MOGLI_VERSION, mogli.h);
+                      Display As > CPK is Spacefill   By: CLAUDE
 
 *************************************************************************/
 
@@ -94,6 +96,7 @@
 */
 #include "mog.h"
 #include "menudefs.h"
+#include "mogli.h"
 
 #include "AmigaSupp.h"
 
@@ -1260,6 +1263,8 @@ USHORT Palette[] = {
 -  01.01.27 Display: Minimise Window hidden; lines below Step Size and
             Set View   By: CLAUDE
 -  01.01.27 Render: Style and Colours first, Settings last   By: CLAUDE
+-  01.01.27 The title "MoGLi V2.0" (MOGLI_VERSION, mogli.h); Display As
+            > CPK is Spacefill   By: CLAUDE
 */
 int OpenDisplay(void)
 {
@@ -1289,7 +1294,7 @@ int OpenDisplay(void)
    }
 
    LxAddConvertMenus();
-   lx_open_display("MoGLi", ScrWidth, ScrHeight, &Menu1);
+   lx_open_display("MoGLi " MOGLI_VERSION, ScrWidth, ScrHeight, &Menu1);
    LxGLStart();              /* OpenGL, if the display is (glview.c)   */
    rp1 = lx_rastport(1);
    rp2 = lx_rastport(2);
@@ -1458,7 +1463,7 @@ int OpenDisplay(void)
    lx_menu_add(MENU_RENDER,"Atom Selection","Display As",NULL);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Ball and Stick",
                   LxBallAndStick);
-   lx_submenu_add(MENU_RENDER,"Display As",NULL,"CPK",LxCPK);
+   lx_submenu_add(MENU_RENDER,"Display As",NULL,"Spacefill",LxCPK);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Wireframe",
                   LxWireframe);
    lx_submenu_add(MENU_RENDER,"Display As",NULL,"Cartoon",LxCartoon);

@@ -430,7 +430,7 @@ printf 'mog.shininess(50)\nmog.ambientlight(25)\n' > sf.lua
 printf 'mog.lightposition(-22, 25)\n' >> sf.lua
 printf 'LIGHTPOSITION 100 0\nSHININESS 101\n' > sfbad.def
 printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
-   'menu Render/Display As/CPK' 'png sf0.png' 'entry 4 100' \
+   'menu Render/Display As/Spacefill' 'png sf0.png' 'entry 4 100' \
    'entry 6 60' 'dialog ok' 'menu Render/Settings' 'png sf1.png' \
    'entry 4 0' 'entry 5 90' 'dialog apply' 'dialog cancel' \
    'menu Render/Settings' 'png sf5.png' \
@@ -1087,7 +1087,7 @@ sys.exit(struct.unpack(">II", d[16:24]) != (400, 300))' ||
 grep -q 'MESSAGE: This is a very long bond!' cm.out ||
    fail "Commands: BOND's question not answered"
 [ "$(grep -c '^MESSAGE: Error in command file -> OK$' cm.out)" = 9 ] &&
-   grep -qF 'cannot be done now (greyed out): Render/Display As/CPK' \
+   grep -qF 'cannot be done now (greyed out): Render/Display As/Spacefill' \
       cm.out ||
    fail "Commands: errors $(grep '^MESSAGE: Error' -A1 cm.out)"
 grep -qF 'macros run within macros too deep: cm3.mogli' cm.out ||
@@ -1854,7 +1854,7 @@ prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
 rmenu=$(printf 'Render/%s\n' 'Style and Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Colour By/Sequence' \
    'Display As/Ball and Stick' \
-   'Display As/CPK' 'Display As/Wireframe' 'Display As/Cartoon' \
+   'Display As/Spacefill' 'Display As/Wireframe' 'Display As/Cartoon' \
    'Display As/Worms' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
@@ -2468,7 +2468,7 @@ if command -v gs >/dev/null; then
       'file sb.ps' "${C[@]}" 'file sbm.ps' "${M[@]}" \
       'file sb.pdf' 'choice 0 1' 'toggle 4 1' 'dialog ok' \
       'menu File/Plot' \
-      'menu Render/Display As/CPK' \
+      'menu Render/Display As/Spacefill' \
       'file sc.ps' "${C[@]}" 'file scm.ps' "${M[@]}" \
       'file sc.pdf' 'choice 0 1' 'toggle 4 1' 'dialog ok' \
       'menu File/Plot' 'quit 0' > sp.txt
@@ -2782,7 +2782,7 @@ printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Display/Window/Sequence' 'sequence' 'png ctw.png' \
    'menu Render/Display As/Cartoon' 'png ctc.png' 'menus' \
    'entry 8 300' 'dialog ok' 'menu Render/Settings' 'png cth.png' \
-   'menu Render/Display As/CPK' 'menus' \
+   'menu Render/Display As/Spacefill' 'menus' \
    'menu Render/Display As/Ball and Stick' 'menus' 'quit 0' > ct.txt
 prun ct.txt > ct.out || fail "Cartoon run"
 grep -qx 'SEQSS: - EEEE-HHHHHHHHHHHHH---HHHHHHHHHH-EEE----------E' \
@@ -3033,7 +3033,7 @@ printf '%s\n' '    4' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
    '   9.000   0.000   0.000    0    0    0    0 1HB  Xx      1 0' \
    > cpk4.mog
 printf '%s\n' 'file cpk4.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
-   'menu Render/Display As/CPK' 'png cpk4.png' 'view' 'quit 0' > cpk4.txt
+   'menu Render/Display As/Spacefill' 'png cpk4.png' 'view' 'quit 0' > cpk4.txt
 prun cpk4.txt > cpk4.out || fail "CPK run"
 python3 -I - cpk4.png cpk4.out "$(dirname "$0")/pngdiff.py" <<'EOS' ||
 import sys
@@ -3200,7 +3200,7 @@ dpClick="click $dpX $dpY"
 printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file dp.def' 'menu Macros/Run' 'png dp0.png' \
    'menu Calculate/Coordinates' \
-   "$dpClick" 'png dp1.png' 'menu Render/Display As/CPK' 'png dp2.png' \
+   "$dpClick" 'png dp1.png' 'menu Render/Display As/Spacefill' 'png dp2.png' \
    'toggle 0 0' 'dialog ok' 'menu Display/Labels/Style' 'png dp4.png' \
    'menu Display/Labels/Off' 'png dp3.png' "$dpClick" 'quit 0' > dp.txt
 prun dp.txt > dp.out || fail "label depth run"
@@ -3218,7 +3218,7 @@ $(prun dp.txt | grep '^VIEW: 4 ')
 EOF
 printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'png dp0.png' "click $dpX $dpY" 'png dp1.png' \
-   'menu Display/Labels/Off' 'menu Render/Display As/CPK' 'png dp2.png' \
+   'menu Display/Labels/Off' 'menu Render/Display As/Spacefill' 'png dp2.png' \
    "click $dpX $dpY" 'png dp3.png' 'quit 0' > dp.txt
 prun dp.txt > dp.out || fail "whole label run"
 [ "$(diff dp0.png dp1.png)" -gt 50 ] &&
@@ -3229,7 +3229,7 @@ prun dp.txt > dp.out || fail "whole label run"
 # shows A3's label alone; NOHIDELABELS (a macro) shows all three
 printf 'NOHIDELABELS\n' > dpn.def
 printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
-   'menu Render/Display As/CPK' 'file dp.def' 'menu Macros/Run' \
+   'menu Render/Display As/Spacefill' 'file dp.def' 'menu Macros/Run' \
    'png dp0.png' 'menu Display/Labels/All residues' 'png dp1.png' \
    'file dpn.def' 'menu Macros/Run' 'png dp2.png' 'quit 0' > dp.txt
 prun dp.txt > dp.out || fail "residue label run"

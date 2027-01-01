@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       setstyle.c
 
-   \version    V2.2.0
-   \date       31.12.26
+   \version    V2.3.0
+   \date       01.01.27
    \brief      Render > Style and Colours: a style, atom selection
                and colour for chains, zones, residue types and atom
                types
@@ -107,6 +107,7 @@
 -  V2.1.0    31.12.26 LxStyleCommand(), LxStyleReset(): the Style and
                       Colours commands   By: CLAUDE
 -  V2.2.0    31.12.26 LxSetAtomStyle(): ATOMDISPLAY   By: CLAUDE
+-  V2.3.0    01.01.27 Style's CPK is Spacefill   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -910,13 +911,15 @@ static void rowsChanged(LxDialog *d, void *data)
    colours under the Chain and Zone rows' colours.
 
 -  31.12.26 Original (from styleDialog())   By: CLAUDE
+-  01.01.27 Style's CPK is Spacefill   By: CLAUDE
 */
 static void addRows(LxDialog *d)
 {
    static const char *const styles[] = {"Unchanged", "Wireframe",
-                                        "Ball and Stick", "CPK", NULL},
+                                        "Ball and Stick", "Spacefill",
+                                        NULL},
                      *const cartoon[] = {"Unchanged", "Wireframe",
-                                         "Ball and Stick", "CPK",
+                                         "Ball and Stick", "Spacefill",
                                          "Cartoon", "Worms", NULL},
                      *const atoms[]  = {"Unchanged", "All",
                                         "No waters", "No hydrogens",

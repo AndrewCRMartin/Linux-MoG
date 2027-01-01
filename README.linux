@@ -215,6 +215,9 @@ panel's and status bar's colour).
     MENU_RENDER 5), the NextMenu chain in interface.c in the same order;
     items are referred to by the MenuNum* defines made from them
     (MENU_ITEM()), or by their labels.
+    The main window's title is "MoGLi V2.0", as is File > About's
+    version (MOGLI_VERSION, src/mogli/mogli.h; 01.01.27); About adds
+    "2026-2027 Andrew C.R. Martin, abYinformatics and UCL".
     Calculate (01.01.27): Coordinates, Distance, Angle, Torsion, View
     (interface.c's item chain); Render: Style and Colours, Colour By,
     Display As, Surface, Atom Selection, Waters, Settings (main.c).
@@ -627,9 +630,10 @@ panel's and status bar's colour).
     the depth of the sphere's surface there (mog_gl.c's fragment
     shader), so nearer spheres cover those behind, spheres that meet
     cut each other along their curve, and bonds run into them.
-    Render > Display As > CPK draws the same, but each sphere its
-    atom's van der Waals radius, by its element (the first letter of
-    its name after any digits, as Colour By > Atom Type takes it):
+    Render > Display As > Spacefill (CPK until 01.01.27) draws the
+    same, but each sphere its atom's van der Waals radius, by its
+    element (the first letter of its name after any digits, as Colour
+    By > Atom Type takes it):
     carbon 1.8A, nitrogen 1.65A, oxygen 1.4A, anything else 1.5A
     (LxBallRadius(); LX_CPK_RADIUS_* in ballstick.c). Render >
     Display As > Wireframe goes back to the bonds alone (as MoGLi

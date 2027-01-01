@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       commands.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       01.01.27
    \brief      Macros' commands for the menus' and requesters' items
 
@@ -64,6 +64,7 @@
 -  V1.0.1    31.12.26 #n for an atom (File > Save's); an error's file
                       name up to 200 characters   By: CLAUDE
 -  V1.1.0    01.01.27 The File menu's paths (LX_PATH_...)   By: CLAUDE
+-  V1.2.0    01.01.27 DISPLAYAS CPK: Display As > Spacefill   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -103,7 +104,7 @@ static const char *const sStyles[] = {"UNCHANGED", "WIREFRAME",
 static const char *const sSels[] = {"UNCHANGED", "ALL", "NOWATERS",
    "NOHYDROGENS", "CABACKBONE", "NCAC", "NCACO", NULL};
 static const char *const sDisplayAs[] = {"Wireframe", "Ball and Stick",
-   "CPK", "Cartoon", "Worms"};
+   "Spacefill", "Cartoon", "Worms"};             /* Spacefill: was CPK */
 static const char *const sColourBy[] = {"CHAIN", "RESIDUE", "ATOMTYPE",
    "SEQUENCE", NULL};
 static const char *const sSelects[] = {"ALL", "CA", "NCAC", "NCACO",
@@ -829,9 +830,10 @@ int LxCmdModify(int key, int on, int setup)
    \param[in]     setup    TRUE at start-up (an error)
    \return                 FALSE for an error
 
-   DISPLAYAS: Render > Display As's item.
+   DISPLAYAS: Render > Display As's item (CPK: Spacefill).
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 Display As > CPK is Spacefill   By: CLAUDE
 */
 static int displayAs(const char *text, int setup)
 {

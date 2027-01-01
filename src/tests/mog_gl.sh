@@ -209,9 +209,9 @@ wire=$(count balls.0.png 000000) ball=$(count balls.1.png 000000)
 # ---- Display As > CPK: van der Waals spheres, shaded, turned and
 # zoomed out; bigger than Ball and Stick's
 printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
-   'wheel 3' 'menu Render/Display As/CPK' 'png @OUT@.0.png' \
+   'wheel 3' 'menu Render/Display As/Spacefill' 'png @OUT@.0.png' \
    'menu Render/Display As/Ball and Stick' 'png @OUT@.2.png' \
-   'menu Render/Display As/CPK' \
+   'menu Render/Display As/Spacefill' \
    'button 1 4' 'wheel 2' 'png @OUT@.1.png' 'view' 'quit 0' > cpk.txt
 one cpk
 pictures cpk 0 000000
