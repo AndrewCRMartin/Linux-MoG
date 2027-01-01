@@ -215,6 +215,9 @@ panel's and status bar's colour).
     MENU_RENDER 5), the NextMenu chain in interface.c in the same order;
     items are referred to by the MenuNum* defines made from them
     (MENU_ITEM()), or by their labels.
+    Calculate (01.01.27): Coordinates, Distance, Angle, Torsion, View
+    (interface.c's item chain); Render: Style and Colours, Colour By,
+    Display As, Surface, Atom Selection, Waters, Settings (main.c).
   - A Macros menu (GTK only, before Render; not in the Amiga menus,
     so their numbers are unchanged). A macro is a file of the keyword/
     value commands of mog.def and colour files, run as a colour file is

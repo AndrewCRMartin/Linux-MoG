@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       interface.c
 
-   \version    V1.2.1
+   \version    V1.2.2
    \date       01.01.27
    \brief      The Amiga menus, gadgets and windows
 
@@ -57,6 +57,8 @@
 -  V1.2.1    01.01.27 File > Open is Open Coordinates; Export and Export
                       As are Save and Save As (in Export Coordinates)
                       By: CLAUDE
+-  V1.2.2    01.01.27 Calculate: Coordinates first, then Distance,
+                      Angle, Torsion and View   By: CLAUDE
 
 *************************************************************************/
 
@@ -418,8 +420,8 @@ struct IntuiText IText15 = {
 };
 
 struct MenuItem MenuItem18 = {
-   &SubItem1,   /* next MenuItem structure                             */
-   0,24,   /* XY of Item hitbox relative to TopLeft of parent hitbox   */
+   NULL,   /* next MenuItem structure (Linux: View last)               */
+   0,32,   /* XY of Item hitbox relative to TopLeft of parent hitbox   */
    104,8,   /* hit box width and height                                */
    ITEMTEXT+ITEMENABLED+HIGHCOMP,   /* Item flags                      */
    0,   /* each bit mutually-excludes a same-level Item                */
@@ -440,7 +442,7 @@ struct IntuiText IText16 = {
 
 struct MenuItem MenuItem17 = {
    &MenuItem18,   /* next MenuItem structure                           */
-   0,16,   /* XY of Item hitbox relative to TopLeft of parent hitbox   */
+   0,24,   /* XY of Item hitbox relative to TopLeft of parent hitbox   */
    104,8,   /* hit box width and height                                */
    ITEMTEXT+COMMSEQ+ITEMENABLED+HIGHCOMP,   /* Item flags              */
    0,   /* each bit mutually-excludes a same-level Item                */
@@ -461,7 +463,7 @@ struct IntuiText IText17 = {
 
 struct MenuItem MenuItem16 = {
    &MenuItem17,   /* next MenuItem structure                           */
-   0,8,   /* XY of Item hitbox relative to TopLeft of parent hitbox    */
+   0,16,   /* XY of Item hitbox relative to TopLeft of parent hitbox   */
    104,8,   /* hit box width and height                                */
    ITEMTEXT+COMMSEQ+ITEMENABLED+HIGHCOMP,   /* Item flags              */
    0,   /* each bit mutually-excludes a same-level Item                */
@@ -482,7 +484,7 @@ struct IntuiText IText18 = {
 
 struct MenuItem MenuItem15 = {
    &MenuItem16,   /* next MenuItem structure                           */
-   0,0,   /* XY of Item hitbox relative to TopLeft of parent hitbox    */
+   0,8,   /* XY of Item hitbox relative to TopLeft of parent hitbox    */
    104,8,   /* hit box width and height                                */
    ITEMTEXT+COMMSEQ+ITEMENABLED+HIGHCOMP,   /* Item flags              */
    0,   /* each bit mutually-excludes a same-level Item                */
@@ -493,13 +495,17 @@ struct MenuItem MenuItem15 = {
    MENUNULL   /* filled in by Intuition for drag selections            */
 };
 
+extern struct MenuItem SubItem1;                 /* Linux: Coordinates */
+
 struct Menu Menu3 = {
    &Menu4,   /* next Menu structure                                    */
    140,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
    79,0,   /* Menu hit box width and height                            */
    MENUENABLED,   /* Menu flags                                        */
    "Calculate",   /* text of Menu name                                 */
-   &MenuItem15   /* MenuItem linked list pointer                       */
+   &SubItem1   /* MenuItem linked list pointer (Linux: Coordinates
+                  first)
+               */
 };
 
 struct IntuiText IText19 = {
@@ -637,8 +643,8 @@ struct IntuiText IText25 = {
 };
 
 struct MenuItem SubItem1 = {
-   NULL,   /* next SubItem structure                                   */
-   105,-1,   /* XY of Item hitbox relative to TopLeft of parent hitbox */
+   &MenuItem15,   /* next (Linux: Coordinates first, then Distance)    */
+   0,0,   /* XY of Item hitbox relative to TopLeft of parent hitbox    */
    147,8,   /* hit box width and height                                */
    CHECKIT+ITEMTEXT+MENUTOGGLE+ITEMENABLED+HIGHCOMP,   /* Item flags   */
    0,   /* each bit mutually-excludes a same-level Item                */

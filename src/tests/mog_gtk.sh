@@ -1845,23 +1845,21 @@ rm -f lone.mog
   "$o FFFFFF FFFFFF FFFFFF FFFFFF $o $o $o $o $o $o " ] ||
    fail "Zone L24-L30 in CPK colours: $(chain 'entry 4 L24-L30' 'toggle 2 1' 'toggle 3 1' 'dialog apply' 'menu Render/Style and Colours')"
 # The Render menu: no palette (Set, Save, Load Palette) and no Read
-# Colour File (Macros > Run; 31.12.26); the background's
-# colour, then Display As, Style and Colours (Set Colours' place too),
-# Settings, Surface, Atom
-# Selection and Waters (Label Colour is Display > Labels > Style;
-# Background Colour is Display)
+# Colour File (Macros > Run; 31.12.26); 01.01.27: Style and Colours
+# (Set Colours' place too), Colour By, Display As, Surface, Atom
+# Selection, Waters and Settings (Label Colour is Display > Labels >
+# Style; Background Colour is Display)
 printf 'menus\nquit 0\n' > cm.txt
 prun cm.txt | grep '^MENU: Render/' | sed 's/^MENU: //' > colmenu.txt
-rmenu=$(printf 'Render/%s\n' 'Colour By/Chain' \
+rmenu=$(printf 'Render/%s\n' 'Style and Colours' 'Colour By/Chain' \
    'Colour By/Residue' 'Colour By/Atom Type' 'Colour By/Sequence' \
    'Display As/Ball and Stick' \
    'Display As/CPK' 'Display As/Wireframe' 'Display As/Cartoon' \
-   'Display As/Worms' \
-   'Style and Colours' 'Settings' 'Surface' \
+   'Display As/Worms' 'Surface' \
    'Atom Selection/All atoms [x]' 'Atom Selection/CA atoms [ ]' \
    'Atom Selection/N, CA, C atoms [ ]' \
    'Atom Selection/N, CA, C, O atoms [ ]' 'Atom Selection/Hydrogens [x]' \
-   'Waters [x]')
+   'Waters [x]' 'Settings')
 echo "$rmenu" |
    cmp -s - colmenu.txt || fail "Render menu: $(tr '\n' ' ' < colmenu.txt)"
 # Background Colour and Label Style's colour (entry 0)
@@ -3544,13 +3542,14 @@ r=$(stylerun 'entry 1 3' 'entry 4 7-19' 'entry 5 3' 'entry 8 ARG' \
              'entry 12 CA' 'dialog ok' 'menu Render/Style and Colours')
 [ "${r%% *}" = 103 ] || fail "Style and Colours Or: $r"
 # Calculate > Coordinates, Distance, Angle and Torsion: one tick at a
-# time (Coordinates unticks a measurement, a measurement Coordinates)
+# time (Coordinates unticks a measurement, a measurement Coordinates;
+# 01.01.27: Coordinates first, then Distance, Angle, Torsion)
 printf '%s\n' 'file pep.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Calculate/Coordinates' 'menu Calculate/Distance' 'menus' \
    'menu Calculate/Coordinates' 'menus' 'menu Calculate/Angle' 'menus' \
    'quit 0' > cx.txt
 r=$(prun cx.txt | grep '^MENU: Calculate/[^V]' | grep -o '\[.\]' | tr -d '\n')
-[ "$r" = "[x][ ][ ][ ][ ][ ][ ][x][ ][x][ ][ ]" ] ||
+[ "$r" = "[ ][x][ ][ ][x][ ][ ][ ][ ][ ][x][ ]" ] ||
    fail "Coordinates not one tick of four: $r"
 rm -f cx.txt
 
