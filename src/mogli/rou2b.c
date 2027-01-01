@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       rou2b.c
 
-   \version    V1.3.0
-   \date       31.12.26
+   \version    V1.4.0
+   \date       01.01.27
    \brief      Scaling and display routines
 
    \copyright  (c) Prof. Andrew C. R. Martin, 1991
@@ -56,6 +56,7 @@
                       By: CLAUDE
 -  V1.3.0    31.12.26 HPGL plot cut by the slab (lxSlabCut()), as the
                       display is   By: CLAUDE
+-  V1.4.0    01.01.27 lxSlabCut(): Clip's limits too   By: CLAUDE
 
 *************************************************************************/
 
@@ -1052,39 +1053,42 @@ int ScaleForPlot(void)
    Linux: the panel's slab (slab.c) cuts the plot's lines as the display
    cuts them: each at the depths LxSlabDepth() in front of and behind
    the display's centre (LxGLDepth()), its depth changing along it as
-   its ends' do; the whole line with no slab.
+   its ends' do; the whole line with no slab. Clip's limits across and
+   up (LxClipWidth()) cut it the same way (01.01.27).
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 Clip's limits too   By: CLAUDE
 */
 static int lxSlabCut(int a, int b, REAL end[4])
 {
-   double slab = LxSlabDepth(),
-          za   = LxGLDepth(a),
-          zb   = LxGLDepth(b),
+   double limit, za, zb,
           from = 0.0,
           to   = 1.0,
           t1, t2, swap;
+   int    axis;
 
-   if(slab > 0.0)
+   for(axis = LX_CLIP_X; axis <= LX_CLIP_Z; axis++)
    {
+      limit = (axis == LX_CLIP_Z) ? LxSlabDepth() : LxClipWidth(axis);
+      if(limit <= 0.0) continue;
+      za = LxGLAxis(a, axis);
+      zb = LxGLAxis(b, axis);
       if(za == zb)
       {
-         if(fabs(za) > slab) return(FALSE);
+         if(fabs(za) > limit) return(FALSE);
+         continue;
       }
-      else
+      t1 = ( limit - za) / (zb - za);
+      t2 = (-limit - za) / (zb - za);
+      if(t1 > t2)
       {
-         t1 = ( slab - za) / (zb - za);
-         t2 = (-slab - za) / (zb - za);
-         if(t1 > t2)
-         {
-            swap = t1;
-            t1   = t2;
-            t2   = swap;
-         }
-         if(t1 > from) from = t1;
-         if(t2 < to)   to   = t2;
-         if(from > to) return(FALSE);
+         swap = t1;
+         t1   = t2;
+         t2   = swap;
       }
+      if(t1 > from) from = t1;
+      if(t2 < to)   to   = t2;
+      if(from > to) return(FALSE);
    }
    end[0] = mol[a].PSx + from * (mol[b].PSx - mol[a].PSx);
    end[1] = mol[a].PSy + from * (mol[b].PSy - mol[a].PSy);

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.10.0
+   \version    V1.11.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi
 
@@ -66,6 +66,8 @@
                       abYinformatics and UCL   By: CLAUDE
 -  V1.10.0   01.01.27 lx_set_script_command(); the script's command
                       By: CLAUDE
+-  V1.11.0   01.01.27 lx_panel_section_show(); the script's panel; the
+                      panel's buttons less tall   By: CLAUDE
 
 *************************************************************************/
 
@@ -134,6 +136,14 @@ static GtkAccelGroup *accel;
 static guint          status_ctx;
 static const char    *panel_section = NULL;
 static int            panel_row = 0, panel_col = 0;
+/* The panel's sections, each its heading and grid of buttons, so that
+   one may be hidden (lx_panel_section_show(); 01.01.27)
+*/
+#define LX_MAX_SECTIONS 16
+static const char    *sSectionName[LX_MAX_SECTIONS];
+static GtkWidget     *sSectionHead[LX_MAX_SECTIONS],
+                     *sSectionGrid[LX_MAX_SECTIONS];
+static int            sNSections = 0;
 
 static GtkWidget     *menubar;
 static void           clipTestMenuBar(void);  /* MOG_GTK_DISPLAY       */
@@ -3395,20 +3405,22 @@ void lx_set_drag(void (*drag_fn)(int mode, double dx, double dy,
 
    \param[in]     box      The control panel
 
-   Its buttons less tall than the theme's (less padding above and
-   below, no minimum height), so that Rotate, Torsion, Slab, Translate
-   and Zoom fit in the room the panel had before Slab (526 pixels high
-   with Adwaita; 523 now: MOG_GTK_DEBUG says); a row of three
-   (LxPanelColumns(), Slab's) with less at the sides, so that the
-   panel is no wider than it was.
+   Its buttons less tall than the theme's (1 pixel of padding above,
+   none below, no minimum height), so that Rotate, Translate, Zoom,
+   Slab, Clip and Torsion (with the logo) fit beside the display with
+   no scroll bar at the default size (800 x 600); a row of three
+   (LxPanelColumns(), Slab's and Clip's) with less at the sides, so
+   that the panel is no wider than it was.
 
 -  29.12.26 Original   By: CLAUDE
+-  01.01.27 Less padding (was 4 above, 3 below), for Clip and Torsion
+            By: CLAUDE
 */
 static void panelStyle(GtkWidget *box)
 {
    static const char *css =
-      "#mogli-panel button { min-height: 0; padding: 4px 9px 3px; }\n"
-      "#mogli-panel .mogli-three button { padding: 4px 2px 3px; }\n";
+      "#mogli-panel button { min-height: 0; padding: 1px 9px 0px; }\n"
+      "#mogli-panel .mogli-three button { padding: 1px 2px 0px; }\n";
    GtkCssProvider *provider = gtk_css_provider_new();
 
    gtk_widget_set_name(box, "mogli-panel");
@@ -3760,6 +3772,7 @@ void LxPanelColumns(int columns)
    A button in the control panel.
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 Its section kept (lx_panel_section_show())   By: CLAUDE
 */
 void lx_panel_button(const char *section, struct Gadget *gadget,
                      const char *icon, const char *label,
@@ -3776,13 +3789,20 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
       gtk_label_set_markup(GTK_LABEL(h), m);
       g_free(m);
       gtk_widget_set_halign(h, GTK_ALIGN_START);
-      if(panel_section) gtk_widget_set_margin_top(h, 6);
+      if(panel_section) gtk_widget_set_margin_top(h, 3);
       gtk_box_pack_start(GTK_BOX(panel), h, FALSE, FALSE, 0);
       panel_grid = gtk_grid_new();
       gtk_grid_set_column_spacing(GTK_GRID(panel_grid), 4);
-      gtk_grid_set_row_spacing(GTK_GRID(panel_grid), 4);
+      gtk_grid_set_row_spacing(GTK_GRID(panel_grid), 2);
       gtk_grid_set_column_homogeneous(GTK_GRID(panel_grid), TRUE);
       gtk_box_pack_start(GTK_BOX(panel), panel_grid, FALSE, FALSE, 0);
+      if(sNSections < LX_MAX_SECTIONS)
+      {
+         sSectionName[sNSections] = section;
+         sSectionHead[sNSections] = h;
+         sSectionGrid[sNSections] = panel_grid;
+         sNSections++;
+      }
       panel_section = section;
       panel_row = panel_col = 0;
       sPanelColumns = sNextColumns;
@@ -3816,6 +3836,40 @@ void lx_panel_button(const char *section, struct Gadget *gadget,
    {
       panel_col = 0;
       panel_row++;
+   }
+}
+
+/************************************************************************/
+/*>void lx_panel_section_show(const char *section, int on)
+   -------------------------------------------------------
+*//**
+
+   \param[in]     section  The section's name ("Torsion", ...)
+   \param[in]     on       TRUE to show it, FALSE to hide it
+
+   A section of the panel (its heading and buttons) shown or hidden;
+   kept hidden when the window is first shown (no_show_all).
+
+-  01.01.27 Original   By: CLAUDE
+*/
+void lx_panel_section_show(const char *section, int on)
+{
+   int k;
+   for(k = 0; k < sNSections; k++)
+   {
+      if(strcmp(sSectionName[k], section)) continue;
+      gtk_widget_set_no_show_all(sSectionHead[k], !on);
+      gtk_widget_set_no_show_all(sSectionGrid[k], !on);
+      if(on)
+      {
+         gtk_widget_show(sSectionHead[k]);
+         gtk_widget_show_all(sSectionGrid[k]);
+      }
+      else
+      {
+         gtk_widget_hide(sSectionHead[k]);
+         gtk_widget_hide(sSectionGrid[k]);
+      }
    }
 }
 
@@ -9696,6 +9750,8 @@ int lx_image_save(const char *file)
  *   press N                a mouse press and release on button N, as GTK
  *                          sends them (one step)
  *   leave N                the pointer leaves button N
+ *   panel                  print PANEL: and the panel's sections shown,
+ *                          then (scrolls) if it is taller than its room
  *   tooltips               print TOOLTIPS: and, for each button, 1 if
  *                          its tooltip is on, else 0
  *   status                 print STATUS: and the status bar's text
@@ -10016,6 +10072,7 @@ static int menuShot(char *arg)
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 menushot   By: CLAUDE
 -  01.01.27 command   By: CLAUDE
+-  01.01.27 panel   By: CLAUDE
 */
 static void script_command(char *line)
 {
@@ -10166,6 +10223,22 @@ static void script_command(char *line)
       for(k = 0; k < npanel; k++)
          printf(" %d", panel_buttons[k] &&
                        gtk_widget_get_sensitive(panel_buttons[k]));
+      printf("\n");
+      fflush(stdout);
+   }
+   else if(!strcmp(cmd, "panel"))
+   {
+      int k;
+      GtkWidget *scroll = gtk_widget_get_ancestor(panel,
+                                    GTK_TYPE_SCROLLED_WINDOW);
+      printf("PANEL:");
+      for(k = 0; k < sNSections; k++)
+         if(gtk_widget_get_visible(sSectionGrid[k]))
+            printf(" %s", sSectionName[k]);
+      /* taller than its room: it scrolls                              */
+      if(scroll && gtk_widget_get_allocated_height(panel) >
+                   gtk_widget_get_allocated_height(scroll))
+         printf(" (scrolls)");
       printf("\n");
       fflush(stdout);
    }

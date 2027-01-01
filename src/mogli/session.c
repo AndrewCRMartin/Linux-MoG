@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       session.c
 
-   \version    V1.1.0
+   \version    V1.2.0
    \date       01.01.27
    \brief      File > Load, Save and Save As: a session file
 
@@ -72,6 +72,7 @@
 -  V1.0.0    31.12.26 Original   By: CLAUDE
 -  V1.1.0    01.01.27 File > View > Load and Save (LX_PATH_VIEW)
                       By: CLAUDE
+-  V1.2.0    01.01.27 CLIP: Clip's limits   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -959,9 +960,10 @@ static int viewOf(REAL rot[3][3], REAL shift[3])
                            ... 3)
 
    Atom Selection, the view (VIEW: the rotation, move and zoom from the
-   view as read) and the slab.
+   view as read), the slab and Clip's limits (CLIP).
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 CLIP   By: CLAUDE
 */
 static void writeView(LXSESSOUT *out, int sel)
 {
@@ -984,6 +986,8 @@ static void writeView(LXSESSOUT *out, int sel)
           (double)((1.0 / scale) / mol[0].h));
    }
    put(out, "SLAB", "f", LxSlabDepth());
+   put(out, "CLIP", "ff", LxClipWidth(LX_CLIP_X),
+       LxClipWidth(LX_CLIP_Y));                           /* 01.01.27  */
 }
 
 /************************************************************************/

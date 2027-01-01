@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       keywords.h
 
-   \version    V1.1.0
-   \date       31.12.26
+   \version    V1.2.0
+   \date       01.01.27
    \brief      The commands' numbers, for keywords.c and commands.c
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -54,6 +54,7 @@
 -  V1.1.0    31.12.26 File > Load and Save's commands;
                       LxKeywordStopOnError(), LxKeywordFailed(),
                       LxCmdSession()   By: CLAUDE
+-  V1.2.0    01.01.27 KW_CLIP, KW_ANIMCLIP   By: CLAUDE
 
 *************************************************************************/
 #ifndef MOGLI_KEYWORDS_H
@@ -78,6 +79,7 @@ enum
    KW_LIGHTPOSITION, KW_WIRERADIUS, KW_BACKBONERADIUS, KW_HIDELABELS,
    KW_NOHIDELABELS, KW_HELIXRADIUS, KW_STRANDWIDTH, KW_STRANDTHICK,
    KW_COILRADIUS, KW_LOWERCOIL, KW_NOLOWERCOIL, KW_SLEEP,
+   KW_CLIP, KW_ANIMCLIP,                              /* 01.01.27      */
    /* The menus' and requesters' (commands.c; 31.12.26)                */
    KW_OPENMOG, KW_OPENPDB, KW_OPENCSSR, KW_ADDFRAGMENT, KW_EXPORTPDB,
    KW_EXPORTCSSR, KW_RUN, KW_QUIT,

@@ -153,8 +153,9 @@ cp "$(dirname "$SAMPLE")/butane.mog" butane.mog
 cat > torsion.txt <<'EOF'
 command OPENMOG butane.mog
 sensitive
+panel
 png tor0.png
-button 7 5
+button 24 5
 png torx.png
 menu Modify/Torsion
 click 114 31
@@ -162,30 +163,41 @@ click 113 63
 click 156 94
 click 151 128
 sensitive
+panel
 status
 png tor1.png
-button 7 30
+button 24 30
 status
 png tor2.png
-button 6 30
+button 23 30
 status
 png tor3.png
 drag left 40 0
 drag left -40 0
 png tor4.png
-button 7 90
+button 24 90
 status
 menu Modify/Torsion
 sensitive
+panel
 status
 quit 0
 EOF
 MOG_GTK_SCRIPT=torsion.txt \
    timeout 60 "$PROG" > torsion.out 2> err.txt || fail "torsion run"
-# (buttons 5-8: Z+ of Rotate, the two Torsion buttons, Slab's -)
-[ "$(grep '^SENSITIVE:' torsion.out | cut -d' ' -f7-10 | tr '\n' '/')" = \
-  "1 0 0 1/1 1 1 1/1 0 0 1/" ] ||
+# (buttons 5, 14, 23 and 24: Z+ of Rotate, Slab's -, the two Torsion
+# buttons; 01.01.27: the panel Rotate, Translate, Zoom, Slab, Clip and
+# Torsion, Torsion shown in Torsion mode alone)
+[ "$(grep '^SENSITIVE:' torsion.out | cut -d' ' -f7,16,25,26 | tr '\n' '/')" = \
+  "1 1 0 0/1 1 1 1/1 1 0 0/" ] ||
    fail "Torsion buttons not greyed only outside Torsion mode: $(grep '^SENSITIVE:' torsion.out | tr '\n' '/')"
+# ((scrolls): the test's small display)
+[ "$(grep '^PANEL:' torsion.out | sed 's/ (scrolls)//' | tr '\n' '/')" = \
+  "PANEL: Rotate Translate Zoom Slab Clip/PANEL: Rotate Translate Zoom Slab Clip Torsion/PANEL: Rotate Translate Zoom Slab Clip/" ] ||
+   fail "Torsion shown not only in Torsion mode: $(grep '^PANEL:' torsion.out | tr '\n' '/')"
+# Clip's buttons (17-22): with no clip, only its +s greyed out
+[ "$(grep '^SENSITIVE:' torsion.out | head -1 | cut -d' ' -f19-24)" = \
+  "1 1 0 1 1 0" ] || fail "Clip's +s not greyed out, with no clip"
 [ "$(diff tor0.png torx.png)" -le 20 ] || fail "Torsion + outside Torsion mode moved something"
 [ "$(diff tor1.png tor2.png)" -gt 100 ] || fail "Torsion + did nothing"
 [ "$(diff tor1.png tor3.png)" -le 20 ]  || fail "Torsion - did not undo +"
@@ -196,7 +208,7 @@ MOG_GTK_SCRIPT=torsion.txt \
 # 12-step hold takes 4 x 0.5 + 8 x 0.1 = 2.8 s more than none (10 a
 # second throughout: 1.2; 2 a second: 6)
 torhold() {
-   sed '/^button 7 30$/,$d' torsion.txt > torh.txt
+   sed '/^button 24 30$/,$d' torsion.txt > torh.txt
    [ -n "$1" ] && echo "$1" >> torh.txt
    echo 'quit 0' >> torh.txt
    local s=$(date +%s%N)
@@ -204,7 +216,7 @@ torhold() {
       timeout 60 "$PROG" > /dev/null 2>&1 || fail "torsion speed run"
    echo $(( ($(date +%s%N) - s) / 1000000 ))
 }
-t0=$(torhold); t1=$(torhold 'button 7 12')
+t0=$(torhold); t1=$(torhold 'button 24 12')
 [ $((t1 - t0)) -ge 2300 ] && [ $((t1 - t0)) -le 4500 ] ||
    fail "Torsion button speed: 12 steps took $((t1 - t0)) ms more (2800 wanted)"
 rm -f torh.txt
@@ -316,7 +328,7 @@ rm -f lf.txt lfa.png lfb.png
 # a second time moves it no further
 for v in a b; do
    { echo "command OPENMOG butane.mog"
-     [ $v = b ] && { echo "button 11 4"; echo "button 14 3"; echo "button 16 3"; }
+     [ $v = b ] && { echo "button 6 4"; echo "button 9 3"; echo "button 11 3"; }
      echo "menu Display/Recentre"; echo "png r$v.png"
      echo "menu Display/Recentre"; echo "quit 0"; } > r.txt
    MOG_GTK_SCRIPT=r.txt \
@@ -344,7 +356,7 @@ printf 'mog.rotate("x", 40)\nmog.zoom(50)\nmog.resetview()\n' > rv.lua
 printf 'RESETVIEW\n' > rv.def
 printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'menu Render/Display As/Ball and Stick' 'view' 'png rv0.png' \
-   'button 1 3' 'button 11 2' 'button 18 2' 'menu Display/Recentre' \
+   'button 1 3' 'button 6 2' 'button 13 2' 'menu Display/Recentre' \
    'view' 'menu Display/Reset View' 'view' 'png rv1.png' \
    'file rv.lua' 'menu Macros/Run' 'view' \
    'menu Modify/Move Group' 'click 114 31' 'menus' \
@@ -936,7 +948,7 @@ rm -f mac.txt mac.out on.def off.def x.mac x.lua
 # is shown
 keys=$(grep -o '^ *MAKEKEY(keywords\[KW_[A-Z]*\], *"[A-Z]*"' \
           "$HERE/../mogli/keywords.c" | sed 's/.*"\([A-Z]*\)"$/\1/')
-[ "$(echo "$keys" | wc -l)" = 132 ] || fail "Lua: the keywords not read"
+[ "$(echo "$keys" | wc -l)" = 134 ] || fail "Lua: the keywords not read"
 {
    echo 'local n = 0'
    for k in $keys; do
@@ -985,7 +997,7 @@ menu Macros/Run
 quit 0
 EOF
 prun lua.txt > lua.out
-[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 132" ] ||
+[ "$(grep '^LUA: ' lua.out)" = "LUA: checked 134" ] ||
    { grep '^LUA: ' lua.out; fail "Lua: the keywords' functions"; }
 sc() { grep '^MENU: Calculate/Coordinates' "$1" | sed -n "${2}p"; }
 [ "$(dc lua.out 1)" = "MENU: Display/Depth Cue [x]" ] &&
@@ -1134,6 +1146,7 @@ LABEL 5:CA
 LABEL 30:N
 BACKCOLOUR #202040
 SLAB 12
+CLIP 9 7
 EOF
 printf 'ADDFRAGMENT mol.mog\nMOVEGROUP #330\nTRANSLATE X 5\nENDGROUP\nROTATE Z 30\nSELECT CA\n' > ses1.mogli
 printf 'SELECT ALL\nUNBOND 2:N 2:CA\nUNBOND 2:CA 2:C\nUNBOND 2:CA 2:CB\nKILLUNLINKED\nZOOM -20\n' > ses2.mogli
@@ -1158,6 +1171,7 @@ grep -qx "OPENPDB $here/ses.pdb" ses.mogli &&
    grep -qx 'CHANGELABEL #16 CX GLY 99 a' ses.mogli &&
    grep -qx 'ATOMCOLOUR 1 15 CPK' ses.mogli &&
    grep -qx 'LABEL #28' ses.mogli && grep -qx 'SLAB 12' ses.mogli &&
+   grep -qx 'CLIP 9 7' ses.mogli &&
    grep -q '^VIEW 0.7660444' ses.mogli ||
    fail "Sessions: the file $(grep -v '^ATOM' ses.mogli | head -40)"
 grep -qx "ADDFRAGMENT $here/mol.mog" ses-f.mogli &&
@@ -1260,7 +1274,7 @@ paste -d' ' <(views mv.out 1) <(views mv.out 2) | awk '
 alike 2 4 || fail "ANIMROTATE and the like: not as ROTATE and the like"
 [ $(( (t1 - t0) / 1000000 )) -ge 2500 ] ||
    fail "ANIMROTATE and the like: $(( (t1 - t0) / 1000000 )) ms"
-[ "$(grep '^SENSITIVE:' mv.out | cut -d' ' -f10,12 | tr '\n' '/')" = \
+[ "$(grep '^SENSITIVE:' mv.out | cut -d' ' -f16,18 | tr '\n' '/')" = \
   "0 1/1 1/1 0/" ] ||
    fail "SLAB, ANIMSLAB: $(grep '^SENSITIVE:' mv.out | tr '\n' '/')"
 grep -q '^MESSAGE: Error in command file parameter$' mv.out &&
@@ -1300,7 +1314,7 @@ grep -q '^LUA: not stopped\|^MESSAGE:' esc_macro.out &&
    fail "Escape: a stopped macro went on, or an error was shown"
 [ $(( (t1 - t0) / 1000000 )) -lt 10000 ] ||
    fail "Escape: macros stopped late: $(( (t1 - t0) / 1000000 )) ms"
-[ "$(grep '^SENSITIVE:' esc_macro.out | cut -d' ' -f10,12)" = "1 1" ] ||
+[ "$(grep '^SENSITIVE:' esc_macro.out | cut -d' ' -f16,18)" = "1 1" ] ||
    fail "Escape: ANIMSLAB not left part way"
 rm -f long.def long.lua spin.lua lslab.def esc_macro.txt esc_macro.out
 # SLEEP seconds and mog.sleep() (31.12.26): four SLEEP 0.5 and two
@@ -3015,7 +3029,7 @@ prun esc.txt > esc.out || fail "Escape run"
    fail "Escape: status bar not cleared: $(grep '^STATUS:' esc.out | tr '\n' '|')"
 grep '^MENU: \(Calculate/\(Distance\|Angle\|Torsion\)\|Modify/\(Torsion\|Move Group\)\) ' esc.out |
    grep -v '\[ \]$' && fail "Escape: a mode left on"
-[ "$(grep '^SENSITIVE:' esc.out | cut -d' ' -f8-9)" = "0 0" ] ||
+[ "$(grep '^SENSITIVE:' esc.out | cut -d' ' -f25-26)" = "0 0" ] ||
    fail "Escape: Torsion buttons not greyed after Modify > Torsion cancelled"
 for k in 1 2 3; do
    cmp -s esc0.png esc$k.png || fail "Escape: picture $k not as before"
@@ -3318,6 +3332,14 @@ printf 'command OPENMOG mol.mog\nwait\ntooltips\npress 1\ntooltips\nwait\ntoolti
 prun tips.txt | grep '^TOOLTIPS:' | cut -d' ' -f2-4 > tips.out
 printf '1 1 1\n1 0 1\n1 0 1\n1 1 1\n' | cmp -s - tips.out ||
    { cat tips.out; fail "tooltips"; }
+
+# At the default size (800 x 600, no MOG_GTK_DISPLAY) the panel shows
+# whole, with no scroll bar (01.01.27)
+printf 'command OPENMOG mol.mog\nwait\npanel\nquit 0\n' > pn.txt
+pn=$(MOG_GTK_DISPLAY= prun pn.txt | grep '^PANEL:')
+[ "$pn" = "PANEL: Rotate Translate Zoom Slab Clip" ] ||
+   fail "panel at the default size: $pn"
+rm -f pn.txt
 
 # Opening size: the whole window (menus, display, panel, status bar)
 # 800 x 600, or as much as fits on the screen (MOG_GTK_WORKAREA pretends the screen's work area; no

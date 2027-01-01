@@ -23,8 +23,9 @@ top-level directory (src/build is the build directory):
 MoGLi with GTK3: bin/mogli
 ----------------------
 bin/mogli is MoGLi as a Linux desktop program: one GTK3 window with a menu
-bar, the molecule display, and a panel of buttons (Rotate, Torsion,
-Slab, Translate, Zoom) where the Amiga had its control window; GTK dialogs for the
+bar, the molecule display, and a panel of buttons (Rotate, Translate,
+Zoom, Slab, Clip, and Torsion in Torsion mode) where the Amiga had its
+control window; GTK dialogs for the
 requesters, the GTK file chooser for files, message dialogs for MoGLi's
 messages, and a status bar ("Click on an atom") when MoGLi waits for one.
 It is built when GTK3 is found (Fedora: gtk3-devel), and needs libepoxy
@@ -386,8 +387,30 @@ panel's and status bar's colour).
     ShowTorAngle(), which also still writes it in the display). (main.c's LxTorsion();
     rou3.c's Z buttons and rou1.c's Torsion; ctest
     mog_gtk.) A script's panel buttons are numbered: Rotate 0-5,
-    Torsion 6-7, Slab 8-10, Translate 11-16, Zoom 17-18 (Translate
-    and Zoom were 8-15 before Slab).
+    Translate 6-11, Zoom 12-13, Slab 14-16, Clip 17-22, Torsion 23-24
+    (01.01.27; before, Torsion 6-7, Slab 8-10, Translate 11-16, Zoom
+    17-18).
+  - The panel's order (01.01.27): Rotate, Translate, Zoom, Slab, then
+    Clip, two rows of buttons like Slab's (X -, O, X +; Y -, O, Y +),
+    which clip the display as Slab does, but across (the view's x,
+    either side of the display's centre) and up (its y): - held clips
+    nearer the centre (from the molecule's own width or height, 0.9
+    times as far each frame, down to 0.5A), + further out (none once
+    it holds the whole molecule; greyed out with none), O none at once.
+    What is outside is not drawn (the shaders discard it: cut straight,
+    as seen from the front; lx_gl_clip(), mog_gl.c), labelled or
+    picked (LxSlabbed(), LxGLClipped()); HPGL plots' lines are cut at
+    it, PDF and PostScript plots are a picture of the display; a
+    session keeps it (CLIP x y). Macros: CLIP width height and
+    ANIMCLIP width height, 0 for none (docs/macros.md). Slab's and
+    Clip's limits are one array in slab.c (LxClipPanel()). Then
+    Torsion, shown only in Modify > Torsion mode
+    (lx_panel_section_show()). Its
+    buttons are less tall (panelStyle()), so that the whole panel,
+    Torsion too, fits beside the display at the default window size
+    (800 x 600) with no scroll bar. The script's "panel" prints the
+    sections shown, and "(scrolls)" if the panel is taller than its
+    room (ctest mog_gtk).
   - The panel has a Slab section, after Torsion: three buttons in a
     row, - , O and +, which clip the display in depth around its
     centre: only the atoms and bonds within the slab (the view's z,

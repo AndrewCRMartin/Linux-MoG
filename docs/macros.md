@@ -66,10 +66,12 @@ molecule they do nothing.
 | `ANIMZOOM IN\|OUT scale` | `mog.animzoom("in", 2)` | Zoom, frame by frame, until so many times bigger (`IN`) or smaller (`OUT`) |
 | `SLAB depth` | `mog.slab(5)` | Clip at once to a slab so many Angstroms either side of the display's centre (`0`: none) |
 | `ANIMSLAB depth` | `mog.animslab(5)` | The same, frame by frame |
+| `CLIP width height` | `mog.clip(8, 6)` | The panel's Clip: clip at once to so many Angstroms either side of the display's centre across (`width`) and up (`height`) (`0`: none that way) |
+| `ANIMCLIP width height` | `mog.animclip(8, 6)` | The same, frame by frame, both together |
 | `RESETVIEW` | `mog.resetview()` | Display > Reset View: the orientation, zoom and position as when the molecule was read (styles, colours and slab unchanged; an error in Move Group or Torsion mode) |
 | `SLEEP seconds` | `mog.sleep(0.5)` | Wait so many seconds (0.1 or more; an error below that); Escape stops the wait, and the macro |
 
-`ROTATE`, `TRANSLATE`, `ZOOM` and `SLAB` change the view in one step.
+`ROTATE`, `TRANSLATE`, `ZOOM`, `SLAB` and `CLIP` change the view in one step.
 The `ANIM` commands make the same change, drawn as it goes, a step each
 frame at the animation's speed (`ANIMSPEED`): equal steps, each no
 larger than the panel's buttons make (`ROTSTEP`, `TRANSSTEP`,
@@ -80,7 +82,8 @@ as deep a frame). So `ANIMROTATE Y 90` with a `ROTSTEP` of 15 turns in
 `ANIMZOOM IN 2` ends twice as big, `ANIMZOOM OUT 2` half the size. A
 slab is no thinner than 0.5 Angstroms; `ANIMSLAB` from no slab starts
 from the molecule's own depth, and `ANIMSLAB 0` goes out to it, then
-to none.
+to none. `CLIP` and `ANIMCLIP` are the same across and up, from the
+molecule's own width and height.
 
 ### The view
 

@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       pdfplot.c
 
-   \version    V1.2.0
-   \date       31.12.26
+   \version    V1.3.0
+   \date       01.01.27
    \brief      File > Plot > PDF
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -84,6 +84,7 @@
 -  V1.2.0    31.12.26 PDF and PostScript of what only OpenGL draws
                       (cartoon, worms, surfaces, a slab) as a picture of
                       the display (LxPicturePlot())   By: CLAUDE
+-  V1.3.0    01.01.27 LxPlotAsPicture(): with Clip too   By: CLAUDE
 
 *************************************************************************/
 
@@ -352,15 +353,18 @@ void LxColourPlot(char *FName, int paper)
 
    \return                 TRUE if the display has what only OpenGL
                            draws (a cartoon or worms, a surface, or a
-                           slab cutting the atoms): the PDF and
-                           PostScript plots are then a picture of it
-                           (LxPicturePlot())
+                           slab or Clip cutting the atoms): the PDF
+                           and PostScript plots are then a picture of
+                           it (LxPicturePlot())
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 Clip too   By: CLAUDE
 */
 int LxPlotAsPicture(void)
 {
-   return(LxCartoonShown() || LxSurfaceShown() || LxSlabDepth() != 0.0);
+   return(LxCartoonShown() || LxSurfaceShown() ||
+          LxSlabDepth() != 0.0 || LxClipWidth(LX_CLIP_X) != 0.0 ||
+          LxClipWidth(LX_CLIP_Y) != 0.0);
 }
 
 /************************************************************************/

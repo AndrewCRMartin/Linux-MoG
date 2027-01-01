@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog.h
 
-   \version    V1.6.0
-   \date       31.12.26
+   \version    V1.8.0
+   \date       01.01.27
    \brief      Main include file
 
    \copyright  (c) Prof. Andrew C. R. Martin, 1991
@@ -56,6 +56,9 @@
 -  V1.5.0    31.12.26 File > Load, Save and Save As (session.c): NCOMM
                       132, MAXFLOATPARAM 13   By: CLAUDE
 -  V1.6.0    31.12.26 LxRayTraceSetup()   By: CLAUDE
+-  V1.7.0    01.01.27 LxClipPanel()   By: CLAUDE
+-  V1.8.0    01.01.27 LX_CLIP_X/Y/Z, LxClipWidth(), LxKeyClip(),
+                      LxGLAxis(), LxGLClipped()   By: CLAUDE
 
 *************************************************************************/
 
@@ -71,7 +74,7 @@
 #define ASL_REV 36
 
 /* ************ Command parser defines ****************                */
-#define NCOMM 132       /* Linux: keywords.c's (sKeywords[]): no
+#define NCOMM 134       /* Linux: keywords.c's (sKeywords[]): no
                            PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
                            with BACKCOLOUR, CHAIN, DIMMING,
                            BALLRADIUS, STICKRADIUS, DIMSTYLE,
@@ -84,7 +87,8 @@
                            NOHIDELABELS, HELIXRADIUS,
                            STRANDWIDTH, STRANDTHICK,
                            COILRADIUS, LOWERCOIL,
-                           NOLOWERCOIL and SLEEP; and the
+                           NOLOWERCOIL, SLEEP, CLIP and
+                           ANIMCLIP (01.01.27); and the
                            menus' and requesters' commands
                            (commands.c; 31.12.26), with 7
                            strings at most (STYLE); and File >
@@ -475,7 +479,8 @@ double LxNameRadius(const char *atnam);  /* the same, by its name      */
    button pressed (TRUE if Slab's); the slab (A each way from the
    display's centre, 0 for none); TRUE if atom j is outside it as it
    is shown now; and an atom's depth as it is shown now (glview.c).
-   LX_UNSEEN(): hidden (LX_HIDE()), outside the slab, or in the cartoon
+   LX_UNSEEN(): hidden (LX_HIDE()), outside the slab (or Clip's
+   limits), or in the cartoon
    but not its CA (31.12.26): not labelled or picked. LX_MINUS: a
    minus sign, for the panel's buttons
 */
@@ -486,12 +491,23 @@ double LxNameRadius(const char *atnam);  /* the same, by its name      */
 */
 #define LX_RESULT_LEN 512
 void   LxSlabPanel(void);
+void   LxClipPanel(void);                         /* 01.01.27 (slab.c) */
 void   LxSlabButtons(void);
 int    LxSlabGadget(void *gadget);
 double LxSlabDepth(void);
 void   LxKeySlab(double depth, int animate);  /* SLAB, ANIMSLAB        */
 int    LxSlabbed(int j);
 double LxGLDepth(int j);
+/* Clip's limits (slab.c; 01.01.27): across, up; LxGLAxis()'s axes,
+   LX_CLIP_Z its depth (LxGLDepth()'s)
+*/
+#define LX_CLIP_X 0
+#define LX_CLIP_Y 1
+#define LX_CLIP_Z 2
+double LxClipWidth(int axis);
+void   LxKeyClip(double width, double height, int animate);
+double LxGLAxis(int j, int axis);
+int    LxGLClipped(double x, double y);
 /* Linux: Render > Surface (src/mogli/surface.c; 29.12.26 By: CLAUDE):
    a van der Waals, solvent accessible or Connolly surface around the
    atoms shown, its probe radius and transparency (the requester); its

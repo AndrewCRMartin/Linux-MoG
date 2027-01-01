@@ -4,9 +4,9 @@
    Program:    MoGLi
    \file       slab.c
 
-   \version    V1.1.0
-   \date       29.12.26
-   \brief      The control panel's Slab buttons: clipping in depth
+   \version    V2.0.0
+   \date       01.01.27
+   \brief      The control panel's Slab and Clip buttons: clipping
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
    \author     Prof. Andrew C. R. Martin
@@ -58,13 +58,25 @@
    at the animation's speed, as - or + held would, until it is so deep)
    set it too (LxKeySlab(); keywords.c): depth 0 for none.
 
+   The panel's Clip section (after Slab; 01.01.27) does the same across
+   and up the display: X -, O and X + clip to a width either side of
+   the display's centre (the view's x), Y -, O and Y + to a height (the
+   view's y), each as Slab's -, O and + do (from the molecule's own
+   width or height, no less than LX_SLAB_MIN, none once it holds the
+   whole molecule). What is outside is not drawn (lx_gl_clip(): cut
+   straight, as seen from the front), labelled or picked. CLIP x y and
+   ANIMCLIP x y set them (LxKeyClip()), 0 for none. The three limits
+   are one array, sLimit (LX_CLIP_X, LX_CLIP_Y, LX_CLIP_Z: Slab's).
+
 **************************************************************************
 
    Usage:
    ======
-   LxSlabPanel() adds the buttons to the panel (main.c), LxSlabGadget()
-   handles them; LxSlabDepth() gives the slab to the display
-   (LxGLDraw(), glview.c); LxKeySlab() does SLAB and ANIMSLAB.
+   LxSlabPanel() and LxClipPanel() add the buttons to the panel
+   (main.c), LxSlabGadget() handles them; LxSlabDepth() and
+   LxClipWidth() give the limits to the display (LxGLDraw(),
+   glview.c); LxKeySlab() does SLAB and ANIMSLAB, LxKeyClip() CLIP and
+   ANIMCLIP.
 
 **************************************************************************
 
@@ -72,6 +84,11 @@
    =================
 -  V1.0.0    29.12.26 Original   By: CLAUDE
 -  V1.1.0    29.12.26 SLAB and ANIMSLAB (LxKeySlab())
+-  V1.2.0    01.01.27 LxClipPanel(): Clip's buttons, greyed out
+                      By: CLAUDE
+-  V2.0.0    01.01.27 Clip's buttons work: Slab's clipping across (X)
+                      and up (Y), each a limit as Slab's depth is; CLIP
+                      and ANIMCLIP (LxKeyClip())   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -85,111 +102,125 @@
 /************************************************************************/
 /* Defines and macros
 */
-#define LX_SLAB_NONE   0.0           /* no slab: infinitely deep       */
-#define LX_SLAB_MIN    0.5           /* the thinnest (A each way)      */
+#define LX_SLAB_NONE   0.0           /* no limit: infinitely far       */
+#define LX_SLAB_MIN    0.5           /* the least (A each way)         */
 #define LX_SLAB_STEP   0.9           /* -'s change a frame (+'s 1/it)  */
 #define LX_SLAB_FRAMES 1000          /* ANIMSLAB's most frames         */
+#define LX_NLIMITS     3             /* X and Y (Clip), Z (Slab)       */
 
 /************************************************************************/
 /* Globals
 */
-static double sSlab = LX_SLAB_NONE;  /* A each way from the centre     */
-static struct Gadget sSlabMinusGadget,
-                     sSlabNoneGadget,
-                     sSlabPlusGadget;
+/* A each way from the display's centre, across (the view's x), up (y)
+   and in depth (z)
+*/
+static double sLimit[LX_NLIMITS] = {LX_SLAB_NONE, LX_SLAB_NONE,
+                                    LX_SLAB_NONE};
+static struct Gadget sMinusGadget[LX_NLIMITS],
+                     sNoneGadget[LX_NLIMITS],
+                     sPlusGadget[LX_NLIMITS];
 
 /************************************************************************/
 /* Prototypes
 */
-static double molDepth(void);
-static int    slabStep(int dir);
-static void   slabHold(int dir);
+static double molExtent(int axis);
+static int    limitStep(int axis, int dir);
+static void   limitHold(int axis, int dir);
+static void   keyLimits(const double want[LX_NLIMITS],
+                        const int use[LX_NLIMITS], int animate);
+static double limitWanted(double value);
 
 /************************************************************************/
-/*>static double molDepth(void)
-   ----------------------------
+/*>static double molExtent(int axis)
+   ---------------------------------
 *//**
 
-   \return                 How far from the display's centre (A, in
-                           depth) the furthest of the atoms shown
-                           reaches: its depth and van der Waals
-                           radius
+   \param[in]     axis     LX_CLIP_X, LX_CLIP_Y or LX_CLIP_Z
+   \return                 How far from the display's centre (A, along
+                           the axis) the furthest of the atoms shown
+                           reaches: its place and van der Waals radius
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (molDepth())   By: CLAUDE
+-  01.01.27 Any axis   By: CLAUDE
 */
-static double molDepth(void)
+static double molExtent(int axis)
 {
-   double depth = LX_SLAB_MIN, reach;
+   double extent = LX_SLAB_MIN, reach;
    int    j;
 
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j)) continue;
-      reach = fabs(LxGLDepth(j)) + LxVdwRadius(j);
-      if(reach > depth) depth = reach;
+      reach = fabs(LxGLAxis(j, axis)) + LxVdwRadius(j);
+      if(reach > extent) extent = reach;
    }
-   return(depth);
+   return(extent);
 }
 
 /************************************************************************/
-/*>static int slabStep(int dir)
-   ----------------------------
+/*>static int limitStep(int axis, int dir)
+   ---------------------------------------
 *//**
 
-   \param[in]     dir      -1: thinner; 1: deeper
+   \param[in]     axis     LX_CLIP_X, LX_CLIP_Y or LX_CLIP_Z
+   \param[in]     dir      -1: nearer the centre; 1: further out
    \return                 FALSE if it can go no further that way
 
-   One step of - or +: thinner (from the molecule's depth, if there was
-   no slab), no thinner than LX_SLAB_MIN; deeper, and none once it
-   holds the whole molecule.
+   One step of - or +: nearer (from the molecule's extent, if there
+   was no limit), no nearer than LX_SLAB_MIN; further, and none once
+   it holds the whole molecule.
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (slabStep())   By: CLAUDE
+-  01.01.27 Any axis   By: CLAUDE
 */
-static int slabStep(int dir)
+static int limitStep(int axis, int dir)
 {
-   double whole = molDepth();
+   double whole = molExtent(axis),
+          *limit = &sLimit[axis];
 
    if(dir < 0)
    {
-      if(sSlab == LX_SLAB_NONE || sSlab > whole) sSlab = whole;
-      sSlab *= LX_SLAB_STEP;
-      if(sSlab <= LX_SLAB_MIN)
+      if(*limit == LX_SLAB_NONE || *limit > whole) *limit = whole;
+      *limit *= LX_SLAB_STEP;
+      if(*limit <= LX_SLAB_MIN)
       {
-         sSlab = LX_SLAB_MIN;
+         *limit = LX_SLAB_MIN;
          return(FALSE);
       }
       return(TRUE);
    }
-   if(sSlab == LX_SLAB_NONE) return(FALSE);
-   sSlab /= LX_SLAB_STEP;
-   if(sSlab >= whole)
+   if(*limit == LX_SLAB_NONE) return(FALSE);
+   *limit /= LX_SLAB_STEP;
+   if(*limit >= whole)
    {
-      sSlab = LX_SLAB_NONE;
+      *limit = LX_SLAB_NONE;
       return(FALSE);
    }
    return(TRUE);
 }
 
 /************************************************************************/
-/*>static void slabHold(int dir)
-   -----------------------------
+/*>static void limitHold(int axis, int dir)
+   ----------------------------------------
 *//**
 
+   \param[in]     axis     LX_CLIP_X, LX_CLIP_Y or LX_CLIP_Z
    \param[in]     dir      -1: - held; 1: + held
 
    A step each frame (the animation speed, as the other buttons) until
-   the button is let go or the slab can go no further, the display
+   the button is let go or the limit can go no further, the display
    drawn each time; then the buttons greyed as they now are.
 
--  29.12.26 Original   By: CLAUDE
+-  29.12.26 Original (slabHold())   By: CLAUDE
+-  01.01.27 Any axis   By: CLAUDE
 */
-static void slabHold(int dir)
+static void limitHold(int axis, int dir)
 {
    int more;
 
    do
    {
-      more = slabStep(dir);
+      more = limitStep(axis, dir);
       LxSlabButtons();
       Display(0);
    }  while(more && !lx_control_poll());
@@ -201,15 +232,23 @@ static void slabHold(int dir)
    ------------------------
 *//**
 
-   - greyed out at the thinnest slab, + with none.
+   Slab's and Clip's - greyed out at the least limit, + with none.
 
 -  29.12.26 Original   By: CLAUDE
+-  01.01.27 Clip's too   By: CLAUDE
 */
 void LxSlabButtons(void)
 {
-   lx_panel_sensitive(&sSlabMinusGadget, sSlab == LX_SLAB_NONE ||
-                                         sSlab > LX_SLAB_MIN);
-   lx_panel_sensitive(&sSlabPlusGadget, sSlab != LX_SLAB_NONE);
+   int axis;
+
+   for(axis = 0; axis < LX_NLIMITS; axis++)
+   {
+      lx_panel_sensitive(&sMinusGadget[axis],
+                         sLimit[axis] == LX_SLAB_NONE ||
+                         sLimit[axis] > LX_SLAB_MIN);
+      lx_panel_sensitive(&sPlusGadget[axis],
+                         sLimit[axis] != LX_SLAB_NONE);
+   }
 }
 
 /************************************************************************/
@@ -224,14 +263,55 @@ void LxSlabButtons(void)
 void LxSlabPanel(void)
 {
    LxPanelColumns(3);
-   lx_panel_button("Slab", &sSlabMinusGadget, NULL, LX_MINUS,
+   lx_panel_button("Slab", &sMinusGadget[LX_CLIP_Z], NULL, LX_MINUS,
                    "Clip the front and back nearer the centre (hold "
                    "to keep clipping)");
-   lx_panel_button("Slab", &sSlabNoneGadget, NULL, "O",
+   lx_panel_button("Slab", &sNoneGadget[LX_CLIP_Z], NULL, "O",
                    "No clipping: the whole depth shown");
-   lx_panel_button("Slab", &sSlabPlusGadget, NULL, "+",
+   lx_panel_button("Slab", &sPlusGadget[LX_CLIP_Z], NULL, "+",
                    "Clip the front and back further out (hold to "
                    "keep going)");
+   LxSlabButtons();
+}
+
+/************************************************************************/
+/*>void LxClipPanel(void)
+   ----------------------
+*//**
+
+   The panel's Clip section, after Slab and looking like it: X -, O and
+   X + in one row (clipping the left and right), Y -, O and Y + in the
+   next (the top and bottom); the +s greyed out.
+
+-  01.01.27 Original   By: CLAUDE
+-  01.01.27 Working, as Slab's   By: CLAUDE
+*/
+void LxClipPanel(void)
+{
+   static const char *const labels[2][3] =
+      {{"X " LX_MINUS, "O", "X +"}, {"Y " LX_MINUS, "O", "Y +"}},
+                     *const minus[2] =
+      {"Clip the left and right nearer the centre (hold to keep "
+       "clipping)", "Clip the top and bottom nearer the centre (hold "
+       "to keep clipping)"},
+                     *const none[2] =
+      {"No clipping: the whole width shown",
+       "No clipping: the whole height shown"},
+                     *const plus[2] =
+      {"Clip the left and right further out (hold to keep going)",
+       "Clip the top and bottom further out (hold to keep going)"};
+   int axis;
+
+   LxPanelColumns(3);
+   for(axis = LX_CLIP_X; axis <= LX_CLIP_Y; axis++)
+   {
+      lx_panel_button("Clip", &sMinusGadget[axis], NULL,
+                      labels[axis][0], minus[axis]);
+      lx_panel_button("Clip", &sNoneGadget[axis], NULL,
+                      labels[axis][1], none[axis]);
+      lx_panel_button("Clip", &sPlusGadget[axis], NULL,
+                      labels[axis][2], plus[axis]);
+   }
    LxSlabButtons();
 }
 
@@ -241,34 +321,126 @@ void LxSlabPanel(void)
 *//**
 
    \param[in]     gadget   A panel button pressed
-   \return                 TRUE if it was one of Slab's (and is done)
+   \return                 TRUE if it was one of Slab's or Clip's (and
+                           is done)
 
    The view is given to the atoms first (LxGadget(), main.c), so their
-   z is their depth.
+   x, y and z are where they are shown.
 
 -  29.12.26 Original   By: CLAUDE
+-  01.01.27 Clip's too   By: CLAUDE
 */
 int LxSlabGadget(void *gadget)
 {
-   if(gadget == (void *)&sSlabMinusGadget)
+   int axis;
+
+   for(axis = 0; axis < LX_NLIMITS; axis++)
    {
-      slabHold(-1);
+      if(gadget == (void *)&sMinusGadget[axis])
+      {
+         limitHold(axis, -1);
+         return(TRUE);
+      }
+      if(gadget == (void *)&sPlusGadget[axis])
+      {
+         limitHold(axis, 1);
+         return(TRUE);
+      }
+      if(gadget == (void *)&sNoneGadget[axis])
+      {
+         sLimit[axis] = LX_SLAB_NONE;
+         LxSlabButtons();
+         RefreshDisplay(TRUE);
+         return(TRUE);
+      }
    }
-   else if(gadget == (void *)&sSlabPlusGadget)
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>static double limitWanted(double value)
+   ---------------------------------------
+*//**
+
+   \param[in]     value    A limit asked for (A each way; 0 or less
+                           for none)
+   \return                 It: none, or no less than LX_SLAB_MIN
+
+-  01.01.27 Original (from LxKeySlab())   By: CLAUDE
+*/
+static double limitWanted(double value)
+{
+   return((value <= 0.0) ? LX_SLAB_NONE :
+          (value < LX_SLAB_MIN) ? LX_SLAB_MIN : value);
+}
+
+/************************************************************************/
+/*>static void keyLimits(const double want[LX_NLIMITS],
+                         const int use[LX_NLIMITS], int animate)
+   --------------------------------------------------------------
+*//**
+
+   \param[in]     want     The limits wanted (limitWanted()'s)
+   \param[in]     use      TRUE for each to be set
+   \param[in]     animate  FALSE: at once; TRUE: frame by frame
+
+   SLAB, ANIMSLAB, CLIP and ANIMCLIP. Animated, each goes from the
+   limit there is (the molecule's extent, if none) to the one wanted
+   (the molecule's extent, then none, for none) in equal steps, a
+   frame each at the animation's speed (LxFrameWait()), none more
+   than - or + makes (LX_SLAB_STEP), all together, drawn as they go;
+   Escape stops them (a macro's: LxMacroStopped()), where they have
+   got to. The buttons are greyed as the limits then are. With no
+   molecule, they are set at once.
+
+-  29.12.26 Original (LxKeySlab())   By: CLAUDE
+-  01.01.27 Any of the limits   By: CLAUDE
+*/
+static void keyLimits(const double want[LX_NLIMITS],
+                      const int use[LX_NLIMITS], int animate)
+{
+   double from[LX_NLIMITS], factor[LX_NLIMITS], to;
+   int    axis, frames = 0, count, frame;
+
+   for(axis = 0; axis < LX_NLIMITS; axis++)
    {
-      slabHold(1);
+      from[axis] = factor[axis] = 1.0;
+      if(!use[axis] || !animate || NAtom <= 0) continue;
+      from[axis] = (sLimit[axis] == LX_SLAB_NONE) ? molExtent(axis)
+                                                  : sLimit[axis];
+      to         = (want[axis] == LX_SLAB_NONE) ? molExtent(axis)
+                                                : want[axis];
+      count      = (int)ceil(fabs(log(to / from[axis])) /
+                             -log(LX_SLAB_STEP) - 1.0e-9);
+      if(count > frames) frames = count;
+      factor[axis] = to / from[axis];
    }
-   else if(gadget == (void *)&sSlabNoneGadget)
+   if(frames > LX_SLAB_FRAMES) frames = LX_SLAB_FRAMES;
+   for(axis = 0; axis < LX_NLIMITS; axis++)
+      if(use[axis] && frames > 0)
+         factor[axis] = pow(factor[axis], 1.0 / frames);
+   for(frame = 1; frame <= frames; frame++)
    {
-      sSlab = LX_SLAB_NONE;
+      for(axis = 0; axis < LX_NLIMITS; axis++)
+         if(use[axis])
+            sLimit[axis] = from[axis] * pow(factor[axis], (double)frame);
       LxSlabButtons();
-      RefreshDisplay(TRUE);
+      Display(0);
+      LxFrameWait();
+      if(LxMacroStopped())                   /* where it has got to    */
+      {
+         EndDisplay();
+         return;
+      }
    }
-   else
+   for(axis = 0; axis < LX_NLIMITS; axis++)
+      if(use[axis]) sLimit[axis] = want[axis];
+   LxSlabButtons();
+   if(animate && NAtom > 0)
    {
-      return(FALSE);
+      Display(0);
+      EndDisplay();
    }
-   return(TRUE);
 }
 
 /************************************************************************/
@@ -282,51 +454,43 @@ int LxSlabGadget(void *gadget)
    \param[in]     animate  FALSE: at once (SLAB); TRUE: frame by frame
                            (ANIMSLAB)
 
-   SLAB and ANIMSLAB (keywords.c). ANIMSLAB goes from the slab there is
-   (the molecule's depth, if none) to the one wanted (the molecule's
-   depth, then none, for none) in equal steps of depth, a frame each
-   at the animation's speed (LxFrameWait()), none of them more than -
-   or + makes it (LX_SLAB_STEP), drawn as it goes; Escape stops it (a
-   macro's: LxMacroStopped()), where it has got to. The buttons are
-   greyed as the slab then is. With no molecule, it is set at once.
+   SLAB and ANIMSLAB (keywords.c): keyLimits().
 
 -  29.12.26 Original   By: CLAUDE
+-  01.01.27 By keyLimits()   By: CLAUDE
 */
 void LxKeySlab(double depth, int animate)
 {
-   double want = (depth <= 0.0) ? LX_SLAB_NONE :
-                 (depth < LX_SLAB_MIN) ? LX_SLAB_MIN : depth,
-          from, to, factor;
-   int    frames, frame;
+   double want[LX_NLIMITS] = {LX_SLAB_NONE, LX_SLAB_NONE, LX_SLAB_NONE};
+   int    use[LX_NLIMITS]  = {FALSE, FALSE, TRUE};
 
-   if(animate && NAtom > 0)
-   {
-      from   = (sSlab == LX_SLAB_NONE) ? molDepth() : sSlab;
-      to     = (want  == LX_SLAB_NONE) ? molDepth() : want;
-      frames = (int)ceil(fabs(log(to / from)) /
-                         -log(LX_SLAB_STEP) - 1.0e-9);
-      if(frames > LX_SLAB_FRAMES) frames = LX_SLAB_FRAMES;
-      factor = (frames > 0) ? pow(to / from, 1.0 / frames) : 1.0;
-      for(frame = 1; frame <= frames; frame++)
-      {
-         sSlab = from * pow(factor, (double)frame);
-         LxSlabButtons();
-         Display(0);
-         LxFrameWait();
-         if(LxMacroStopped())                /* where it has got to    */
-         {
-            EndDisplay();
-            return;
-         }
-      }
-   }
-   sSlab = want;
-   LxSlabButtons();
-   if(animate && NAtom > 0)
-   {
-      Display(0);
-      EndDisplay();
-   }
+   want[LX_CLIP_Z] = limitWanted(depth);
+   keyLimits(want, use, animate);
+}
+
+/************************************************************************/
+/*>void LxKeyClip(double width, double height, int animate)
+   --------------------------------------------------------
+*//**
+
+   \param[in]     width    The clip wanted across: A each way from the
+                           display's centre; 0 (or less) for none
+   \param[in]     height   The clip wanted up, as width
+   \param[in]     animate  FALSE: at once (CLIP); TRUE: frame by frame
+                           (ANIMCLIP)
+
+   CLIP and ANIMCLIP (keywords.c): keyLimits().
+
+-  01.01.27 Original   By: CLAUDE
+*/
+void LxKeyClip(double width, double height, int animate)
+{
+   double want[LX_NLIMITS] = {LX_SLAB_NONE, LX_SLAB_NONE, LX_SLAB_NONE};
+   int    use[LX_NLIMITS]  = {TRUE, TRUE, FALSE};
+
+   want[LX_CLIP_X] = limitWanted(width);
+   want[LX_CLIP_Y] = limitWanted(height);
+   keyLimits(want, use, animate);
 }
 
 /************************************************************************/
@@ -341,7 +505,24 @@ void LxKeySlab(double depth, int animate)
 */
 double LxSlabDepth(void)
 {
-   return(sSlab);
+   return(sLimit[LX_CLIP_Z]);
+}
+
+/************************************************************************/
+/*>double LxClipWidth(int axis)
+   ----------------------------
+*//**
+
+   \param[in]     axis     LX_CLIP_X (across) or LX_CLIP_Y (up)
+   \return                 Clip's limit: A each way from the display's
+                           centre, or 0 for none
+
+-  01.01.27 Original   By: CLAUDE
+*/
+double LxClipWidth(int axis)
+{
+   return((axis == LX_CLIP_X || axis == LX_CLIP_Y) ? sLimit[axis]
+                                                    : LX_SLAB_NONE);
 }
 
 /************************************************************************/
@@ -350,12 +531,20 @@ double LxSlabDepth(void)
 *//**
 
    \param[in]     j        An atom (index into mol[])
-   \return                 TRUE if it is outside the slab, as it is
-                           shown now (not drawn, labelled or picked)
+   \return                 TRUE if it is outside the slab or the clip,
+                           as it is shown now (not drawn, labelled or
+                           picked)
 
 -  29.12.26 Original   By: CLAUDE
+-  01.01.27 Clip's too   By: CLAUDE
 */
 int LxSlabbed(int j)
 {
-   return(sSlab != LX_SLAB_NONE && fabs(LxGLDepth(j)) > sSlab);
+   int axis;
+
+   for(axis = 0; axis < LX_NLIMITS; axis++)
+      if(sLimit[axis] != LX_SLAB_NONE &&
+         fabs(LxGLAxis(j, axis)) > sLimit[axis])
+         return(TRUE);
+   return(FALSE);
 }

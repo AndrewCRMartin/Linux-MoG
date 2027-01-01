@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.9.0
+   \version    V1.11.0
    \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
@@ -75,6 +75,8 @@
 -  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
 -  V1.8.0    01.01.27 LxMenuPathLine()   By: CLAUDE
 -  V1.9.0    01.01.27 lx_set_script_command()   By: CLAUDE
+-  V1.10.0   01.01.27 lx_panel_section_show()   By: CLAUDE
+-  V1.11.0   01.01.27 lx_gl_clip()   By: CLAUDE
 
 *************************************************************************/
 
@@ -135,6 +137,8 @@ void             lx_panel_button(const char *section,
                                  const char *tooltip);
 /* A panel button active (on) or greyed out (off)                      */
 void             lx_panel_sensitive(struct Gadget *gadget, int on);
+/* A panel section shown (on) or hidden (01.01.27)                     */
+void             lx_panel_section_show(const char *section, int on);
 /* The next section of the panel columns buttons a row (2 as usual;
    Slab's 3: 29.12.26 By: CLAUDE)
 */
@@ -360,6 +364,10 @@ void             lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
    surface behind its front (cut away); 0: no slab, all drawn
 */
 void             lx_gl_slab(double depth);
+/* Clip: only what is within width across and height up of the
+   display's centre drawn (A; 0, everything; 01.01.27)
+*/
+void             lx_gl_clip(double width, double height);
 /* Render > Spacefill Style (src/mogli/lighting.c; 29.12.26 By: CLAUDE):
    the light of the spheres, bonds and surface: the ambient light's
    share of a colour (0 to 1), the highlight's strength and its

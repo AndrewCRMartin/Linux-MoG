@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.13.0
+   \version    V1.14.0
    \date       01.01.27
    \brief      Main definitions and control loop
 
@@ -74,6 +74,8 @@
 -  V1.13.0   01.01.27 Open Coordinates > MoG File hidden, Ctrl+O PDB
                       File's; Ctrl+R Style and Colours; the script's
                       command   By: CLAUDE
+-  V1.14.0   01.01.27 The panel: Rotate, Translate, Zoom, Slab, Clip,
+                      Torsion (shown in Torsion mode alone)   By: CLAUDE
 
 *************************************************************************/
 
@@ -713,16 +715,18 @@ static void LxTorsion(int dir)
    ---------------------------
 *//**
 
-   The panel's Torsion - and + buttons, greyed out unless in Torsion
-   mode; out of it, the torsion angle goes from the status bar.
+   The panel's Torsion - and + buttons, greyed out and hidden unless in
+   Torsion mode; out of it, the torsion angle goes from the status bar.
 
 -  27.12.26 Original   By: CLAUDE
+-  01.01.27 Hidden, as well, out of Torsion mode   By: CLAUDE
 */
 void LxTorsionButtons(void)
 {
    static int was = FALSE;
    lx_panel_sensitive(&LxTorMinusGadget, DoTorsion);
    lx_panel_sensitive(&LxTorPlusGadget,  DoTorsion);
+   lx_panel_section_show("Torsion", DoTorsion);
    /* out of Torsion mode: its angle (rou2b.c's ShowTorAngle()) goes
       from the status bar
    */
@@ -1278,6 +1282,8 @@ USHORT Palette[] = {
             > CPK is Spacefill   By: CLAUDE
 -  01.01.27 Ctrl+R for Style and Colours (was Ctrl+C); the script's
             "command"   By: CLAUDE
+-  01.01.27 The panel: Rotate, Translate, Zoom, Slab, Clip, Torsion
+            By: CLAUDE
 */
 int OpenDisplay(void)
 {
@@ -1325,14 +1331,6 @@ int OpenDisplay(void)
                    "Rotate about Z (hold to keep turning)");
    lx_panel_button("Rotate", &ZRot1Gadget, NULL, "Z +",
                    "Rotate about Z (hold to keep turning)");
-   lx_panel_button("Torsion", &LxTorMinusGadget, NULL, LX_MINUS,
-                   "Spin the torsion group (Modify > Torsion; hold to "
-                   "keep turning)");
-   lx_panel_button("Torsion", &LxTorPlusGadget, NULL, "+",
-                   "Spin the torsion group (Modify > Torsion; hold to "
-                   "keep turning)");
-   LxTorsionButtons();
-   LxSlabPanel();            /* Slab: -, O, + (slab.c; 29.12.26)       */
    lx_panel_button("Translate", &XTrans1Gadget, "go-previous", "X",
                    "Move left (hold to keep moving)");
    lx_panel_button("Translate", &XTrans2Gadget, "go-next", "X",
@@ -1349,6 +1347,18 @@ int OpenDisplay(void)
                    "Reduce (hold to keep zooming)");
    lx_panel_button("Zoom", &MagnifyGadget, "zoom-in", NULL,
                    "Magnify (hold to keep zooming)");
+   /* Slab, Clip, then Torsion (shown in Torsion mode alone): 01.01.27
+      By: CLAUDE
+   */
+   LxSlabPanel();            /* Slab: -, O, + (slab.c; 29.12.26)       */
+   LxClipPanel();            /* Clip: greyed out for now (slab.c)      */
+   lx_panel_button("Torsion", &LxTorMinusGadget, NULL, LX_MINUS,
+                   "Spin the torsion group (Modify > Torsion; hold to "
+                   "keep turning)");
+   lx_panel_button("Torsion", &LxTorPlusGadget, NULL, "+",
+                   "Spin the torsion group (Modify > Torsion; hold to "
+                   "keep turning)");
+   LxTorsionButtons();
    lx_panel_logo(&logo_iff_data[0][0][0], logo_iff_width,
                  logo_iff_height, logo_iff_num_planes);
 

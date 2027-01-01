@@ -144,12 +144,12 @@ fi
 # Set View, Recentre and a smaller window; the pictures, the window's
 # too
 printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
-   'button 1 5' 'button 3 4' 'button 12 1' 'button 17 2' 'png @OUT@.0.png' 'view' \
+   'button 1 5' 'button 3 4' 'button 7 1' 'button 12 2' 'png @OUT@.0.png' 'view' \
    'drag left 50 -40' 'drag left+shift 30 20' 'drag right 10 -10' \
    'drag left+ctrl 0 -10' 'wheel 2' 'png @OUT@.1.png' 'shot @OUT@.w.png' 'view' \
-   'button 5 3' 'button 13 2' 'button 15 3' 'button 18 1' 'view' \
+   'button 5 3' 'button 8 2' 'button 10 3' 'button 13 1' 'view' \
    'menu Display/Set View' 'png @OUT@.2.png' 'view' \
-   'button 11 2' 'menu Display/Recentre' 'png @OUT@.3.png' 'view' \
+   'button 6 2' 'menu Display/Recentre' 'png @OUT@.3.png' 'view' \
    'resize 700 500' 'wait' 'wait' 'button 2 3' 'png @OUT@.4.png' 'view' \
    'quit 0' > move.txt
 one move
@@ -225,13 +225,13 @@ pictures cpk 1 000000
 # they are shown, a turn about the bond, the torsion angle and the
 # file saved as MoGLi's own maths made them (gl/tor.*)
 printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
-   'button 1 3' 'button 12 2' 'view' 'quit 0' > where.txt
+   'button 1 3' 'button 7 2' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
 at() { awk -v j="$1" '$1 == "VIEW:" && $2 == j {print $7, $8}' where.out; }
 printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
-   'button 1 3' 'button 12 2' 'menu Modify/Torsion' \
+   'button 1 3' 'button 7 2' 'menu Modify/Torsion' \
    "click $(at 0)" "click $(at 1)" "click $(at 2)" "click $(at 3)" 'view' \
-   'button 7 4' 'status' 'button 3 3' 'drag left 20 10' 'button 6 2' 'status' \
+   'button 24 4' 'status' 'button 3 3' 'drag left 20 10' 'button 23 2' 'status' \
    'png @OUT@.0.png' 'view' 'menu Modify/Torsion' \
    'file @OUT@.pdb' 'menu File/Export Coordinates/Save As/PDB File' 'quit 0' > tor.txt
 one tor
@@ -248,7 +248,7 @@ cmp -s tor.pdb "$GOLD/tor.pdb" || fail "torsion: the file saved differs"
 printf '%s\n' 'command OPENMOG two.mog' 'wait' 'view' 'quit 0' > where.txt
 run "$PWD/where.txt" where.out
 printf '%s\n' 'command OPENMOG two.mog' 'wait' \
-   'menu Modify/Move Group' "click $(at 14)" 'button 12 5' 'button 14 3' \
+   'menu Modify/Move Group' "click $(at 14)" 'button 7 5' 'button 9 3' \
    'button 1 4' 'drag right 40 -60' 'wheel -2' 'png @OUT@.0.png' 'view' \
    'menu Modify/Move Group' 'button 3 6' 'png @OUT@.1.png' 'view' \
    'file @OUT@.pdb' 'menu File/Export Coordinates/Save As/PDB File' 'quit 0' > group.txt
@@ -330,7 +330,7 @@ printf '%s\n' 'command OPENMOG two.mog' 'wait' \
    'menu Modify/Move Group' "click $(at 14)" \
    'choice 0 1' 'dialog ok' 'menu Render/Surface' 'menu Modify/Move Group' \
    'choice 0 1' 'dialog ok' 'menu Render/Surface' \
-   'menu Modify/Move Group' "click $(at 14)" 'button 12 5' \
+   'menu Modify/Move Group' "click $(at 14)" 'button 7 5' \
    'png @OUT@.0.png' 'menu Modify/Move Group' 'png @OUT@.1.png' \
    'quit 0' > sgroup.txt
 one sgroup
@@ -408,10 +408,10 @@ EOS
 [ "$(grep -c '^SURFACE:' scolour.out)" = 1 ] ||
    fail "Surface's Colour: the surface made again"
 
-# ---- The panel's Slab (buttons 8 -, 9 O, 10 +; slab.c), on butane in
+# ---- The panel's Slab (buttons 14 -, 15 O, 16 +; slab.c), on butane in
 # Ball and Stick, zoomed out: + greyed out at first; - held clips the front and back (less drawn), and + then
-# active; moved along Z (Translate's Z+, button 16), another part is
-# seen; moved back (Z-, button 15); - held long, down to 0.5A each way, where - is greyed out and
+# active; moved along Z (Translate's Z+, button 11), another part is
+# seen; moved back (Z-, button 10); - held long, down to 0.5A each way, where - is greyed out and
 # least is drawn; + held long, the whole molecule again (as at first)
 # and + greyed out; O, after -, the same at once. A Surface cut away
 # in front of the slab. Then the panel no taller than before Slab (526
@@ -419,18 +419,18 @@ EOS
 printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
    'menu Render/Display As/Ball and Stick' 'wheel 6' 'button 1 4' \
    'png @OUT@.0.png' 'sensitive' \
-   'button 8 12' 'png @OUT@.1.png' 'sensitive' \
-   'button 16 2' 'png @OUT@.2.png' 'button 15 2' \
-   'button 8 200' 'png @OUT@.3.png' 'sensitive' \
-   'button 10 400' 'png @OUT@.4.png' 'sensitive' \
-   'button 8 4' 'button 9 1' 'png @OUT@.5.png' 'sensitive' \
-   'button 8 4' 'choice 0 1' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
-   'png @OUT@.6.png' 'button 9 1' 'png @OUT@.7.png' 'quit 0' > slab.txt
+   'button 14 12' 'png @OUT@.1.png' 'sensitive' \
+   'button 11 2' 'png @OUT@.2.png' 'button 10 2' \
+   'button 14 200' 'png @OUT@.3.png' 'sensitive' \
+   'button 16 400' 'png @OUT@.4.png' 'sensitive' \
+   'button 14 4' 'button 15 1' 'png @OUT@.5.png' 'sensitive' \
+   'button 14 4' 'choice 0 1' 'entry 1 0' 'dialog ok' 'menu Render/Surface' \
+   'png @OUT@.6.png' 'button 15 1' 'png @OUT@.7.png' 'quit 0' > slab.txt
 one slab
 for k in 0 1 2 3 4 5 6 7; do pictures slab $k 000000; done
-[ "$(grep '^SENSITIVE:' slab.out | cut -d' ' -f10-12 | tr '\n' '/')" = \
+[ "$(grep '^SENSITIVE:' slab.out | cut -d' ' -f16-18 | tr '\n' '/')" = \
   "1 1 0/1 1 1/0 1 1/1 1 0/1 1 0/" ] ||
-   fail "Slab: greyed $(grep '^SENSITIVE:' slab.out | cut -d' ' -f10-12 | tr '\n' '/')"
+   fail "Slab: greyed $(grep '^SENSITIVE:' slab.out | cut -d' ' -f16-18 | tr '\n' '/')"
 bg() { count "slab.$1.png" 000000; }
 [ "$(bg 1)" -gt $(($(bg 0) + 300)) ] && [ "$(bg 3)" -gt "$(bg 1)" ] ||
    fail "Slab: not clipped ($(bg 0), $(bg 1), $(bg 3) background)"
@@ -444,6 +444,53 @@ bg() { count "slab.$1.png" 000000; }
 height=$(sed -n 's/^MoGLi panel: \([0-9]*\) pixels high$/\1/p' slab.out)
 [ -n "$height" ] && [ "$height" -le 526 ] ||
    fail "Slab: the panel ${height:-?} pixels high, over 526"
+
+# ---- The panel's Clip (01.01.27; buttons 17 X-, 18 O, 19 X+, 20 Y-,
+# 21 O, 22 Y+; slab.c): Slab's clipping across and up. Butane in
+# Spacefill: X- held narrows what is drawn (no wider than before, its
+# height the same), Y- then lowers it too; X+ held to the end, the
+# whole width again; Y's O, the whole molecule (as at first). The +s
+# greyed out with no clip. CLIP 2 0 (a macro's) narrows it at once,
+# CLIP 0 0 none again
+printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
+   'menu Render/Display As/Spacefill' 'wheel 3' \
+   'png @OUT@.0.png' 'sensitive' \
+   'button 17 6' 'png @OUT@.1.png' 'sensitive' \
+   'button 20 6' 'png @OUT@.2.png' 'sensitive' \
+   'button 19 400' 'png @OUT@.3.png' 'sensitive' \
+   'button 21 1' 'png @OUT@.4.png' 'sensitive' \
+   'command CLIP 2 0' 'png @OUT@.5.png' \
+   'command CLIP 0 0' 'png @OUT@.6.png' 'quit 0' > clip.txt
+one clip
+for k in 0 1 2 3 4 5 6; do pictures clip $k 000000; done
+[ "$(grep '^SENSITIVE:' clip.out | cut -d' ' -f19-24 | tr '\n' '/')" = \
+  "1 1 0 1 1 0/1 1 1 1 1 0/1 1 1 1 1 1/1 1 0 1 1 1/1 1 0 1 1 0/" ] ||
+   fail "Clip: greyed $(grep '^SENSITIVE:' clip.out | cut -d' ' -f19-24 | tr '\n' '/')"
+# span PNG: the width and height of what is drawn (not background)
+span() {
+   python3 -I - "$1" "$HERE/pngdiff.py" <<'EOS'
+import sys
+exec(open(sys.argv[2]).read().split('\n(w1, h1, a)')[0])
+w, h, rows = pixels(sys.argv[1])
+bg = bytes.fromhex('000000')
+xs = [x for r in rows for x, p in enumerate(r) if p != bg]
+ys = [y for y, r in enumerate(rows) for p in r if p != bg]
+print(max(xs) - min(xs) + 1 if xs else 0, max(ys) - min(ys) + 1 if ys else 0)
+EOS
+}
+read -r w0 h0 < <(span clip.0.png)
+read -r w1 h1 < <(span clip.1.png)
+read -r w2 h2 < <(span clip.2.png)
+read -r w5 h5 < <(span clip.5.png)
+echo "Clip: spans ${w0}x$h0, ${w1}x$h1, ${w2}x$h2, ${w5}x$h5"
+[ "$w1" -lt $((w0 - 10)) ] && [ "$h1" -le "$h0" ] ||
+   fail "Clip: X- did not narrow it (${w0}x$h0 to ${w1}x$h1)"
+[ "$h2" -lt $((h1 - 5)) ] && [ "$w2" -le "$w1" ] ||
+   fail "Clip: Y- did not lower it (${w1}x$h1 to ${w2}x$h2)"
+[ "$w5" -lt "$w0" ] || fail "Clip: CLIP 2 0 did not narrow it"
+[ "$(differ clip.0.png clip.4.png)" = 0 ] &&
+[ "$(differ clip.0.png clip.6.png)" = 0 ] ||
+   fail "Clip: X+ to the end and O, or CLIP 0 0, not the whole molecule"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
 echo "OpenGL display: as MoGLi's own maths, and drawn"

@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       keywords.c
 
-   \version    V1.10.0
-   \date       31.12.26
+   \version    V1.11.0
+   \date       01.01.27
    \brief      The keywords of mog.def, colour and macro files
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -39,7 +39,8 @@
    Interpret(); its User(), UserInit() and UserCleanup(), for code of
    the user's own linked into MoG, are no more), without the Amiga's
    PEN, LINK, 3DLOOK, HAM, EHB and NOLACE; with ROTATE, TRANSLATE,
-   ZOOM, ANIMROTATE, ANIMTRANSLATE, ANIMZOOM, SLAB, ANIMSLAB,
+   ZOOM, ANIMROTATE, ANIMTRANSLATE, ANIMZOOM, SLAB, ANIMSLAB, CLIP,
+   ANIMCLIP,
    RESETVIEW, SHININESS, AMBIENTLIGHT, LIGHTPOSITION and SLEEP.
 
    SetupParser() makes keywords[], for parse(), with MAKEKEY(), as the
@@ -93,6 +94,7 @@
                       ATOMXYZ, ATOMCOLOUR, BONDCOLOUR, ATOMDISPLAY); a
                       macro stopped at its first error
                       (LxKeywordStopOnError())   By: CLAUDE
+-  V1.11.0   01.01.27 CLIP and ANIMCLIP   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -144,6 +146,7 @@ static int doCPKColours(int key, int on, int setup);
 static int doMove(int key, int on, int setup);
 static int doAnimate(int key, int on, int setup);
 static int doSlab(int key, int on, int setup);
+static int doClip(int key, int on, int setup);
 static int doResetView(int key, int on, int setup);
 static int doLighting(int key, int on, int setup);
 static int doSleep(int key, int on, int setup);
@@ -204,6 +207,8 @@ static const LXACTION sActions[KW_COUNT] =
    [KW_ANIMZOOM]      = { KW_ON_ONLY,    doAnimate    },
    [KW_SLAB]          = { KW_ON_ONLY,    doSlab       },
    [KW_ANIMSLAB]      = { KW_ON_ONLY,    doSlab       },
+   [KW_CLIP]          = { KW_ON_ONLY,    doClip       },
+   [KW_ANIMCLIP]      = { KW_ON_ONLY,    doClip       },
    [KW_RESETVIEW]     = { KW_ON_ONLY,    doResetView  },
    [KW_SHININESS]     = { KW_ON_ONLY,    doLighting   },
    [KW_AMBIENTLIGHT]  = { KW_ON_ONLY,    doLighting   },
@@ -993,6 +998,33 @@ static int doSlab(int key, int on, int setup)
 }
 
 /************************************************************************/
+/*>static int doClip(int key, int on, int setup)
+   ---------------------------------------------
+*//**
+
+   \param[in]     key      CLIP or ANIMCLIP (the width and height: A
+                           each way from the display's centre, across
+                           and up; 0 for none)
+   \param[in]     on       Unused
+   \param[in]     setup    Unused
+   \return                 FALSE if either is negative
+
+   The panel's Clip: CLIP at once, ANIMCLIP frame by frame at the
+   animation's speed (LxKeyClip(), slab.c).
+
+-  01.01.27 Original   By: CLAUDE
+*/
+static int doClip(int key, int on, int setup)
+{
+   (void)on; (void)setup;
+   if(floatparam[0] < 0.0 || floatparam[1] < 0.0)
+      return(keywordError("the width and height must be 0 (none) or "
+                          "more"));
+   LxKeyClip(floatparam[0], floatparam[1], key == KW_ANIMCLIP);
+   return(TRUE);
+}
+
+/************************************************************************/
 /*>static int doResetView(int key, int on, int setup)
    --------------------------------------------------
 *//**
@@ -1093,6 +1125,7 @@ int SetupParser(void)
 -  28.12.26 KW_ numbers; no PEN, LINK, 3DLOOK, HAM, EHB or NOLACE;
             ROTATE ... ANIMZOOM   By: CLAUDE
 -  29.12.26 SLAB and ANIMSLAB
+-  01.01.27 CLIP and ANIMCLIP   By: CLAUDE
 -  29.12.26 RESETVIEW
 -  29.12.26 SHININESS, AMBIENTLIGHT and LIGHTPOSITION
 -  31.12.26 The menus' and requesters' commands (commands.c)
@@ -1156,6 +1189,8 @@ static void makeKeywords(void)
    MAKEKEY(keywords[KW_ANIMZOOM],      "ANIMZOOM",       STRING,2);
    MAKEKEY(keywords[KW_SLAB],          "SLAB",           NUMBER,1);
    MAKEKEY(keywords[KW_ANIMSLAB],      "ANIMSLAB",       NUMBER,1);
+   MAKEKEY(keywords[KW_CLIP],          "CLIP",           NUMBER,2);
+   MAKEKEY(keywords[KW_ANIMCLIP],      "ANIMCLIP",       NUMBER,2);
    MAKEKEY(keywords[KW_RESETVIEW],     "RESETVIEW",      NUMBER,0);
    MAKEKEY(keywords[KW_SHININESS],     "SHININESS",      NUMBER,1);
    MAKEKEY(keywords[KW_AMBIENTLIGHT],  "AMBIENTLIGHT",   NUMBER,1);

@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.6.0
-   \date       31.12.26
+   \version    V1.7.0
+   \date       01.01.27
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -107,6 +107,8 @@
 -  V1.5.0    31.12.26 A piece of chain's tube joined to the residues
                       drawn otherwise either side   By: CLAUDE
 -  V1.6.0    31.12.26 LxCartoonShown()   By: CLAUDE
+-  V1.7.0    01.01.27 hitAt(): not where Clip cuts the display away
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1857,14 +1859,17 @@ static int inTriangle(const double *p0, const double *p1,
    \param[in]     y
    \return                 The part (index into sElem) seen there: the
                            nearest triangle's, inside the slab; -1 if
-                           none
+                           none (or Clip cuts the point away)
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 Clip   By: CLAUDE
 */
 static int hitAt(const double (*screen)[3], double x, double y)
 {
    double z, best = 0.0, slab = LxSlabDepth();
    int    t, found = -1;
+
+   if(LxGLClipped(x, y)) return(-1);      /* Clip: nothing drawn there */
 
    for(t = 0; t < sNTri / 3; t++)
    {

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       glview.c
 
-   \version    V1.0.1
+   \version    V1.1.0
    \date       31.12.26
    \brief      The view with OpenGL, which draws the molecule
 
@@ -74,6 +74,8 @@
 -  V1.0.0    16.12.26 Original
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.1.0    01.01.27 LxGLAxis(), LxGLClipped(); Clip to OpenGL
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -390,6 +392,51 @@ double LxGLDepth(int j)
 {
    return(LxView[2][0] * mol[j].x + LxView[2][1] * mol[j].y +
           LxView[2][2] * mol[j].z + LxView[2][3]);
+}
+
+/************************************************************************/
+/*>double LxGLAxis(int j, int axis)
+   --------------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \param[in]     axis     LX_CLIP_X (across), LX_CLIP_Y (up) or
+                           LX_CLIP_Z (depth)
+   \return                 Its place along the axis as it is shown now,
+                           in the view: 0 at the display's centre
+
+   For the panel's Clip and Slab (slab.c).
+
+-  01.01.27 Original   By: CLAUDE
+*/
+double LxGLAxis(int j, int axis)
+{
+   if(axis < LX_CLIP_X || axis > LX_CLIP_Z) axis = LX_CLIP_Z;
+   return(LxView[axis][0] * mol[j].x + LxView[axis][1] * mol[j].y +
+          LxView[axis][2] * mol[j].z + LxView[axis][3]);
+}
+
+/************************************************************************/
+/*>int LxGLClipped(double x, double y)
+   -----------------------------------
+*//**
+
+   \param[in]     x        A pixel in the display (a click's)
+   \param[in]     y
+   \return                 TRUE if Clip cuts it away (nothing is drawn
+                           there), as the shaders do (mog_gl.c)
+
+-  01.01.27 Original   By: CLAUDE
+*/
+int LxGLClipped(double x, double y)
+{
+   double h     = (NAtom > 0) ? mol[0].h / LxZoom : 1.0 / LxZoom,
+          width = LxClipWidth(LX_CLIP_X),
+          high  = LxClipWidth(LX_CLIP_Y);
+
+   return((width > 0.0 && fabs((x - HalfScrWidth) * h) > width) ||
+          (high > 0.0 &&
+           fabs((HalfScrHeight - y) * h / Aspect) > high));
 }
 
 /* ----------------------------------------------------------------    */
@@ -799,12 +846,15 @@ static double sphereHit(int j, int mousex, int mousey)
 -  30.12.26 Original   By: CLAUDE
 -  31.12.26 With no sphere clicked, the nearest pixel's atom, not the
             first within 5 pixels
+-  01.01.27 None where Clip cuts the display away   By: CLAUDE
 */
 int LxGLPick(int mousex, int mousey)
 {
    int    j, x, y, best = -1, near = -1, onSphere = FALSE, distance,
           nearDistance = 0;
    double depth, bestDepth = LX_NO_HIT;
+
+   if(LxGLClipped(mousex, mousey)) return(-1);  /* nothing drawn there */
 
    for(j = 0; j < NAtom; j++)
    {
@@ -902,6 +952,7 @@ int LxGLDraw(struct RastPort *ras_p)
    LxCartoonScene();             /* Display As > Cartoon (31.12.26)    */
    LxSurfaceScene();             /* Render > Surface (29.12.26)        */
    lx_gl_slab(LxSlabDepth());    /* the panel's Slab (29.12.26)        */
+   lx_gl_clip(LxClipWidth(LX_CLIP_X), LxClipWidth(LX_CLIP_Y));
    LxLightingApply();            /* Spacefill Style (29.12.26)         */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    LxModifyMenus();              /* Move Group, Torsion (31.12.26)     */

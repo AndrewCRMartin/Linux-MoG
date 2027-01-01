@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_gl.c
 
-   \version    V1.1.0
-   \date       31.12.26
+   \version    V1.2.0
+   \date       01.01.27
    \brief      MoGLi's molecule display drawn with OpenGL
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -70,6 +70,8 @@
                       with -std=c11 -pedantic -Wall   By: CLAUDE
 -  V1.1.0    31.12.26 MOG_GTK_DEBUG: a new cartoon's size
                       (lx_gl_cartoon())   By: CLAUDE
+-  V1.2.0    01.01.27 lx_gl_clip(): the panel's Clip in the shaders
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -145,6 +147,8 @@ static int                      sCartN        = 0,
                                 sCartUploaded = 0;
 static float                    sCartH        = 1.0f;
 static float              sSlab         = 0.0f;  /* lx_gl_slab()       */
+/* lx_gl_clip(): across, up (01.01.27)                                 */
+static float              sClip[2]      = {0.0f, 0.0f};
 /* lx_gl_lighting(): the ambient light's share, the highlight's
    strength and exponent, the direct light's direction (29.12.26)
 */
@@ -214,6 +218,7 @@ static const char *vs_src =
    "out float vz;\n"
    "flat out float sphere, cz, rad;\n"
    "flat out vec2 side;\n"
+   "out vec2 cxy;\n"
    "vec2 pixel(vec3 p, float h)\n"
    "{\n"
    "   vec4 v = view * vec4(p, 1.0);\n"
@@ -276,6 +281,8 @@ static const char *vs_src =
    "      c = mix(col, dim, cuenear > cuefar ?\n"
    "              clamp((cuenear - z) / (cuenear - cuefar), 0.0, 1.0)\n"
    "              : 0.0);\n"
+   "   cxy = vec2(p.x - halfsize.x, (halfsize.y - p.y) / aspect) *\n"
+   "         ha / zoom;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0,\n"
    "                      -z / " LX_GL_DEPTH ", 1.0);\n"
@@ -292,20 +299,27 @@ static const char *vs_src =
    27.12.26 Cylinders (By: CLAUDE)
    29.12.26 The slab (By: CLAUDE)
    29.12.26 The lighting a uniform's (By: CLAUDE)
+   01.01.27 Clip (lx_gl_clip()): none outside its limits across and
+            up (cxy, the vertex shader's: the view's x and y, A)
+            (By: CLAUDE)
 */
 static const char *fs_src =
    "#version 150\n"
    "uniform float slab;\n"
+   "uniform vec2  clip;\n"
    "uniform vec3  light;\n"
    "uniform float ambient, shine, spexp;\n"
    "in vec3 c;\n"
    "in vec2 uv;\n"
    "in float vz;\n"
+   "in vec2 cxy;\n"
    "flat in float sphere, cz, rad;\n"
    "flat in vec2 side;\n"
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
+   "   if((clip.x > 0.0 && abs(cxy.x) > clip.x) ||\n"
+   "      (clip.y > 0.0 && abs(cxy.y) > clip.y)) discard;\n"
    "   if(sphere > 0.5)\n"
    "   {\n"
    "      float r2 = dot(uv, uv), z = cz;\n"
@@ -361,6 +375,7 @@ static const char *svs_src =
    "out vec3 c;\n"
    "out vec3 n;\n"
    "out float sz;\n"
+   "out vec2 cxy;\n"
    "void main()\n"
    "{\n"
    "   vec4  v = view * vec4(pos, 1.0);\n"
@@ -374,6 +389,7 @@ static const char *svs_src =
    "              : 0.0);\n"
    "   n  = mat3(view) * normal;\n"
    "   sz = z;\n"
+   "   cxy = v.xy;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0,\n"
    "                      -z / " LX_GL_DEPTH ", 1.0);\n"
@@ -387,18 +403,23 @@ static const char *svs_src =
    29.12.26 Original (By: CLAUDE)
    29.12.26 The lighting a uniform's (By: CLAUDE)
    31.12.26 both, for the cartoon (By: CLAUDE)
+   01.01.27 Clip, at both sides (By: CLAUDE)
 */
 static const char *sfs_src =
    "#version 150\n"
    "uniform float alpha, slab, both;\n"
+   "uniform vec2  clip;\n"
    "uniform vec3  light;\n"
    "uniform float ambient, shine, spexp;\n"
    "in vec3 c;\n"
    "in vec3 n;\n"
    "in float sz;\n"
+   "in vec2 cxy;\n"
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
+   "   if((clip.x > 0.0 && abs(cxy.x) > clip.x) ||\n"
+   "      (clip.y > 0.0 && abs(cxy.y) > clip.y)) discard;\n"
    "   if(slab > 0.0 && (sz > slab || (both > 0.5 && sz < -slab)))\n"
    "      discard;\n"
    "   vec3  nn = normalize(n);\n"
@@ -811,6 +832,7 @@ static void meshUniforms(int lw, int lh, float h, float alpha, int both)
    glUniform2f(glGetUniformLocation(sp, "size"), (float)lw, (float)lh);
    glUniform1f(glGetUniformLocation(sp, "alpha"), alpha);
    glUniform1f(glGetUniformLocation(sp, "slab"),  sSlab);
+   glUniform2f(glGetUniformLocation(sp, "clip"),  sClip[0], sClip[1]);
    glUniform1f(glGetUniformLocation(sp, "both"),  both ? 1.0f : 0.0f);
    setLighting(sp);
 }
@@ -942,6 +964,7 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
    glUniform1f(glGetUniformLocation(prog, "slab"), sSlab);
+   glUniform2f(glGetUniformLocation(prog, "clip"), sClip[0], sClip[1]);
    setLighting(prog);
    /* nearer over further (spheres where they meet, bonds inside them) */
    glEnable(GL_DEPTH_TEST);
@@ -1471,4 +1494,24 @@ static void setLighting(GLuint shaders)
 void lx_gl_slab(double depth)
 {
    sSlab = (depth > 0.0) ? (float)depth : 0.0f;
+}
+
+/************************************************************************/
+/*>void lx_gl_clip(double width, double height)
+   --------------------------------------------
+*//**
+
+   \param[in]     width    The panel's Clip across: only what is within
+                           width A of the display's centre (the view's
+                           x) is drawn; 0, everything
+   \param[in]     height   And up (the view's y), as width
+
+   For the next draw (mog_gtk.h).
+
+-  01.01.27 Original   By: CLAUDE
+*/
+void lx_gl_clip(double width, double height)
+{
+   sClip[0] = (width  > 0.0) ? (float)width  : 0.0f;
+   sClip[1] = (height > 0.0) ? (float)height : 0.0f;
 }
