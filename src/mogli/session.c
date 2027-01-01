@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       session.c
 
-   \version    V1.0.0
-   \date       31.12.26
+   \version    V1.1.0
+   \date       01.01.27
    \brief      File > Load, Save and Save As: a session file
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -70,6 +70,8 @@
    Revision History:
    =================
 -  V1.0.0    31.12.26 Original   By: CLAUDE
+-  V1.1.0    01.01.27 File > View > Load and Save (LX_PATH_VIEW)
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -1469,10 +1471,12 @@ static int cmdAtomDisplay(int setup)
    one's).
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 File > View > Save and Load (LX_PATH_VIEW)   By: CLAUDE
 */
 static int cmdSaveLoad(int key, int setup)
 {
-   const char *path = key == KW_SAVE ? "File/Save" : "File/Load",
+   const char *path = key == KW_SAVE ? LX_PATH_VIEW "/Save"
+                                     : LX_PATH_VIEW "/Load",
               *error;
    FILE       *fp;
 

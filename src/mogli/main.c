@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       main.c
 
-   \version    V1.8.0
-   \date       31.12.26
+   \version    V1.9.0
+   \date       01.01.27
    \brief      Main definitions and control loop
 
    \copyright  (c) Prof. Andrew C. R. Martin, 1991
@@ -61,6 +61,9 @@
                       By: CLAUDE
 -  V1.7.1    31.12.26 A comment: Ray Trace (was Space Fill)   By: CLAUDE
 -  V1.8.0    31.12.26 Ray Trace > Run CPK removed   By: CLAUDE
+-  V1.9.0    01.01.27 The File menu: Open Coordinates, View (Load, Save,
+                      Save As), Export Coordinates (Save, Save As),
+                      Plot, Print, About, Preferences, Quit   By: CLAUDE
 
 *************************************************************************/
 
@@ -217,11 +220,14 @@ static void LxArgs(int argc, char **argv);
 *//**
 
    The menus' Linux additions: Render > Atom Selection, the ticks of
-   Calculate > Distance, Angle and Torsion, and File > Open's, Export's
-   and Export As' sub-menus (MoG, PDB and CSSR files), each taking its
-   item's shortcut.
+   Calculate > Distance, Angle and Torsion, and the sub-menus (MoG, PDB
+   and CSSR files) of File > Open Coordinates, and of Save and Save As
+   (Export and Export As until 01.01.27; in Export Coordinates), each
+   taking its item's shortcut.
 
 -  27.12.26 Original   By: CLAUDE
+-  01.01.27 File's items found by their structures (MenuOpen, MenuSave,
+            MenuSaveAs), not their labels   By: CLAUDE
 */
 static void LxAddConvertMenus(void)
 {
@@ -233,11 +239,9 @@ static void LxAddConvertMenus(void)
       it->Flags |= CHECKIT | MENUTOGGLE;
    for(it = Menu1.FirstItem; it; it = it->NextItem)
    {
-      char *text = ((it->Flags & ITEMTEXT) && it->ItemFill)
-                   ? ((struct IntuiText *)it->ItemFill)->IText : "";
-      sub = !strcmp(text,"Open")    ? LxOpenSub   :
-            !strcmp(text,"Export")    ? LxSaveSub   :
-            !strcmp(text,"Export As") ? LxSaveAsSub : NULL;
+      sub = it == &MenuOpen   ? LxOpenSub   :
+            it == &MenuSave   ? LxSaveSub   :
+            it == &MenuSaveAs ? LxSaveAsSub : NULL;
       if(sub)
       {
          if(sub != LxSaveSub)
@@ -285,12 +289,14 @@ static int sMeasLabel[4];
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 Paper too
+-  01.01.27 The paths LX_PATH_SAVE and LX_PATH_SAVEAS (Export
+            Coordinates > Save and Save As)   By: CLAUDE
 */
 static void hideFileItems(void)
 {
    static const char *const path[] =
    {
-      "File/Export/MoG File", "File/Export As/MoG File", "File/User",
+      LX_PATH_SAVE "/MoG File", LX_PATH_SAVEAS "/MoG File", "File/User",
       "File/Set Convert", "File/Convert", "File/Defaults", "File/Paper"
    };
    int i;
@@ -1245,6 +1251,7 @@ USHORT Palette[] = {
             mog.h)   By: CLAUDE
 -  31.12.26 int return type given; header to CLAUDE.md   By: CLAUDE
 -  31.12.26 Ray Trace > Run CPK removed   By: CLAUDE
+-  01.01.27 The File menu: View and Export Coordinates   By: CLAUDE
 */
 int OpenDisplay(void)
 {
@@ -1335,15 +1342,22 @@ int OpenDisplay(void)
    HalfScrHeight = ScrHeight/2.0;
    /* File > Preferences, before Quit (prefs.c; 28.12.26 By: CLAUDE)   */
    lx_menu_add(MENU_FILE,"Quit","Preferences",LxPreferences);
+   /* The File menu (01.01.27 By: CLAUDE): Open Coordinates (the
+      Amiga's Open); View, a session (the structure with its view,
+      colours and styles: session.c, 31.12.26): Load, Save (Ctrl+S, the
+      Amiga's Save's) and Save As; Export Coordinates, the Amiga's Save
+      and Save As (Export and Export As until 01.01.27) moved in; Plot,
+      Print, About, Preferences, Quit. Paths: LX_PATH_... (menudefs.h)
+   */
+   LxMenuPathAdd("File","Save","View",NULL,NULL);
+   LxMenuPathAdd(LX_PATH_VIEW,NULL,"Load",LxSessionLoad,NULL);
+   LxMenuPathAdd(LX_PATH_VIEW,NULL,"Save",LxSessionSave,"s");
+   LxMenuPathAdd(LX_PATH_VIEW,NULL,"Save As",LxSessionSaveAs,NULL);
+   LxMenuPathAdd("File","Save","Export Coordinates",NULL,NULL);
+   LxMenuPathMove("File/Save",LX_PATH_EXPORT,NULL);
+   LxMenuPathMove("File/Save As",LX_PATH_EXPORT,NULL);
    /* File: MoG exports, User, Convert and Defaults hidden (28.12.26)  */
    hideFileItems();
-   /* File > Load, Save (Ctrl+S, the Amiga's Save's) and Save As, after
-      Open: a session, the structure with its view, colours and styles
-      (session.c; 31.12.26 By: CLAUDE)
-   */
-   LxMenuPathAdd("File","Export","Load",LxSessionLoad,NULL);
-   LxMenuPathAdd("File","Export","Save",LxSessionSave,"s");
-   LxMenuPathAdd("File","Export","Save As",LxSessionSaveAs,NULL);
    /* File > Plot is a requester (plot.c: PNG, PDF, PostScript and
       HPGL, the paper and pixels), not a sub-menu; File > Print (Ctrl+P)
       after it (28.12.26 By: CLAUDE)

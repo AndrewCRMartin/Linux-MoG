@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       menudefs.h
 
-   \version    V1.4.0
+   \version    V1.5.0
    \date       01.01.27
    \brief      Translate menuitem names to PW generated names
 
@@ -60,6 +60,7 @@
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.4.0    01.01.27 Ray Trace (MENU_SPACEFILL) before Render
                       By: CLAUDE
+-  V1.5.0    01.01.27 LX_PATH_...: the File menu's paths   By: CLAUDE
 
 *************************************************************************/
 
@@ -67,11 +68,18 @@
 #define MenuDepthCue       MenuItem20
 #define MenuGroup          MenuItem9
 #define MenuTorsion        MenuItem8
+/* File > Open Coordinates, Save, Save As (main.c; 01.01.27)           */
+#define MenuOpen           MenuItem24
+#define MenuSave           MenuItem26
+#define MenuSaveAs         MenuItem27
 
 extern struct MenuItem     MenuShowCoords;
 extern struct MenuItem     MenuDepthCue;
 extern struct MenuItem     MenuGroup;
 extern struct MenuItem     MenuTorsion;
+extern struct MenuItem     MenuOpen;
+extern struct MenuItem     MenuSave;
+extern struct MenuItem     MenuSaveAs;
 
 /* Top-level menus: their numbers, in menu-bar order. Moving a menu
    means changing its number here, along with its place in the
@@ -83,6 +91,18 @@ extern struct MenuItem     MenuTorsion;
 #define MENU_MODIFY        3
 #define MENU_SPACEFILL     4             /* Ray Trace (was Space Fill) */
 #define MENU_RENDER        5
+
+/* GTK: the File menu's paths (01.01.27 By: CLAUDE): Open Coordinates
+   (the Amiga's Open), View (a session: Load, Save, Save As; GTK
+   only), Export Coordinates (GTK only) holding the Amiga's Save and
+   Save As (Export and Export As until 01.01.27), each with MoG, PDB
+   and CSSR files (main.c)
+*/
+#define LX_PATH_OPEN       "File/Open Coordinates"
+#define LX_PATH_VIEW       "File/View"
+#define LX_PATH_EXPORT     "File/Export Coordinates"
+#define LX_PATH_SAVE       LX_PATH_EXPORT "/Save"
+#define LX_PATH_SAVEAS     LX_PATH_EXPORT "/Save As"
 
 /* A menu and item number packed as in MENUPICK codes                  */
 #define MENU_ITEM(m,i)     ((m)|((i)<<5))
@@ -102,8 +122,8 @@ extern struct MenuItem     MenuTorsion;
 #define MenuNumSetConvert  MENU_ITEM(MENU_FILE,5)
 #define MenuNumConvert     MENU_ITEM(MENU_FILE,6)
 #define MenuNumRunCPK      MENU_ITEM(MENU_SPACEFILL,1)
-/* GTK (main.c): Open, Export and Export As have sub-menus (MoG, PDB,
-   CSSR), enabled and disabled as a whole
+/* GTK (main.c): Open Coordinates, Save and Save As have sub-menus
+   (MoG, PDB, CSSR), enabled and disabled as a whole
 */
 #undef  MenuNumOpen
 #undef  MenuNumSave

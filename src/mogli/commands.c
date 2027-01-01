@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       commands.c
 
-   \version    V1.0.1
-   \date       31.12.26
+   \version    V1.1.0
+   \date       01.01.27
    \brief      Macros' commands for the menus' and requesters' items
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -63,6 +63,7 @@
 -  V1.0.0    31.12.26 Original   By: CLAUDE
 -  V1.0.1    31.12.26 #n for an atom (File > Save's); an error's file
                       name up to 200 characters   By: CLAUDE
+-  V1.1.0    01.01.27 The File menu's paths (LX_PATH_...)   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -352,10 +353,13 @@ static void fileDone(void)
    \param[in]     setup    TRUE at start-up (an error)
    \return                 FALSE for an error
 
-   File > Open's, Modify > Add Fragment, File > Export As's, Macros >
-   Run and File > Quit, with the file given.
+   File > Open Coordinates', Modify > Add Fragment, File > Export
+   Coordinates > Save As's, Macros > Run and File > Quit, with the
+   file given.
 
 -  31.12.26 Original   By: CLAUDE
+-  01.01.27 The File menu's paths LX_PATH_OPEN, LX_PATH_SAVEAS
+            By: CLAUDE
 */
 int LxCmdFile(int key, int on, int setup)
 {
@@ -363,13 +367,13 @@ int LxCmdFile(int key, int on, int setup)
    switch(key)
    {
    case KW_OPENMOG:
-      if(!withFile("File/Open/MoG File", setup, TRUE)) return(FALSE);
+      if(!withFile(LX_PATH_OPEN "/MoG File", setup, TRUE)) return(FALSE);
       OpenFile(NULL);
       break;
    case KW_OPENPDB:
    case KW_OPENCSSR:
-      if(!withFile(key == KW_OPENPDB ? "File/Open/PDB File"
-                                     : "File/Open/CSSR File",
+      if(!withFile(key == KW_OPENPDB ? LX_PATH_OPEN "/PDB File"
+                                     : LX_PATH_OPEN "/CSSR File",
                    setup, TRUE))
          return(FALSE);
       ImportStructure(key == KW_OPENPDB ? 0 : 1);
@@ -380,8 +384,8 @@ int LxCmdFile(int key, int on, int setup)
       break;
    case KW_EXPORTPDB:
    case KW_EXPORTCSSR:
-      if(!withFile(key == KW_EXPORTPDB ? "File/Export As/PDB File"
-                                       : "File/Export As/CSSR File",
+      if(!withFile(key == KW_EXPORTPDB ? LX_PATH_SAVEAS "/PDB File"
+                                       : LX_PATH_SAVEAS "/CSSR File",
                    setup, FALSE))
          return(FALSE);
       ExportStructure(key == KW_EXPORTPDB ? 0 : 1, TRUE);

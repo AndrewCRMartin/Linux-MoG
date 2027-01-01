@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.6.0
-   \date       31.12.26
+   \version    V1.7.0
+   \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -60,6 +60,7 @@
                       By: CLAUDE
 -  V1.6.0    31.12.26 lx_image_png(): a PNG file in the picture window
                       (Ray Trace)   By: CLAUDE
+-  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
 
 *************************************************************************/
 
@@ -2414,6 +2415,41 @@ void *LxMenuPathAdd(const char *path, const char *before,
                                  GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
    }
    return(mi);
+}
+
+/************************************************************************/
+/*>void LxMenuPathMove(const char *path, const char *to,
+                       const char *before)
+   ----------------------------------------------------
+*//**
+
+   \param[in]     path     An item's path ("File/Save")
+   \param[in]     to       The path of the item whose sub-menu it is
+                           moved to ("File/Export Coordinates")
+   \param[in]     before   The label of the item it goes before there
+                           (NULL: at the end)
+
+   Moves an item, with its sub-menu, into another's sub-menu. An Amiga
+   item keeps its number (lx_menu_enable() finds it as before).
+   Nothing if either is not there.
+
+-  01.01.27 Original   By: CLAUDE
+*/
+void LxMenuPathMove(const char *path, const char *to, const char *before)
+{
+   GtkWidget *item = pathItem(path),
+             *dest = pathItem(to),
+             *shell, *sub;
+
+   if(!item || !dest ||
+      (sub = gtk_menu_item_get_submenu(GTK_MENU_ITEM(dest))) == NULL ||
+      (shell = gtk_widget_get_parent(item)) == NULL)
+      return;
+   g_object_ref(item);
+   gtk_container_remove(GTK_CONTAINER(shell), item);
+   gtk_menu_shell_insert(GTK_MENU_SHELL(sub), item,
+                         menuPosition(sub, before));
+   g_object_unref(item);
 }
 
 /************************************************************************/

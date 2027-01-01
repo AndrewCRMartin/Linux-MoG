@@ -313,7 +313,8 @@ panel's and status bar's colour).
     A keyword in full is that keyword, though it begins another
     (AMBIENT was an "Error in command file", as AMBIENTLIGHT begins
     with it; src/routines/parse.c). (ctest mog_gtk.)
-      File > Load, Save (Ctrl+S, the Amiga's Save's) and Save As
+      File > Load, Save (Ctrl+S, the Amiga's Save's) and Save As (File >
+    View's since 01.01.27)
     (31.12.26; src/mogli/session.c; docs/macros.md): a session file, of
     commands (.mogli) or Lua (.lua), that reads the structure again from
     its file (in full), with its fragments, does again what Modify has
@@ -1004,6 +1005,13 @@ panel's and status bar's colour).
     the new window then redrew while Render > Atom Selection's versions
     were half read, which could hang in line() (now and then, in ctest
     companions_gtk, which then left its temporary files in /tmp).
+  - The File menu (01.01.27): Open Coordinates (was Open); View (Load,
+    Save and Save As: a session, below); Export Coordinates, holding
+    Save and Save As (Export and Export As until 01.01.27); Plot, Print,
+    About, Preferences, Quit. Its paths are LX_PATH_OPEN, LX_PATH_VIEW,
+    LX_PATH_EXPORT, LX_PATH_SAVE and LX_PATH_SAVEAS (menudefs.h); the
+    Amiga items keep their numbers (Save and Save As moved into Export
+    Coordinates by LxMenuPathMove(), mog_gtk.c, in the GTK menus only).
   - File > Open, Export and Export As are sub-menus: MoG File (Open's
     only, with Ctrl+O; Export's, with Ctrl+S, is hidden), PDB File and
     CSSR File. Each uses the GTK file chooser, with a filter for its

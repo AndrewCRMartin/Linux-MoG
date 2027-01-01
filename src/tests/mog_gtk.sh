@@ -27,7 +27,7 @@ source "$HERE/xvnc.sh"
 # 270 x 158 display (MOG_GTK_DISPLAY)
 cat > script.txt <<'EOF'
 file mol.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 png start.png
 menu Calculate/Distance
 click 23 52
@@ -61,7 +61,7 @@ choice 0 0
 dialog ok
 menu File/Plot
 file out.cssr
-menu File/Export As/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
 menu Display/Depth Cue
 png before.png
 drag left 60 0
@@ -153,7 +153,7 @@ done
 cp "$(dirname "$SAMPLE")/butane.mog" butane.mog
 cat > torsion.txt <<'EOF'
 file butane.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 sensitive
 png tor0.png
 button 7 5
@@ -256,7 +256,7 @@ rm -f two.mog two.txt two.out two.png
 # black (group 0) with "Tor: nan"; then Torsion as usual
 cat > nan.txt <<'EOF'
 file butane.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 png nan0.png
 menu Modify/Torsion
 drag right+ctrl 0 -10
@@ -282,7 +282,7 @@ rm -f nan.txt nan.out nan0.png nan1.png
 lone='  -0.800  -3.300   0.000    0    0    0    0 X1   Xx      2 0'
 { echo "   15"; sed -n 2p butane.mog; echo "$lone"; sed -n 3,16p butane.mog; } > k1.mog
 { echo "   15"; sed -n 2,16p butane.mog; echo "$lone"; } > k2.mog
-printf 'file butane.mog\nmenu File/Open/MoG File\nfile k0.out.cssr\nmenu File/Export As/CSSR File\nquit 0\n' > k.txt
+printf 'file butane.mog\nmenu File/Open Coordinates/MoG File\nfile k0.out.cssr\nmenu File/Export Coordinates/Save As/CSSR File\nquit 0\n' > k.txt
 MOG_GTK_SCRIPT=k.txt \
    timeout 60 "$PROG" > /dev/null 2>&1 || fail "Kill Unlinked: butane run"
 vg=""
@@ -292,7 +292,7 @@ vg=""
 # a minute or two a run, its threads off)
 command -v valgrind > /dev/null && vg="valgrind -q"
 for k in k1 k2; do
-   printf 'file %s.mog\nmenu File/Open/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.cssr\nmenu File/Export As/CSSR File\nquit 0\n' $k $k > k.txt
+   printf 'file %s.mog\nmenu File/Open Coordinates/MoG File\nmenu Modify/Kill Unlinked\nanswer ok\nfile %s.out.cssr\nmenu File/Export Coordinates/Save As/CSSR File\nquit 0\n' $k $k > k.txt
    LP_NUM_THREADS=0 MOG_GTK_SCRIPT=k.txt \
       timeout 400 $vg "$PROG" > k.out 2>&1 &&
    ! grep -q 'Invalid \(write\|read\)\|corrupted' k.out ||
@@ -305,7 +305,7 @@ rm -f k.txt k.out k0.out.cssr k1.mog k2.mog k1.out.cssr k2.out.cssr
 # Rotate button (pngframe: before the button is let go, when
 # EndDisplay() puts them up) with C1 labelled differs from one without
 for v in a b; do
-   { echo "file butane.mog"; echo "menu File/Open/MoG File"
+   { echo "file butane.mog"; echo "menu File/Open Coordinates/MoG File"
      [ $v = a ] && echo "click 114 31"
      echo "pngframe lf$v.png"; echo "button 1 3"; echo "quit 0"; } > lf.txt
    MOG_GTK_SCRIPT=lf.txt \
@@ -318,7 +318,7 @@ rm -f lf.txt lfa.png lfb.png
 # however far the molecule was moved first (so the same picture), and
 # a second time moves it no further
 for v in a b; do
-   { echo "file butane.mog"; echo "menu File/Open/MoG File"
+   { echo "file butane.mog"; echo "menu File/Open Coordinates/MoG File"
      [ $v = b ] && { echo "button 11 4"; echo "button 14 3"; echo "button 16 3"; }
      echo "menu Display/Recentre"; echo "png r$v.png"
      echo "menu Display/Recentre"; echo "quit 0"; } > r.txt
@@ -345,7 +345,7 @@ rm -f r.txt ra.out rb.out ra.png rb.png
 # Group mode, where RESETVIEW is an error and does nothing
 printf 'mog.rotate("x", 40)\nmog.zoom(50)\nmog.resetview()\n' > rv.lua
 printf 'RESETVIEW\n' > rv.def
-printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'view' 'png rv0.png' \
    'button 1 3' 'button 11 2' 'button 18 2' 'menu Display/Recentre' \
    'view' 'menu Display/Reset View' 'view' 'png rv1.png' \
@@ -377,7 +377,7 @@ rm -f rv.lua rv.def rv.txt rv.out rv0.png rv1.png
 # the same view after a turn and a move; butane (no CAs) a message;
 # greyed out in Move Group mode
 cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" orc.pdb
-printf '%s\n' 'file orc.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file orc.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Display/Orientate' 'view' 'png or0.png' 'drag left 40 25' \
    'button 4 3' 'menu Display/Orientate' 'png or1.png' \
    'menu Modify/Move Group' 'click 135 79' 'menus' 'quit 0' > or.txt
@@ -412,7 +412,7 @@ awk '/^ATOM/ { k++ } /^ATOM/ && substr($0, 13, 4) == " CA " {
    fail "Orientate: not the same after a turn and move ($(diff or0.png or1.png) pixels)"
 grep -qx 'MENU: Display/Orientate (off)' or.out ||
    fail "Orientate: not greyed out in Move Group"
-printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Display/Orientate' 'quit 0' > or.txt
 MOG_GTK_SCRIPT=or.txt timeout 60 "$PROG" 2>&1 |
    grep -q "^MESSAGE: Orientate needs 3 or more amino acids' CAs" ||
@@ -429,7 +429,7 @@ printf 'SHININESS 0\nAMBIENTLIGHT 60\nLIGHTPOSITION 45 -30\n' > sf.def
 printf 'mog.shininess(50)\nmog.ambientlight(25)\n' > sf.lua
 printf 'mog.lightposition(-22, 25)\n' >> sf.lua
 printf 'LIGHTPOSITION 100 0\nSHININESS 101\n' > sfbad.def
-printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/CPK' 'png sf0.png' 'entry 4 100' \
    'entry 6 60' 'dialog ok' 'menu Render/Settings' 'png sf1.png' \
    'entry 4 0' 'entry 5 90' 'dialog apply' 'dialog cancel' \
@@ -472,7 +472,7 @@ cancelled() {          # cancelled NAME MENU SETTING...: Apply, Cancel
    local name=$1 menu=$2 end
    shift 2
    for end in cancel ok; do
-      printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+      printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
          'menu Display/Labels/All Atoms' "png ${name}0.png" "$@" \
          'dialog apply' "dialog $end" "menu $menu" \
          "png ${name}_$end.png" 'quit 0' > "$name.txt"
@@ -502,7 +502,7 @@ prun() {
 # cols.mogli (File > Save As); colours, each atom's colour in it
 # (ATOMCOLOUR first last colour), in atom order: RRGGBB, or CPK (its
 # element's)
-SAVECOLS='file cols.mogli\nmenu File/Save As\n'
+SAVECOLS='file cols.mogli\nmenu File/View/Save As\n'
 colours() {
    awk '$1 == "ATOMCOLOUR" {
            c = $4; sub(/^#/, "", c)
@@ -517,7 +517,7 @@ ncolour() {
 # busy the machine is, so a faster speed is checked by the speed MoGLi
 # says it is using)
 hold() {
-   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
+   printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\nbutton 1 20\nquit 0\n' > hold.txt
    local s=$(date +%s%N)
    MOG_GTK_DEBUG=1 prun hold.txt > hold.out || fail "held button run"
    echo $(( ($(date +%s%N) - s) / 1000000 ))
@@ -530,7 +530,7 @@ prun menus.txt | grep -A2 '^MENU: File/About$' | tr '\n' ' ' |
 # File: no MoG exports, User, Set Convert, Convert or Defaults (hidden,
 # their code unused), and Ctrl+S (Export > MoG File's) does nothing
 prun menus.txt | grep '^MENU: File/' |
-   grep 'MoG File\|User\|Convert\|Defaults' | grep -v '^MENU: File/Open/' &&
+   grep 'MoG File\|User\|Convert\|Defaults' | grep -v '^MENU: File/Open Coordinates/' &&
    fail "File: a hidden item shown"
 printf 'file mol.mog\nkey <Control>o\nwait\nfile ks.mog\nkey <Control>s\nquit 0\n' > ks.txt
 prun ks.txt | grep -q '^FILE: Read MOG File -> mol.mog' && [ ! -e ks.mog ] ||
@@ -701,7 +701,7 @@ printf 'entry 7 3\ndialog ok\nmenu File/Preferences\nquit 0\n' > pf.txt
 ppref pf/c pf.txt > /dev/null
 sed 's/^TRANSSTEP   2$/TRANSSTEP   3/' pf/want | cmp -s - pf/c ||
    fail "Preferences: one change did not keep the rest"
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\npng pf/s.png\nquit 0\n' \
+printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\npng pf/s.png\nquit 0\n' \
    > pf.txt
 ppref pf/c pf.txt > /dev/null
 set -- $(pngcol pf/s.png)
@@ -711,7 +711,7 @@ grep -q '^COLOUR' pf/c && [ "${3:0:2}" != 00 ] && [ "${3:4:2}" = 00 ] ||
 # LOWERCOIL read at the start: crambin's lower case e, h, g and b
 # coil from the first (31.12.26)
 printf '%s\n' "file $(dirname "$SAMPLE")/../Examples/crambin.pdb" \
-   'menu File/Open/PDB File' 'wait' 'menu Display/Window/Sequence' \
+   'menu File/Open Coordinates/PDB File' 'wait' 'menu Display/Window/Sequence' \
    'sequence' 'quit 0' > pf.txt
 ppref pf/c pf.txt | grep -qx \
    'SEQSS: - -EEE--HHHHHHHHHHH-----HHHHHHHH--EE-------HHH-E' ||
@@ -743,7 +743,7 @@ printf '%s\n' '! MoGLi preferences (File > Preferences); as mog.def' \
    fail "Preferences: the Resets"
 # Save: those changed take effect now (the display's size, background,
 # and the atoms and bonds in the drawing colour)
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'png pf/n0.png' 'entry 0 600' 'entry 1 560' 'entry 2 #402000' \
    'entry 3 #0000FF' 'dialog ok' 'menu File/Preferences' 'wait' \
    'png pf/n1.png' 'quit 0' > pf.txt
@@ -1058,7 +1058,7 @@ DISPLAYAS CPK
 ENDGROUP
 EOF
 printf 'LAB 3\nRUN cm3.mogli\n' > cm3.mogli
-printf '%s\n' 'file cmd.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file cmd.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file cm1.lua' 'menu Macros/Run' 'file cm2.mogli' 'menu Macros/Run' \
    'file cm3.mogli' 'menu Macros/Run' 'quit 0' > cm.txt
 prun cm.txt > cm.out || fail "Commands run"
@@ -1128,16 +1128,16 @@ SLAB 12
 EOF
 printf 'ADDFRAGMENT mol.mog\nMOVEGROUP #330\nTRANSLATE X 5\nENDGROUP\nROTATE Z 30\nSELECT CA\n' > ses1.mogli
 printf 'SELECT ALL\nUNBOND 2:N 2:CA\nUNBOND 2:CA 2:C\nUNBOND 2:CA 2:CB\nKILLUNLINKED\nZOOM -20\n' > ses2.mogli
-printf '%s\n' 'file ses.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file ses.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file ses0.mogli' 'menu Macros/Run' 'png ses0.png' \
-   'file ses.mogli' 'menu File/Save' 'menu File/Save' \
-   'file ses.lua' 'menu File/Save As' \
-   'file ses.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file ses.mogli' 'menu File/View/Save' 'menu File/View/Save' \
+   'file ses.lua' 'menu File/View/Save As' \
+   'file ses.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file ses1.mogli' 'menu Macros/Run' 'png ses1.png' \
-   'file ses-f.mogli' 'menu File/Save As' \
-   'file ses.pdb' 'menu File/Open/PDB File' 'wait' \
+   'file ses-f.mogli' 'menu File/View/Save As' \
+   'file ses.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file ses2.mogli' 'menu Macros/Run' 'png ses2.png' \
-   'file ses-k.mogli' 'menu File/Save As' 'quit 0' > ses.txt
+   'file ses-k.mogli' 'menu File/View/Save As' 'quit 0' > ses.txt
 prun ses.txt > ses.out || fail "Sessions: saved"
 [ "$(grep -c '^FILE: Save Session' ses.out)" = 4 ] ||
    fail "Sessions: Save asked again $(grep '^FILE: Save' ses.out)"
@@ -1156,8 +1156,8 @@ grep -qx "ADDFRAGMENT $here/mol.mog" ses-f.mogli &&
    grep -qx "OPENMOG $here/ses-k.mog" ses-k.mogli && [ -s ses-k.mog ] ||
    fail "Sessions: the fragment's and Kill Unlinked's"
 for s in ses.mogli:ses0 ses.lua:ses0 ses-f.mogli:ses1 ses-k.mogli:ses2; do
-   printf '%s\n' "file ${s%%:*}" 'menu File/Load' "png ${s##*:}b.png" \
-      'menu File/Save' 'quit 0' > ses.txt
+   printf '%s\n' "file ${s%%:*}" 'menu File/View/Load' "png ${s##*:}b.png" \
+      'menu File/View/Save' 'quit 0' > ses.txt
    prun ses.txt > ses.out || fail "Sessions: $s loaded"
    [ "$(diff "${s##*:}.png" "${s##*:}b.png")" = 0 ] ||
       fail "Sessions: ${s%%:*}'s picture not the same"
@@ -1168,8 +1168,8 @@ done
 sed 's|ses\.pdb|gone.pdb|' ses.mogli > gone.mogli
 sed 's|ses\.pdb|gone.pdb|' ses.lua > gone.lua
 printf 'SAVE ses.txt\nVIEW 2 0 0 0 1 0 0 0 1 0 0 0 1\n' > bad.mogli
-printf '%s\n' 'file gone.mogli' 'menu File/Load' 'file gone.lua' \
-   'menu File/Load' 'file bad.mogli' 'menu Macros/Run' 'quit 0' > ses.txt
+printf '%s\n' 'file gone.mogli' 'menu File/View/Load' 'file gone.lua' \
+   'menu File/View/Load' 'file bad.mogli' 'menu Macros/Run' 'quit 0' > ses.txt
 prun ses.txt > ses.out || fail "Sessions: errors run"
 [ "$(grep -c '^MESSAGE: Error in command file parameter' ses.out)" = 3 ] &&
    grep -q "^gone.lua:[0-9]*: mog.openpdb: no such file: $here/gone.pdb" \
@@ -1201,7 +1201,7 @@ printf 'SLAB 2\n' > slab2.def
 printf 'ANIMSLAB 0\n' > slab3.def
 cat > mv.txt << 'EOF'
 file mol.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 wait
 view
 file mv.def
@@ -1272,7 +1272,7 @@ printf 'for i = 1, 100 do mog.animrotate("y", 360) end\n' > long.lua
 printf 'print("LUA: not stopped")\n' >> long.lua
 printf 'local n = 0\nwhile true do n = n + 1 end\n' > spin.lua
 printf 'ANIMSLAB 0.5\n' > lslab.def
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' 'view' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' 'view' \
    'file long.def' 'menu Macros/Run' 'wait 500' 'key Escape' \
    'wait 200' 'status' 'view' 'press 0' 'status' \
    'file long.lua' 'menu Macros/Run' 'wait 500' 'key Escape' 'wait 200' \
@@ -1304,7 +1304,7 @@ printf 'mog.sleep(0.5)\nmog.sleep(0.5)\n' > sl.lua
 printf 'SLEEP 60\nROTATE z 90\n' > sllong.def
 printf 'mog.sleep(60)\nprint("LUA: not stopped")\n' > sllong.lua
 printf 'SLEEP 0.05\n' > slbad.def
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'file sl.def' 'menu Macros/Run' 'file sl.lua' 'menu Macros/Run' \
    'quit 0' > sl.txt
 t0=$(date +%s%N)
@@ -1312,7 +1312,7 @@ prun sl.txt > sl.out
 t1=$(date +%s%N)
 [ $(( (t1 - t0) / 1000000 )) -ge 3000 ] && ! grep -q '^MESSAGE:' sl.out ||
    fail "SLEEP 0.5: $(( (t1 - t0) / 1000000 )) ms $(grep '^MESSAGE' sl.out)"
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' 'view' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' 'view' \
    'file sllong.def' 'menu Macros/Run' 'wait 500' 'key Escape' \
    'wait 200' 'view' \
    'file sllong.lua' 'menu Macros/Run' 'wait 500' 'key Escape' \
@@ -1343,7 +1343,7 @@ rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
 # gone (31.12.26)
 mkdir -p rt0 rt1 rt2 rt3
 rtrun() {
-   { printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   { printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
         'entry 0 55' 'choice 0 1' 'toggle 0 1' 'entry 6 #FF0000' \
         'entry 8 L1-L10' 'entry 10 3' 'choice 1 0' 'choice 2 2' "dialog $1" \
         'menu Ray Trace/QTree'
@@ -1353,7 +1353,7 @@ rtrun() {
         'quit 0'; } > rt.txt
    prun rt.txt > rt.out || fail "Ray Trace > QTree: $1"
 }
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'shots rt0' 'dialog cancel' 'menu Ray Trace/QTree' 'quit 0' > rt.txt
 prun rt.txt > rt.out || fail "Ray Trace > QTree"
 grep -qx 'DIALOG: QTree -> Cancel' rt.out ||
@@ -1369,7 +1369,7 @@ rtrun ok rt3 reset
    fail "Ray Trace > QTree: Cancel kept the settings"
 [ "$(diff 'rt0/QTree.png' 'rt3/QTree.png')" = 0 ] ||
    fail "Ray Trace > QTree: Reset did not bring back the defaults"
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Ray Trace/Run CPK' 'quit 0' > rt.txt
 prun rt.txt | grep -qx 'MoGLi script: no menu item Ray Trace/Run CPK' ||
    fail "Ray Trace > Run CPK still there"
@@ -1406,7 +1406,7 @@ awk '/^ATOM/ { c = substr($0, 23, 4) + 0 <= 20 ? "L" : "1";
    "$(dirname "$SAMPLE")/../Examples/crambin.pdb" > qt.pdb
 printf 'ROTATE Y 40\nZONE L1 L10 #FF00FF\nZONE 1.21 1.25 CPK\n' > qt.mogli
 qtrun() {
-   printf '%s\n' 'file qt.pdb' 'menu File/Open/PDB File' 'wait' \
+   printf '%s\n' 'file qt.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
       'file qt.mogli' 'menu Macros/Run' 'entry 0 55' 'choice 0 1' \
       'entry 1 40' 'entry 2 12' 'entry 3 3' 'entry 4 4' 'entry 5 6' \
       'toggle 0 1' 'entry 6 #FF0000' 'entry 7 #0000FF' "entry 8 $1" \
@@ -1452,7 +1452,7 @@ qtrun 'L2-L5, L7-'
    fail "Ray Trace: a bad Highlight $(grep -A1 '^MESSAGE' qt.out)"
 # Save (dialog 12): a file asked for (.png added), then qtree's picture
 # saved to it, as Run makes it; not shown
-printf '%s\n' 'file qt.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file qt.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'choice 1 2' 'file qt/saved' 'dialog 12' 'menu Ray Trace/QTree' \
    'quit 0' > qt.txt
 rm -f qt/args
@@ -1481,7 +1481,7 @@ VERSION 2.0
    2.400   0.000   0.000    1    0    0    0    0    0    0    0 CA   SER   216 B
    3.600   0.000   0.000    0    0    0    0    0    0    0    0 CA   THR   217
 EOS
-printf 'file ins.mog\nmenu File/Open/MoG File\nwait\nfile ins2.pdb\nmenu File/Export As/PDB File\nquit 0\n' > ins.txt
+printf 'file ins.mog\nmenu File/Open Coordinates/MoG File\nwait\nfile ins2.pdb\nmenu File/Export Coordinates/Save As/PDB File\nquit 0\n' > ins.txt
 prun ins.txt > /dev/null
 [ "$(grep '^ATOM' ins2.pdb | cut -c13-27 | tr '\n' '|')" = \
   " CA  GLY L 215 | CA  HIS L 215A| CA  SER   216B| CA  THR   217 |" ] ||
@@ -1501,7 +1501,7 @@ VERSION 2.0
    1.200   0.000   0.000    0    0    0    0    0    0    0    0 CA   SER   216
    0.000   0.000   9.000    0    0    0    0    0    0    0    0 CA   ALA   214 A 1
 EOS
-printf 'file lab.mog\nmenu File/Open/MoG File\nwait\nmenu Calculate/Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nchoice 0 3\ndialog ok\nmenu File/Plot\nquit 0\n' > lab.txt
+printf 'file lab.mog\nmenu File/Open Coordinates/MoG File\nwait\nmenu Calculate/Coordinates\nclick 135 79\nclick 247 79\nmenu Display/Labels/All Atoms\nfile lab.ps\nchoice 0 3\ndialog ok\nmenu File/Plot\nquit 0\n' > lab.txt
 prun lab.txt > lab.out
 grep -qx 'RESULT: status: HIS L215A-CA Coordinates: 0.000, 0.000, 0.000' lab.out ||
    fail "clicked atom: no chain and insertion code: $(grep RESULT lab.out)"
@@ -1536,7 +1536,7 @@ rm -f lab.mog lab.txt lab.out lab.ps
 # Apply: cancel, for a zone that is refused, keeping it open)
 zone() {
    rm -f cols.mogli
-   printf 'file %s\nmenu File/Open/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\n%bquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" "$SAVECOLS" > zone.txt
+   printf 'file %s\nmenu File/Open Coordinates/MoG File\nwait\nentry 4 %s-%s\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\n%bmenu Render/Style and Colours\n%bquit 0\n' "${ZMOG:-zone.mog}" "$1" "$2" "${3:+dialog $3\n}" "$SAVECOLS" > zone.txt
    prun zone.txt > zone.out
    colours | tr ' ' '\n' |
       awk '$1 == "FF0000" { printf "%g ", (NR - 1) * 1.5 }'
@@ -1578,7 +1578,7 @@ printf 'ZONE l24 l24 #FF0000\n' > c.col
 printf 'CHAIN l #FF0000\n' > d.col
 for col in c.col d.col; do
    rm -f cols.mogli
-   printf 'file zonec.mog\nmenu File/Open/MoG File\nwait\nfile %s\nmenu Macros/Run\n%bquit 0\n' "$col" "$SAVECOLS" > zone.txt
+   printf 'file zonec.mog\nmenu File/Open Coordinates/MoG File\nwait\nfile %s\nmenu Macros/Run\n%bquit 0\n' "$col" "$SAVECOLS" > zone.txt
    prun zone.txt > zone.out
    r=$(colours | tr ' ' '\n' |
           awk '$1 == "FF0000" { printf "%g ", (NR - 1) * 1.5 }')
@@ -1604,7 +1604,7 @@ printf 'CHAIN L #FF00FF\nZONE L24 L24 CPK\nATOM CA CPK\nTYPE SER CPK\nSTYLE - L2
 printf 'CHAIN L #FF00FF\nCHAIN L CPK\n' > f.mogli
 cpkcols() {
    rm -f cols.mogli
-   printf 'file cpkc.mog\nmenu File/Open/MoG File\nwait\n%b%bquit 0\n' "$1" "$SAVECOLS" > zone.txt
+   printf 'file cpkc.mog\nmenu File/Open Coordinates/MoG File\nwait\n%b%bquit 0\n' "$1" "$SAVECOLS" > zone.txt
    prun zone.txt > zone.out
    colours
 }
@@ -1620,7 +1620,7 @@ rm -f cpkc.mog e.mogli f.mogli
 # Style and Colours' buttons: Reset (dialog 10), Apply (was Do It!),
 # Cancel, OK (Apply, then close). Reset makes every atom green (the
 # drawing colour), after a zone made red
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\n%bquit 0\n' "$SAVECOLS" > zone.txt
+printf 'file zone.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #FF0000\ndialog apply\ndialog 10\nmenu Render/Style and Colours\n%bquit 0\n' "$SAVECOLS" > zone.txt
 rm -f cols.mogli
 prun zone.txt > zone.out
 [ "$(grep '^DIALOG: Style and Colours' zone.out | tr '\n' '|')" = \
@@ -1630,7 +1630,7 @@ prun zone.txt > zone.out
    fail "Style and Colours Reset: not every atom green: $(colours)"
 # OK applies, then closes; Cancel does not apply
 printf 'file zone.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 wait
 entry 4 L24-L30
 toggle 2 1
@@ -1642,7 +1642,7 @@ entry 7 #00FF00
 dialog cancel
 menu Render/Style and Colours
 file cols.mogli
-menu File/Save As
+menu File/View/Save As
 quit 0
 ' > zone.txt
 rm -f cols.mogli
@@ -1651,7 +1651,7 @@ prun zone.txt > zone.out
 [ "$(ncolour FF0000)" = 4 ] ||
    fail "Style and Colours OK, then cancelled: $(grep '^DIALOG' zone.out | tr '\n' ' ')"
 # Set not ticked: the row's colour is not used (its style alone)
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\n%bquit 0\n' "$SAVECOLS" > zone.txt
+printf 'file zone.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 4 L24-L30\nentry 7 #FF0000\ndialog ok\nmenu Render/Style and Colours\n%bquit 0\n' "$SAVECOLS" > zone.txt
 rm -f cols.mogli
 prun zone.txt > zone.out
 [ -s cols.mogli ] && [ "$(ncolour FF0000)" = 0 ] ||
@@ -1669,7 +1669,7 @@ EOS
 }
 # Style and Colours' colour buttons: a zone in #123456, as the atoms'
 # colours and the screen show it
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\n%bquit 0\n' "$SAVECOLS" > zone.txt
+printf 'file zone.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 4 L24-L30\ntoggle 2 1\nentry 7 #123456\ndialog apply\nmenu Render/Style and Colours\npng any.png\n%bquit 0\n' "$SAVECOLS" > zone.txt
 rm -f cols.mogli
 prun zone.txt > zone.out
 [ "$(ncolour 123456)" = 4 ] ||
@@ -1681,7 +1681,7 @@ prun zone.txt > zone.out
 # chain RUN...: the atoms' colours, in atom order, as RRGGBB
 chain() {
    rm -f cols.mogli
-   { printf 'file %s\nmenu File/Open/MoG File\nwait\n' "${CMOG:-zone.mog}"
+   { printf 'file %s\nmenu File/Open Coordinates/MoG File\nwait\n' "${CMOG:-zone.mog}"
      printf '%s\n' "$@"
      printf '%bquit 0\n' "$SAVECOLS"; } > zone.txt
    prun zone.txt > zone.out
@@ -1865,7 +1865,7 @@ rmenu=$(printf 'Render/%s\n' 'Colour By/Chain' \
 echo "$rmenu" |
    cmp -s - colmenu.txt || fail "Render menu: $(tr '\n' ' ' < colmenu.txt)"
 # Background Colour and Label Style's colour (entry 0)
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 0 #203040\nmenu Display/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Style\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
+printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 0 #203040\nmenu Display/Background Colour\nentry 0 #C08040\nmenu Display/Labels/Style\nmenu Display/Labels/All Atoms\npng bl.png\nquit 0\n' > bl.txt
 prun bl.txt > bl.out
 grep -q '^DIALOG: Background Colour -> OK' bl.out &&
 grep -q '^DIALOG: Label Style -> OK' bl.out || fail "Background, Label Style: $(grep '^DIALOG' bl.out | tr '\n' ' ')"
@@ -1893,7 +1893,7 @@ VERSION 2.0
    3.600   1.000   0.000    3    0    0    0    0    0    0    0 CA   GLY     2
    6.000   0.000   0.000    0    0    0    0    0    0    0    0 CA   CA    101   L
 EOS
-printf '%s\n' 'file res.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file res.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Display/Labels/All residues' 'png res0.png' 'file res0.ps' \
    'choice 0 2' 'dialog ok' 'menu File/Plot' 'menu Display/Labels/Off' \
    'png res1.png' 'menu Display/Labels/All Atoms' 'file res2.ps' \
@@ -1908,7 +1908,7 @@ rm -f res.mog res.txt res.out res0.png res1.png res0.ps res2.ps
 # ... and the same from mog.def's BACKCOLOUR and LABELPEN, at the start
 mkdir -p bldef && cp mol.mog bldef/ &&
    printf 'LABELPEN #C08040\nBACKCOLOUR #203040\n' > bldef/mog.def
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bldef/bl.txt
+printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\nmenu Display/Labels/All Atoms\npng bl2.png\nquit 0\n' > bldef/bl.txt
 ( cd bldef && prun bl.txt > bl.out )
 [ "$(count bldef/bl2.png 203040)" -gt 20000 ] &&
    [ "$(count bldef/bl2.png C08040)" -gt 50 ] ||
@@ -1920,7 +1920,7 @@ rm -rf bldef
 # screen's labels; mog.def's LABELFONT and LABELSIZE at the start, the
 # screen's as the requester's
 lsrun() {
-   printf 'file mol.mog\nmenu File/Open/MoG File\nwait\n%bmenu Display/Labels/All Atoms\npng ls.png\nfile ls.ps\nchoice 0 2\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > ls.txt
+   printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\n%bmenu Display/Labels/All Atoms\npng ls.png\nfile ls.ps\nchoice 0 2\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > ls.txt
    prun ls.txt > ls.out
    grep -m1 findfont ls.ps
 }
@@ -1942,7 +1942,7 @@ rm -rf lsdef ls.txt ls.out ls.ps ls.png ls0.png ls1.png
 # No label cut off at the right (lx_text() measuring it narrower than
 # it draws it: TYR H59-CD lost its D at 8 points): each family and
 # style, at sizes of a whole and not a whole number of pixels
-{ printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+{ printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
      'menu Display/Labels/All Atoms'
   for f in 0 1 2; do
      for t in 0 1 2 3; do
@@ -1963,7 +1963,7 @@ rm -f cut.txt cut.out
 # 31.12.26): #RRGGBB; a zone across
 # chains is an error
 printf 'ZONE L24 L30 #00FF80\nZONE 1.24A 1.25 #0000FF\nZONE L24 H25 #FFFFFF\n' > z.col
-printf 'file zone.mog\nmenu File/Open/MoG File\nwait\nfile z.col\nmenu Macros/Run\n%bquit 0\n' "$SAVECOLS" > zone.txt
+printf 'file zone.mog\nmenu File/Open Coordinates/MoG File\nwait\nfile z.col\nmenu Macros/Run\n%bquit 0\n' "$SAVECOLS" > zone.txt
 rm -f cols.mogli
 prun zone.txt > zone.out
 [ "$(ncolour 00FF80)" = 4 ] && [ "$(ncolour 0000FF)" = 2 ] &&
@@ -1982,7 +1982,7 @@ VERSION 2.0
    0.000   3.000  -5.000    1    0    0    0    0    0    0    0 CA   ALA     3    
    3.000   3.000  -5.000    0    0    0    0    0    0    0    0 CA   ALA     4    
 EOS
-printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\ndialog apply\nmenu Render/Style and Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
+printf 'file dc.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\ndialog apply\nmenu Render/Style and Colours\npng dc0.png\nmenu Display/Depth Cue\npng dc1.png\nquit 0\n' > dc.txt
 prun dc.txt > dc.out
 a0=$(count dc0.png C06030) b0=$(count dc0.png 804020)
 a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
@@ -1994,7 +1994,7 @@ a1=$(count dc1.png C06030) b1=$(count dc1.png 804020)
 # what was set; the slider starts where it is set (an Apply with it as
 # it opens keeps 50%. Not a shot: that crashed broadwayd, once used)
 dim() {
-   printf 'file dc.mog\nmenu File/Open/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\ndialog apply\nmenu Render/Style and Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
+   printf 'file dc.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\ndialog apply\nmenu Render/Style and Colours\nmenu Display/Depth Cue\n%b\npng dd.png\nquit 0\n' "$1" > dc.txt
    prun dc.txt > dc.out
    echo "$(count dd.png C06030) $(count dd.png 603018) $(count dd.png 804020)"
 }
@@ -2033,7 +2033,7 @@ rm -rf dimdef
   done; } > gd.mog
 GD='C06030 A8542A 904824 783C1E 603018'
 gd() {
-   printf 'file gd.mog\nmenu File/Open/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\nentry 15 50\ndialog ok\nmenu Render/Style and Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
+   printf 'file gd.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 12 CA\ntoggle 5 1\nentry 14 #C06030\nentry 15 50\ndialog ok\nmenu Render/Style and Colours\nmenu Display/Depth Cue\n%b\npng gd.png\nquit 0\n' "$1" > gd.txt
    prun gd.txt > gd.out
    for c in $GD; do printf '%s ' "$(count gd.png $c)"; done
 }
@@ -2068,7 +2068,7 @@ VERSION 2.0
    9.000   0.000  -5.000    0    0    0    0    0    0    0    0 C    ALA     1    
 EOS
 half() {
-   printf 'file hb.mog\nmenu File/Open/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > hb.txt
+   printf 'file hb.mog\nmenu File/Open Coordinates/MoG File\nwait\n%b\npng hb.png\nfile hb.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > hb.txt
    prun hb.txt > hb.out
    echo "$(count hb.png FF0000) $(count hb.png 00FF00) $(count hb.png 00AA00) $(count hb.png AA0000)"
 }
@@ -2101,7 +2101,7 @@ rm -f hb.mog hb.txt hb.out hb.png hb.pdf hb.ppm
 # "Error
 # in command file", colouring nothing
 printf 'LINK C1 C2 #FF0000\n' > lk.col
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile lk.col\nmenu Macros/Run\npng lk.png\nquit 0\n' > lk.txt
+printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\nfile lk.col\nmenu Macros/Run\npng lk.png\nquit 0\n' > lk.txt
 prun lk.txt > lk.out
 grep -q '^MESSAGE: Error in command file -> ' lk.out || fail "LINK: not refused: $(grep -v ^MENU lk.out)"
 [ "$(count lk.png FF0000)" = 0 ] || fail "LINK: coloured $(count lk.png FF0000) pixels red"
@@ -2137,7 +2137,7 @@ printf 'File/Plot\nFile/Print\n' |
 # Outline 2, Black outlines round the atoms 3, Background colour 4
 # Each run: the page, and the picture (width height x y, points)
 pagerun() {
-   printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
       'file pg.ps' "$@" 'choice 0 2' 'dialog ok' 'menu File/Plot' \
       'quit 0' > pg.txt
    prun pg.txt > pg.out
@@ -2193,7 +2193,7 @@ pagerun 'toggle 1 1' > /dev/null
 grep -q '^%!PS-Adobe-3.0 EPSF-3.0' pg.ps && grep -q '^%%BoundingBox' pg.ps &&
    ! grep -q setpagedevice pg.ps || fail "Plot, EPSF: a page"
 # Cancel: no file
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'file cn.ps' 'dialog cancel' 'menu File/Plot' 'quit 0' > pg.txt
 prun pg.txt > pg.out
 grep -qx 'DIALOG: Plot -> Cancel' pg.out && [ ! -e cn.ps ] ||
@@ -2205,7 +2205,7 @@ rm -f pg.txt pg.out pg.ps cn.ps
 pngsize() { python3 -I -c "import struct, sys
 d = open(sys.argv[1], 'rb').read(24)
 print('%d x %d' % struct.unpack('>II', d[16:24]))" "$1"; }
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Display/Labels/All Atoms' 'png pw0.png' \
    'file pw1.png' 'choice 0 0' 'dialog ok' 'menu File/Plot' \
    'file pw2.png' 'choice 0 0' 'entry 10 1' 'dialog ok' 'menu File/Plot' \
@@ -2233,7 +2233,7 @@ EOS
 rm -f pw.txt pw.out pw0.png pw1.png pw2.png pw3.png pw4.png
 # File > Print (and Ctrl+P): under a script, to Print to File, A4,
 # on white paper (the corner white), fitted
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'file pr1.pdf' 'menu File/Print' 'file pr2.pdf' 'key <Control>p' \
    'wait' 'quit 0' > pr.txt
 prun pr.txt > pr.out || fail "Print: run"
@@ -2266,7 +2266,7 @@ fi
 rm -f pr.txt pr.out pr1.pdf pr2.pdf
 if command -v gs >/dev/null; then
    pdfrun() {
-      printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nentry 12 C1\ntoggle 5 1\nentry 14 #FF0000\ndialog apply\nmenu Render/Style and Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
+      printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\nentry 12 C1\ntoggle 5 1\nentry 14 #FF0000\ndialog apply\nmenu Render/Style and Colours\nfile %s\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' "$1" > pdf.txt
       prun pdf.txt > /dev/null
    }
    pdfrun pl.pdf
@@ -2308,7 +2308,7 @@ fi
 # with Ball and Stick, on at first, each of PostScript > Colour's and
 # Black & White's spheres outlined (a shfill and a 0 360 arc each);
 # off, none, and still off for the next plot
-printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' \
    'file ao.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
    'file aom.ps' 'choice 0 3' 'dialog ok' 'menu File/Plot' \
@@ -2327,7 +2327,7 @@ done
 # PostScript > Colour on the black background, as the PDF is; off, the
 # PDF on white paper, and PostScript > Colour too (still off)
 if command -v gs >/dev/null; then
-   printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
       'file bgon.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
       'file bgoff.pdf' 'choice 0 1' 'toggle 4 0' 'dialog ok' \
       'menu File/Plot' \
@@ -2372,7 +2372,7 @@ fi
 # (black), Black & White in greys on white, the PDF on the background,
 # File > Print's on white paper; the cartoon (green) in each
 cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" crp.pdb
-printf '%s\n' 'file crp.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crp.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Cartoon' \
    'file cpc.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
    'file cpm.ps' 'choice 0 3' 'dialog ok' 'menu File/Plot' \
@@ -2433,7 +2433,7 @@ rm -f crp.pdb cpl.txt cpl.out cpc.ps cpm.ps cpp.pdf cpr.pdf ./*.ppm
 # display (the slab as OpenGL draws it)
 cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" slp.pdb
 printf 'SLAB 3\n' > slp.def
-printf '%s\n' 'file slp.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file slp.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Wireframe' \
    'file sla.hpgl' 'choice 0 4' 'dialog ok' 'menu File/Plot' \
    'file slp.def' 'menu Macros/Run' \
@@ -2464,7 +2464,7 @@ rm -f slp.pdb slp.def slp.txt slp.out sla.hpgl slb.hpgl slc.ps sld.pdf
 if command -v gs >/dev/null; then
    C=('choice 0 2' 'toggle 4 0' 'dialog ok' 'menu File/Plot')
    M=('choice 0 3' 'dialog ok' 'menu File/Plot')
-   printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
+   printf '%s\n' 'file mol.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
       'file sw.ps' "${C[@]}" 'file swm.ps' "${M[@]}" \
       'menu Render/Display As/Ball and Stick' \
       'file sb.ps' "${C[@]}" 'file sbm.ps' "${M[@]}" \
@@ -2541,7 +2541,7 @@ EOS
          sc.pdf ./*.ppm ./*.gs
 fi
 # No Ghostscript: a message, no PDF and no .ps left
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\nfile ng.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' > pdf.txt
+printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\nfile ng.pdf\nchoice 0 1\ndialog ok\nmenu File/Plot\nquit 0\n' > pdf.txt
 AMIGA_ROOT=$PWD/amiga \
    MOG_GTK_SCRIPT=pdf.txt timeout 60 env PATH=/nonexistent "$PROG" 2>&1 |
    grep -qx 'MESSAGE: PDF needs Ghostscript (gs), which is not installed -> OK' ||
@@ -2554,7 +2554,7 @@ rm -f pm.txt plotmenu.txt pdf.txt
 # Butane's C1-C4 as first drawn (as above); the values from its file
 cat > measure.txt <<'EOF'
 file butane.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 menu Calculate/Distance
 click 114 31
 click 113 63
@@ -2619,7 +2619,7 @@ grep '^MENU: Calculate/\(Distance\|Angle\|Torsion\)' measure.out |
 # again; at most 1000 lines kept (1003 Coordinates clicks: the first 3
 # gone). Ticked while it is open
 {
-   printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+   printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
       'results' 'menu Display/Window/Results' 'results' 'menus' \
       'menu Calculate/Distance' 'click 114 31' 'click 113 63' 'status' \
       'menu Calculate/Distance' 'menu Calculate/View' 'results' \
@@ -2682,7 +2682,7 @@ awk 'BEGIN {
    print "END" }' > seq.pdb
 seqA=$(for k in $(seq 30); do printf SASG; done)
 printf 'NOHIDELABELS\n' > seq.def
-printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file seq.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file seq.def' 'menu Macros/Run' 'menu Display/Window/Sequence' \
    'menus' 'sequence' 'motif S' 'sequence' 'motif SAS' 'sequence' \
    'seqtip 1 3' 'seqtip 0 9' 'png sq0.png' 'seqclick 1 2' 'png sq1.png' \
@@ -2719,11 +2719,11 @@ sq 'SEQUENCE: open' 1 | grep -q '^SEQUENCE: open [0-9]* [0-9]* hscroll 1 vscroll
 # match from residue 4 coloured: residues 4-6); none on one that is not
 # (residue 3, G). The session saved gives the atoms' colours
 rm -f cols.mogli
-printf '%s\n' 'file seq.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file seq.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file seq.def' 'menu Macros/Run' 'menu Display/Window/Sequence' \
    'motif SAS' 'png sc0.png' 'seqmenu 0 1 label' 'png sc1.png' \
    'seqmenu 0 3' 'entry 0 #FF0000' 'seqmenu 0 5 colour' 'motif cd' \
-   'entry 0 #0000FF' 'seqcolour' 'file cols.mogli' 'menu File/Save As' \
+   'entry 0 #0000FF' 'seqcolour' 'file cols.mogli' 'menu File/View/Save As' \
    'quit 0' > seqc.txt
 prun seqc.txt > seqc.out ||
    fail "Sequence window: Colour run"
@@ -2759,9 +2759,9 @@ awk 'BEGIN {
           ++n, 0, 20, 0);
    print "END" }' > cseq.pdb
 rm -f cols.mogli
-printf '%s\n' 'file cseq.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file cseq.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Colour By/Sequence' 'file cols.mogli' \
-   'menu File/Save As' 'quit 0' > cseq.txt
+   'menu File/View/Save As' 'quit 0' > cseq.txt
 prun cseq.txt > cseq.out ||
    fail "Colour By Sequence run"
 got=$(colours)
@@ -2780,7 +2780,7 @@ rm -f pop.txt pop.out
 # it; the whole Modify menu greyed out with a cartoon (and CPK), not
 # with Ball and Stick
 cp "$(dirname "$SAMPLE")/../Examples/crambin.pdb" crn.pdb
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Display/Window/Sequence' 'sequence' 'png ctw.png' \
    'menu Render/Display As/Cartoon' 'png ctc.png' 'menus' \
    'entry 8 300' 'dialog ok' 'menu Render/Settings' 'png cth.png' \
@@ -2798,7 +2798,7 @@ modify=$(grep -c '^MENU: Modify/' ct.out)
    [ "$(grep -c '^MENU: Modify/\(Torsion\|Move Group\) \[ \]$' \
       ct.out)" = 2 ] ||
    fail "Cartoon: the Modify menu greyed out wrongly"
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'entry 4 1-46' 'entry 5 4' 'dialog ok' \
    'menu Render/Style and Colours' 'png cts.png' 'quit 0' > cts.txt
 prun cts.txt > cts.out || fail "Style and Colours Cartoon run"
@@ -2808,7 +2808,7 @@ prun cts.txt > cts.out || fail "Style and Colours Cartoon run"
 # 31.12.26): those residues coil (the Sequence window's line), the
 # cartoon drawn again; with CA atoms alone shown too; off as before;
 # mog.lowercoil(false) and LOWERCOIL the same
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Display/Window/Sequence' 'menu Render/Display As/Cartoon' \
    'toggle 0 1' 'dialog ok' 'menu Render/Settings' 'sequence' \
    'png ctl.png' 'toggle 0 0' 'dialog ok' 'menu Render/Settings' \
@@ -2842,7 +2842,7 @@ lower='SEQSS: - -EEE--HHHHHHHHHHH-----HHHHHHHH--EE-------HHH-E'
 # 46
 # residues) set to Worms (Style 5) the same; Worms and Cartoon zones
 # side by side are both drawn
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Worms' 'png ctm.png' 'menus' \
    'entry 4 1-46' 'entry 5 2' 'dialog ok' \
    'menu Render/Style and Colours' 'entry 4 1-46' 'entry 5 5' \
@@ -2867,7 +2867,7 @@ prun ctm.txt > ctm.out || fail "Worms run"
 # and all 46 (the chain's ends: nothing to go on to) 23 points, 24 and
 # 46: the third is 23 times the step from the first to the second
 # more than the first (25 times if nothing were joined)
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'entry 4 1-46' 'entry 5 2' 'dialog ok' \
    'menu Render/Style and Colours' 'entry 4 10-30' 'entry 5 5' \
    'dialog ok' 'menu Render/Style and Colours' 'entry 4 1-46' \
@@ -2893,11 +2893,11 @@ helixAt() {   # a run's VIEW: output: the helix's CAs 9-13's middle
         /^VIEW: [0-9]/ && want[$2] { x += $7; y += $8; n++ }
         END { if(n) printf "%d %d", x / n, y / n }' - "$1"
 }
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Cartoon' 'view' 'quit 0' > ctv.txt
 MOG_GTK_DISPLAY=700x550 prun ctv.txt > ctv.out || fail "Cartoon view run"
 at=$(helixAt ctv.out)
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Cartoon' 'png ctd0.png' "rclick $at" \
    'png ctd1.png' "rclick $at" 'png ctd2.png' "rclick $at" \
    'drag left 30 0' 'quit 0' > ctd.txt
@@ -2908,7 +2908,7 @@ dots=$(grep -m1 '^DOTS: [0-9]' ctd.out | sed 's/^DOTS://')
    fail "Cartoon dots not taken away by a right click and a drag"
 [ "$(diff ctd0.png ctd1.png)" -gt 20 ] || fail "Cartoon dots not drawn"
 [ "$(diff ctd0.png ctd2.png)" -le 20 ] || fail "Cartoon dots left"
-{ printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+{ printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
      'menu Render/Display As/Cartoon' 'menu Calculate/Coordinates' \
      "rclick $at"
   for d in $dots; do echo "click ${d%,*} ${d#*,}"; done
@@ -2922,11 +2922,11 @@ got=$(sed -n 's/^RESULT: status: [A-Z]* *\([0-9]*\)-CA Coord.*/\1/p' \
 # ... after a turn by the panel's button held for an even number of
 # frames (its last frame drawn to the display shown, so not drawn
 # again when the turn ends: the cartoon is made again for the click)
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Cartoon' 'button 0 6' 'view' 'quit 0' > ctv.txt
 MOG_GTK_DISPLAY=700x550 prun ctv.txt > ctv.out || fail "Cartoon turn run"
 at=$(helixAt ctv.out)
-printf '%s\n' 'file crn.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file crn.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Cartoon' 'button 0 6' "rclick $at" \
    'quit 0' > ctd.txt
 MOG_GTK_DISPLAY=700x550 prun ctd.txt > ctd.out ||
@@ -2941,7 +2941,7 @@ rm -f crn.pdb ct.txt ct.out cts.txt cts.out ctw.png ctc.png cth.png \
 # A click on an atom labels it; a second click on it takes the label
 # off (the picture as before), in Calculate > Coordinates mode too (the
 # coordinates given both times)
-printf '%s\n' 'file butane.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file butane.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'png lb0.png' 'click 114 31' 'png lb1.png' 'click 114 31' \
    'png lb2.png' 'menu Calculate/Coordinates' 'click 114 31' \
    'png lb3.png' 'click 114 31' 'png lb4.png' 'quit 0' > lb.txt
@@ -2963,7 +2963,7 @@ rm -f lb.txt lb.out lb0.png lb1.png lb2.png lb3.png lb4.png
 # that were there before stay, and measuring still works after
 cat > esc.txt <<'EOF'
 file butane.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 wait
 png esc0.png
 menu Calculate/Torsion
@@ -2992,7 +2992,7 @@ status
 menus
 png esc3.png
 file esc.cssr
-menu File/Export As/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
 menu Display/Labels/All Atoms
 png esc4.png
 menu Calculate/Distance
@@ -3034,7 +3034,7 @@ printf '%s\n' '    4' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
    '   3.000   0.000   0.000    0    0    0    0 O    Xx      1 0' \
    '   9.000   0.000   0.000    0    0    0    0 1HB  Xx      1 0' \
    > cpk4.mog
-printf '%s\n' 'file cpk4.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file cpk4.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/CPK' 'png cpk4.png' 'view' 'quit 0' > cpk4.txt
 prun cpk4.txt > cpk4.out || fail "CPK run"
 python3 -I - cpk4.png cpk4.out "$(dirname "$0")/pngdiff.py" <<'EOS' ||
@@ -3072,7 +3072,7 @@ printf '%s\n' '    2' ' -12.000  12.000   0.000   0.000   0.000   0.000' \
    '  -1.500   0.000   0.000    1    0    0    0 CA   Xx      1 0' \
    '   1.500   0.000   0.000    0    0    0    0 CB   Xx      1 0' \
    > bs2.mog
-printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file bs2.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'png bsa.png' 'view' \
    'entry 13 60' 'entry 14 25' 'dialog cancel' \
    'menu File/Preferences' 'png bsn.png' \
@@ -3119,7 +3119,7 @@ EOS
    fail "Ball size and Stick size: the picture"
 mkdir -p bsdef && cp bs2.mog bsdef/ &&
    printf 'BALLRADIUS 0.60\nSTICKRADIUS 0.25\n' > bsdef/mog.def
-printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file bs2.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'png bsd.png' 'quit 0' \
    > bsdef/d.txt
 ( cd bsdef && prun d.txt > d.out ) || fail "mog.def sizes run"
@@ -3138,7 +3138,7 @@ printf 'BALLRADIUS 1.00\n' > bsdef/mog.def
 ( cd bsdef && prun d.txt > d.out ) || fail "mog.def BALLRADIUS 1 run"
 cmp -s bsdef/bsl.png bsdef/bsd.png && ! cmp -s bsdef/bsd.png bsb.png ||
    fail "Ball size not up to 1A"
-printf '%s\n' 'file bs2.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file bs2.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Render/Display As/Ball and Stick' 'entry 0 90' 'entry 1 50' \
    'dialog apply' 'dialog cancel' 'menu Render/Settings' 'png bse.png' \
    'entry 0 60' 'entry 1 25' 'dialog ok' 'menu Render/Settings' \
@@ -3169,7 +3169,7 @@ ATOM     12  O   ALA A   3       8.500   1.800   0.000  1.00  0.00           O
 END
 EOF
 printf 'BACKBONERADIUS 0.4\n' > bb.def
-printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Atom Selection/CA atoms' 'png bb0.png' 'entry 1 40' \
    'entry 2 40' 'dialog ok' 'menu Render/Settings' 'png bb1.png' \
    'file bb.def' 'menu Macros/Run' 'png bb2.png' \
@@ -3193,13 +3193,13 @@ rm -f bb.def bb.txt bb.out bb0.png bb1.png bb2.png bb3.png bb4.png
 # Label Style's "Hide labels of hidden atoms" (toggle 0) off, A1-N's
 # label shows as CPK, as before.
 printf 'ROTATE Y 80\nZOOM 200\n' > dp.def
-printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file dp.def' 'menu Macros/Run' 'view' 'quit 0' > dp.txt
 read -r _ _ _ _ _ _ dpX dpY <<EOF
 $(prun dp.txt | grep '^VIEW: [0-9]' | sort -k5 -g | head -1)
 EOF
 dpClick="click $dpX $dpY"
-printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'file dp.def' 'menu Macros/Run' 'png dp0.png' \
    'menu Calculate/Coordinates' \
    "$dpClick" 'png dp1.png' 'menu Render/Display As/CPK' 'png dp2.png' \
@@ -3213,12 +3213,12 @@ prun dp.txt > dp.out || fail "label depth run"
    [ "$(diff dp2.png dp3.png)" = 0 ] &&
    [ "$(diff dp4.png dp3.png)" -gt 50 ] ||
    fail "label depth: shown $(diff dp0.png dp1.png), behind spheres $(diff dp2.png dp3.png), not hidden $(diff dp4.png dp3.png) pixels"
-printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' 'view' \
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' 'view' \
    'quit 0' > dp.txt
 read -r _ _ _ _ _ _ dpX dpY <<EOF
 $(prun dp.txt | grep '^VIEW: 4 ')
 EOF
-printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'png dp0.png' "click $dpX $dpY" 'png dp1.png' \
    'menu Display/Labels/Off' 'menu Render/Display As/CPK' 'png dp2.png' \
    "click $dpX $dpY" 'png dp3.png' 'quit 0' > dp.txt
@@ -3230,7 +3230,7 @@ prun dp.txt > dp.out || fail "whole label run"
 # as above, only A3's C is (its CA is not), so All residues
 # shows A3's label alone; NOHIDELABELS (a macro) shows all three
 printf 'NOHIDELABELS\n' > dpn.def
-printf '%s\n' 'file ala3.pdb' 'menu File/Open/PDB File' 'wait' \
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/CPK' 'file dp.def' 'menu Macros/Run' \
    'png dp0.png' 'menu Display/Labels/All residues' 'png dp1.png' \
    'file dpn.def' 'menu Macros/Run' 'png dp2.png' 'quit 0' > dp.txt
@@ -3245,11 +3245,11 @@ rm -f ala3.pdb dp.def dpn.def dp.txt dp.out dp0.png dp1.png dp2.png \
 # and no crash (Save As MoG File, now hidden, crashed in WriteCoords())
 cat > empty.txt <<'EOF'
 file empty.pdb
-menu File/Export As/PDB File
-menu File/Export/PDB File
+menu File/Export Coordinates/Save As/PDB File
+menu File/Export Coordinates/Save/PDB File
 file empty.cssr
-menu File/Export As/CSSR File
-menu File/Export/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
+menu File/Export Coordinates/Save/CSSR File
 quit 0
 EOF
 prun empty.txt > empty.out || fail "Save with no molecule: crashed"
@@ -3261,7 +3261,7 @@ ls empty.* | grep -qv 'empty\.\(txt\|out\)$' && fail "Save with no molecule: a f
 # their bonds are not drawn, labelled, picked or plotted
 cat > hyd.txt <<'EOF'
 file mol.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 menus
 png h_on.png
 menu Display/Labels/All Atoms
@@ -3312,7 +3312,7 @@ esac
 
 # A panel button's tooltip goes when it is pressed, and comes back once
 # the pointer leaves the button
-printf 'file mol.mog\nmenu File/Open/MoG File\nwait\ntooltips\npress 1\ntooltips\nwait\ntooltips\nleave 1\ntooltips\nquit 0\n' > tips.txt
+printf 'file mol.mog\nmenu File/Open Coordinates/MoG File\nwait\ntooltips\npress 1\ntooltips\nwait\ntooltips\nleave 1\ntooltips\nquit 0\n' > tips.txt
 prun tips.txt | grep '^TOOLTIPS:' | cut -d' ' -f2-4 > tips.out
 printf '1 1 1\n1 0 1\n1 0 1\n1 1 1\n' | cmp -s - tips.out ||
    { cat tips.out; fail "tooltips"; }
@@ -3456,7 +3456,7 @@ EOS
 # Set Colours')
 cp "$(dirname "$SAMPLE")/../Examples/test.mog" pep.mog
 stylerun() {
-   printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' "$@" \
+   printf '%s\n' 'file pep.mog' 'menu File/Open Coordinates/MoG File' 'wait' "$@" \
       'file st.ps' 'choice 0 2' 'dialog ok' 'menu File/Plot' \
       'file st.hpgl' 'choice 0 4' 'dialog ok' 'menu File/Plot' 'quit 0' > st.txt
    prun st.txt > st.out || fail "Style and Colours run: $*"
@@ -3545,7 +3545,7 @@ r=$(stylerun 'entry 1 3' 'entry 4 7-19' 'entry 5 3' 'entry 8 ARG' \
 [ "${r%% *}" = 103 ] || fail "Style and Colours Or: $r"
 # Calculate > Coordinates, Distance, Angle and Torsion: one tick at a
 # time (Coordinates unticks a measurement, a measurement Coordinates)
-printf '%s\n' 'file pep.mog' 'menu File/Open/MoG File' 'wait' \
+printf '%s\n' 'file pep.mog' 'menu File/Open Coordinates/MoG File' 'wait' \
    'menu Calculate/Coordinates' 'menu Calculate/Distance' 'menus' \
    'menu Calculate/Coordinates' 'menus' 'menu Calculate/Angle' 'menus' \
    'quit 0' > cx.txt

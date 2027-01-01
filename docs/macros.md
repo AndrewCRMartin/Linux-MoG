@@ -186,10 +186,10 @@ error, and the item is not done.
 
 | Command | Lua | |
 |---|---|---|
-| `OPENMOG file` | `mog.openmog("x.mog")` | File > Open > MoG File |
-| `OPENPDB file` / `OPENCSSR file` | `mog.openpdb("1yqv.pdb")` | File > Open > PDB File, CSSR File |
+| `OPENMOG file` | `mog.openmog("x.mog")` | File > Open Coordinates > MoG File |
+| `OPENPDB file` / `OPENCSSR file` | `mog.openpdb("1yqv.pdb")` | File > Open Coordinates > PDB File, CSSR File |
 | `ADDFRAGMENT file` | `mog.addfragment("x.mog")` | Modify > Add Fragment |
-| `EXPORTPDB file` / `EXPORTCSSR file` | `mog.exportpdb("out.pdb")` | File > Export As > PDB File, CSSR File (an old file written over) |
+| `EXPORTPDB file` / `EXPORTCSSR file` | `mog.exportpdb("out.pdb")` | File > Export Coordinates > Save As > PDB File, CSSR File (an old file written over) |
 | `RUN file` | `mog.run("colours.col")` | Macros > Run: a macro (commands or Lua) run, then this one goes on; 8 deep at most |
 | `QUIT` | `mog.quit()` | File > Quit, at once |
 | `LABELS ALL\|RESIDUES\|OFF` | `mog.labels("all")` | Display > Labels > All Atoms, All residues, Off |
@@ -253,13 +253,13 @@ and Save).
 The Amiga's `PEN`, `LINK`, `3DLOOK`, `HAM`, `EHB` and `NOLACE` are no
 more: they are errors.
 
-## Sessions (File > Load, Save and Save As)
+## Sessions (File > View > Load, Save and Save As)
 
-**File > Save As** writes a session file: a macro that makes the
+**File > View > Save As** writes a session file: a macro that makes the
 molecule as it is shown now. Its name ends `.mogli` (commands; given
-if the name has neither ending) or `.lua` (Lua). **File > Save**
+if the name has neither ending) or `.lua` (Lua). **File > View > Save**
 (Ctrl+S) writes it again, to the file Save As or Load last named
-(asking, as Save As, the first time). **File > Load** runs one,
+(asking, as Save As, the first time). **File > View > Load** runs one,
 stopping at its first error (a structure file that is not there, say),
 and Save then saves to it. A session is Macros > Run's macro too, and
 `SAVE` and `LOAD` do the same in a macro.
@@ -298,8 +298,8 @@ change.
 
 | Command | Lua | |
 |---|---|---|
-| `SAVE file` | `mog.save("view.mogli")` | File > Save As, to the file given (`.mogli` or `.lua`; one there is written over) |
-| `LOAD file` | `mog.load("view.mogli")` | File > Load; an error in it stops it, and the macro that loaded it |
+| `SAVE file` | `mog.save("view.mogli")` | File > View > Save As, to the file given (`.mogli` or `.lua`; one there is written over) |
+| `LOAD file` | `mog.load("view.mogli")` | File > View > Load; an error in it stops it, and the macro that loaded it |
 | `VIEW r11 r12 r13 r21 r22 r23 r31 r32 r33 x y z zoom` | `mog.view(1,0,0, 0,1,0, 0,0,1, 0,0,0, 1)` | The view: from the view as read, the molecule turned by the rotation matrix (row by row), moved by x, y and z (Angstroms) and zoom times the size |
 | `ATOMXYZ n x y z` | `mog.atomxyz(12, 1.5, 2.0, -3.1)` | Atom n's coordinates (Angstroms), as Torsion or Move Group would leave them |
 | `ATOMCOLOUR first last colour` | `mog.atomcolour(1, 70, "CPK")` | Atoms first to last the colour (`#RRGGBB` or `CPK`), with the bonds each holds (a bond is held by one of its atoms) |

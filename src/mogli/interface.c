@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       interface.c
 
-   \version    V1.2.0
+   \version    V1.2.1
    \date       01.01.27
    \brief      The Amiga menus, gadgets and windows
 
@@ -54,6 +54,9 @@
 -  V1.1.1    01.01.27 Ray Trace > Setup is QTree   By: CLAUDE
 -  V1.2.0    01.01.27 Ray Trace before Render (Render last: MENU_RENDER,
                       MENU_SPACEFILL in menudefs.h)   By: CLAUDE
+-  V1.2.1    01.01.27 File > Open is Open Coordinates; Export and Export
+                      As are Save and Save As (in Export Coordinates)
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -953,7 +956,9 @@ struct IntuiText IText40 = {
    3,1,COMPLEMENT, /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft                   */
    &TOPAZ80,   /* font pointer or NULL for default                     */
-   "Export As",   /* pointer to text                                   */
+   "Save As",   /* pointer to text (Linux: was Export As; in Export
+                   Coordinates, main.c)
+                */
    NULL   /* next IntuiText structure                                  */
 };
 
@@ -974,7 +979,9 @@ struct IntuiText IText41 = {
    3,1,COMPLEMENT, /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft                   */
    &TOPAZ80,   /* font pointer or NULL for default                     */
-   "Export",   /* pointer to text                                      */
+   "Save",   /* pointer to text (Linux: was Export; in Export
+                Coordinates, main.c)
+             */
    NULL   /* next IntuiText structure                                  */
 };
 
@@ -1016,7 +1023,7 @@ struct IntuiText IText43 = {
    3,1,COMPLEMENT, /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft                   */
    &TOPAZ80,   /* font pointer or NULL for default                     */
-   "Open",   /* pointer to text                                        */
+   "Open Coordinates",   /* pointer to text (Linux: was Open)          */
    NULL   /* next IntuiText structure                                  */
 };
 

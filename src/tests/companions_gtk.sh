@@ -105,18 +105,18 @@ mkdir tools && cp test.pdb tools/ && cp test.pdb test.ent
    fail "convert/unconvert -q"
 cat > mog.txt <<'EOF'
 file test.pdb
-menu File/Open/PDB File
+menu File/Open Coordinates/PDB File
 file out.pdb
-menu File/Export As/PDB File
+menu File/Export Coordinates/Save As/PDB File
 file out.cssr
-menu File/Export/CSSR File
+menu File/Export Coordinates/Save/CSSR File
 file out.cssr
-menu File/Open/CSSR File
+menu File/Open Coordinates/CSSR File
 file again.pdb
-menu File/Export As/PDB File
+menu File/Export Coordinates/Save As/PDB File
 file test.ent
-menu File/Open/PDB File
-menu File/Export/PDB File
+menu File/Open Coordinates/PDB File
+menu File/Export Coordinates/Save/PDB File
 close
 EOF
 run mog "$BIN/mogli"
@@ -193,17 +193,17 @@ cp cuts.cssr cutc.cssr
 # MoGLi's Open and Save As do the same
 cat > farmog.txt <<'EOF'
 file far.pdb
-menu File/Open/PDB File
+menu File/Open Coordinates/PDB File
 file fromfar.pdb
-menu File/Export As/PDB File
+menu File/Export Coordinates/Save As/PDB File
 file cut.pdb
-menu File/Open/PDB File
+menu File/Open Coordinates/PDB File
 file fromcut.pdb
-menu File/Export As/PDB File
+menu File/Export Coordinates/Save As/PDB File
 file farm.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 file mog.cssr
-menu File/Export As/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
 answer ok
 close
 EOF
@@ -221,14 +221,14 @@ cp ../far/cut.pdb p.pdb && cp ../far/cut.pdb E.ENT &&
 "$BIN/mogli" --help | grep -q '^Usage: mogli \[FILE\]' || fail "mogli --help"
 "$BIN/mogli" -x 2>/dev/null && fail "mogli -x accepted"
 "$BIN/mogli" a.mog b.mog 2>/dev/null && fail "mogli with two files"
-printf 'file %s\nmenu File/Export As/PDB File\nanswer ok\nclose\n' \
+printf 'file %s\nmenu File/Export Coordinates/Save As/PDB File\nanswer ok\nclose\n' \
    arg.pdb > save.txt
 for f in m.mog:MoG p.pdb:PDB E.ENT:PDB c.cssr:CSSR; do
    file=${f%%:*} type=${f#*:}
    rm -f arg.pdb
    run save "$BIN/mogli" "$file"
    mv arg.pdb "$file.arg.pdb" 2>/dev/null || fail "mogli $file read nothing"
-   printf 'file %s\nmenu File/Open/%s File\nfile arg.pdb\nmenu File/Export As/PDB File\nanswer ok\nclose\n' \
+   printf 'file %s\nmenu File/Open Coordinates/%s File\nfile arg.pdb\nmenu File/Export Coordinates/Save As/PDB File\nanswer ok\nclose\n' \
       "$file" "$type" > open.txt
    run open "$BIN/mogli"
    cmp -s arg.pdb "$file.arg.pdb" || fail "mogli $file differs from Open"
@@ -300,19 +300,19 @@ cmp -s p3.pdb p2.pdb || fail "PDB from VERSION mog2 != from VERSION 2.0"
 # PDB) through UnConvert
 cat > mog.txt <<'EOF'
 file sf6.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 file out.cssr
-menu File/Export As/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
 answer ok
 file sf6o.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 file out1.cssr
-menu File/Export As/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
 answer ok
 file old2.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 file out3.cssr
-menu File/Export As/CSSR File
+menu File/Export Coordinates/Save As/CSSR File
 answer ok
 close
 EOF
@@ -384,13 +384,13 @@ cp conv.mog mog.mog
    fail "unconvert -s"
 cat > sel.txt <<'EOF'
 file test.pdb
-menu File/Open/PDB File
+menu File/Open Coordinates/PDB File
 png all.png
 menu Render/Atom Selection/CA atoms
 png ca.png
 menus
 file sel.pdb
-menu File/Export As/PDB File
+menu File/Export Coordinates/Save As/PDB File
 answer ok
 menu Render/Atom Selection/N, CA, C atoms
 menu Render/Atom Selection/N, CA, C, O atoms
@@ -404,9 +404,9 @@ png back.png
 menus
 menu Render/Atom Selection/CA atoms
 file mog.mog
-menu File/Open/MoG File
+menu File/Open Coordinates/MoG File
 file conv.cssr
-menu File/Open/CSSR File
+menu File/Open Coordinates/CSSR File
 menus
 close
 EOF
@@ -436,7 +436,7 @@ cmp -s sel.pdb convall.pdb || fail "Export As with CA atoms shown: not all"
 # the same turns and moves made with all atoms shown: the same picture
 cat > direct.txt <<'EOF'
 file test.pdb
-menu File/Open/PDB File
+menu File/Open Coordinates/PDB File
 button 1 10
 button 4 6
 button 12 3
@@ -474,7 +474,7 @@ with open('wat.pdb', 'w') as f:
 EOF
 cat > wat.txt <<'EOF'
 file wat.pdb
-menu File/Open/PDB File
+menu File/Open Coordinates/PDB File
 menus
 png on.png
 file on.ps
@@ -493,7 +493,7 @@ png back.png
 close
 EOF
 run wat "$BIN/mogli"
-printf 'file prot.pdb\nmenu File/Open/PDB File\npng prot.png\nclose\n' > prot.txt
+printf 'file prot.pdb\nmenu File/Open Coordinates/PDB File\npng prot.png\nclose\n' > prot.txt
 run prot "$BIN/mogli"
 [ "$(grep '^MENU: Render/Waters' wat.out | tr '\n' ' ')" = \
   "MENU: Render/Waters [x] MENU: Render/Waters [ ] " ] ||

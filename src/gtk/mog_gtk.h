@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_gtk.h
 
-   \version    V1.6.0
-   \date       31.12.26
+   \version    V1.7.0
+   \date       01.01.27
    \brief      The GTK3 user interface of the Linux MoGLi, Convert
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -72,6 +72,7 @@
 -  V1.4.0    31.12.26 LxShotDialog()   By: CLAUDE
 -  V1.5.0    31.12.26 LxDialogRow() and its fields   By: CLAUDE
 -  V1.6.0    31.12.26 lx_image_png()   By: CLAUDE
+-  V1.7.0    01.01.27 LxMenuPathMove()   By: CLAUDE
 
 *************************************************************************/
 
@@ -675,6 +676,12 @@ void            *LxMenuPathAdd(const char *path, const char *before,
                                const char *label, void (*fn)(void),
                                const char *key);
 void             LxMenuPathRemove(const char *path);
+/* The item at path (with its sub-menu) moved into the sub-menu of the
+ * item at to, before the item labelled before (NULL: at the end)
+ * (01.01.27)
+*/
+void             LxMenuPathMove(const char *path, const char *to,
+                                const char *before);
 /* The item at path greyed out (on FALSE) or not (29.12.26)            */
 void             LxMenuPathSensitive(const char *path, int on);
 /* TRUE if the item at path, and each menu above it, can be chosen
