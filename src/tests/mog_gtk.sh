@@ -1334,8 +1334,9 @@ rm -f keys.lua cmd.lua args.lua num.lua syntax.lua late.lua off.lua \
    axis.lua colour.lua ham.lua lua.txt lua.out mv.def back.lua anim.def \
    slab1.lua slab2.def slab3.def mv.txt mv.out
 
-# Ray Trace (was Space Fill) > Setup (raytrace.c; 31.12.26): its
-# requester, which does nothing yet. OK keeps what it was given, for
+# Ray Trace (was Space Fill) > QTree (Setup until 01.01.27;
+# raytrace.c): its requester. OK keeps what it was given (Aspect Ratio
+# too), for
 # the next time; Cancel does not; Reset (then OK) brings back the
 # defaults. Pictured (shots) as it opens again: after OK, not as at
 # first; after Cancel or Reset, as at first. Ray Trace > Run CPK is
@@ -1344,39 +1345,40 @@ mkdir -p rt0 rt1 rt2 rt3
 rtrun() {
    { printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
         'entry 0 55' 'choice 0 1' 'toggle 0 1' 'entry 6 #FF0000' \
-        'entry 8 L1-L10' 'entry 10 3' 'choice 1 0' "dialog $1" \
-        'menu Ray Trace/Setup'
+        'entry 8 L1-L10' 'entry 10 3' 'choice 1 0' 'choice 2 2' "dialog $1" \
+        'menu Ray Trace/QTree'
      [ "${3:-}" = reset ] && printf '%s\n' 'action Reset' 'dialog ok' \
-        'menu Ray Trace/Setup'
-     printf '%s\n' "shots $2" 'dialog cancel' 'menu Ray Trace/Setup' \
+        'menu Ray Trace/QTree'
+     printf '%s\n' "shots $2" 'dialog cancel' 'menu Ray Trace/QTree' \
         'quit 0'; } > rt.txt
-   prun rt.txt > rt.out || fail "Ray Trace > Setup: $1"
+   prun rt.txt > rt.out || fail "Ray Trace > QTree: $1"
 }
 printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
-   'shots rt0' 'dialog cancel' 'menu Ray Trace/Setup' 'quit 0' > rt.txt
-prun rt.txt > rt.out || fail "Ray Trace > Setup"
-grep -qx 'DIALOG: Ray Trace Setup -> Cancel' rt.out ||
-   fail "Ray Trace > Setup: $(grep '^DIALOG' rt.out)"
+   'shots rt0' 'dialog cancel' 'menu Ray Trace/QTree' 'quit 0' > rt.txt
+prun rt.txt > rt.out || fail "Ray Trace > QTree"
+grep -qx 'DIALOG: QTree -> Cancel' rt.out ||
+   fail "Ray Trace > QTree: $(grep '^DIALOG' rt.out)"
 rtrun ok rt1
-grep -qx 'DIALOG: Ray Trace Setup -> OK' rt.out ||
-   fail "Ray Trace > Setup: OK $(grep '^DIALOG' rt.out)"
+grep -qx 'DIALOG: QTree -> OK' rt.out ||
+   fail "Ray Trace > QTree: OK $(grep '^DIALOG' rt.out)"
 rtrun cancel rt2
 rtrun ok rt3 reset
-[ "$(diff 'rt0/Ray Trace Setup.png' 'rt1/Ray Trace Setup.png')" != 0 ] ||
-   fail "Ray Trace > Setup: OK did not keep the settings"
-[ "$(diff 'rt0/Ray Trace Setup.png' 'rt2/Ray Trace Setup.png')" = 0 ] ||
-   fail "Ray Trace > Setup: Cancel kept the settings"
-[ "$(diff 'rt0/Ray Trace Setup.png' 'rt3/Ray Trace Setup.png')" = 0 ] ||
-   fail "Ray Trace > Setup: Reset did not bring back the defaults"
+[ "$(diff 'rt0/QTree.png' 'rt1/QTree.png')" != 0 ] ||
+   fail "Ray Trace > QTree: OK did not keep the settings"
+[ "$(diff 'rt0/QTree.png' 'rt2/QTree.png')" = 0 ] ||
+   fail "Ray Trace > QTree: Cancel kept the settings"
+[ "$(diff 'rt0/QTree.png' 'rt3/QTree.png')" = 0 ] ||
+   fail "Ray Trace > QTree: Reset did not bring back the defaults"
 printf '%s\n' 'file mol.mog' 'menu File/Open/MoG File' 'wait' \
    'menu Ray Trace/Run CPK' 'quit 0' > rt.txt
 prun rt.txt | grep -qx 'MoGLi script: no menu item Ray Trace/Run CPK' ||
    fail "Ray Trace > Run CPK still there"
 rm -rf rt0 rt1 rt2 rt3
 rm -f rt.txt rt.out
-# Ray Trace > Setup's Run (31.12.26): the picture made by qtree, here a
+# Ray Trace > QTree's Run (31.12.26): the picture made by qtree, here a
 # stand-in in the PATH that keeps what it is given and writes a PNG.
-# qtree -c ctrlfile -r resol -s resol resol -f png in.pdb out.png: the
+# qtree -c ctrlfile -r resol -s width resol -f png in.pdb out.png (width
+# resol times Aspect Ratio's, rounded: 16:9 of 256, 455; Save's 1:1): the
 # control file CPK (ATOM), the view's matrix as Calculate > View
 # gives it (XMATRIX), the display's background (BACKGROUND), then the
 # requester's: the Top and Bottom background, AMBIENT (/100),
@@ -1408,14 +1410,15 @@ qtrun() {
       'file qt.mogli' 'menu Macros/Run' 'entry 0 55' 'choice 0 1' \
       'entry 1 40' 'entry 2 12' 'entry 3 3' 'entry 4 4' 'entry 5 6' \
       'toggle 0 1' 'entry 6 #FF0000' 'entry 7 #0000FF' "entry 8 $1" \
-      'entry 9 #FFFF00' 'entry 10 3' 'choice 1 2' 'dialog 11' \
-      'menu Ray Trace/Setup' 'image qt/shown.png' 'menu Calculate/View' \
+      'entry 9 #FFFF00' 'entry 10 3' 'choice 1 2' 'choice 2 3' \
+      'dialog 11' \
+      'menu Ray Trace/QTree' 'image qt/shown.png' 'menu Calculate/View' \
       'quit 0' > qt.txt
    PATH=$PWD/qt/bin:$PATH prun qt.txt > qt.out || fail "Ray Trace: Run"
 }
 qtrun 'L2-L5, 1.30'
-grep -qx 'DIALOG: Ray Trace Setup -> Run' qt.out &&
-   grep -q '^-c /[^ ]*/ctrlfile -r 256 -s 256 256 -f png /[^ ]*/in.pdb /[^ ]*/out.png$' \
+grep -qx 'DIALOG: QTree -> Run' qt.out &&
+   grep -q '^-c /[^ ]*/ctrlfile -r 256 -s 455 256 -f png /[^ ]*/in.pdb /[^ ]*/out.png$' \
       qt/args ||
    fail "Ray Trace: qtree's arguments $(cat qt/args)"
 [ "$(head -4 qt/ctrl | tr '\n' '|')" = \
@@ -1450,11 +1453,11 @@ qtrun 'L2-L5, L7-'
 # Save (dialog 12): a file asked for (.png added), then qtree's picture
 # saved to it, as Run makes it; not shown
 printf '%s\n' 'file qt.pdb' 'menu File/Open/PDB File' 'wait' \
-   'choice 1 2' 'file qt/saved' 'dialog 12' 'menu Ray Trace/Setup' \
+   'choice 1 2' 'file qt/saved' 'dialog 12' 'menu Ray Trace/QTree' \
    'quit 0' > qt.txt
 rm -f qt/args
 PATH=$PWD/qt/bin:$PATH prun qt.txt > qt.out || fail "Ray Trace: Save"
-grep -qx 'DIALOG: Ray Trace Setup -> Save' qt.out &&
+grep -qx 'DIALOG: QTree -> Save' qt.out &&
    grep -q '^-c /[^ ]*/ctrlfile -r 256 -s 256 256 -f png ' qt/args &&
    cmp -s qt/pic.png qt/saved.png && ! grep -q '^MESSAGE' qt.out &&
    ! ls -d /tmp/mogli-qtree-* 2>/dev/null |

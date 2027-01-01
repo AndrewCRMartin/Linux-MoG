@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       interface.c
 
-   \version    V1.1.0
-   \date       31.12.26
+   \version    V1.1.1
+   \date       01.01.27
    \brief      The Amiga menus, gadgets and windows
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -51,6 +51,7 @@
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.1.0    31.12.26 Space Fill is Ray Trace; its CPK Setup is Setup
                       (LxRayTraceSetup())   By: CLAUDE
+-  V1.1.1    01.01.27 Ray Trace > Setup is QTree   By: CLAUDE
 
 *************************************************************************/
 
@@ -102,7 +103,7 @@ struct IntuiText IText2 = {
    3,1,COMPLEMENT, /* front and back text pens, drawmode and fill byte */
    0,0,   /* XY origin relative to container TopLeft                   */
    &TOPAZ80,   /* font pointer or NULL for default                     */
-   "Setup",   /* pointer to text (Linux: was CPK Setup)                */
+   "QTree",   /* pointer to text (Linux: was CPK Setup, then Setup)    */
    NULL   /* next IntuiText structure                                  */
 };
 
@@ -2959,6 +2960,7 @@ struct Gadget ChangeCANCEL = {
 -  31.12.26 Header to CLAUDE.md   By: CLAUDE
 -  31.12.26 Ray Trace > Setup (was Space Fill > CPK Setup) opens
             LxRayTraceSetup()'s requester   By: CLAUDE
+-  01.01.27 Ray Trace > QTree (was Setup)   By: CLAUDE
 */
 void HandleEvent(APTR object)
 {
@@ -3157,7 +3159,7 @@ void HandleEvent(APTR object)
    }
    if (object == (APTR)&MenuItem1)
    {
-      LxRayTraceSetup();                   /* Linux: Ray Trace > Setup */
+      LxRayTraceSetup();                   /* Linux: Ray Trace > QTree */
       return;
    }
    if (object == (APTR)&MenuItem2)

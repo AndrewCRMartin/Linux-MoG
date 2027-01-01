@@ -4,9 +4,9 @@
    Program:    MoGLi
    \file       raytrace.c
 
-   \version    V1.5.1
-   \date       31.12.26
-   \brief      Ray Trace > Setup: the ray-traced picture's settings
+   \version    V1.6.0
+   \date       01.01.27
+   \brief      Ray Trace > QTree: the ray-traced picture's settings
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
    \author     Prof. Andrew C. R. Martin
@@ -33,17 +33,18 @@
 
    Description:
    ============
-   Ray Trace > Setup's requester (the Amiga's Space Fill > CPK Setup
-   was its place): the ambient light, specular highlights on or off,
-   Phong shading's shine and metallic look, the light's position (x,
-   y and z), the background (if ticked, a gradient from its top
-   colour to its bottom), residues highlighted (a comma-separated list
-   of ranges res1-res2, or residues) in a colour (white), the
-   highlight's width; and the resolution, 64 to 4096. OK keeps them
-   for the next time; Reset puts the defaults back in the requester.
+   Ray Trace > QTree's requester (Setup until 01.01.27; the Amiga's
+   Space Fill > CPK Setup was its place): the ambient light, specular
+   highlights on or off, Phong shading's shine and metallic look, the
+   light's position (x, y and z), the background (if ticked, a
+   gradient from its top colour to its bottom), residues highlighted
+   (a comma-separated list of ranges res1-res2, or residues) in a
+   colour (white), the highlight's width; the resolution, 64 to 4096;
+   and the aspect ratio (1:1, 4:3, 3:2, 16:9). OK keeps them for the
+   next time; Reset puts the defaults back in the requester.
    Run keeps them too, then makes the picture with qtree:
 
-      qtree -c ctrlfile -r resol -s resol resol -f png in.pdb out.png
+      qtree -c ctrlfile -r resol -s width resol -f png in.pdb out.png
 
    in.pdb holds the atoms shown (their coordinates as read, or as
    Modify has left them). ctrlfile colours them CPK (ATOM), gives the
@@ -57,7 +58,8 @@
    residue whose atoms are in their CPK colours is left CPK, and any
    other takes the colour most of its atoms have); then a HIGHLIGHT
    res1 res2 r g b for each of Highlight's ranges, and BORDERWIDTH
-   (Highlight's width). resol is Resolution's. The picture (out.png)
+   (Highlight's width). resol is Resolution's; width is resol times
+   Aspect Ratio's (1:1, 4:3, 3:2 or 16:9), rounded. The picture (out.png)
    is shown in the picture window. Save keeps the settings too, asks
    for a file (.png added if its name does not end so), then makes the
    picture as Run does and saves it to the file.
@@ -66,7 +68,7 @@
 
    Usage:
    ======
-   LxRayTraceSetup() is Ray Trace > Setup.
+   LxRayTraceSetup() is Ray Trace > QTree.
 
 **************************************************************************
 
@@ -84,6 +86,8 @@
 -  V1.5.0    31.12.26 Save: the picture made with qtree saved to a file
                       By: CLAUDE
 -  V1.5.1    31.12.26 qtree's -s resol resol   By: CLAUDE
+-  V1.6.0    01.01.27 Ray Trace > QTree (was Setup); Aspect Ratio, for
+                      -s's width   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -109,6 +113,7 @@ short blParseResSpec(char *spec, char *chain, int *resnum, char *insert);
 #define LX_RT_RUN  (LX_USER + 1)     /* the requester's Run            */
 #define LX_RT_SAVE (LX_USER + 2)     /* ... and its Save               */
 #define LX_RT_PATH 1024              /* Save's file's room             */
+#define LX_RT_ASPECTS 4              /* Aspect Ratio's choices         */
 #define LX_RT_PROG "qtree"           /* the ray tracer (in the PATH)   */
 /* A colour (LX_RGB | 0xRRGGBB, or a pen) as qtree's "r g b", 0 to 1   */
 #define RGB3(c) (double)((lx_rgb(c) >> 16) & 0xFF) / 255.0,             \
@@ -130,23 +135,32 @@ typedef struct
         top, bottom,                 /* its colours (LX_RGB | RRGGBB)  */
         highlight,                   /* the highlight's colour         */
         width,                       /* its width: 1-5                 */
-        size;                        /* 64, 128, ... 4096              */
+        size,                        /* 64, 128, ... 4096              */
+        aspect;                      /* 0-3: 1:1, 4:3, 3:2, 16:9       */
    char zone[LX_RT_ZONE];            /* the residues highlighted: ranges
                                         res1-res2 (or a residue), comma-
                                         separated
                                      */
 }  LXRAYTRACE;
 
+/* Aspect Ratio's: each choice's width, then its height                */
+static const int sAspect[LX_RT_ASPECTS][2] =
+{
+   { 1, 1 }, { 4, 3 }, { 3, 2 }, { 16, 9 }
+};
+
 /* The defaults (Reset's), and the settings OK left                    */
 static const LXRAYTRACE sDefaults =
 {
    30, 0, 20, 8, { 2, 2, 5 }, FALSE,
-   LX_RGB | 0x000040, LX_RGB | 0x000000, LX_RGB | 0xFFFFFF, 1, 512, ""
+   LX_RGB | 0x000040, LX_RGB | 0x000000, LX_RGB | 0xFFFFFF, 1, 512, 0,
+   ""
 };
 static LXRAYTRACE sRayTrace =
 {
    30, 0, 20, 8, { 2, 2, 5 }, FALSE,
-   LX_RGB | 0x000040, LX_RGB | 0x000000, LX_RGB | 0xFFFFFF, 1, 512, ""
+   LX_RGB | 0x000040, LX_RGB | 0x000000, LX_RGB | 0xFFFFFF, 1, 512, 0,
+   ""
 };
 
 /************************************************************************/
@@ -169,7 +183,7 @@ static void savePicture(void);
    ------------------------------------------------
 *//**
 
-   \param[in,out] d        Ray Trace > Setup's requester
+   \param[in,out] d        Ray Trace > QTree's requester
    \param[out]    data     Its settings (LXRAYTRACE), shown in it
 
    Reset: the requester shows the defaults (kept if OK is pressed).
@@ -187,7 +201,7 @@ static void resetFields(LxDialog *d, void *data)
    --------------------------
 *//**
 
-   Ray Trace > Setup: its requester, row by row as the user gave it.
+   Ray Trace > QTree: its requester, row by row as the user gave it.
    OK keeps the settings; Cancel leaves them as they were; Reset (at
    the bottom left) shows the defaults; Run keeps them, then makes the
    picture with qtree (runQTree()); Save keeps them, then asks for a
@@ -199,6 +213,7 @@ static void resetFields(LxDialog *d, void *data)
             Background's box is ticked; the highlight white   By: CLAUDE
 -  31.12.26 Run: the picture made with qtree   By: CLAUDE
 -  31.12.26 Save: the picture saved to a file   By: CLAUDE
+-  01.01.27 Ray Trace > QTree (was Setup); Aspect Ratio   By: CLAUDE
 */
 void LxRayTraceSetup(void)
 {
@@ -208,8 +223,11 @@ void LxRayTraceSetup(void)
                                          "1024", "2048", "4096" };
    static const int         sizeValues[] = { 64, 128, 256, 512, 1024,
                                              2048, 4096 };
+   static const char *const aspects[] = { "1:1", "4:3", "3:2",
+                                          "16:9" };
+   static const int         aspectValues[] = { 0, 1, 2, 3 };
    LXRAYTRACE set = sRayTrace;
-   LxDialog  *d   = lx_dialog_new("Ray Trace Setup", NULL);
+   LxDialog  *d   = lx_dialog_new("QTree", NULL);
    int        gradient, top, bottom;
 
    /* Columns: each slider's name (empty for Ambient's), the slider,
@@ -256,6 +274,10 @@ void LxRayTraceSetup(void)
 
    LxDialogRow(d, "Resolution:");
    LxDialogRowChoice(d, &set.size, 7, sizes, sizeValues);
+
+   LxDialogRow(d, "Aspect Ratio:");
+   LxDialogRowChoice(d, &set.aspect, LX_RT_ASPECTS, aspects,
+                     aspectValues);
 
    LxDialogFootAction(d, "Reset", resetFields, &set);
    lx_dialog_button(d, "_Run", LX_RT_RUN);
@@ -571,23 +593,28 @@ static int writeControl(const char *file)
    \param[in]     png      The picture to make (out.png)
    \return                 TRUE if qtree ran and made the picture
 
-   qtree -c ctrl -r resol -s resol resol -f png pdb png (resol
-   Resolution's: the picture's size too); a message if it cannot be
-   run, or fails (what it said, if anything).
+   qtree -c ctrl -r resol -s width resol -f png pdb png (resol
+   Resolution's, the screen's height too; width resol times Aspect
+   Ratio's, rounded); a message if it cannot be run, or fails (what it
+   said, if anything).
 
 -  31.12.26 Original (from runQTree())   By: CLAUDE
 -  31.12.26 -s resol resol   By: CLAUDE
+-  01.01.27 -s width resol: Aspect Ratio's width   By: CLAUDE
 */
 static int spawnQTree(char *ctrl, char *pdb, char *png)
 {
-   char   *err = NULL, resol[16], *argv[13];
-   int     status = 0, ok = FALSE;
+   char   *err = NULL, resol[16], width[16], *argv[13];
+   int     status = 0, ok = FALSE,
+           *aspect = (int *)sAspect[sRayTrace.aspect];
    GError *error = NULL;
 
    snprintf(resol, sizeof(resol), "%d", sRayTrace.size);
+   snprintf(width, sizeof(width), "%d",
+            (sRayTrace.size * aspect[0] + aspect[1] / 2) / aspect[1]);
    argv[0]  = LX_RT_PROG;  argv[1]  = "-c";  argv[2]  = ctrl;
    argv[3]  = "-r";        argv[4]  = resol; argv[5]  = "-s";
-   argv[6]  = resol;       argv[7]  = resol; argv[8]  = "-f";
+   argv[6]  = width;       argv[7]  = resol; argv[8]  = "-f";
    argv[9]  = "png";       argv[10] = pdb;   argv[11] = png;
    argv[12] = NULL;
    if(!g_spawn_sync(NULL, argv, NULL, G_SPAWN_SEARCH_PATH |

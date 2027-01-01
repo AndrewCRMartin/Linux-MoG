@@ -1022,18 +1022,21 @@ panel's and status bar's colour).
     CPK, as Space Fill > Run CPK does. (31.12.26: no longer reached:
     CPKSetup(), rou1.c, is unused, to be purged; below.)
   - The Space Fill menu is Ray Trace (31.12.26; interface.c), and its
-    CPK Setup is Setup, a new requester (src/mogli/raytrace.c,
+    CPK Setup is Setup (QTree since 01.01.27), a new requester
+    (src/mogli/raytrace.c,
     LxRayTraceSetup()): Ambient (slider 0-100, 30), Specular Off/On;
     Phong's Shine (0-100, 20) and Metallic (0-20, 8); Light x, y and z
     (1-10: 2, 2, 5); Background (a check box, and Top and Bottom
     colours, which can be chosen only while it is ticked); Highlight
     (res1-res2, a colour: white, width 1-5); Resolution (64, 128,
-    256, 512, 1024, 2048 or 4096: 512). Ambient's, Shine's and x's
-    sliders are in one column, Metallic's and y's in another. OK keeps them for the next time;
+    256, 512, 1024, 2048 or 4096: 512); Aspect Ratio (1:1, 4:3, 3:2 or
+    16:9: 1:1). Ambient's, Shine's and x's sliders are in one column,
+    Metallic's and y's in another. OK keeps them for the next time;
     Reset (bottom left) shows the defaults again. Run keeps them too,
     then makes a space-filled picture with qtree (in the PATH):
-    qtree -c ctrlfile -r resol -s resol resol -f png in.pdb out.png, in
-    a temporary directory removed afterwards. in.pdb holds the atoms shown; the
+    qtree -c ctrlfile -r resol -s width resol -f png in.pdb out.png
+    (width is resol times Aspect Ratio's, rounded: 16:9 of 512 is 910),
+    in a temporary directory removed afterwards. in.pdb holds the atoms shown; the
     control file colours them CPK (ATOM C*, N*, O*, H*), gives the
     view's rotation (XMATRIX: Calculate > View's matrix, a row at a
     time) and the display's background (BACKGROUND, top and bottom);

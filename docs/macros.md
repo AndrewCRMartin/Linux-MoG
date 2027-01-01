@@ -160,7 +160,7 @@ The requester's settings hold for the next plot, the requester's or
 
 CPK is to be replaced, and these commands with it. They set what the
 Amiga's Space Fill > Run CPK used (its CPK Setup's settings); Ray Trace
-> Run CPK is gone, so nothing uses them now. Ray Trace > Setup's
+> Run CPK is gone, so nothing uses them now. Ray Trace > QTree's
 requester (whose Run and Save make the picture with qtree) is a new
 one, and has no commands.
 
@@ -247,7 +247,8 @@ Each changes one of Render > Surface's settings, then applies them.
 Not done by a command: File > Print (`PLOT PDF` gives the same page),
 File > Preferences' and Macros > Setup's requesters (their settings
 are commands, or files), File > About, Display > Minimise Window, and
-Ray Trace > Setup (whose settings do nothing yet).
+Ray Trace > QTree (its settings are kept for qtree's picture, Run
+and Save).
 
 The Amiga's `PEN`, `LINK`, `3DLOOK`, `HAM`, `EHB` and `NOLACE` are no
 more: they are errors.
