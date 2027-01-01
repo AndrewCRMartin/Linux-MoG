@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       menudefs.h
 
-   \version    V1.3.1
-   \date       31.12.26
+   \version    V1.4.0
+   \date       01.01.27
    \brief      Translate menuitem names to PW generated names
 
    \copyright  (c) Prof. Andrew C. R. Martin, 1991
@@ -58,6 +58,8 @@
                       By: CLAUDE
 -  V1.3.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.4.0    01.01.27 Ray Trace (MENU_SPACEFILL) before Render
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -79,8 +81,8 @@ extern struct MenuItem     MenuTorsion;
 #define MENU_DISPLAY       1
 #define MENU_CALCULATE     2
 #define MENU_MODIFY        3
-#define MENU_RENDER        4
-#define MENU_SPACEFILL     5
+#define MENU_SPACEFILL     4             /* Ray Trace (was Space Fill) */
+#define MENU_RENDER        5
 
 /* A menu and item number packed as in MENUPICK codes                  */
 #define MENU_ITEM(m,i)     ((m)|((i)<<5))

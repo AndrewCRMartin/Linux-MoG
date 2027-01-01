@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       macros.c
 
-   \version    V0.6.1
-   \date       31.12.26
+   \version    V0.6.2
+   \date       01.01.27
    \brief      The Macros menu: Setup, Run, Ctrl+M and m1 to m5
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -78,6 +78,7 @@
 -  V0.6.0    31.12.26 LxRunMacro(): RUN   By: CLAUDE
 -  V0.6.1    31.12.26 The Macros menu before Ray Trace (was Space Fill)
                       By: CLAUDE
+-  V0.6.2    01.01.27 The Macros menu before Render   By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -971,16 +972,17 @@ static void rebuildMenu(void)
    -----------------------
 *//**
 
-   Adds the Macros menu before Ray Trace: Setup, Run and the macros
+   Adds the Macros menu before Render: Setup, Run and the macros
    m1 to m5 name; and Ctrl+M, which runs the default macro.
 
 -  28.12.26 Original   By: CLAUDE
 -  28.12.26 The menu's macros and Ctrl+M   By: CLAUDE
 -  31.12.26 Before Ray Trace (was Space Fill)   By: CLAUDE
+-  01.01.27 Before Render (Ray Trace now before Macros)   By: CLAUDE
 */
 void LxMacrosMenu(void)
 {
-   LxMenuBarAdd("Ray Trace", "Macros");
+   LxMenuBarAdd("Render", "Macros");
    LxMenuPathAdd("Macros", NULL, "Setup", macroSetup, NULL);
    LxMenuPathAdd("Macros", NULL, "Run", macroRun, NULL);
    rebuildMenu();

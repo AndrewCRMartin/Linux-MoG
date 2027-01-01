@@ -1349,7 +1349,7 @@ int OpenDisplay(void)
       after it (28.12.26 By: CLAUDE)
    */
    LxMenuPathAdd("File","Paper","Print",LxPrintPlot,"p");
-   /* The Macros menu, before Ray Trace (macros.c; 28.12.26 By: CLAUDE)
+   /* The Macros menu, before Render (macros.c; 28.12.26 By: CLAUDE)
    */
    LxMacrosMenu();
    /* Ray Trace > Run CPK gone: its picture is made by Setup's Run and

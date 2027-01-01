@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       interface.c
 
-   \version    V1.1.1
+   \version    V1.2.0
    \date       01.01.27
    \brief      The Amiga menus, gadgets and windows
 
@@ -52,6 +52,8 @@
 -  V1.1.0    31.12.26 Space Fill is Ray Trace; its CPK Setup is Setup
                       (LxRayTraceSetup())   By: CLAUDE
 -  V1.1.1    01.01.27 Ray Trace > Setup is QTree   By: CLAUDE
+-  V1.2.0    01.01.27 Ray Trace before Render (Render last: MENU_RENDER,
+                      MENU_SPACEFILL in menudefs.h)   By: CLAUDE
 
 *************************************************************************/
 
@@ -120,9 +122,11 @@ struct MenuItem MenuItem1 = {
    MENUNULL   /* filled in by Intuition for drag selections            */
 };
 
+extern struct Menu Menu5;           /* Linux: Render follows Ray Trace */
+
 struct Menu Menu6 = {
-   NULL,   /* next Menu structure                                      */
-   350,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
+   &Menu5,   /* next Menu structure (Linux: Render after Ray Trace)    */
+   288,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
    87,0,   /* Menu hit box width and height                            */
    MENUENABLED,   /* Menu flags                                        */
    "Ray Trace",   /* text of Menu name (Linux: was Space Fill)         */
@@ -235,8 +239,8 @@ struct MenuItem MenuItem3 = {
 };
 
 struct Menu Menu5 = {
-   &Menu6,   /* next Menu structure                                    */
-   288,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
+   NULL,   /* next Menu structure (Linux: Render last)                 */
+   382,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
    55,0,   /* Menu hit box width and height                            */
    MENUENABLED,   /* Menu flags                                        */
    "Render",   /* text of Menu name                                    */
@@ -394,7 +398,7 @@ struct MenuItem MenuItem8 = {
 };
 
 struct Menu Menu4 = {
-   &Menu5,   /* next Menu structure                                    */
+   &Menu6,   /* next Menu structure (Linux: Ray Trace after Modify)    */
    226,0,   /* XY origin of Menu hit box relative to screen TopLeft    */
    55,0,   /* Menu hit box width and height                            */
    MENUENABLED,   /* Menu flags                                        */

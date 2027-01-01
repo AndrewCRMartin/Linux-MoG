@@ -206,7 +206,13 @@ panel's and status bar's colour).
     ctest mog_gtk: saved as given, read at the start, the Resets, taken
     effect now, other lines kept, mog.def overriding; the sizes
     measured in the picture.)
-  - A Macros menu (GTK only, before Ray Trace; not in the Amiga menus,
+  - The menus' order (01.01.27): File, Display, Calculate, Modify, Ray
+    Trace, Macros, Render. The menus' numbers are the MENU_* defines
+    (src/mogli/menudefs.h: MENU_SPACEFILL, Ray Trace, is now 4,
+    MENU_RENDER 5), the NextMenu chain in interface.c in the same order;
+    items are referred to by the MenuNum* defines made from them
+    (MENU_ITEM()), or by their labels.
+  - A Macros menu (GTK only, before Render; not in the Amiga menus,
     so their numbers are unchanged). A macro is a file of the keyword/
     value commands of mog.def and colour files, run as a colour file is
     read, or of Lua (below). Its name ends .def, .mog, .mogli, .col or

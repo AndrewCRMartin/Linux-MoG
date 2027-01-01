@@ -796,7 +796,7 @@ grep -qx 'ACTION: Current' pf/out &&
    fail "Preferences: Current: $(tr '\n' '|' < pf/g)"
 rm -r pf pf.txt
 
-# The Macros menu, before Ray Trace (was Space Fill). Macros
+# The Macros menu, after Ray Trace, Render last (01.01.27). Macros
 # (DEPTHCUE, NODEPTHCUE: seen in Display > Depth Cue's tick) are kept
 # in MOG_GTK_MACROS; their
 # names end .def, .mog, .mogli, .col or .lua (Lua: still to come), and
@@ -845,8 +845,8 @@ quit 0
 EOF
 prun mac.txt > mac.out
 [ "$(grep -o '^MENU: [^/]*' mac.out | uniq | head -7 | tr '\n' '|')" = \
-  "MENU: File|MENU: Display|MENU: Calculate|MENU: Modify|MENU: Render|MENU: Macros|MENU: Ray Trace|" ] ||
-   fail "Macros: not before Ray Trace"
+  "MENU: File|MENU: Display|MENU: Calculate|MENU: Modify|MENU: Ray Trace|MENU: Macros|MENU: Render|" ] ||
+   fail "the menus' order (01.01.27: Ray Trace, Macros, Render): $(grep -o '^MENU: [^/]*' mac.out | uniq | head -7 | tr '\n' '|')"
 grep -q '^MENU: Modify/Move Group' mac.out ||
    fail "Macros: no Move Group"
 [ "$(grep '^ACTION' mac.out | tr '\n' '|')" = \
