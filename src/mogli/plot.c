@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       plot.c
 
-   \version    V1.4.0
-   \date       31.12.26
+   \version    V1.4.1
+   \date       02.01.27
    \brief      File > Plot's requester, and File > Print
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -97,6 +97,8 @@
                       PDF and PostScript plots' pictures   By: CLAUDE
 -  V1.4.0    31.12.26 LxPlotCommand() and the plot settings' functions:
                       PLOT, PAPER and the like   By: CLAUDE
+-  V1.4.1    02.01.27 The requester's OK labelled OK, not Plot
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -978,6 +980,7 @@ static void addFields(LxDialog *d, char fields[][LX_FIELD], int *lists)
    the atoms 3, Background colour 4.
 
 -  28.12.26 Original   By: CLAUDE
+-  02.01.27 OK, not Plot   By: CLAUDE
 */
 static int plotDialog(void)
 {
@@ -1007,7 +1010,7 @@ static int plotDialog(void)
    lx_dialog_choice(dialog, "Format:", &format, 5, formats, values);
    addFields(dialog, fields, lists);
    LxDialogOnChange(dialog, plotChanged, &shown);
-   ok = (lx_dialog_run(dialog, "_Plot", NULL) == LX_OK);
+   ok = (lx_dialog_run(dialog, "_OK", NULL) == LX_OK);
    lx_dialog_free(dialog);
    if(ok)
    {

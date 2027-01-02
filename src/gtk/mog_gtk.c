@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_gtk.c
 
-   \version    V1.11.0
-   \date       01.01.27
+   \version    V1.12.0
+   \date       02.01.27
    \brief      The GTK3 user interface of the Linux MoGLi
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -68,6 +68,8 @@
                       By: CLAUDE
 -  V1.11.0   01.01.27 lx_panel_section_show(); the script's panel; the
                       panel's buttons less tall   By: CLAUDE
+-  V1.12.0   02.01.27 Requesters: Apply before Cancel; About's Credits
+                      and Licence at the right   By: CLAUDE
 
 *************************************************************************/
 
@@ -343,6 +345,7 @@ static GtkWidget *newMessage(int question, const char *text);
 static GtkWidget *newChooser(const char *title, int save, int *only);
 static GtkWidget *newAbout(const char *name, const char *version,
                            const char *comments);
+static void       aboutButtonsRight(GtkWidget *about);
 static gboolean script_step(gpointer data);
 
 /************************************************************************/
@@ -5826,6 +5829,8 @@ void lx_about(const char *name, const char *version,
 -  31.12.26 Original   By: CLAUDE
 -  01.01.27 2026-2027 Andrew C.R. Martin, abYinformatics and UCL
             By: CLAUDE
+-  02.01.27 Credits and Licence at the right, before Close
+            (aboutButtonsRight())   By: CLAUDE
 */
 static GtkWidget *newAbout(const char *name, const char *version,
                            const char *comments)
@@ -5848,7 +5853,39 @@ static GtkWidget *newAbout(const char *name, const char *version,
 
    if(win) gtk_window_set_transient_for(GTK_WINDOW(d), GTK_WINDOW(win));
    gtk_window_set_destroy_with_parent(GTK_WINDOW(d), TRUE);
+   aboutButtonsRight(d);
    return(d);
+}
+
+/************************************************************************/
+/*>static void aboutButtonsRight(GtkWidget *about)
+   -----------------------------------------------
+*//**
+
+   \param[in,out] about    The About box
+
+   Its Credits and Licence buttons, which GTK puts at the bottom left
+   (the button box's secondary children), at the right with Close,
+   before it: [Credits] [Licence] [Close].
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static void aboutButtonsRight(GtkWidget *about)
+{
+   GtkWidget *close, *row;
+   GList     *kids, *k;
+
+   close = gtk_dialog_get_widget_for_response(GTK_DIALOG(about),
+                                              GTK_RESPONSE_DELETE_EVENT);
+   if(!close || !(row = gtk_widget_get_parent(close)) ||
+      !GTK_IS_BUTTON_BOX(row))
+      return;
+   kids = gtk_container_get_children(GTK_CONTAINER(row));
+   for(k = kids; k; k = k->next)
+      gtk_button_box_set_child_secondary(GTK_BUTTON_BOX(row),
+                                         GTK_WIDGET(k->data), FALSE);
+   g_list_free(kids);
+   gtk_box_reorder_child(GTK_BOX(row), close, -1);      /* Close last  */
 }
 
 /************************************************************************/
@@ -7165,6 +7202,7 @@ static void buttons_margin(LxDialog *d)
 
 -  31.12.26 Original   By: CLAUDE
 -  31.12.26 "shots": from the screen; a tab's named   By: CLAUDE
+-  02.01.27 Apply before Cancel   By: CLAUDE
 */
 int lx_dialog_run(LxDialog *d, const char *ok_label,
                   const char *apply_label)
@@ -7199,10 +7237,10 @@ int lx_dialog_run(LxDialog *d, const char *ok_label,
             for(i = 0; i < d->nbutton; i++)
                gtk_dialog_add_button(GTK_DIALOG(d->dlg), d->button[i],
                                      d->button_id[i]); /* 31.12.26     */
+            if(apply_label)                                /* 02.01.27 */
+               gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label, 0);
             gtk_dialog_add_button(GTK_DIALOG(d->dlg),
                                   ok_label ? "_Cancel" : "_Close", 0);
-            if(apply_label)
-               gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label, 0);
             if(ok_label)
                gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label, 0);
             buttons_margin(d);
@@ -7283,12 +7321,12 @@ int lx_dialog_run(LxDialog *d, const char *ok_label,
       for(i = 0; i < d->nbutton; i++)
          gtk_dialog_add_button(GTK_DIALOG(d->dlg), d->button[i],
                                d->button_id[i]);
+      if(apply_label)                      /* before Cancel (02.01.27) */
+         gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label,
+                               LX_APPLY);
       gtk_dialog_add_button(GTK_DIALOG(d->dlg),
                             ok_label ? "_Cancel" : "_Close",
                             GTK_RESPONSE_CANCEL);
-      if(apply_label)
-         gtk_dialog_add_button(GTK_DIALOG(d->dlg), apply_label,
-                               LX_APPLY);
       if(ok_label)
          gtk_dialog_add_button(GTK_DIALOG(d->dlg), ok_label,
                                GTK_RESPONSE_OK);

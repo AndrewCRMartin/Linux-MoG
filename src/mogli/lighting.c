@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       lighting.c
 
-   \version    V1.3.2
-   \date       31.12.26
+   \version    V1.3.3
+   \date       02.01.27
    \brief      Render > Spacefill Style: how the spheres are lit
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -79,6 +79,8 @@
 -  V1.3.1    31.12.26 Lower case b too   By: CLAUDE
 -  V1.3.2    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
+-  V1.3.3    02.01.27 Render > Settings: Reset at the bottom left
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -352,6 +354,8 @@ static void resetSettings(LxDialog *dialog, void *data)
 -  31.12.26 The cartoon's sizes
 -  31.12.26 Lower case e, h and g as coil
 -  31.12.26 b too
+-  02.01.27 Reset at the bottom left (LxDialogFootAction())
+            By: CLAUDE
 */
 static LxDialog *settingsDialog(LXSETTINGS *settings)
 {
@@ -397,7 +401,7 @@ static LxDialog *settingsDialog(LXSETTINGS *settings)
                        LX_CENTI(LX_COIL_RADIUS_MAX), 2, "\xc3\x85");
    lx_dialog_toggle(dialog, "Lower case e, h, g and b as coil",
                     &settings->lowerCoil, -1, -1);
-   LxDialogAction(dialog, "Reset", resetSettings, NULL);
+   LxDialogFootAction(dialog, "Reset", resetSettings, NULL);
    return(dialog);
 }
 
