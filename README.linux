@@ -397,10 +397,13 @@ panel's and status bar's colour).
     nearer the centre (from the molecule's own width or height, 0.9
     times as far each frame, down to 0.5A), + further out (none once
     it holds the whole molecule; greyed out with none), O none at once.
-    What is outside is not drawn (the shaders discard it: cut straight,
-    as seen from the front; lx_gl_clip(), mog_gl.c), labelled or
-    picked (LxSlabbed(), LxGLClipped()); HPGL plots' lines are cut at
-    it, PDF and PostScript plots are a picture of the display; a
+    It takes whole residues away (02.01.27): as soon as any atom shown
+    of a residue (an amino acid, a water, a ligand) is outside, none
+    of the residue is drawn (atoms, bonds, its part of the cartoon),
+    labelled or picked (LxClipped(), slab.c; glview.c, cartoon.c);
+    Render > Surface's surface alone is cut straight (the shaders:
+    lx_gl_clip(), mog_gl.c). HPGL plots leave the residues out too,
+    PDF and PostScript plots are a picture of the display; a
     session keeps it (CLIP x y). Macros: CLIP width height and
     ANIMCLIP width height, 0 for none (docs/macros.md). Slab's and
     Clip's limits are one array in slab.c (LxClipPanel()). Then

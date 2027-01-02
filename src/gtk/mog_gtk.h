@@ -364,8 +364,9 @@ void             lx_gl_cartoon(const LxGLSurfaceVertex *v, int n,
    surface behind its front (cut away); 0: no slab, all drawn
 */
 void             lx_gl_slab(double depth);
-/* Clip: only what is within width across and height up of the
-   display's centre drawn (A; 0, everything; 01.01.27)
+/* Clip: only the part of the surface within width across and height
+   up of the display's centre drawn (A; 0, all of it; 01.01.27); the
+   atoms' residues are taken away whole (slab.c; 02.01.27)
 */
 void             lx_gl_clip(double width, double height);
 /* Render > Spacefill Style (src/mogli/lighting.c; 29.12.26 By: CLAUDE):

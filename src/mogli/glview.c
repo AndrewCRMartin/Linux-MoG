@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       glview.c
 
-   \version    V1.1.0
-   \date       31.12.26
+   \version    V1.2.0
+   \date       02.01.27
    \brief      The view with OpenGL, which draws the molecule
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -75,6 +75,9 @@
 -  V1.0.1    31.12.26 Layout and headers to CLAUDE.md; compiles cleanly
                       with -ansi -pedantic -Wall   By: CLAUDE
 -  V1.1.0    01.01.27 LxGLAxis(), LxGLClipped(); Clip to OpenGL
+                      By: CLAUDE
+-  V1.2.0    02.01.27 Clip takes whole residues away (LxClipped()):
+                      their atoms and bonds not drawn or picked
                       By: CLAUDE
 
 *************************************************************************/
@@ -426,6 +429,9 @@ double LxGLAxis(int j, int axis)
    \return                 TRUE if Clip cuts it away (nothing is drawn
                            there), as the shaders do (mog_gl.c)
 
+   Unused since Clip takes whole residues away (02.01.27): to be
+   purged.
+
 -  01.01.27 Original   By: CLAUDE
 */
 int LxGLClipped(double x, double y)
@@ -624,12 +630,15 @@ static void bondHalf(int a, int b, int trace)
    The bonds (Wireframe and Ball and Stick), as cylinders, each in two
    halves, each its atom's colour (or its group's: Move Group,
    Torsion); none to a hidden atom (Atom Selection, Waters, Set
-   Style). A CPK atom's half is inside its sphere, so left out. Then
-   Set Style's CA traces: each CA joined to the next, the same way.
+   Style), nor to one in a residue Clip takes away. A CPK atom's half
+   is inside its sphere, so left out. Then Set Style's CA traces: each
+   CA joined to the next, the same way.
 
 -  27.12.26 Original (the bonds of LxGLDraw(), as lines)   By: CLAUDE
 -  27.12.26 Each half by its atom's style; the CA traces
 -  29.12.26 The CA traces a CA backbone's radius
+-  02.01.27 None in a residue Clip takes away (LxClipped())
+            By: CLAUDE
 */
 static void glBonds(void)
 {
@@ -638,7 +647,8 @@ static void glBonds(void)
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j) || LxIsCartoon(j)) continue;  /* cartoon: 31.12.26 */
-      if((i = LxTraceNext(j)) >= 0 && !LxIsCartoon(i))
+      if(LxClipped(j)) continue;                  /* Clip: 02.01.27    */
+      if((i = LxTraceNext(j)) >= 0 && !LxIsCartoon(i) && !LxClipped(i))
       {
          bondHalf(j, i, TRUE);
          bondHalf(i, j, TRUE);
@@ -647,7 +657,7 @@ static void glBonds(void)
       for(k = 0; k < MAXLINK && mol[j].link[k] != 0; k++)
       {
          i = j + mol[j].link[k];
-         if(LX_HIDE(i) || LxIsCartoon(i)) continue;
+         if(LX_HIDE(i) || LxIsCartoon(i) || LxClipped(i)) continue;
          bondHalf(j, i, FALSE);
          bondHalf(i, j, FALSE);
       }
@@ -660,7 +670,8 @@ static void glBonds(void)
 *//**
 
    The spheres of the atoms shown (not hidden by Atom Selection,
-   Waters or Set Style) that are Ball and Stick or CPK, after the
+   Waters or Set Style, nor in a residue Clip takes away) that are
+   Ball and Stick or CPK, after the
    bonds (OpenGL's depth buffer puts the nearer over the further).
    Where the bonds are thicker than that (or Wireframe has no
    spheres), each bonded atom gets a joint: a sphere of the bonds'
@@ -672,6 +683,7 @@ static void glBonds(void)
 -  27.12.26 Joints, for thick bonds
 -  27.12.26 By each atom's style (Set Style)
 -  29.12.26 The joint by the atom's bonds' radius
+-  02.01.27 None in a residue Clip takes away   By: CLAUDE
 */
 static void glBalls(void)
 {
@@ -682,6 +694,7 @@ static void glBalls(void)
    for(j = 0; j < NAtom; j++)
    {
       if(LX_HIDE(j) || LxIsCartoon(j)) continue;  /* cartoon: 31.12.26 */
+      if(LxClipped(j)) continue;                  /* Clip: 02.01.27    */
       if((radius = atomSphere(j, &kind)) > 0.0)
          ballVertices(j, radius, kind);
    }
@@ -847,14 +860,14 @@ static double sphereHit(int j, int mousex, int mousey)
 -  31.12.26 With no sphere clicked, the nearest pixel's atom, not the
             first within 5 pixels
 -  01.01.27 None where Clip cuts the display away   By: CLAUDE
+-  02.01.27 Clip takes residues away (LX_UNSEEN()), not the display
+            where it cuts   By: CLAUDE
 */
 int LxGLPick(int mousex, int mousey)
 {
    int    j, x, y, best = -1, near = -1, onSphere = FALSE, distance,
           nearDistance = 0;
    double depth, bestDepth = LX_NO_HIT;
-
-   if(LxGLClipped(mousex, mousey)) return(-1);  /* nothing drawn there */
 
    for(j = 0; j < NAtom; j++)
    {
@@ -923,11 +936,13 @@ static void glCueRange(void)
 
    DrawIt(): a cross (lines) for each unbonded atom, the bonds as
    cylinders (glBonds()) and the spheres of Display As (glBalls());
-   hidden atoms (Atom Selection) left out; Render > Surface's triangles
+   hidden atoms (Atom Selection) and residues Clip takes away left
+   out; Render > Surface's triangles
    (LxSurfaceScene()). TRUE 27.12.26 The bonds cylinders, not lines (By:
    CLAUDE) 29.12.26 Render > Surface (By: CLAUDE)
 
 -  27.12.26 Original   By: CLAUDE
+-  02.01.27 None of a residue Clip takes away   By: CLAUDE
 */
 int LxGLDraw(struct RastPort *ras_p)
 {
@@ -938,7 +953,7 @@ int LxGLDraw(struct RastPort *ras_p)
       c = groups ? LxGroupColour(mol[j].group) : mol[j].atcol;
       if(mol[j].unlinked)
       {
-         if(LX_HIDE(j) || LxIsCartoon(j)) continue;        /* 31.12.26 */
+         if(LX_HIDE(j) || LxIsCartoon(j) || LxClipped(j)) continue;
          Vertex(j, j, 0, -2.0f * sCross, -2.0f * sCross, c);
          Vertex(j, j, 0,  2.0f * sCross,  2.0f * sCross, c);
          Vertex(j, j, 0, -2.0f * sCross,  2.0f * sCross, c);

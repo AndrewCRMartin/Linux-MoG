@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       mog_gl.c
 
-   \version    V1.2.0
-   \date       01.01.27
+   \version    V1.3.0
+   \date       02.01.27
    \brief      MoGLi's molecule display drawn with OpenGL
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -72,6 +72,8 @@
                       (lx_gl_cartoon())   By: CLAUDE
 -  V1.2.0    01.01.27 lx_gl_clip(): the panel's Clip in the shaders
                       By: CLAUDE
+-  V1.3.0    02.01.27 lx_gl_clip(): the surface's only; Clip takes
+                      the atoms' residues away whole   By: CLAUDE
 
 *************************************************************************/
 
@@ -218,7 +220,6 @@ static const char *vs_src =
    "out float vz;\n"
    "flat out float sphere, cz, rad;\n"
    "flat out vec2 side;\n"
-   "out vec2 cxy;\n"
    "vec2 pixel(vec3 p, float h)\n"
    "{\n"
    "   vec4 v = view * vec4(p, 1.0);\n"
@@ -281,8 +282,6 @@ static const char *vs_src =
    "      c = mix(col, dim, cuenear > cuefar ?\n"
    "              clamp((cuenear - z) / (cuenear - cuefar), 0.0, 1.0)\n"
    "              : 0.0);\n"
-   "   cxy = vec2(p.x - halfsize.x, (halfsize.y - p.y) / aspect) *\n"
-   "         ha / zoom;\n"
    "   gl_Position = vec4(p.x / size.x * 2.0 - 1.0,\n"
    "                      1.0 - p.y / size.y * 2.0,\n"
    "                      -z / " LX_GL_DEPTH ", 1.0);\n"
@@ -302,24 +301,22 @@ static const char *vs_src =
    01.01.27 Clip (lx_gl_clip()): none outside its limits across and
             up (cxy, the vertex shader's: the view's x and y, A)
             (By: CLAUDE)
+   02.01.27 Not Clip: it takes whole residues away, as the scene is
+            made (LxClipped(), slab.c) (By: CLAUDE)
 */
 static const char *fs_src =
    "#version 150\n"
    "uniform float slab;\n"
-   "uniform vec2  clip;\n"
    "uniform vec3  light;\n"
    "uniform float ambient, shine, spexp;\n"
    "in vec3 c;\n"
    "in vec2 uv;\n"
    "in float vz;\n"
-   "in vec2 cxy;\n"
    "flat in float sphere, cz, rad;\n"
    "flat in vec2 side;\n"
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
-   "   if((clip.x > 0.0 && abs(cxy.x) > clip.x) ||\n"
-   "      (clip.y > 0.0 && abs(cxy.y) > clip.y)) discard;\n"
    "   if(sphere > 0.5)\n"
    "   {\n"
    "      float r2 = dot(uv, uv), z = cz;\n"
@@ -404,6 +401,8 @@ static const char *svs_src =
    29.12.26 The lighting a uniform's (By: CLAUDE)
    31.12.26 both, for the cartoon (By: CLAUDE)
    01.01.27 Clip, at both sides (By: CLAUDE)
+   02.01.27 Clip the surface's only (both 0): the cartoon's residues
+            are taken away whole (cartoon.c) (By: CLAUDE)
 */
 static const char *sfs_src =
    "#version 150\n"
@@ -418,8 +417,9 @@ static const char *sfs_src =
    "out vec4 colour;\n"
    "void main()\n"
    "{\n"
-   "   if((clip.x > 0.0 && abs(cxy.x) > clip.x) ||\n"
-   "      (clip.y > 0.0 && abs(cxy.y) > clip.y)) discard;\n"
+   "   if(both < 0.5 &&\n"
+   "      ((clip.x > 0.0 && abs(cxy.x) > clip.x) ||\n"
+   "       (clip.y > 0.0 && abs(cxy.y) > clip.y))) discard;\n"
    "   if(slab > 0.0 && (sz > slab || (both > 0.5 && sz < -slab)))\n"
    "      discard;\n"
    "   vec3  nn = normalize(n);\n"
@@ -964,7 +964,6 @@ static void draw_scene(int w, int h, int lw, int lh)
    glUniform2f(glGetUniformLocation(prog, "halfsize"), halfw, halfh);
    glUniform2f(glGetUniformLocation(prog, "size"), (float)lw, (float)lh);
    glUniform1f(glGetUniformLocation(prog, "slab"), sSlab);
-   glUniform2f(glGetUniformLocation(prog, "clip"), sClip[0], sClip[1]);
    setLighting(prog);
    /* nearer over further (spheres where they meet, bonds inside them) */
    glEnable(GL_DEPTH_TEST);
@@ -1501,14 +1500,17 @@ void lx_gl_slab(double depth)
    --------------------------------------------
 *//**
 
-   \param[in]     width    The panel's Clip across: only what is within
-                           width A of the display's centre (the view's
-                           x) is drawn; 0, everything
+   \param[in]     width    The panel's Clip across: only the part of
+                           Render > Surface's surface within width A of
+                           the display's centre (the view's x) is
+                           drawn; 0, all of it
    \param[in]     height   And up (the view's y), as width
 
-   For the next draw (mog_gtk.h).
+   For the next draw (mog_gtk.h). The atoms, bonds and cartoon are not
+   cut: Clip takes their residues away whole (slab.c).
 
 -  01.01.27 Original   By: CLAUDE
+-  02.01.27 The surface only   By: CLAUDE
 */
 void lx_gl_clip(double width, double height)
 {

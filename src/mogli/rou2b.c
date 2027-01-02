@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       rou2b.c
 
-   \version    V1.4.0
-   \date       01.01.27
+   \version    V1.5.0
+   \date       02.01.27
    \brief      Scaling and display routines
 
    \copyright  (c) Prof. Andrew C. R. Martin, 1991
@@ -57,6 +57,8 @@
 -  V1.3.0    31.12.26 HPGL plot cut by the slab (lxSlabCut()), as the
                       display is   By: CLAUDE
 -  V1.4.0    01.01.27 lxSlabCut(): Clip's limits too   By: CLAUDE
+-  V1.5.0    02.01.27 lxSlabCut(): Clip takes whole residues away
+                      By: CLAUDE
 
 *************************************************************************/
 
@@ -1053,31 +1055,30 @@ int ScaleForPlot(void)
    Linux: the panel's slab (slab.c) cuts the plot's lines as the display
    cuts them: each at the depths LxSlabDepth() in front of and behind
    the display's centre (LxGLDepth()), its depth changing along it as
-   its ends' do; the whole line with no slab. Clip's limits across and
-   up (LxClipWidth()) cut it the same way (01.01.27).
+   its ends' do; the whole line with no slab. None if Clip takes
+   either end's residue away (LxClipped(); 02.01.27), as the display
+   leaves it out.
 
 -  31.12.26 Original   By: CLAUDE
 -  01.01.27 Clip's limits too   By: CLAUDE
+-  02.01.27 Clip by the residue, not cutting   By: CLAUDE
 */
 static int lxSlabCut(int a, int b, REAL end[4])
 {
-   double limit, za, zb,
-          from = 0.0,
-          to   = 1.0,
+   double limit = LxSlabDepth(),
+          za    = LxGLAxis(a, LX_CLIP_Z),
+          zb    = LxGLAxis(b, LX_CLIP_Z),
+          from  = 0.0,
+          to    = 1.0,
           t1, t2, swap;
-   int    axis;
 
-   for(axis = LX_CLIP_X; axis <= LX_CLIP_Z; axis++)
+   if(LxClipped(a) || LxClipped(b)) return(FALSE);
+   if(limit > 0.0 && za == zb)
    {
-      limit = (axis == LX_CLIP_Z) ? LxSlabDepth() : LxClipWidth(axis);
-      if(limit <= 0.0) continue;
-      za = LxGLAxis(a, axis);
-      zb = LxGLAxis(b, axis);
-      if(za == zb)
-      {
-         if(fabs(za) > limit) return(FALSE);
-         continue;
-      }
+      if(fabs(za) > limit) return(FALSE);
+   }
+   else if(limit > 0.0)
+   {
       t1 = ( limit - za) / (zb - za);
       t2 = (-limit - za) / (zb - za);
       if(t1 > t2)

@@ -83,7 +83,9 @@ as deep a frame). So `ANIMROTATE Y 90` with a `ROTSTEP` of 15 turns in
 slab is no thinner than 0.5 Angstroms; `ANIMSLAB` from no slab starts
 from the molecule's own depth, and `ANIMSLAB 0` goes out to it, then
 to none. `CLIP` and `ANIMCLIP` are the same across and up, from the
-molecule's own width and height.
+molecule's own width and height, but take whole residues away: as soon
+as any atom of a residue (an amino acid, a water, a ligand) is outside,
+none of it is shown. A surface is cut straight.
 
 ### The view
 

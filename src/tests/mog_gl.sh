@@ -446,23 +446,34 @@ height=$(sed -n 's/^MoGLi panel: \([0-9]*\) pixels high$/\1/p' slab.out)
    fail "Slab: the panel ${height:-?} pixels high, over 526"
 
 # ---- The panel's Clip (01.01.27; buttons 17 X-, 18 O, 19 X+, 20 Y-,
-# 21 O, 22 Y+; slab.c): Slab's clipping across and up. Butane in
-# Spacefill: X- held narrows what is drawn (no wider than before, its
-# height the same), Y- then lowers it too; X+ held to the end, the
-# whole width again; Y's O, the whole molecule (as at first). The +s
-# greyed out with no clip. CLIP 2 0 (a macro's) narrows it at once,
-# CLIP 0 0 none again
-printf '%s\n' 'command OPENMOG butane.mog' 'wait' \
-   'menu Render/Display As/Spacefill' 'wheel 3' \
+# 21 O, 22 Y+; slab.c): whole residues taken away across and up (as
+# soon as any atom of one is outside; 02.01.27). Tri-alanine (ala3.pdb,
+# above) in Spacefill, centred: residue 2 within 1.25A across, 1 and 3
+# from 2.35A to 4.85A; each has an atom 1.8A up or down. X- held
+# leaves residue 2 alone (as CLIP 4 0), Y- then none; X+ held to the
+# end and Y's O, the whole molecule (as at first). The +s greyed out
+# with no clip. CLIP 1.3 0 residue 2 whole (its spheres not cut, as
+# CLIP 4 0), CLIP 1.2 0 none; CLIP 0 4.8 all, CLIP 0 1.6 none; CLIP 0
+# 0 all. As a cartoon: CLIP 4 0 residue 2's part alone (narrower,
+# something drawn), CLIP 1.2 0 none
+printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
+   'menu Render/Display As/Spacefill' \
    'png @OUT@.0.png' 'sensitive' \
    'button 17 6' 'png @OUT@.1.png' 'sensitive' \
    'button 20 6' 'png @OUT@.2.png' 'sensitive' \
    'button 19 400' 'png @OUT@.3.png' 'sensitive' \
    'button 21 1' 'png @OUT@.4.png' 'sensitive' \
-   'command CLIP 2 0' 'png @OUT@.5.png' \
-   'command CLIP 0 0' 'png @OUT@.6.png' 'quit 0' > clip.txt
+   'command CLIP 1.3 0' 'png @OUT@.5.png' \
+   'command CLIP 4 0' 'png @OUT@.6.png' \
+   'command CLIP 1.2 0' 'png @OUT@.7.png' \
+   'command CLIP 0 4.8' 'png @OUT@.8.png' \
+   'command CLIP 0 1.6' 'png @OUT@.9.png' \
+   'command CLIP 0 0' 'png @OUT@.10.png' \
+   'menu Render/Display As/Cartoon' 'png @OUT@.11.png' \
+   'command CLIP 4 0' 'png @OUT@.12.png' \
+   'command CLIP 1.2 0' 'png @OUT@.13.png' 'quit 0' > clip.txt
 one clip
-for k in 0 1 2 3 4 5 6; do pictures clip $k 000000; done
+for k in 0 1 4 5 6 8 10 11 12; do pictures clip $k 000000; done
 [ "$(grep '^SENSITIVE:' clip.out | cut -d' ' -f19-24 | tr '\n' '/')" = \
   "1 1 0 1 1 0/1 1 1 1 1 0/1 1 1 1 1 1/1 1 0 1 1 1/1 1 0 1 1 0/" ] ||
    fail "Clip: greyed $(grep '^SENSITIVE:' clip.out | cut -d' ' -f19-24 | tr '\n' '/')"
@@ -480,17 +491,25 @@ EOS
 }
 read -r w0 h0 < <(span clip.0.png)
 read -r w1 h1 < <(span clip.1.png)
-read -r w2 h2 < <(span clip.2.png)
-read -r w5 h5 < <(span clip.5.png)
-echo "Clip: spans ${w0}x$h0, ${w1}x$h1, ${w2}x$h2, ${w5}x$h5"
-[ "$w1" -lt $((w0 - 10)) ] && [ "$h1" -le "$h0" ] ||
-   fail "Clip: X- did not narrow it (${w0}x$h0 to ${w1}x$h1)"
-[ "$h2" -lt $((h1 - 5)) ] && [ "$w2" -le "$w1" ] ||
-   fail "Clip: Y- did not lower it (${w1}x$h1 to ${w2}x$h2)"
-[ "$w5" -lt "$w0" ] || fail "Clip: CLIP 2 0 did not narrow it"
-[ "$(differ clip.0.png clip.4.png)" = 0 ] &&
-[ "$(differ clip.0.png clip.6.png)" = 0 ] ||
-   fail "Clip: X+ to the end and O, or CLIP 0 0, not the whole molecule"
+read -r w11 h11 < <(span clip.11.png)
+read -r w12 h12 < <(span clip.12.png)
+echo "Clip: spans ${w0}x$h0, ${w1}x$h1; cartoon ${w11}x$h11, ${w12}x$h12"
+[ "$w1" -gt $((w0 / 3)) ] && [ "$w1" -lt $((w0 / 2)) ] ||
+   fail "Clip: X- not residue 2 alone (${w0}x$h0 to ${w1}x$h1)"
+[ "$(differ clip.1.png clip.6.png)" = 0 ] ||
+   fail "Clip: X- held not as CLIP 4 0"
+[ "$(differ clip.5.png clip.6.png)" = 0 ] ||
+   fail "Clip: CLIP 1.3 0 not residue 2 whole"
+for k in 2 7 9 13; do
+   [ -s "clip.$k.png" ] && [ "$(span clip.$k.png)" = "0 0" ] ||
+      fail "Clip: clip.$k.png not empty ($(span clip.$k.png))"
+done
+for k in 4 8 10; do
+   [ "$(differ clip.0.png clip.$k.png)" = 0 ] ||
+      fail "Clip: clip.$k.png not the whole molecule"
+done
+[ "$w12" -gt 0 ] && [ "$w12" -lt $((w11 / 2)) ] ||
+   fail "Clip: the cartoon not residue 2's alone (${w11} to ${w12})"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
 echo "OpenGL display: as MoGLi's own maths, and drawn"

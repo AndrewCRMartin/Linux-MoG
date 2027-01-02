@@ -59,6 +59,7 @@
 -  V1.7.0    01.01.27 LxClipPanel()   By: CLAUDE
 -  V1.8.0    01.01.27 LX_CLIP_X/Y/Z, LxClipWidth(), LxKeyClip(),
                       LxGLAxis(), LxGLClipped()   By: CLAUDE
+-  V1.9.0    02.01.27 LxClipped()   By: CLAUDE
 
 *************************************************************************/
 
@@ -479,8 +480,8 @@ double LxNameRadius(const char *atnam);  /* the same, by its name      */
    button pressed (TRUE if Slab's); the slab (A each way from the
    display's centre, 0 for none); TRUE if atom j is outside it as it
    is shown now; and an atom's depth as it is shown now (glview.c).
-   LX_UNSEEN(): hidden (LX_HIDE()), outside the slab (or Clip's
-   limits), or in the cartoon
+   LX_UNSEEN(): hidden (LX_HIDE()), outside the slab (or in a residue
+   Clip takes away: LxClipped()), or in the cartoon
    but not its CA (31.12.26): not labelled or picked. LX_MINUS: a
    minus sign, for the panel's buttons
 */
@@ -505,6 +506,7 @@ double LxGLDepth(int j);
 #define LX_CLIP_Y 1
 #define LX_CLIP_Z 2
 double LxClipWidth(int axis);
+int    LxClipped(int j);             /* its residue clipped (02.01.27) */
 void   LxKeyClip(double width, double height, int animate);
 double LxGLAxis(int j, int axis);
 int    LxGLClipped(double x, double y);

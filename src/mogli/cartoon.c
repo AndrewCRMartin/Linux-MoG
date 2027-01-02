@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       cartoon.c
 
-   \version    V1.7.0
-   \date       01.01.27
+   \version    V1.8.0
+   \date       02.01.27
    \brief      Render > Display As > Cartoon: helices, strands and coil
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -109,6 +109,10 @@
 -  V1.6.0    31.12.26 LxCartoonShown()   By: CLAUDE
 -  V1.7.0    01.01.27 hitAt(): not where Clip cuts the display away
                       By: CLAUDE
+-  V1.8.0    02.01.27 Clip takes whole residues away: each vertex's
+                      residue; the triangles of those it takes left out
+                      (clipCut(), triCut(), shownTriangles())
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -154,12 +158,14 @@ typedef struct
 }  CTRES;
 
 /* A sample along a part: where, its direction, the strand's wide
-   side's normal, and its colours
+   side's normal, its colours and the residue nearest (index into
+   sRes: Clip, 02.01.27)
 */
 typedef struct
 {
    double pos[3], tan[3], normal[3];
    float  col[3], dim[3];
+   int    res;
 }  CTSAMPLE;
 
 /* A helix's end, for the coil joining it: the middle of its end disc,
@@ -196,6 +202,15 @@ static int                sNElem   = 0,
                           sMaxElem = 0,
                           sCurElem = -1,
                          *sTriElem = NULL;
+/* Clip (02.01.27): each vertex's residue (index into sRes), whether
+   Clip takes each residue away, the triangles shown (those of
+   residues it does not) and whether it did at the last draw
+*/
+static int               *sVertRes = NULL;
+static char              *sResCut  = NULL;
+static unsigned int      *sShown   = NULL;
+static int                sNShown  = 0,
+                          sCutLast = FALSE;
 /* The dots a right click put up: their CAs (index into mol[]) and
    pixels then
 */
@@ -223,10 +238,10 @@ static int    joined(int a, int b);
 static int    sameResidue(int a, int b);
 static int    linkAtom(int ca, int forward, double pos[3]);
 static int    addVertex(const double pos[3], const double normal[3],
-                        const float col[3], const float dim[3]);
+                        const CTSAMPLE *s);
 static void   addTri(int a, int b, int c);
 static int    samples(int n);
-static void   blend(int from, double u, float col[3], float dim[3]);
+static void   blend(int from, double u, CTSAMPLE *s);
 static void   splineAt(const double q[4][3], const double knot[4],
                        double t, double pos[3]);
 static void   splinePoint(const double (*p)[3], int n, double u,
@@ -267,6 +282,9 @@ static void   disc(struct RastPort *rport, int x, int y, int radius,
                    unsigned long rgb);
 static int    dotsOn(int element);
 static void   current(void);
+static int    clipCut(void);
+static int    triCut(int t);
+static void   shownTriangles(void);
 int           RefreshDisplay(int flag);              /* rou2a.c        */
 
 /************************************************************************/
@@ -665,40 +683,47 @@ static int linkAtom(int ca, int forward, double pos[3])
 
 /************************************************************************/
 /*>static int addVertex(const double pos[3], const double normal[3],
-                        const float col[3], const float dim[3])
+                        const CTSAMPLE *s)
    -----------------------------------------------------------------
 *//**
 
    \param[in]     pos      Where
    \param[in]     normal   Its normal (a unit vector)
-   \param[in]     col      Its colour
-   \param[in]     dim      Its colour behind
+   \param[in]     s        The sample it is made from: its colours and
+                           residue
    \return                 Its number (-1: out of memory)
 
 -  31.12.26 Original   By: CLAUDE
+-  02.01.27 The sample's colours and residue (for Clip)   By: CLAUDE
 */
 static int addVertex(const double pos[3], const double normal[3],
-                     const float col[3], const float dim[3])
+                     const CTSAMPLE *s)
 {
    LxGLSurfaceVertex *v;
-   int                c;
+   int               *res;
+   int                c, max;
 
    if(sNVerts == sMaxVerts)
    {
-      sMaxVerts = sMaxVerts ? 2 * sMaxVerts : 4096;
-      v = (LxGLSurfaceVertex *)realloc(sVerts, (size_t)sMaxVerts *
+      max = sMaxVerts ? 2 * sMaxVerts : 4096;
+      v = (LxGLSurfaceVertex *)realloc(sVerts, (size_t)max *
                                        sizeof(LxGLSurfaceVertex));
       if(!v) return(-1);
       sVerts = v;
+      res = (int *)realloc(sVertRes, (size_t)max * sizeof(int));
+      if(!res) return(-1);
+      sVertRes  = res;
+      sMaxVerts = max;
    }
    v = &sVerts[sNVerts];
    for(c = 0; c < 3; c++)
    {
       v->pos[c]    = (float)pos[c];
       v->normal[c] = (float)normal[c];
-      v->col[c]    = col[c];
-      v->dim[c]    = dim[c];
+      v->col[c]    = s->col[c];
+      v->dim[c]    = s->dim[c];
    }
+   sVertRes[sNVerts] = s->res;
    return(sNVerts++);
 }
 
@@ -764,20 +789,21 @@ static int samples(int n)
 }
 
 /************************************************************************/
-/*>static void blend(int from, double u, float col[3], float dim[3])
-   -----------------------------------------------------------------
+/*>static void blend(int from, double u, CTSAMPLE *s)
+   ---------------------------------------------------
 *//**
 
    \param[in]     from     A residue (index into sRes)
    \param[in]     u        How far on from it, in residues (0 to the
                            part's last)
-   \param[out]    col      The colour there: the two residues' either
-                           side blended
-   \param[out]    dim      Its colour behind
+   \param[out]    s        A sample there: its colour (col), the two
+                           residues' either side blended, its colour
+                           behind (dim) and the residue nearer (res)
 
 -  31.12.26 Original   By: CLAUDE
+-  02.01.27 The sample's; its residue   By: CLAUDE
 */
-static void blend(int from, double u, float col[3], float dim[3])
+static void blend(int from, double u, CTSAMPLE *s)
 {
    int    a = from + (int)floor(u), b, c;
    double f = u - floor(u);
@@ -790,9 +816,12 @@ static void blend(int from, double u, float col[3], float dim[3])
    b = (a + 1 < sNRes) ? a + 1 : a;
    for(c = 0; c < 3; c++)
    {
-      col[c] = (float)((1.0 - f) * sRes[a].col[c] + f * sRes[b].col[c]);
-      dim[c] = (float)((1.0 - f) * sRes[a].dim[c] + f * sRes[b].dim[c]);
+      s->col[c] = (float)((1.0 - f) * sRes[a].col[c] +
+                          f * sRes[b].col[c]);
+      s->dim[c] = (float)((1.0 - f) * sRes[a].dim[c] +
+                          f * sRes[b].dim[c]);
    }
+   s->res = (f < 0.5) ? a : b;
 }
 
 /************************************************************************/
@@ -911,14 +940,14 @@ static void capDisc(const CTSAMPLE *s, const double frame[2][3],
    int    centre, first = -1, k, c, v;
 
    for(c = 0; c < 3; c++) normal[c] = forward ? s->tan[c] : -s->tan[c];
-   centre = addVertex(s->pos, normal, s->col, s->dim);
+   centre = addVertex(s->pos, normal, s);
    for(k = 0; k < LX_SIDES; k++)
    {
       angle = 2.0 * PI * k / LX_SIDES;
       for(c = 0; c < 3; c++)
          pos[c] = s->pos[c] + radius * (cos(angle) * frame[0][c] +
                                         sin(angle) * frame[1][c]);
-      v = addVertex(pos, normal, s->col, s->dim);
+      v = addVertex(pos, normal, s);
       if(k == 0) first = v;
    }
    for(k = 0; k < LX_SIDES; k++)
@@ -971,7 +1000,7 @@ static void tube(int n, double radius, int caps)
                         sin(angle) * frame[1][c];
             pos[c]    = sSample[i].pos[c] + radius * normal[c];
          }
-         addVertex(pos, normal, sSample[i].col, sSample[i].dim);
+         addVertex(pos, normal, &sSample[i]);
       }
       base = sNVerts - LX_SIDES;
       for(k = 0; prev >= 0 && k < LX_SIDES; k++)
@@ -1082,7 +1111,7 @@ static void coil(int from, int to, const CTEND *start,
          k  = (i == steps - 1) ? np - 2 : i / LX_STEPS;
          f  = u - k;
          at = place[k] + f * (place[k + 1] - place[k]);
-         blend(from, at, sSample[i].col, sSample[i].dim);
+         blend(from, at, &sSample[i]);
       }
       tube(steps, gCoilRadius, TRUE);
    }
@@ -1382,7 +1411,7 @@ static void helix(int s, int e, const double bez[3][3])
          sub(bez[2], bez[0], sSample[i].tan);
          unit(sSample[i].tan);
       }
-      blend(s, t * (e - s), sSample[i].col, sSample[i].dim);
+      blend(s, t * (e - s), &sSample[i]);
    }
    tube(steps, gHelixRadius, TRUE);
 }
@@ -1488,7 +1517,7 @@ static int strandSamples(int s, int e)
          sSample[i].normal[c] -= d * sSample[i].tan[c];
       if(unit(sSample[i].normal) < 1.0e-9)
          perpendicular(sSample[i].tan, sSample[i].normal);
-      blend(s, u, sSample[i].col, sSample[i].dim);
+      blend(s, u, &sSample[i]);
    }
    free(points);
    free(normals);
@@ -1540,8 +1569,8 @@ static void slabFaces(int from, int to, const double *halfWidth)
                                         slope * s->tan[c];
          }
          unit(normal);
-         here[0] = addVertex(pos[0], normal, s->col, s->dim);
-         here[1] = addVertex(pos[1], normal, s->col, s->dim);
+         here[0] = addVertex(pos[0], normal, s);
+         here[1] = addVertex(pos[1], normal, s);
          if(i > from && prev[0] >= 0)
          {
             addTri(prev[0], prev[1], here[1]);
@@ -1582,7 +1611,7 @@ static void endFace(const CTSAMPLE *s, double halfWidth, int forward)
       for(c = 0; c < 3; c++)
          pos[c] = s->pos[c] + corner[k][0] * halfWidth * side[c] +
                   corner[k][1] * ht * s->normal[c];
-      v[k] = addVertex(pos, normal, s->col, s->dim);
+      v[k] = addVertex(pos, normal, s);
    }
    if(forward)
    {
@@ -1858,21 +1887,21 @@ static int inTriangle(const double *p0, const double *p1,
    \param[in]     x        A point on the screen
    \param[in]     y
    \return                 The part (index into sElem) seen there: the
-                           nearest triangle's, inside the slab; -1 if
-                           none (or Clip cuts the point away)
+                           nearest triangle's, inside the slab, of a
+                           residue Clip does not take away; -1 if none
 
 -  31.12.26 Original   By: CLAUDE
 -  01.01.27 Clip   By: CLAUDE
+-  02.01.27 Clip's by the residue (triCut())   By: CLAUDE
 */
 static int hitAt(const double (*screen)[3], double x, double y)
 {
    double z, best = 0.0, slab = LxSlabDepth();
    int    t, found = -1;
 
-   if(LxGLClipped(x, y)) return(-1);      /* Clip: nothing drawn there */
-
    for(t = 0; t < sNTri / 3; t++)
    {
+      if(triCut(t)) continue;                    /* Clip took it away  */
       if(!inTriangle(screen[sTri[3 * t]], screen[sTri[3 * t + 1]],
                      screen[sTri[3 * t + 2]], x, y, &z))
          continue;
@@ -2263,9 +2292,11 @@ void LxCartoonScene(void)
    The cartoon made again if anything it is made from has changed (the
    atoms moved: a turn given to them, LxGLBake(), and the like), and
    to OpenGL (lx_gl_cartoon(), which keeps the vertices and triangles
-   it is given: they may have moved).
+   it is given: they may have moved): with Clip, only the triangles of
+   the residues it does not take away (clipCut(), shownTriangles()).
 
 -  31.12.26 Original (from LxCartoonScene())   By: CLAUDE
+-  02.01.27 Clip's residues left out   By: CLAUDE
 */
 static void current(void)
 {
@@ -2285,6 +2316,103 @@ static void current(void)
       sSum     = sum;
       sChanged = TRUE;
    }
-   lx_gl_cartoon(sVerts, sNVerts, sTri, sNTri, sChanged, h);
+   if(clipCut() || sChanged) shownTriangles();
+   if(sCutLast) lx_gl_cartoon(sVerts, sNVerts, sShown, sNShown,
+                              sChanged, h);
+   else         lx_gl_cartoon(sVerts, sNVerts, sTri, sNTri, sChanged, h);
    sChanged = FALSE;
+}
+
+/************************************************************************/
+/*>static int clipCut(void)
+   ------------------------
+*//**
+
+   \return                 TRUE if the residues Clip takes away
+                           (LxClipped()) are not those it took at the
+                           last draw (the cartoon's triangles shown
+                           must change: sChanged set)
+
+   Which residues Clip takes away, as the display is shown now
+   (sResCut, sCutLast).
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static int clipCut(void)
+{
+   int  i, on, changed = sChanged;
+   char cut;
+
+   on = (LxClipWidth(LX_CLIP_X) > 0.0 || LxClipWidth(LX_CLIP_Y) > 0.0);
+   if(on != sCutLast) changed = TRUE;
+   sCutLast = on;
+   if(!on) return(changed);
+   if(!(sResCut = (char *)realloc(sResCut, (size_t)(sNRes > 0 ? sNRes
+                                                              : 1))))
+   {
+      sCutLast = FALSE;
+      return(TRUE);
+   }
+   for(i = 0; i < sNRes; i++)
+   {
+      cut = (char)(LxClipped(sRes[i].ca) != 0);
+      if(!changed && cut != sResCut[i]) changed = TRUE;
+      sResCut[i] = cut;
+   }
+   if(changed) sChanged = TRUE;
+   return(changed);
+}
+
+/************************************************************************/
+/*>static int triCut(int t)
+   ------------------------
+*//**
+
+   \param[in]     t        A triangle (its number: sTri[3 t] on)
+   \return                 TRUE if Clip takes it away: any of its
+                           vertices is of a residue it takes away (as
+                           at the last clipCut())
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static int triCut(int t)
+{
+   int k, res;
+
+   if(!sCutLast || !sResCut) return(FALSE);
+   for(k = 0; k < 3; k++)
+   {
+      res = sVertRes[sTri[3 * t + k]];
+      if(res >= 0 && res < sNRes && sResCut[res]) return(TRUE);
+   }
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>static void shownTriangles(void)
+   --------------------------------
+*//**
+
+   The triangles shown with Clip (sShown, sNShown): those of residues
+   it does not take away (triCut()).
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static void shownTriangles(void)
+{
+   unsigned int *shown;
+   int           t, k;
+
+   sNShown = 0;
+   if(!sCutLast) return;
+   shown = (unsigned int *)realloc(sShown, (size_t)(sNTri > 0 ? sNTri
+                                                              : 1) *
+                                   sizeof(unsigned int));
+   if(!shown) return;
+   sShown = shown;
+   for(t = 0; t < sNTri / 3; t++)
+   {
+      if(triCut(t)) continue;
+      for(k = 0; k < 3; k++) sShown[sNShown++] = sTri[3 * t + k];
+   }
 }

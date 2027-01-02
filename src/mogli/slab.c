@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       slab.c
 
-   \version    V2.0.0
-   \date       01.01.27
+   \version    V2.1.0
+   \date       02.01.27
    \brief      The control panel's Slab and Clip buttons: clipping
 
    \copyright  (c) Prof. Andrew C. R. Martin, 2026
@@ -63,8 +63,11 @@
    the display's centre (the view's x), Y -, O and Y + to a height (the
    view's y), each as Slab's -, O and + do (from the molecule's own
    width or height, no less than LX_SLAB_MIN, none once it holds the
-   whole molecule). What is outside is not drawn (lx_gl_clip(): cut
-   straight, as seen from the front), labelled or picked. CLIP x y and
+   whole molecule). Clip takes whole residues away (02.01.27): once any
+   atom shown of a residue (an amino acid, a water, a ligand) is
+   outside its limits, none of the residue is drawn (its atoms, bonds
+   and cartoon), labelled or picked (LxClipped()); Render > Surface's
+   surface is cut straight (lx_gl_clip()). CLIP x y and
    ANIMCLIP x y set them (LxKeyClip()), 0 for none. The three limits
    are one array, sLimit (LX_CLIP_X, LX_CLIP_Y, LX_CLIP_Z: Slab's).
 
@@ -89,6 +92,8 @@
 -  V2.0.0    01.01.27 Clip's buttons work: Slab's clipping across (X)
                       and up (Y), each a limit as Slab's depth is; CLIP
                       and ANIMCLIP (LxKeyClip())   By: CLAUDE
+-  V2.1.0    02.01.27 Clip takes whole residues away (LxClipped())
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -129,6 +134,8 @@ static void   limitHold(int axis, int dir);
 static void   keyLimits(const double want[LX_NLIMITS],
                         const int use[LX_NLIMITS], int animate);
 static double limitWanted(double value);
+static int    sameResidue(int a, int b);
+static int    outsideClip(int j);
 
 /************************************************************************/
 /*>static double molExtent(int axis)
@@ -531,18 +538,91 @@ double LxClipWidth(int axis)
 *//**
 
    \param[in]     j        An atom (index into mol[])
-   \return                 TRUE if it is outside the slab or the clip,
+   \return                 TRUE if it is outside the slab, or its
+                           residue is taken away by Clip (LxClipped()),
                            as it is shown now (not drawn, labelled or
                            picked)
 
 -  29.12.26 Original   By: CLAUDE
 -  01.01.27 Clip's too   By: CLAUDE
+-  02.01.27 Clip's by the residue   By: CLAUDE
 */
 int LxSlabbed(int j)
 {
+   if(sLimit[LX_CLIP_Z] != LX_SLAB_NONE &&
+      fabs(LxGLAxis(j, LX_CLIP_Z)) > sLimit[LX_CLIP_Z])
+      return(TRUE);
+   return(LxClipped(j));
+}
+
+/************************************************************************/
+/*>int LxClipped(int j)
+   --------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 TRUE if Clip takes its residue away, as it
+                           is shown now: any atom of the residue that
+                           is shown (not hidden: LX_HIDE()) is outside
+                           Clip's limits across or up
+
+   A residue is the atoms next to each other in mol[] with the same
+   number, insertion code and chain (an amino acid, a water, a
+   ligand).
+
+-  02.01.27 Original   By: CLAUDE
+*/
+int LxClipped(int j)
+{
+   int k;
+
+   if(sLimit[LX_CLIP_X] == LX_SLAB_NONE &&
+      sLimit[LX_CLIP_Y] == LX_SLAB_NONE)
+      return(FALSE);
+   for(k = j; k >= 0 && sameResidue(k, j); k--)
+      if(outsideClip(k)) return(TRUE);
+   for(k = j + 1; k < NAtom && sameResidue(k, j); k++)
+      if(outsideClip(k)) return(TRUE);
+   return(FALSE);
+}
+
+/************************************************************************/
+/*>static int sameResidue(int a, int b)
+   ------------------------------------
+*//**
+
+   \param[in]     a        An atom (index into mol[])
+   \param[in]     b        Another
+   \return                 TRUE if they are in the same residue (its
+                           number, insertion code and chain)
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static int sameResidue(int a, int b)
+{
+   return(mol[a].resnum    == mol[b].resnum &&
+          mol[a].insert[0] == mol[b].insert[0] &&
+          mol[a].chain[0]  == mol[b].chain[0]);
+}
+
+/************************************************************************/
+/*>static int outsideClip(int j)
+   -----------------------------
+*//**
+
+   \param[in]     j        An atom (index into mol[])
+   \return                 TRUE if it is shown (not hidden: LX_HIDE())
+                           and outside Clip's limits across or up, as
+                           it is shown now
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static int outsideClip(int j)
+{
    int axis;
 
-   for(axis = 0; axis < LX_NLIMITS; axis++)
+   if(LX_HIDE(j)) return(FALSE);
+   for(axis = LX_CLIP_X; axis <= LX_CLIP_Y; axis++)
       if(sLimit[axis] != LX_SLAB_NONE &&
          fabs(LxGLAxis(j, axis)) > sLimit[axis])
          return(TRUE);
