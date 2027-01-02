@@ -4,8 +4,8 @@
    Program:    MoGLi
    \file       surface.c
 
-   \version    V1.5.0
-   \date       31.12.26
+   \version    V1.6.0
+   \date       02.01.27
    \brief      Render > Surface: van der Waals, solvent accessible and
                Connolly surfaces
 
@@ -102,6 +102,9 @@
 -  V1.4.0    31.12.26 LxSurfaceShown()   By: CLAUDE
 -  V1.5.0    31.12.26 LxSurfaceGet(), LxSurfaceSet(): the surface
                       commands   By: CLAUDE
+-  V1.6.0    02.01.27 Clip takes whole residues away: the triangles of
+                      their atoms left out (clipCut(), shownTriangles())
+                      By: CLAUDE
 
 *************************************************************************/
 /* Includes
@@ -176,6 +179,15 @@ static int                sNVerts     = 0,
                           sMade       = FALSE;
 static unsigned long      sColourSum  = 0;
 static double             sArea       = 0.0;
+
+/* Clip (02.01.27): whether it takes each of the surface's atoms'
+   residues away (sAtom[] index), the triangles shown (those with no
+   vertex of such an atom) and whether it was on at the last draw
+*/
+static char              *sAtomCut    = NULL;
+static unsigned int      *sShown      = NULL;
+static int                sNShown     = 0,
+                          sCutLast    = FALSE;
 
 /* As it is made: each vertex by the grid's edge it is on (its lower
    point's index times 8 and the way to the other, plus 1; 0 for none)
@@ -279,6 +291,9 @@ static double surfaceArea(void);
 static int    makeSurface(void);
 static unsigned long colourSum(void);
 static void   colourVertices(void);
+static int    clipCut(void);
+static int    shownAtom(int k);
+static void   shownTriangles(void);
 static void   surfaceChanged(LxDialog *dialog, void *data);
 static LxDialog *surfaceDialog(int *type, char *probe, int *clear,
                                int *all, int *byAtom, int *colour);
@@ -1640,8 +1655,11 @@ int LxSurfaceShown(void)
    again if theirs have changed; or none. None during Move Group and
    Torsion, which change the atoms as they are dragged (a protein's
    surface would be made again for each frame): made again after.
+   With Clip, only the triangles of the residues it does not take away
+   (clipCut(), shownTriangles()).
 
 -  29.12.26 Original   By: CLAUDE
+-  02.01.27 Clip's residues left out   By: CLAUDE
 */
 void LxSurfaceScene(void)
 {
@@ -1666,10 +1684,110 @@ void LxSurfaceScene(void)
       sColourSum = sum;
       sChanged   = TRUE;
    }
+   if(clipCut() || sChanged) shownTriangles();
    if(NAtom > 0) h = mol[0].h;           /* the zoom                   */
-   lx_gl_surface(sVerts, sNVerts, sTri, sNTri, sChanged,
-                 1.0 - sTransparency / 100.0, h);
+   if(sCutLast)
+      lx_gl_surface(sVerts, sNVerts, sShown, sNShown, sChanged,
+                    1.0 - sTransparency / 100.0, h);
+   else
+      lx_gl_surface(sVerts, sNVerts, sTri, sNTri, sChanged,
+                    1.0 - sTransparency / 100.0, h);
    sChanged = FALSE;
+}
+
+/************************************************************************/
+/*>static int clipCut(void)
+   ------------------------
+*//**
+
+   \return                 TRUE if the surface's atoms whose residues
+                           Clip takes away (LxClipped()) are not those
+                           it took at the last draw (sChanged set: the
+                           triangles shown must change)
+
+   Which of the surface's atoms are in residues Clip takes away, as
+   the display is shown now (sAtomCut, sCutLast).
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static int clipCut(void)
+{
+   int  k, j, on, changed = sChanged;
+   char cut;
+
+   on = (LxClipWidth(LX_CLIP_X) > 0.0 || LxClipWidth(LX_CLIP_Y) > 0.0);
+   if(on != sCutLast) changed = TRUE;
+   sCutLast = on;
+   if(!on) return(changed);
+   if(!(sAtomCut = (char *)realloc(sAtomCut,
+                                   (size_t)(sNAtom > 0 ? sNAtom : 1))))
+   {
+      sCutLast = FALSE;
+      return(TRUE);
+   }
+   for(k = 0; k < sNAtom; k++)
+   {
+      j   = shownAtom(k);
+      cut = (char)(j >= 0 && LxClipped(j));
+      if(!changed && cut != sAtomCut[k]) changed = TRUE;
+      sAtomCut[k] = cut;
+   }
+   if(changed) sChanged = TRUE;
+   return(changed);
+}
+
+/************************************************************************/
+/*>static int shownAtom(int k)
+   ---------------------------
+*//**
+
+   \param[in]     k        One of the surface's atoms (sAtom[] index)
+   \return                 It in mol[] (index), or, made around the
+                           whole molecule (All atoms) while it is not
+                           shown, its residue's shown atom; -1 if none
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static int shownAtom(int k)
+{
+   int j = sAtom[k];
+
+   if(sMadeFull) j = (sSrcRes && j < sNSrc) ? sSrcRes[j] : -1;
+   return((j >= 0 && j < NAtom) ? j : -1);
+}
+
+/************************************************************************/
+/*>static void shownTriangles(void)
+   --------------------------------
+*//**
+
+   The triangles shown with Clip (sShown, sNShown): those none of
+   whose vertices is of an atom in a residue it takes away (clipCut()).
+
+-  02.01.27 Original   By: CLAUDE
+*/
+static void shownTriangles(void)
+{
+   unsigned int *shown;
+   int           t, k, a, cut;
+
+   sNShown = 0;
+   if(!sCutLast || !sAtomCut) return;
+   shown = (unsigned int *)realloc(sShown, (size_t)(sNTri > 0 ? sNTri
+                                                              : 1) *
+                                   sizeof(unsigned int));
+   if(!shown) return;
+   sShown = shown;
+   for(t = 0; t + 2 < sNTri; t += 3)
+   {
+      for(k = cut = 0; k < 3 && !cut; k++)
+      {
+         a   = sVertAtom[sTri[t + k]];
+         cut = (a >= 0 && a < sNAtom && sAtomCut[a]);
+      }
+      if(cut) continue;
+      for(k = 0; k < 3; k++) sShown[sNShown++] = sTri[t + k];
+   }
 }
 
 /************************************************************************/

@@ -4,7 +4,7 @@
    Program:    MoGLi
    \file       mog_gl.c
 
-   \version    V1.3.0
+   \version    V1.3.1
    \date       02.01.27
    \brief      MoGLi's molecule display drawn with OpenGL
 
@@ -74,6 +74,8 @@
                       By: CLAUDE
 -  V1.3.0    02.01.27 lx_gl_clip(): the surface's only; Clip takes
                       the atoms' residues away whole   By: CLAUDE
+-  V1.3.1    02.01.27 lx_gl_clip() unused: the surface's residues
+                      taken away whole too   By: CLAUDE
 
 *************************************************************************/
 
@@ -1509,8 +1511,13 @@ void lx_gl_slab(double depth)
    For the next draw (mog_gtk.h). The atoms, bonds and cartoon are not
    cut: Clip takes their residues away whole (slab.c).
 
+   Unused since Clip takes the surface's residues away whole too
+   (surface.c; 02.01.27): to be purged, with the surface shader's
+   clip.
+
 -  01.01.27 Original   By: CLAUDE
 -  02.01.27 The surface only   By: CLAUDE
+-  02.01.27 Unused   By: CLAUDE
 */
 void lx_gl_clip(double width, double height)
 {

@@ -455,7 +455,9 @@ height=$(sed -n 's/^MoGLi panel: \([0-9]*\) pixels high$/\1/p' slab.out)
 # with no clip. CLIP 1.3 0 residue 2 whole (its spheres not cut, as
 # CLIP 4 0), CLIP 1.2 0 none; CLIP 0 4.8 all, CLIP 0 1.6 none; CLIP 0
 # 0 all. As a cartoon: CLIP 4 0 residue 2's part alone (narrower,
-# something drawn), CLIP 1.2 0 none
+# something drawn), CLIP 1.2 0 none. Wireframe in a van der Waals
+# surface: CLIP 4 0 and CLIP 1.3 0 the same (residue 2's surface, not
+# cut straight), CLIP 1.2 0 none
 printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'menu Render/Display As/Spacefill' \
    'png @OUT@.0.png' 'sensitive' \
@@ -471,9 +473,14 @@ printf '%s\n' 'file ala3.pdb' 'menu File/Open Coordinates/PDB File' 'wait' \
    'command CLIP 0 0' 'png @OUT@.10.png' \
    'menu Render/Display As/Cartoon' 'png @OUT@.11.png' \
    'command CLIP 4 0' 'png @OUT@.12.png' \
-   'command CLIP 1.2 0' 'png @OUT@.13.png' 'quit 0' > clip.txt
+   'command CLIP 1.2 0' 'png @OUT@.13.png' \
+   'command CLIP 0 0' 'menu Render/Display As/Wireframe' \
+   'choice 0 1' 'dialog ok' 'menu Render/Surface' \
+   'command CLIP 4 0' 'png @OUT@.14.png' \
+   'command CLIP 1.3 0' 'png @OUT@.15.png' \
+   'command CLIP 1.2 0' 'png @OUT@.16.png' 'quit 0' > clip.txt
 one clip
-for k in 0 1 4 5 6 8 10 11 12; do pictures clip $k 000000; done
+for k in 0 1 4 5 6 8 10 11 12 14 15; do pictures clip $k 000000; done
 [ "$(grep '^SENSITIVE:' clip.out | cut -d' ' -f19-24 | tr '\n' '/')" = \
   "1 1 0 1 1 0/1 1 1 1 1 0/1 1 1 1 1 1/1 1 0 1 1 1/1 1 0 1 1 0/" ] ||
    fail "Clip: greyed $(grep '^SENSITIVE:' clip.out | cut -d' ' -f19-24 | tr '\n' '/')"
@@ -500,7 +507,7 @@ echo "Clip: spans ${w0}x$h0, ${w1}x$h1; cartoon ${w11}x$h11, ${w12}x$h12"
    fail "Clip: X- held not as CLIP 4 0"
 [ "$(differ clip.5.png clip.6.png)" = 0 ] ||
    fail "Clip: CLIP 1.3 0 not residue 2 whole"
-for k in 2 7 9 13; do
+for k in 2 7 9 13 16; do
    [ -s "clip.$k.png" ] && [ "$(span clip.$k.png)" = "0 0" ] ||
       fail "Clip: clip.$k.png not empty ($(span clip.$k.png))"
 done
@@ -510,6 +517,8 @@ for k in 4 8 10; do
 done
 [ "$w12" -gt 0 ] && [ "$w12" -lt $((w11 / 2)) ] ||
    fail "Clip: the cartoon not residue 2's alone (${w11} to ${w12})"
+[ "$(differ clip.14.png clip.15.png)" = 0 ] ||
+   fail "Clip: the surface cut straight (CLIP 1.3 0 not as CLIP 4 0)"
 
 [ "$fails" = 0 ] || { echo "$fails failed"; exit 1; }
 echo "OpenGL display: as MoGLi's own maths, and drawn"

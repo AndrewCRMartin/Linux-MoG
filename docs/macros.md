@@ -85,7 +85,7 @@ from the molecule's own depth, and `ANIMSLAB 0` goes out to it, then
 to none. `CLIP` and `ANIMCLIP` are the same across and up, from the
 molecule's own width and height, but take whole residues away: as soon
 as any atom of a residue (an amino acid, a water, a ligand) is outside,
-none of it is shown. A surface is cut straight.
+none of it is shown, nor the surface over it.
 
 ### The view
 

@@ -65,9 +65,9 @@
    width or height, no less than LX_SLAB_MIN, none once it holds the
    whole molecule). Clip takes whole residues away (02.01.27): once any
    atom shown of a residue (an amino acid, a water, a ligand) is
-   outside its limits, none of the residue is drawn (its atoms, bonds
-   and cartoon), labelled or picked (LxClipped()); Render > Surface's
-   surface is cut straight (lx_gl_clip()). CLIP x y and
+   outside its limits, none of the residue is drawn (its atoms, bonds,
+   cartoon and Render > Surface's surface over its atoms), labelled or
+   picked (LxClipped()). CLIP x y and
    ANIMCLIP x y set them (LxKeyClip()), 0 for none. The three limits
    are one array, sLimit (LX_CLIP_X, LX_CLIP_Y, LX_CLIP_Z: Slab's).
 

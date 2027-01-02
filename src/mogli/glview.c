@@ -77,8 +77,8 @@
 -  V1.1.0    01.01.27 LxGLAxis(), LxGLClipped(); Clip to OpenGL
                       By: CLAUDE
 -  V1.2.0    02.01.27 Clip takes whole residues away (LxClipped()):
-                      their atoms and bonds not drawn or picked
-                      By: CLAUDE
+                      their atoms and bonds not drawn or picked, the
+                      surface not cut straight   By: CLAUDE
 
 *************************************************************************/
 
@@ -942,7 +942,8 @@ static void glCueRange(void)
    CLAUDE) 29.12.26 Render > Surface (By: CLAUDE)
 
 -  27.12.26 Original   By: CLAUDE
--  02.01.27 None of a residue Clip takes away   By: CLAUDE
+-  02.01.27 None of a residue Clip takes away; the surface not cut
+            straight (lx_gl_clip() unused)   By: CLAUDE
 */
 int LxGLDraw(struct RastPort *ras_p)
 {
@@ -967,7 +968,6 @@ int LxGLDraw(struct RastPort *ras_p)
    LxCartoonScene();             /* Display As > Cartoon (31.12.26)    */
    LxSurfaceScene();             /* Render > Surface (29.12.26)        */
    lx_gl_slab(LxSlabDepth());    /* the panel's Slab (29.12.26)        */
-   lx_gl_clip(LxClipWidth(LX_CLIP_X), LxClipWidth(LX_CLIP_Y));
    LxLightingApply();            /* Spacefill Style (29.12.26)         */
    lx_gl_scene(Verts, NVerts, lines, lx_rgb(LxBackground));
    LxModifyMenus();              /* Move Group, Torsion (31.12.26)     */

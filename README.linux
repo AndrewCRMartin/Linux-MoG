@@ -399,10 +399,10 @@ panel's and status bar's colour).
     it holds the whole molecule; greyed out with none), O none at once.
     It takes whole residues away (02.01.27): as soon as any atom shown
     of a residue (an amino acid, a water, a ligand) is outside, none
-    of the residue is drawn (atoms, bonds, its part of the cartoon),
-    labelled or picked (LxClipped(), slab.c; glview.c, cartoon.c);
-    Render > Surface's surface alone is cut straight (the shaders:
-    lx_gl_clip(), mog_gl.c). HPGL plots leave the residues out too,
+    of the residue is drawn (atoms, bonds, its part of the cartoon,
+    the part of Render > Surface's surface over its atoms), labelled
+    or picked (LxClipped(), slab.c; glview.c, cartoon.c, surface.c).
+    HPGL plots leave the residues out too,
     PDF and PostScript plots are a picture of the display; a
     session keeps it (CLIP x y). Macros: CLIP width height and
     ANIMCLIP width height, 0 for none (docs/macros.md). Slab's and
